@@ -316,6 +316,11 @@ nav>.tab{touch-action:pan-y}
 .product-info{display:grid;min-width:0;gap:6px;overflow-wrap:anywhere}
 .drink-card .product-info>span{font-size:14px;color:var(--accent);font-weight:600}
 .drink-card .product-info>strong{font-size:20px;letter-spacing:-.5px}
+#requests [data-review=true]{border:2px solid #d69a32;box-shadow:0 0 0 3px #efa5251c}
+#requests .verify-field{margin:-16px 0 6px;justify-self:start;color:var(--accent);padding:6px 12px;font-size:13px}
+#requests .verify-field[hidden],#requests #proposal-extra[hidden],#requests #proposal-fields[hidden]{display:none}
+#scan-summary:empty{display:none}
+#requests #scan-result summary{cursor:pointer;color:var(--accent);font-size:13px}
 #requests #proposal-fields{display:grid;gap:12px}#requests #proposal-fields[hidden]{display:none}
 #requests .scan-box{border:1px solid var(--glass-edge);border-radius:18px;background:var(--soft);padding:14px;display:grid;gap:9px}
 #requests .scan-box p{margin:0;line-height:1.4;font-size:13px;overflow-wrap:anywhere}
@@ -339,19 +344,22 @@ nav>.tab{touch-action:pan-y}
       <div class="scan-box">
        <b>ИИ-помощник · этикетка</b>
        <p>Текст на русском и английском распознаётся на устройстве. При первом запуске загрузятся языковые модели.</p>
-       <button type="button" id="scan-start" disabled>Распознать по фото</button>
+       <button type="button" id="scan-start" disabled hidden>Распознать ещё раз</button>
        <p id="scan-msg" role="status"></p>
-       <div id="scan-result" hidden><p id="scan-text" dir="auto"></p><button id="scan-apply" type="button">Применить подсказку</button></div>
+       <p id="scan-summary"></p><details id="scan-result" hidden><summary>Текст на этикетке</summary><p id="scan-text" dir="auto"></p></details>
       </div>
       <div id="proposal-fields">
       <label>Бренд или название<input id="rq-name" required maxlength="120" placeholder="Например, Monster Energy"></label>
+      <button type="button" class="verify-field" hidden id="review-field-0" aria-controls="rq-name">Подтвердить поле</button>
       <label>Серия или вкус<input id="rq-variant" maxlength="80" placeholder="Например, Mango Loco"></label>
+      <button type="button" class="verify-field" hidden id="review-field-1" aria-controls="rq-variant">Подтвердить поле</button>
       <p id="match-warning" role="status"></p>
       <label>Категория<select id="rq-cat" required><option value="">Выбери категорию</option></select></label>
-      <label>Производитель · необязательно<input id="rq-maker" maxlength="100" placeholder="С упаковки напитка"></label>
+      <button type="button" class="verify-field" hidden id="review-field-2" aria-controls="rq-cat">Подтвердить поле</button>
+      <div id="proposal-extra"><label>Производитель · необязательно<input id="rq-maker" maxlength="100" placeholder="С упаковки напитка"></label>
       <label>Описание · обязательно<textarea id="rq-desc" required maxlength="1000" rows="3" placeholder="Опиши вкус и особенности именно этого напитка"></textarea></label>
       <p>После проверки описание и фото станут видны в каталоге. Загружай только свои фотографии напитка без людей и личных данных.</p>
-      <button class="rq-primary" id="rq-send">Отправить на проверку</button></div>
+      <button class="rq-primary" id="rq-send">Отправить на проверку</button></div></div>
     </form>
     <p id="rq-status" role="status"></p><div id="rq-list"></div>
   </div>
@@ -439,7 +447,7 @@ nav>.tab{touch-action:pan-y}
  <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-cancel" hidden>Отмена</button><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
 </section>
 <p id="drink-desc"></p>
-<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Бренд, вкус или вид напитка" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="catalog-shelves" class="rank-switch" role="group" aria-label="Раздел каталога"><button id="shelf-products">Продукты</button><button id="shelf-types">Виды напитков</button></div><p id="shelf-caption"></p><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div id="catalog-brands" class="catalog-categories" role="group" aria-label="Бренды"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.7.0</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Бренд, вкус или вид напитка" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="catalog-shelves" class="rank-switch" role="group" aria-label="Раздел каталога"><button id="shelf-products">Продукты</button><button id="shelf-types">Виды напитков</button></div><p id="shelf-caption"></p><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div id="catalog-brands" class="catalog-categories" role="group" aria-label="Бренды"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.7.1</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
 <div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
 <div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
 <div id="rank-list"></div>
@@ -861,12 +869,79 @@ function checkSimilar(){
  $('match-warning').textContent=same?'Уже есть в каталоге — '+same[3]+'. Выбери другой вариант.':similar.length?'Похожие карточки — '+similar.slice(0,3).map(d=>d[3]).join(', ')+'. Проверь вкус.':'';
  return same;
 }
-for(const input of [rqName,rqVariant])input.addEventListener('input',checkSimilar);
+const scanFields=[rqName,rqVariant,rqCat],scanLabels=['название','серия или вкус','категория'];
+const autoValues=new Map(),manualFields=new Set(),pendingChecks=new Set();
+let scanned=false,scanFailure=false;
+function clearGuesses(){
+ for(const [field,value] of autoValues)if(field.value===value)field.value='';
+ autoValues.clear();pendingChecks.clear();scanned=false;scanFailure=false;
+ for(let i=0;i<3;i++){
+  scanFields[i].dataset.review='false';
+  $('review-field-'+i).hidden=true;
+ }
+ $('scan-summary').textContent='';
+ checkSimilar();
+}
+function updateChecks(){
+ if(!scanned)return;
+ const unresolved=[];
+ scanFields.forEach((field,i)=>{
+  const empty=!field.value.trim(),required=pendingChecks.has(field)||(empty&&i!==1);
+  field.dataset.review=String(required);
+  const control=$('review-field-'+i);
+  control.hidden=!required;control.disabled=busy;
+  if(required){
+   unresolved.push(scanLabels[i]);
+   control.textContent=empty?(i===1?'Без серии и вкуса':'Заполнить вручную'):'Подтвердить поле';
+  }
+ });
+ scanMsg.textContent=(scanFailure?'Этикетка не прочитана. ':'')+(unresolved.length?'Проверь поля — '+unresolved.join(', ')+'.':'Данные готовы. '+(scanOnly?'Это демо, заявка не отправляется.':'Сверь их с упаковкой перед отправкой.'));
+ send.disabled=scanOnly||busy||!!scanJob||unresolved.length>0;
+}
+scanFields.forEach((field,i)=>{
+ const change=()=>{
+  manualFields.add(field);autoValues.delete(field);
+  if(field.value.trim())pendingChecks.delete(field);else pendingChecks.add(field);
+  checkSimilar();updateChecks();
+ };
+ field.addEventListener(i===2?'change':'input',change);
+ $('review-field-'+i).onclick=()=>{
+  if(!field.value.trim()&&i!==1){field.focus();return}
+  manualFields.add(field);autoValues.delete(field);pendingChecks.delete(field);
+  updateChecks();
+ };
+});
+function fillLabel(raw,confidence){
+ const text=cleanLabel(raw),guess=suggestLabel(raw);
+ const cat=choices.find(x=>(slugs[x.slug]||x.slug)===guess.key);
+ const hits=labelRules.filter(([,,aliases])=>aliases.split('|').some(a=>contains(text,a)));
+ const variants=knownVariants.filter(v=>contains(text,v)&&!knownVariants.some(longer=>longer!==v&&contains(text,longer)&&contains(cleanLabel(longer),v)));
+ const signals=Object.entries(samples).filter(([,words])=>words.split(' ').some(w=>contains(text,w)));
+ // OCR confidence measures legibility only. Require unambiguous product evidence too.
+ const clear=Number.isFinite(confidence)&&confidence>=80&&hits.length<=1;
+ const brandOK=clear&&!!guess.brand&&contains(text,guess.brand);
+ const categoryOK=clear&&!!cat&&signals.every(([k])=>k===guess.key)&&(brandOK||signals.length===1);
+ const variantOK=brandOK&&variants.length===1&&contains(text,guess.variant);
+ const values=[guess.brand,guess.variant,cat?.id||''],trusted=[brandOK,variantOK,categoryOK];
+ pendingChecks.clear();
+ scanFields.forEach((field,i)=>{
+  const value=values[i];
+  if(!manualFields.has(field)&&!field.value.trim()&&value&&trusted[i]){
+   field.value=value;autoValues.set(field,value);
+  }
+  if(!trusted[i]||!value||compact(field.value)!==compact(value))pendingChecks.add(field);
+ });
+ const hints=[guess.brand,guess.variant,cat?.name].filter((v,i)=>v&&pendingChecks.has(scanFields[i]));
+ $('scan-summary').textContent=hints.length?'Возможный вариант — '+hints.join(' · '):'';
+ $('scan-text').textContent=raw.slice(0,400);$('scan-result').hidden=!raw;
+ scanned=true;checkSimilar();updateChecks();
+}
 function resetScan(){
  if(scanJob){scanJob.abort();scanJob=null}
- scan.disabled=true;scanMsg.textContent='Прикрепи фото с читаемой этикеткой.';
- $('scan-result').hidden=true;$('scan-text').textContent='';$('scan-apply').onclick=null;
+ clearGuesses();scan.hidden=true;scan.disabled=true;scanMsg.textContent='Прикрепи фото. Распознавание начнётся автоматически.';
+ $('scan-result').hidden=true;$('scan-text').textContent='';
 }
+
 function loadOCR(){
  if(window.Tesseract)return Promise.resolve(window.Tesseract);
  if(!scannerLoader)scannerLoader=new Promise((resolve,reject)=>{
@@ -879,7 +954,8 @@ function loadOCR(){
  return scannerLoader;
 }
 scan.onclick=async()=>{
- if(!jpeg||busy||scanJob)return;
+ if(!jpeg||busy||scanJob||!choices.length)return;
+ clearGuesses();send.disabled=true;scan.hidden=true;
  const token=photoVersion,job=scanJob=new AbortController(),photo='data:image/jpeg;base64,'+jpeg;
  let worker,timer;
  const cancelled=new Promise((_,reject)=>job.signal.addEventListener('abort',()=>reject(Error()),{once:true}));
@@ -893,31 +969,17 @@ scan.onclick=async()=>{
    scanMsg.textContent='Читаем этикетку…';
    await worker.setParameters({tessedit_pageseg_mode:'11'});
    const result=await worker.recognize(photo);
-   return result.data.text.trim();
+   return result.data;
   };
-  const raw=await Promise.race([read(),cancelled]);
+  const data=await Promise.race([read(),cancelled]);
   if(token!==photoVersion||job.signal.aborted)return;
-  const guess=suggestLabel(raw),cat=choices.find(x=>(slugs[x.slug]||x.slug)===guess.key);
-  const proposed=[guess.brand,guess.variant,cat?.name].filter(Boolean);
-  $('scan-text').textContent=raw.slice(0,400);$('scan-result').hidden=!raw;
-  scanMsg.textContent=proposed.length?'Проверь подсказку — '+proposed.join(' · ')+'.':'Не уверен в напитке. Сними этикетку крупнее или заполни вручную.';
-  const apply=$('scan-apply');apply.hidden=scanOnly||!proposed.length;
-  apply.onclick=()=>{
-   if(token!==photoVersion||busy)return;
-   if(guess.brand){
-    if(compact(rqName.value)!==compact(guess.brand))rqVariant.value='';
-    rqName.value=guess.brand;
-   }
-   if(guess.variant)rqVariant.value=guess.variant;
-   if(cat)rqCat.value=cat.id;
-   checkSimilar();scanMsg.textContent='Сверь название, вкус и категорию с упаковкой.';apply.hidden=true;
-  };
+  fillLabel(data.text.trim(),data.confidence);
  }catch{
-  if(token===photoVersion)scanMsg.textContent='Не удалось прочитать фото. Попробуй ещё раз или заполни поля вручную.';
+  if(token===photoVersion){scanFailure=true;fillLabel('',0)}
  }finally{
   clearTimeout(timer);
   if(worker)worker.terminate().catch(()=>{});
-  if(job===scanJob){scanJob=null;scan.disabled=!jpeg}
+  if(job===scanJob){scanJob=null;scan.hidden=false;scan.disabled=!jpeg;updateChecks()}
  }
 };
 
@@ -940,10 +1002,10 @@ async function rpc(name,args={}){
 }
 function clearPhoto(resetInput=true){
  photoVersion++;jpeg=null;resetScan();if(resetInput)$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
- $('rq-preview').removeAttribute('src');send.disabled=busy;
+ $('rq-preview').removeAttribute('src');send.disabled=busy||scanOnly;
 }
 function resetSheet(){
- view++;busy=false;scanOnly=false;$('proposal-fields').hidden=false;form.reset();choices=[];$('match-warning').textContent='';clearPhoto();list.replaceChildren();msg.textContent='';sheet.scrollTop=0;
+ view++;busy=false;scanOnly=false;manualFields.clear();$('proposal-extra').hidden=false;$('proposal-fields').hidden=false;form.reset();choices=[];$('match-warning').textContent='';clearPhoto();list.replaceChildren();msg.textContent='';sheet.scrollTop=0;
 }
 function openSheet(title,edit=false){
  resetSheet();$('req-title').textContent=title;form.hidden=!edit;
@@ -966,12 +1028,12 @@ $('rq-file').onchange=async e=>{
    ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);
    const uri=canvas.toDataURL('image/jpeg',.78);
    if(uri.startsWith('data:image/jpeg;base64,')&&uri.length<125000){
-    jpeg=uri.split(',')[1];scan.disabled=!choices.length;scanMsg.textContent='Фото готово. Можно распознать этикетку.';$('rq-preview').src=uri;$('rq-preview').hidden=$('rq-remove').hidden=false;msg.textContent='';return;
+    jpeg=uri.split(',')[1];$('rq-preview').src=uri;$('rq-preview').hidden=$('rq-remove').hidden=false;msg.textContent='';if(choices.length)await scan.onclick();return;
    }
   }
   throw Error();
  }catch{if(token===photoVersion){clearPhoto();msg.textContent='Фото не прикреплено. Выбери JPEG или PNG до 20 МБ.'}}
- finally{URL.revokeObjectURL(src);if(token===photoVersion)send.disabled=busy}
+ finally{URL.revokeObjectURL(src);if(token===photoVersion&&!scanned)send.disabled=busy||scanOnly||!choices.length}
 };
 async function propose(){
  const token=openSheet('Предложить напиток',true);send.disabled=true;
@@ -983,11 +1045,11 @@ async function propose(){
   if(error||!data?.length)throw Error();
   choices=data;scan.disabled=!jpeg;checkSimilar();
   for(const x of data)select.add(new Option(x.name,x.id));
-  send.disabled=false;
+  if(jpeg)await scan.onclick();else send.disabled=false;
  }catch{if(token===view){msg.textContent='Не удалось загрузить категории.';list.append(action('Повторить',propose))}}
 }
 form.onsubmit=async e=>{
- e.preventDefault();if(scanOnly||!currentUserId||busy||send.disabled)return;
+ e.preventDefault();if(scanOnly||!currentUserId||busy||send.disabled||scanJob||pendingChecks.size||(!scanned&&jpeg))return;
  const token=view,title=proposalName(),cat=$('rq-cat').value;
  if(!rqName.value.trim()||title.length>120){msg.textContent='Укажи название. Вместе со вкусом — до 120 символов.';return}
  if(checkSimilar()){msg.textContent='Этот напиток уже есть в каталоге.';return}
@@ -1068,8 +1130,10 @@ window.addEventListener('udtl-session-changed',()=>{
  if(wantsScan){
   wantsScan=false;
   openSheet('Распознать напиток',true);scanOnly=true;
-  $('proposal-fields').hidden=true;send.disabled=true;
+  $('proposal-fields').hidden=false;$('proposal-extra').hidden=true;send.disabled=true;
   choices=[...categories,['cocktails','Коктейли'],['fermented','Ферментированные'],['broths','Бульоны']].map(([slug,name])=>({slug,name}));
+  rqCat.replaceChildren(new Option('Выбери категорию',''));
+  for(const x of choices){x.id=x.slug;rqCat.add(new Option(x.name,x.id))}
   msg.textContent='Демо без отправки в каталог. Снимок обрабатывается на устройстве.';
  }
  if(currentUserId)setTimeout(()=>{if(currentUserId)checkRole()},0);
