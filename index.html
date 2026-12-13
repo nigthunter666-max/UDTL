@@ -218,6 +218,59 @@ nav>.tab{touch-action:pan-y}
 #requests .rq-error{color:var(--text);margin:10px 0 0}
 #requests p:empty{display:none}
 #drink-desc{white-space:pre-line;overflow-wrap:anywhere}
+</style><style>[data-grade="S"]{--tone:#ff949b}[data-grade="A"]{--tone:#ffbc83}[data-grade="B"]{--tone:#ffe083}[data-grade="C"]{--tone:#99e4a5}[data-grade="D"]{--tone:#8adbef}[data-grade="E"]{--tone:#9ebaff}[data-grade="F"]{--tone:#ceafff}
+.grade-chip,.grade-option{display:inline-grid;place-items:center;flex:none;border:0;border-radius:11px;background:var(--tone);color:#182332;font:800 17px/1 system-ui}
+.grade-chip{width:34px;height:34px}
+.drink-card .grade-chip{width:25px;height:25px;border-radius:8px;font-size:13px}
+.grade-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted);line-height:1.35}
+.drink-card .grade-line{border-top:1px solid var(--soft);width:100%;margin-top:auto;padding-top:9px}
+.grade-mine{font-size:12px;color:var(--text);font-weight:600}
+#vote-panel{border-block:1px solid var(--soft);padding:12px 0 8px;display:grid;gap:9px}
+#vote-title{font-size:15px;margin:0}
+#grade-buttons{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:4px 0}
+.grade-option{min-width:0;height:46px;cursor:pointer;touch-action:manipulation;transition:transform .16s,opacity .16s}
+.grade-option[aria-pressed=true]{outline:2px solid var(--text);outline-offset:2px;transform:translateY(-2px)}
+.grade-option:active{transform:scale(.91)}
+.grade-option:disabled{opacity:.6}
+#vote-feedback{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:38px}
+#vote-msg{font-size:13px;line-height:1.35;color:var(--text)}
+#vote-remove,#rank-update,#vote-again{border:0;background:none;color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;min-height:40px;padding:4px;white-space:nowrap;cursor:pointer}
+#rank-page{padding-top:24px}
+.rank-switch{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:18px;margin:18px 0 6px}
+.rank-switch button{flex:1;background:none;color:var(--muted);border:0;font:inherit;font-size:14px;font-weight:650;min-height:42px;border-radius:15px}
+.rank-switch [aria-pressed=true]{background:var(--panel);color:var(--text);box-shadow:0 2px 6px #0001}
+.rank-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);gap:6px}
+#rank-list{display:grid;gap:8px;margin:8px 0 20px}
+.rank-row{display:flex;align-items:center;text-align:left;width:100%;border:1px solid var(--soft);border-radius:18px;background:var(--panel);color:var(--text);font:inherit;gap:12px;padding:14px 12px;cursor:pointer}
+.rank-row:active{background:var(--soft)}
+.rank-no{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:20px;text-align:center}
+.rank-text{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.rank-sub{font-size:12px;line-height:1.45;color:var(--muted)}
+.rank-empty{padding:24px 18px;text-align:center;background:var(--panel);border-radius:22px;display:grid;gap:12px;justify-items:center}
+.rank-empty p{margin:0 auto}
+#rank-info{color:var(--muted);font-size:13px;line-height:1.55}
+#rank-info summary{cursor:pointer;color:var(--text);padding:10px 0}
+#rank-info p{max-width:none;margin:0 0 10px}
+#drink-title{overflow-wrap:anywhere}
+@media(max-width:350px){.detail-wrap{padding-inline:15px}#grade-buttons{gap:5px}}
+@media(prefers-reduced-motion:reduce){.grade-option{transition:none}}
+#grade-buttons{grid-auto-flow:row;grid-template-columns:1fr;gap:6px}
+#grade-buttons .grade-option{height:auto;min-height:53px;padding:7px 10px;display:grid;grid-template-columns:36px 1fr;gap:11px;text-align:left;background:var(--soft);color:var(--text);border:1px solid transparent;border-radius:15px;font:inherit;line-height:1.25}
+#grade-buttons .grade-option[aria-pressed=true]{border-color:var(--tone);outline:none;background:color-mix(in srgb,var(--tone) 12%,var(--panel));transform:none}
+#grade-buttons .grade-option[aria-pressed=true] b:after{content:'  ✓'}
+.grade-meaning{display:grid;gap:2px;font-size:14px}
+.grade-meaning span{font-size:12px;color:var(--muted)}
+.drink-card .grade-line .grade-chip{color:#182332;font:800 13px/1 system-ui}
+#vote-panel .grade-line{font-size:13px}
+#drink-art .drink-picture{height:80px}#drink-art svg{height:67px}
+#drink-detail{max-height:92dvh}
+#drink-detail #drink-close{position:sticky;float:right;top:8px;right:auto;margin:8px 12px -52px 0;background:var(--panel);border-radius:50%;box-shadow:0 2px 10px var(--shadow)}
+#drink-art{clear:both}
+#rank-info .grade-line{margin:8px 0;flex-wrap:nowrap}
+#rank-info .grade-meaning{color:var(--text)}
+#rank-list .grade-chip{font-size:18px}
+#vote-feedback{flex-wrap:wrap}
+#drink-detail #vote-title{margin:0}
 </style></head><body><div id="udtl-startup" role="status" aria-label="Загрузка UDTL"><div class="launch-center" aria-hidden="true"><svg class="launch-cup" viewBox="0 0 120 132" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="launchStroke" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5fdff"/><stop offset=".40" stop-color="#c0eff9"/><stop offset="1" stop-color="#0cceeb"/></linearGradient><linearGradient id="launchStraw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2fbff"/><stop offset="1" stop-color="#55c9e8"/></linearGradient><linearGradient id="launchWater" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#02def4"/><stop offset=".55" stop-color="#0782d0"/><stop offset="1" stop-color="#064b99"/></linearGradient><clipPath id="launchCupClip"><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z"/></clipPath></defs><path d="M66 51L83 9Q85 6 90 5L101 3" fill="none" stroke="url(#launchStraw)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z" fill="#389ee8" fill-opacity=".04"/><g clip-path="url(#launchCupClip)"><g class="launch-fill"><path d="M17 76C37 86 47 85 61 78S86 65 103 72V137H17Z" fill="url(#launchWater)"/></g></g><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z" fill="none" stroke="url(#launchStroke)" stroke-linejoin="round" stroke-width="6"/><path d="M21 49Q23 31 41 31H79Q97 31 99 49" fill="none" stroke="url(#launchStroke)" stroke-width="6"/><path d="M17 51H103" fill="none" stroke="#d8f6ff" stroke-width="8.5" stroke-linecap="round"/></svg><div class="launch-word">UDTL</div></div><div class="launch-credit">Powered by <strong>Duduha</strong></div></div>
 <script>
 (()=>{const splash=document.getElementById('udtl-startup'),started=performance.now();let theme;try{theme=localStorage.getItem('udtl-theme')}catch(_){}splash.classList.toggle('light',theme==='light'||(theme!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches));let done=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let watchdog;function finish(){if(done)return;done=true;clearTimeout(watchdog);setTimeout(()=>{const fill=splash.querySelector('.launch-fill');const from=getComputedStyle(fill).transform; if(!reduced&&fill.animate){fill.animate([{transform:from},{transform:'translateY(0px)'}],{duration:320,easing:'cubic-bezier(.22,.75,.22,1)',fill:'forwards'});}splash.classList.add('ready');setTimeout(()=>{splash.classList.add('leaving');const app=document.getElementById('app');if(app)app.inert=false;setTimeout(()=>{splash.hidden=true;},reduced?0:450);},reduced?0:320);},reduced?0:Math.max(0,480-(performance.now()-started)));}window.addEventListener('udtl-startup-ready',finish,{once:true});watchdog=setTimeout(finish,8500);document.addEventListener('DOMContentLoaded',()=>{const app=document.getElementById('app');if(app&&!splash.classList.contains('leaving'))app.inert=true;},{once:true});})();
@@ -238,7 +291,18 @@ nav>.tab{touch-action:pan-y}
     <p id="rq-status" role="status"></p><div id="rq-list"></div>
   </div>
 </dialog>
-<main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.4.0</p><dialog id="drink-detail" aria-labelledby="drink-title"><div class="detail-wrap"><button id="drink-close" type="button" aria-label="Закрыть">×</button><div id="drink-art"></div><small id="drink-kind"></small><h2 id="drink-title"></h2><p id="drink-desc"></p><p class="drink-next">Оценки и отзывы появятся в следующей версии.</p></div></dialog></section><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1>Рейтинг</h1><p>Выбор сообщества UDTL.</p><div class="feature"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg></div><b>Лучшие напитки</b></div><p class="coming-soon">Общий рейтинг появится после запуска оценок.</p><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1>Тир-листы</h1><p>Создавай свои подборки.</p><div class="feature"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg></div><b>Мои списки</b></div><p class="coming-soon">Создание тир-листов ещё в разработке.</p><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1>Профиль</h1><p>Твоё личное пространство.</p><div class="feature" id="profile-card"><div class="account-head"><div id="profile-avatar" aria-hidden="true">U</div><div><h2 id="profile-name">Пользователь UDTL</h2><p id="profile-username"></p></div></div><div><p class="account-label">Способ входа</p><div class="account-value">Telegram</div></div><div id="profile-date-box" hidden><p class="account-label">В UDTL с</p><div class="account-value" id="profile-date"></div></div><p id="profile-status" role="status" aria-live="polite"></p><button id="rq-admin" class="account-button" hidden>Модерация заявок</button><button id="sign-out" type="button" class="account-button">Выйти из аккаунта</button></div></section></main><div id="dock" inert aria-hidden="true"><button id="dockToggle" aria-controls="nav" aria-expanded="true" aria-label="Скрыть нижнее меню" title="Скрыть нижнее меню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button><div id="dockClip"><div id="dockClipInner"><nav id="nav" aria-label="Разделы UDTL"><div id="indicator" aria-hidden="true"><div id="lensOptics"><div id="lensContent"></div></div></div><div id="edgeWave" aria-hidden="true"></div><button class="tab selected" aria-label="Главная" aria-current="page"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg><span>Главная</span></button><button class="tab" aria-label="Каталог" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="tube"><path d="M24 28L28 7Q29 4 33 5L40 7" stroke-width="4"/><path class="shine" d="M24 28L28 7Q29 4 33 5L40 7"/><ellipse cx="40" cy="7" rx="1.7" ry="2" fill="currentColor" stroke="none"/><ellipse cx="40" cy="7" rx=".7" ry="1" class="detail" stroke="none"/></g><path class="depth" d="M10 15H38L34 36Q33 40 29 40H19Q15 40 14 36Z"/><path class="water" d="M14 27Q19 24 24 27T34 27L32 36Q32 38 29 38H19Q16 38 16 36Z"/><circle class="bubble" cx="21" cy="34" r="1.3" fill="currentColor" stroke="none"/><circle class="bubble" cx="29" cy="36" r="1" fill="currentColor" stroke="none"/><path class="shine" d="M15 20L18 33"/><path d="M8 15H40"/></svg><span>Каталог</span></button><button class="tab" aria-label="Рейтинг" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg><span>Рейтинг</span></button><button class="tab" aria-label="Тир-листы" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg><span>Тир-листы</span></button><button class="tab" aria-label="Профиль" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="person"><circle class="depth" cx="24" cy="13" r="8"/><path class="depth" d="M9 35Q9 24 24 24T39 35Q39 40 34 40H14Q9 40 9 35Z"/><path class="shine" d="M20 10Q21 8 24 8M14 33Q16 29 21 28"/></g><circle class="orbit" cx="24" cy="24" r="22" stroke-dasharray="30 109"/></svg><span>Профиль</span></button></nav></div></div></div><div id="themeFlash" aria-hidden="true"></div><div class="js-status" id="js-status" role="status">JavaScript не запущен · тест 11 · Water Lens</div></div><script>
+<dialog id="drink-detail" aria-labelledby="drink-title"><button id="drink-close" type="button" aria-label="Закрыть">×</button><div class="detail-wrap"><div id="drink-art"></div><small id="drink-kind"></small><h2 id="drink-title"></h2><section id="vote-panel" aria-labelledby="vote-title">
+ <div id="vote-total" class="grade-line"></div>
+ <h3 id="vote-title">Твоя оценка</h3>
+ <div id="grade-buttons" role="group" aria-label="Выбери оценку"></div>
+ <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
+</section>
+<p id="drink-desc"></p></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.5.0</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
+<div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
+<div id="rank-list"></div>
+<details id="rank-info"><summary>Как считается рейтинг?</summary><p id="rank-scale"></p><p>Общий тир определяется по среднему баллу. На середине между тирами выбираем высший. При равном среднем выше напиток с большим числом голосов, затем сортируем по алфавиту. Напитки без оценок остаются в каталоге.</p><p>У тебя один голос за напиток. Его можно изменить или убрать в карточке.</p></details></section>
+<section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1>Тир-листы</h1><p>Создавай свои подборки.</p><div class="feature"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg></div><b>Мои списки</b></div><p class="coming-soon">Создание тир-листов ещё в разработке.</p><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1>Профиль</h1><p>Твоё личное пространство.</p><div class="feature" id="profile-card"><div class="account-head"><div id="profile-avatar" aria-hidden="true">U</div><div><h2 id="profile-name">Пользователь UDTL</h2><p id="profile-username"></p></div></div><div><p class="account-label">Способ входа</p><div class="account-value">Telegram</div></div><div id="profile-date-box" hidden><p class="account-label">В UDTL с</p><div class="account-value" id="profile-date"></div></div><p id="profile-status" role="status" aria-live="polite"></p><button id="rq-admin" class="account-button" hidden>Модерация заявок</button><button id="sign-out" type="button" class="account-button">Выйти из аккаунта</button></div></section></main><div id="dock" inert aria-hidden="true"><button id="dockToggle" aria-controls="nav" aria-expanded="true" aria-label="Скрыть нижнее меню" title="Скрыть нижнее меню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button><div id="dockClip"><div id="dockClipInner"><nav id="nav" aria-label="Разделы UDTL"><div id="indicator" aria-hidden="true"><div id="lensOptics"><div id="lensContent"></div></div></div><div id="edgeWave" aria-hidden="true"></div><button class="tab selected" aria-label="Главная" aria-current="page"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg><span>Главная</span></button><button class="tab" aria-label="Каталог" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="tube"><path d="M24 28L28 7Q29 4 33 5L40 7" stroke-width="4"/><path class="shine" d="M24 28L28 7Q29 4 33 5L40 7"/><ellipse cx="40" cy="7" rx="1.7" ry="2" fill="currentColor" stroke="none"/><ellipse cx="40" cy="7" rx=".7" ry="1" class="detail" stroke="none"/></g><path class="depth" d="M10 15H38L34 36Q33 40 29 40H19Q15 40 14 36Z"/><path class="water" d="M14 27Q19 24 24 27T34 27L32 36Q32 38 29 38H19Q16 38 16 36Z"/><circle class="bubble" cx="21" cy="34" r="1.3" fill="currentColor" stroke="none"/><circle class="bubble" cx="29" cy="36" r="1" fill="currentColor" stroke="none"/><path class="shine" d="M15 20L18 33"/><path d="M8 15H40"/></svg><span>Каталог</span></button><button class="tab" aria-label="Рейтинг" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg><span>Рейтинг</span></button><button class="tab" aria-label="Тир-листы" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg><span>Тир-листы</span></button><button class="tab" aria-label="Профиль" aria-current="false"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="person"><circle class="depth" cx="24" cy="13" r="8"/><path class="depth" d="M9 35Q9 24 24 24T39 35Q39 40 34 40H14Q9 40 9 35Z"/><path class="shine" d="M20 10Q21 8 24 8M14 33Q16 29 21 28"/></g><circle class="orbit" cx="24" cy="24" r="22" stroke-dasharray="30 109"/></svg><span>Профиль</span></button></nav></div></div></div><div id="themeFlash" aria-hidden="true"></div><div class="js-status" id="js-status" role="status">JavaScript не запущен · тест 11 · Water Lens</div></div><script>
 (function(){
 'use strict';
 const v=document.getElementById('viewport'),nav=document.getElementById('nav'),indicator=document.getElementById('indicator'),tabs=Array.from(nav.querySelectorAll(':scope > .tab')),app=document.getElementById('app'),theme=document.getElementById('theme'),status=document.getElementById('js-status');
@@ -320,7 +384,7 @@ function hideGlass(){cancelAnimationFrame(glassFrame);glassFrame=0;gliding=false
 function paint(pos){if(reduced()||nav.inert)return;rawTarget=pos;const side=pos<0?-1:pos>4?1:0;target=clamp(pos,0,4);pressure=side?clamp(Math.abs(pos-target)/.55,0,1):0;if(side&&side!==pressedWall)hit(side,.60+pressure*.40);pressedWall=side;wake();}
 function beginGlass(origin){if(reduced()||nav.inert)return;if(!gliding&&visible<.02){glassPos=target=clamp(origin,0,4);velocity=shape=shapeV=impact=contact=contactV=pressure=0;pressedWall=wall=0;visible=0;drawGlass();}gliding=true;holdUntil=0;wake();}
 function endGlass(destination){if(!gliding&&visible===0)return;gliding=false;pressedWall=0;pressure=0;holdUntil=performance.now()+100;paint(destination);}
-function mark(i){active=i;tabs.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-current',j===i?'page':'false');lensTabs[j].classList.toggle('selected',j===i);});}
+function mark(i){if(i===2&&active!==2)window.dispatchEvent(new Event('udtl-rank-open'));active=i;tabs.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-current',j===i?'page':'false');lensTabs[j].classList.toggle('selected',j===i);});}
 const tubes=[tabs[1],lensTabs[1]].map(b=>b.querySelector('.tube')),tubePaths=tubes.flatMap(t=>Array.from(t.querySelectorAll('path'))),tubeEnds=tubes.flatMap(t=>Array.from(t.querySelectorAll('ellipse')));
 const initialPath=tubePaths[0].getAttribute('d');
 function resetTube(){tubePaths.forEach(p=>p.setAttribute('d',initialPath));tubeEnds.forEach((e,j)=>{e.setAttribute('cx',40);e.setAttribute('cy',7);e.setAttribute('rx',j%2===0?1.7:.7);});}
@@ -516,9 +580,14 @@ let category='all', lastCard=null;
 const names=new Map(categories), normalize=value=>value.toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
 const art={bottle:'<path d="M22 8h20v7H22zM24 15v7l-6 7v29q0 5 5 5h18q5 0 5-5V29l-6-7v-7"/><path d="M19 36q13-6 26 0v19H19z" fill="currentColor" opacity=".18"/>',carton:'<path d="M18 22 26 10h22v12l4 5v35H18zM18 22h25l9 5M43 22v40M26 10l5 12"/><path d="M22 36h17v18H22z" fill="currentColor" opacity=".18"/>',cup:'<path d="M14 24h34v20q0 11-11 11H25q-11 0-11-11zM48 28h5q9 0 9 8t-9 8h-5M9 61h49M24 17q-5-5 0-10M35 17q-5-5 0-10"/><path d="M16 33h30v10q0 10-10 10H26q-10 0-10-10z" fill="currentColor" opacity=".18"/>',glass:'<path d="M13 14h38l-5 43q-.5 5-6 5H24q-5 0-6-5zM16 32q8-4 16 0t16 0"/><path d="M17 33q8-4 15 0t16 0l-3 23q-.5 4-5 4H24q-4 0-5-4z" fill="currentColor" opacity=".18"/>',can:'<rect x="18" y="10" width="28" height="52" rx="8"/><path d="M22 16h20M22 56h20M36 24 25 37h9l-5 12 13-16h-9z"/>',wine:'<path d="M18 10h28l4 20q0 16-18 17-18-1-18-17zM32 47v14M22 62h20M16 28q8-3 16 0t16 0"/><path d="M16 29q8-3 16 0t16 0q1 14-16 16-17-2-16-16z" fill="currentColor" opacity=".18"/>'};
 function picture(type){const box=document.createElement('div');box.className='drink-picture';box.setAttribute('aria-hidden','true');box.innerHTML='<svg viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+art[type]+'</svg>';return box;}
-function showDrink(d,card){lastCard=card;const artBox=$('drink-art');artBox.dataset.item=d[0];artBox.replaceChildren(picture(d[2]));if(d[0].length===36)loadPicture(d[0],artBox);$('drink-kind').textContent=names.get(d[1]);$('drink-title').textContent=d[3];$('drink-desc').textContent=d[4];dialog.showModal();$('drink-close').focus();}
-$('drink-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{if(lastCard?.isConnected && document.getElementById('app').classList.contains('signed-in'))lastCard.focus();lastCard=null;});
-function render(){const q=normalize(search.value),result=drinks.filter(d=>(category==='all'||category===d[1])&&(!q||normalize(d[3]+' '+names.get(d[1])+' '+d[4]).includes(q)));const fragment=document.createDocumentFragment();for(const d of result){const b=document.createElement('button');b.type='button';b.className='drink-card';b.dataset.drinkId=d[0];const title=document.createElement('strong'),meta=document.createElement('span');title.textContent=d[3];meta.textContent=names.get(d[1]);b.append(picture(d[2]),title,meta);b.addEventListener('click',()=>showDrink(d,b));fragment.append(b)}grid.replaceChildren(fragment);$('drink-count').textContent='Найдено: '+result.length+' из '+drinks.length;$('drink-empty').hidden=!!result.length;$('drink-reset').hidden=category==='all'&&!q;$('drink-clear').hidden=!search.value;for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.category===category));}
+function showDrink(d,card){lastCard=card;const artBox=$('drink-art');artBox.dataset.item=d[0];artBox.replaceChildren(picture(d[2]));if(d[0].length===36)loadPicture(d[0],artBox);$('drink-kind').textContent=names.get(d[1]);$('drink-title').textContent=d[3];$('drink-desc').textContent=d[4];selectedDrink=d;paintVote();dialog.showModal();dialog.scrollTop=0;$('drink-close').focus({preventScroll:true});}
+$('drink-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{
+ if(dialog.open)return;
+ const target=lastCard?.isConnected?lastCard:Array.from(rankList.children).find(el=>el.dataset.drinkId===selectedDrink?.[0]);
+ if(target&&currentUserId)target.focus({preventScroll:true});
+ lastCard=null;selectedDrink=null;
+});
+function render(){badges.clear();const q=normalize(search.value),result=drinks.filter(d=>(category==='all'||category===d[1])&&(!q||normalize(d[3]+' '+names.get(d[1])+' '+d[4]).includes(q)));const fragment=document.createDocumentFragment();for(const d of result){const b=document.createElement('button');b.type='button';b.className='drink-card';b.dataset.drinkId=d[0];const title=document.createElement('strong'),meta=document.createElement('span');title.textContent=d[3];meta.textContent=names.get(d[1]);b.append(picture(d[2]),title,meta);attachGrade(b,d[0]);b.addEventListener('click',()=>showDrink(d,b));fragment.append(b)}grid.replaceChildren(fragment);$('drink-count').textContent='Найдено: '+result.length+' из '+drinks.length;$('drink-empty').hidden=!!result.length;$('drink-reset').hidden=category==='all'&&!q;$('drink-clear').hidden=!search.value;for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.category===category));}
 function buildFilters(){filters.replaceChildren();
 for(const [id,label] of [['all','Все'],...names]){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.category=id;b.addEventListener('click',()=>{category=id;render()});filters.append(b)}
 }
@@ -665,6 +734,145 @@ window.addEventListener('udtl-session-changed',()=>{
 });
 window.addEventListener('online',()=>{if(currentUserId)checkRole()});
 
+const scale=[
+ ['S','Шедевр','Один из моих любимых напитков.'],
+ ['A','Отлично','Мне очень нравится. Буду брать часто.'],
+ ['B','Хорошо','С удовольствием выпью ещё.'],
+ ['C','Обычно','Выпью, если предложат. Сам вряд ли выберу.'],
+ ['D','Не понравилось','Допить могу, но снова не возьму.'],
+ ['F','Провал','Даже допивать не хочется.']
+];
+const titleFor=g=>scale.find(x=>x[0]===g)?.[1];
+const tierFor=s=>scale[6-Math.round(s.points/s.votes)][0];
+const valueFor=s=>(s.points/s.votes).toFixed(2).replace('.',',');
+const votesText=n=>n+' '+(n%100>=11&&n%100<=14?'голосов':n%10===1?'голос':n%10>=2&&n%10<=4?'голоса':'голосов');
+const realDrink=id=>typeof id==='string'&&id.length===36;
+const gradeButtons=$('grade-buttons'),rankList=$('rank-list'),voteMsg=$('vote-msg');
+let scores=new Map(),mode='idle',personal=false,selectedDrink=null,saving=null,seq=0;
+const badges=new Map();
+function chip(grade){
+ const c=make('span',grade,'grade-chip');c.dataset.grade=grade;
+ c.setAttribute('aria-label',grade+' — '+titleFor(grade));return c;
+}
+function meaning([g,name,phrase]){
+ const wrap=make('span','','grade-meaning');wrap.append(make('b',name),make('span',phrase));return wrap;
+}
+function summary(box,id,detail=false){
+ box.replaceChildren();
+ const stat=scores.get(id);
+ if(!stat){box.textContent=mode==='ready'?'Пока без оценок':mode==='loading'?'Загрузка оценок…':'';return}
+ const grade=tierFor(stat);
+ box.append(chip(grade),make('div',(detail?titleFor(grade)+' · ':'')+valueFor(stat)+' из 6 · '+votesText(stat.votes),'rank-sub'));
+ if(!detail&&stat.mine)box.append(make('div','Твоя оценка — '+stat.mine,'grade-mine'));
+}
+function attachGrade(card,id){
+ if(!realDrink(id))return;
+ const box=make('div','','grade-line');badges.set(id,box);summary(box,id);card.append(box);
+}
+function setupGrades(){
+ $('rank-scale').textContent='От 6 баллов за S до 1 за F. Каждый голос имеет одинаковый вес.';
+ for(const item of scale){
+  const g=item[0],button=action('',()=>vote(g));
+  button.className='grade-option';button.dataset.grade=g;
+  button.append(chip(g),meaning(item));gradeButtons.append(button);
+  const line=make('div','','grade-line');line.append(chip(g),meaning(item));$('rank-info').append(line);
+ }
+ $('vote-remove').onclick=()=>vote(null);
+ $('vote-again').onclick=()=>loadScores();
+ $('rank-update').onclick=()=>drinks.some(d=>realDrink(d[0]))?loadScores():refresh();
+ $('rank-all').onclick=()=>{personal=false;drawRanking()};
+ $('rank-own').onclick=()=>{personal=true;drawRanking()};
+ window.addEventListener('udtl-session-changed',()=>{
+  seq++;saving=null;personal=false;selectedDrink=null;scores.clear();mode='idle';
+ });
+ window.addEventListener('udtl-rank-open',()=>{if(currentUserId&&mode==='ready'&&!saving)loadScores(true)});
+}
+function paintVote(note=''){
+ if(!selectedDrink)return;
+ const id=selectedDrink[0],stat=scores.get(id),mine=stat?.mine,live=realDrink(id);
+ const ready=live&&mode==='ready';
+ summary($('vote-total'),id,true);
+ gradeButtons.hidden=!ready;
+ $('vote-remove').hidden=!ready||!mine;
+ $('vote-remove').disabled=!!saving;
+ $('vote-again').hidden=!live||mode!=='error';
+ for(const b of gradeButtons.children){
+  b.disabled=!!saving||!ready;b.setAttribute('aria-pressed',String(mine===b.dataset.grade));
+ }
+ voteMsg.textContent=!live?'Оценивать можно только опубликованные напитки.':
+ mode==='error'?'Не удалось загрузить оценки.':!ready?'Загружаем оценки…':
+ saving?'Сохраняем…':note||(mine?'Твоя оценка — '+mine+' · '+titleFor(mine):'Выбери один вариант.');
+}
+function drawRanking(){
+ const own=$('rank-own'),all=$('rank-all');
+ own.setAttribute('aria-pressed',String(personal));all.setAttribute('aria-pressed',String(!personal));
+ $('rank-update').disabled=!!saving||mode==='loading';
+ rankList.replaceChildren();
+ const rows=drinks.filter(([id])=>personal?scores.get(id)?.mine:scores.has(id));
+ rows.sort((a,b)=>{
+  const x=scores.get(a[0]),y=scores.get(b[0]);
+  const diff=personal?scale.findIndex(t=>t[0]===x.mine)-scale.findIndex(t=>t[0]===y.mine):
+   y.points/y.votes-x.points/x.votes||y.votes-x.votes;
+  return diff||a[3].localeCompare(b[3],'ru');
+ });
+ $('rank-count').textContent=mode==='ready'?(personal?'Ты оценил · ':'С оценками · ')+rows.length:'';
+ if(mode!=='ready'||!rows.length){
+  const empty=make('div','','rank-empty');
+  const label=mode==='error'?'Не удалось загрузить оценки':mode==='loading'?'Загружаем рейтинг…':
+   mode==='idle'?'Ждём опубликованный каталог':personal?'Ты ещё не оценивал напитки':'Пока нет голосов';
+  empty.append(make('b',label));
+  if(mode==='ready'){
+   empty.append(make('p','Открой напиток в каталоге и выбери оценку от S до F.'));
+   const go=action('Открыть каталог',()=>$('open-catalog').click());go.className='account-button';empty.append(go);
+  }
+  rankList.append(empty);return;
+ }
+ rows.forEach((d,i)=>{
+  const stat=scores.get(d[0]),tier=tierFor(stat),g=personal?stat.mine:tier;
+  const row=action('',()=>showDrink(d,row));row.className='rank-row';row.dataset.drinkId=d[0];
+  const info=make('span','','rank-text');
+  info.append(make('b',d[3]),make('span',(personal?'Общий тир '+tier+' · ' : titleFor(tier)+' · ')+valueFor(stat)+' из 6 · '+votesText(stat.votes),'rank-sub'));
+  row.append(make('span',String(i+1),'rank-no'),info,chip(g));rankList.append(row);
+ });
+}
+function redrawScores(note){
+ for(const [id,box] of badges)summary(box,id);
+ drawRanking();paintVote(note);
+}
+function applyScores(data){
+ if(!Array.isArray(data))throw Error();
+ scores=new Map(data.filter(s=>s.votes>0).map(s=>[s.id,s]));mode='ready';
+}
+async function loadScores(quiet=false){
+ if(!currentUserId||saving)return;
+ const request=++seq;
+ if(!quiet){mode='loading';redrawScores()}
+ try{
+  const data=await rpc('scores');
+  if(request!==seq)return;
+  applyScores(data);
+ }catch{if(request!==seq)return;mode='error';scores.clear()}
+ redrawScores();
+}
+async function vote(grade){
+ const id=selectedDrink?.[0];
+ if(!realDrink(id)||!currentUserId||mode!=='ready'||saving)return;
+ if(grade&&scores.get(id)?.mine===grade)return;
+ const request=++seq;saving=id;paintVote();$('rank-update').disabled=true;
+ let note='';
+ try{
+  const data=await rpc('rate',{item:id,grade});
+  if(request!==seq)return;
+  applyScores(data);note=grade?'Сохранено · '+grade+' — '+titleFor(grade):'Оценка убрана.';
+ }catch{
+  if(request!==seq)return;
+  mode='error';scores.clear();
+ }finally{
+  if(request===seq){saving=null;redrawScores(selectedDrink?.[0]===id?note:'')}
+ }
+}
+setupGrades();
+
 const source=$('catalog-source'), retry=$('catalog-retry');
 const examples=drinks.slice(), localNames=new Map(names);
 const slugs={'plant-drinks':'plant','milk-and-dairy':'milk','plant-based-drinks':'plant','soft-drinks':'soda',
@@ -681,7 +889,9 @@ function replaceCatalog(rows,labels,message){
   for(const row of rows)drinks.push(row);
   source.textContent=message;
   buildFilters();
-  render();
+  if(!rows.some(d=>realDrink(d[0]))){if(!saving)seq++;mode='idle';scores.clear()}
+  render();drawRanking();
+  if(rows.some(d=>realDrink(d[0])))loadScores();
 }
 async function refresh(){
   pending?.abort();
@@ -728,7 +938,7 @@ window.addEventListener('udtl-session-changed',()=>{
   if(currentUserId)setTimeout(()=>{if(currentUserId&&!pending)refresh()},0);
 });
 buildFilters();
-render();
+render();drawRanking();
 }
 })();
 </script>
