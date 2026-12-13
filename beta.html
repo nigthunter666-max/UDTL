@@ -1,0 +1,86 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>UDTL · Закрытая бета</title>
+<style>*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100dvh;background:linear-gradient(145deg,#eff9ff,#cbdff6);font:17px/1.45 system-ui;color:#20384e}main{width:min(90%,400px);background:#ffffffed;border-radius:32px;text-align:center;padding:36px 20px;box-shadow:0 12px 40px #27547714}b{color:#0875bd;font-size:26px;font-weight:950}h1{font-size:26px;margin:12px 0}p{margin:12px auto 22px;max-width:290px}small{display:block;margin:12px;color:#456079}button{border:0;border-radius:25px;padding:12px 20px;color:#0762a1;background:#e6f4ff;font:inherit}#test{position:fixed;inset:0;width:100%;height:100%;border:0;background:#eff9ff}#status:empty{display:none}</style></head>
+<body><main id="box"><b>UDTL</b><h1>Закрытая бета</h1><p>Войди через Telegram с аккаунта, для которого открыт доступ.</p><div id="telegram-widget" hidden></div><p role="status" id="status">Проверяем доступ…</p><button hidden id="exit">Сменить аккаунт</button><small>Тестовые отзывы и оценки останутся в бете.</small></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+  integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+  crossorigin="anonymous"></script>
+<script>
+(()=>{
+const url='https://vrfhuwssmcwadduwbxpf.supabase.co',key='sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5',status=document.querySelector('#status'),login=document.querySelector('#telegram-widget'),exit=document.querySelector('#exit'),box=document.querySelector('#box');
+if(!window.supabase){status.textContent='Не удалось загрузить вход. Обнови страницу.';return}
+const client=supabase.createClient(url,key,{auth:{storageKey:'udtl-private19-auth',detectSessionInUrl:false}});
+let submitting=false,frame,checking=false;
+function lock(msg){frame?.remove();frame=null;delete window.beta;box.hidden=false;status.textContent=msg;exit.hidden=false}
+async function logout(){lock('Выходим…');const r=await client.auth.signOut({scope:'local'});if(r.error)status.textContent='Ошибка выхода. Попробуй ещё раз.';else location.reload();return r}
+exit.onclick=logout;
+async function result(req){const {data,error}=await req;if(error)throw error;return data}
+const allowed=async()=>await result(client.rpc('udtl_beta19_allowed'))===true;
+const state=(op,args={})=>result(client.rpc('udtl_beta19',{op,args}));
+async function showSession(session){
+ if(!session){login.hidden=false;status.textContent='';widgetStart();return}
+ login.hidden=true;exit.hidden=false;
+ try{
+ if(!await allowed())return lock('У этого аккаунта нет доступа к бете.');
+ status.textContent='Загружаем закрытую сборку…';
+ const [blob,data,cats]=await Promise.all([result(client.storage.from('udtl-private19').download('release.txt')),state('get'),result(client.from('categories').select('id,name,slug').order('name'))]);
+ const buf=await blob.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('');
+ if(hash!=='7c9808a3154650419fb86ec14485c09b3b1f2d59fdbfa025d4bb905caf0aaca5')throw Error('integrity');
+ const catalog=[];
+ for(;;){const part=await result(client.from('drinks').select('id,name,variant_name,description,manufacturer,brand_id,created_at,categories!inner(slug,name)').eq('status','published').order('name').order('id').range(catalog.length,catalog.length+199));catalog.push(...part);if(part.length<200)break}
+ if(!await allowed())return lock('Доступ закрыт.');
+ window.beta={seed:{user:{id:session.user.id},catalog,cats,...data},save:(rev,stateData)=>state('save',{rev,state:stateData}),logout,photo:item=>result(client.rpc('udtl_photo',{item}))};
+ frame=document.createElement('iframe');frame.id='test';frame.title='UDTL · Бета';frame.allow='camera';frame.srcdoc=new TextDecoder().decode(buf);box.hidden=true;document.body.append(frame);
+ }catch(e){lock(e.message==='integrity'?'Версия обновилась. Перезагрузи страницу.':'Не удалось загрузить бету. Проверь сеть и обнови страницу.')}
+}
+async function check(){if(!frame||checking)return;checking=true;try{if(!await allowed())lock('Доступ закрыт.')}catch{lock('Не удалось проверить доступ. Обнови страницу.')}finally{checking=false}}
+setInterval(check,60000);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'&&frame)lock('Сеанс завершён. Обнови страницу.')});
+  window.onTelegramAuth = async (user) => {
+    if (submitting) return;
+    submitting = true;
+    status.textContent = "Проверяем вход…";
+    try {
+      const response = await fetch(url + "/functions/v1/telegram-auth-v2", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        body: JSON.stringify(user),
+      });
+      const data = await response.json();
+      if (response.status === 409) {
+        status.textContent = "Это подтверждение уже использовано. Обнови страницу и войди заново.";
+        return;
+      }
+      if (!response.ok || typeof data.access_token !== "string" || typeof data.refresh_token !== "string") {
+        throw new Error("Missing session");
+      }
+      const result = await client.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+      if (result.error || !result.data.session) throw new Error("Session not saved");
+      return await showSession(result.data.session);
+      status.textContent = "";
+    } catch {
+      status.textContent = "Не удалось войти. Обнови страницу и попробуй снова.";
+    } finally { submitting = false; }
+  };
+
+
+function widgetStart(){
+  // Register the callback before loading the Telegram widget.
+  const widget = document.createElement("script");
+  widget.async = true;
+  widget.src = "https://telegram.org/js/telegram-widget.js?22";
+  widget.setAttribute("data-telegram-login", "UltimateDrinkBot");
+  widget.setAttribute("data-size", "large");
+  widget.setAttribute("data-radius", "20");
+  widget.setAttribute("data-onauth", "onTelegramAuth(user)");
+  widget.onerror = () => {
+    if (!login.hidden) status.textContent = "Кнопка Telegram не загрузилась. Обнови страницу.";
+  };
+  document.getElementById("telegram-widget").append(widget);
+
+
+}
+client.auth.getSession().then(({data})=>showSession(data.session)).catch(()=>lock('Обнови страницу для входа.'));
+})();
+</script></body></html>
