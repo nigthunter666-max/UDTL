@@ -312,8 +312,9 @@ nav>.tab{touch-action:pan-y}
       <label>Название с брендом и вкусом<input id="rq-name" required maxlength="120" placeholder="Например, лимонад «Байкал»"></label>
       <label>Категория<select id="rq-cat" required><option value="">Выбери категорию</option></select></label>
       <label>Производитель · необязательно<input id="rq-maker" maxlength="100" placeholder="С упаковки напитка"></label>
-      <label>Описание · необязательно<textarea id="rq-desc" maxlength="1000" rows="3" placeholder="Какой у напитка вкус?"></textarea></label>
-      <label>Фото · необязательно<input id="rq-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+      <label>Описание · обязательно<textarea id="rq-desc" required maxlength="1000" rows="3" placeholder="Опиши вкус и особенности именно этого напитка"></textarea></label>
+      <label>Фото напитка · обязательно<input id="rq-file" required aria-describedby="rq-photo-help" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
+      <p id="rq-photo-help">Сфотографируй упаковку так, чтобы были видны название и вкус. Для напитка без упаковки покажи сам напиток. До 20 МБ.</p>
       <img id="rq-preview" alt="Фото для заявки" hidden>
       <button id="rq-remove" type="button" hidden>Убрать фото</button>
       <p>После проверки описание и фото станут видны в каталоге. Загружай только свои фотографии напитка без людей и личных данных.</p>
@@ -405,7 +406,7 @@ nav>.tab{touch-action:pan-y}
  <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-cancel" hidden>Отмена</button><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
 </section>
 <p id="drink-desc"></p>
-<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.6.0</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.6.1</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
 <div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
 <div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
 <div id="rank-list"></div>
@@ -705,6 +706,7 @@ function action(label,fn,primary=false){
 const fmtError=e=>({
  in_catalog:'Такой напиток уже есть в каталоге.',in_queue:'Этот напиток уже на проверке.',
  bad_proposal:'Проверь название и категорию.',need_reason:'Укажи причину отказа.',
+ description_required:'Добавь описание напитка.',photo_required:'Прикрепи фото напитка.',
  bad_photo:'Выбери другое фото.',daily_limit:'Лимит в 20 заявок за сутки исчерпан.',
  login_required:'Войди через Telegram заново.',not_allowed:'Нет прав для этого действия.',
  already_reviewed:'Заявку уже рассмотрели. Обнови список.'
@@ -714,8 +716,8 @@ async function rpc(name,args={}){
  if(error)throw error;
  return data;
 }
-function clearPhoto(){
- photoVersion++;jpeg=null;$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
+function clearPhoto(resetInput=true){
+ photoVersion++;jpeg=null;if(resetInput)$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
  $('rq-preview').removeAttribute('src');send.disabled=busy;
 }
 function resetSheet(){
@@ -729,7 +731,7 @@ $('rq-close').onclick=()=>sheet.close();
 sheet.addEventListener('close',()=>{if(!sheet.open)resetSheet()});
 $('rq-remove').onclick=()=>{clearPhoto();msg.textContent=''};
 $('rq-file').onchange=async e=>{
- const file=e.target.files[0];clearPhoto();if(!file)return;
+ const file=e.target.files[0];clearPhoto(false);if(!file){msg.textContent='Прикрепи фото напитка.';return}
  const token=photoVersion;send.disabled=true;msg.textContent='Готовим фото…';
  const src=URL.createObjectURL(file);
  try{
@@ -746,7 +748,7 @@ $('rq-file').onchange=async e=>{
    }
   }
   throw Error();
- }catch{if(token===photoVersion)msg.textContent='Фото не прикреплено. Выбери JPEG или PNG до 20 МБ.'}
+ }catch{if(token===photoVersion){clearPhoto();msg.textContent='Фото не прикреплено. Выбери JPEG или PNG до 20 МБ.'}}
  finally{URL.revokeObjectURL(src);if(token===photoVersion)send.disabled=busy}
 };
 async function propose(){
@@ -765,9 +767,12 @@ form.onsubmit=async e=>{
  e.preventDefault();if(busy||send.disabled)return;
  const token=view,title=$('rq-name').value.trim(),cat=$('rq-cat').value;
  if(!title||!cat){msg.textContent='Укажи название и категорию.';return}
+ const details=$('rq-desc').value.trim();
+ if(!details){msg.textContent='Добавь описание напитка.';$('rq-desc').focus();return}
+ if(!jpeg){msg.textContent='Прикрепи фото напитка.';$('rq-file').focus();return}
  busy=send.disabled=true;msg.textContent='Отправляем…';
  try{
-  await rpc('propose',{title,cat,maker:$('rq-maker').value.trim(),details:$('rq-desc').value.trim(),photo:jpeg});
+  await rpc('propose',{title,cat,maker:$('rq-maker').value.trim(),details,photo:jpeg});
   if(token!==view)return;
   openSheet('Заявка отправлена');msg.textContent='«'+title+'» на проверке. Решение появится в разделе «Мои заявки».';
   list.append(action('Мои заявки',()=>showList(false),true));
@@ -797,6 +802,7 @@ function entry(row,queue,token,page){
    if(yes.disabled)return;
    const reason=note.value.trim();
    if(!approve&&!reason){error.textContent='Напиши причину отказа.';note.focus();return}
+   if(approve&&(!row.has_photo||!row.details?.trim())){error.textContent='Для публикации нужны фото и описание.';return}
    if(approve&&row.has_photo&&!card.querySelector('img')?.naturalWidth){error.textContent='Перед публикацией проверь фото.';return}
    if(!confirm((approve?'Опубликовать':'Отклонить')+' «'+row.title+'»?'))return;
    yes.disabled=no.disabled=true;error.textContent='Сохраняем…';
