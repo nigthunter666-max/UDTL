@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -128,15 +129,25 @@ h1 {
   box-shadow: 0 8px 24px #168AC226;
 }
 
-.telegram-title {
-  font-size: 19px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
 .telegram-caption {
   font-size: 13px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+}
+
+#telegram-widget {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 40px;
+}
+
+#telegram-widget iframe {
+  display: block;
+  border: 0;
+  border-radius: 20px;
+  clip-path: inset(0 round 20px);
+  -webkit-clip-path: inset(0 round 20px);
+  background: transparent;
 }
 
 .note, footer {
@@ -224,7 +235,6 @@ footer {
     </section>
 
     <div class="telegram" id="login" hidden>
-      <div class="telegram-title">Войти через Telegram</div>
       <div class="telegram-caption">Используй свой аккаунт Telegram</div>
       <div id="telegram-widget"></div>
     </div>
