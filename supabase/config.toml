@@ -1,0 +1,5 @@
+
+project_id = "udtl"
+
+[functions.telegram-auth-v2]
+verify_jwt = false
