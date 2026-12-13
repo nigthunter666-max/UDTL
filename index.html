@@ -385,7 +385,7 @@ nav>.tab{touch-action:pan-y}
 
  <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-cancel" hidden>Отмена</button><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
 </section>
-<p id="drink-desc"></p></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.5.8</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<p id="drink-desc"></p></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.5.9</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
 <div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
 <div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
 <div id="rank-list"></div>
@@ -406,26 +406,21 @@ function moveRest(p,smooth=false){restPos=clamp(p,0,4);rest.classList.toggle('sm
 const lensTabs=tabs.map(b=>{const c=b.cloneNode(true);c.removeAttribute('aria-current');c.removeAttribute('aria-label');c.tabIndex=-1;c.disabled=true;c.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));lens.appendChild(c);return c;});
 // disabled only prevents interaction; explicit color rules keep the visual treatment unchanged.
 function report(message){status.textContent='JavaScript работает · '+message;}
-// The droplet lives independently of selection and survives native momentum.
-let target=0,glassPos=0,velocity=0,impact=0,wall=0,glassFrame=0,lastTime=0,pressedWall=0,visible=0,gliding=false,holdUntil=0,shape=0,shapeV=0;
-let contact=0,contactV=0,pressure=0,rawTarget=0;
-function hit(side,force){wall=side;impact=Math.max(impact,clamp(force,0,1));shapeV+=Math.min(4,force*2.7);contactV+=Math.min(3,force*1.6);}
+// Pointer coordinates own the centre. Only the glass surface softens on drag.
+let target=0,glassPos=0,glassFrame=0,lastTime=0,visible=0,gliding=false,shape=0;
+let snapFrom=0,snapTime=0;
+
 function drawGlass(){
  const cell=(nav.clientWidth-6)/5, h=nav.clientHeight;
  if(cell<=0||h<=0)return;
- const baseH=h*1.14, baseW=Math.max(cell*1.25,baseH*1.55);
- const stick=clamp(contact,0,1), stretch=clamp(shape,-.19,1.05);
  const q=visible*visible*(3-2*visible);
- const fullH=clamp(baseH*(1-stretch*.15+stick*.17),h*.97,h*1.32);
- const fullW=clamp(baseW*(1+stretch*.40-stick*.14),fullH*1.23,Math.min(nav.clientWidth-2,baseW*1.65));
- const hh=(h-6)+(fullH-(h-6))*q;
- const w=(cell-4)+(fullW-(cell-4))*q;
  const center=3+(glassPos+.5)*cell;
- const freeX=clamp(center-w/2,-5,nav.clientWidth-w+5);
- const wallX=wall<0?-5:nav.clientWidth-w+5;
- const x=freeX+(wallX-freeX)*stick*.68*q,y=(h-hh)/2;
- const radius=hh/2,rl=radius*(1-(wall<0?.12*stick:0)),rr=radius*(1-(wall>0?.12*stick:0));
- const left=rl,right=rr;
+ const edge=Math.min(center,nav.clientWidth-center);
+ const fullW=Math.min(cell*(1.15+.09*shape),2*(edge+2));
+ const w=cell-4+(fullW-cell+4)*q;
+ const hh=h-6+(6+h*(.07-.045*shape))*q;
+ const x=center-w/2,y=(h-hh)/2;
+ const left=hh/2,right=left,rl=left,rr=left;
  indicator.style.width=w+'px';indicator.style.height=hh+'px';
  indicator.style.borderRadius=`${left}px ${right}px ${right}px ${left}px / ${rl}px ${rr}px ${rr}px ${rl}px`;
  indicator.style.transform=`translate3d(${x}px,${y}px,0)`;
@@ -436,42 +431,42 @@ function drawGlass(){
  indicator.style.setProperty('--lens-progress',String(q));
  nav.classList.toggle('morphing',visible>0);
  nav.classList.toggle('lensing',q>.18);
- indicator.style.setProperty('--impact',clamp(impact*.40+stick*.24,0,.68).toFixed(3));
- indicator.style.setProperty('--side',wall<0?'0%':wall>0?'100%':'50%');
- indicator.style.setProperty('--contact',stick.toFixed(3));
- // Magnification and slight anisotropic refraction make the copied controls bend like water.
- const zx=1+q*(.15+Math.min(.055,Math.abs(velocity)*.002)+stick*.025),zy=1+q*(.20+stick*.04);
+ const zx=1+q*.14,zy=1+q*.16;
  lens.style.width=nav.clientWidth+'px';lens.style.height=h+'px';
  const cx=x+w/2,cy=h/2;
  lens.style.transform=`translate3d(${(1-zx)*cx-x}px,${(1-zy)*cy-y}px,0) scale(${zx},${zy})`;
 }
 function animateGlass(now){
- glassFrame=0;let dt=Math.min(.085,Math.max(0,(now-lastTime)/1000));lastTime=now;
- const total=dt,steps=Math.max(1,Math.ceil(dt/.0035));dt/=steps;
- for(let n=0;n<steps;n++){
-  const wallDistance=wall<0?glassPos:4-glassPos;
-  const attachment=contact>0.02&&wall!==0&&wallDistance<.66?contact:0;
-  const pull=attachment*(wall<0?-1:1)*12;
-  velocity=clamp(velocity+(650*(target-glassPos)-34*velocity+pull)*dt,-46,46);glassPos+=velocity*dt;
-  if(glassPos<0||glassPos>4){const side=glassPos<0?-1:1,speed=Math.abs(velocity);glassPos=side<0?0:4;velocity*=-.22;if(speed>.65)hit(side,speed*.13);}
-  const distance=wall<0?glassPos:4-glassPos;
-  const near=wall!==0?clamp(1-distance/.75,0,1):0;
-  const desiredContact=near*clamp((pressedWall?(.58+pressure*.42):0)+impact*.55,0,1);
-  contactV+=(155*(desiredContact-contact)-14*contactV)*dt;contact+=contactV*dt;
-  if(contact<0||contact>1){contact=clamp(contact,0,1);contactV*=.35;}
-  const desired=clamp(Math.abs(velocity)*.047+contact*.12,0,1.05);shapeV+=(150*(desired-shape)-13*shapeV)*dt;shape+=shapeV*dt;shape=clamp(shape,-.19,1.05);impact*=Math.exp(-4.2*dt);
+ glassFrame=0;
+ const dt=clamp(now-lastTime,0,64);lastTime=now;
+ shape*=Math.exp(-dt/65);
+ if(gliding)visible=Math.min(1,visible+dt/105);
+ else{
+  const k=clamp((now-snapTime)/155,0,1);
+  glassPos=target+(snapFrom-target)*(1-k)**3;
+  visible=Math.max(0,visible-dt/205);
+  if(!visible){glassPos=target;shape=0}
  }
- const still=Math.abs(target-glassPos)<.012&&Math.abs(velocity)<.10&&impact<.028&&Math.abs(shape)<.025&&Math.abs(shapeV)<.12&&contact<.025&&Math.abs(contactV)<.12;
- const show=gliding||now<holdUntil||!still;
- if(show){visible=Math.min(1,visible+total/0.22);}else{visible=Math.max(0,visible-total/0.36);}
- if(still&&!gliding){glassPos=target;velocity=0;shape=0;shapeV=0;impact=0;contact=contactV=0;}
- drawGlass();if(show||visible>0)glassFrame=requestAnimationFrame(animateGlass);
+ drawGlass();
+ if(gliding?(visible<1||shape>.002):visible>0)glassFrame=requestAnimationFrame(animateGlass);
 }
-function wake(){if(!glassFrame&&!reduced()){lastTime=performance.now();glassFrame=requestAnimationFrame(animateGlass);}}
-function hideGlass(){cancelAnimationFrame(glassFrame);glassFrame=0;gliding=false;holdUntil=0;visible=0;velocity=shape=shapeV=impact=contact=contactV=pressure=0;pressedWall=wall=0;indicator.style.opacity='0';nav.style.setProperty('--rest-opacity','1');nav.style.setProperty('--lens-progress','0');indicator.style.setProperty('--lens-progress','0');nav.classList.remove('lensing','morphing');moveRest(active);}
-function paint(pos){if(reduced()||nav.inert)return;rawTarget=pos;const side=pos<0?-1:pos>4?1:0;target=clamp(pos,0,4);pressure=side?clamp(Math.abs(pos-target)/.55,0,1):0;if(side&&side!==pressedWall)hit(side,.60+pressure*.40);pressedWall=side;wake();}
-function beginGlass(origin){if(reduced()||nav.inert)return;if(!gliding&&visible<.02){glassPos=target=clamp(origin,0,4);velocity=shape=shapeV=impact=contact=contactV=pressure=0;pressedWall=wall=0;visible=0;drawGlass();}gliding=true;holdUntil=0;wake();}
-function endGlass(destination){if(!gliding&&visible===0)return;gliding=false;pressedWall=0;pressure=0;holdUntil=performance.now()+100;paint(destination);}
+function wake(){if(!glassFrame&&!reduced()){lastTime=performance.now();glassFrame=requestAnimationFrame(animateGlass)}}
+function hideGlass(){cancelAnimationFrame(glassFrame);glassFrame=0;gliding=false;visible=shape=0;indicator.style.opacity='0';nav.style.setProperty('--rest-opacity','1');nav.style.setProperty('--lens-progress','0');indicator.style.setProperty('--lens-progress','0');nav.classList.remove('lensing','morphing');moveRest(active);}
+function paint(pos){
+ if(reduced()||nav.inert)return;
+ const next=clamp(pos,0,4);
+ shape=Math.min(1,Math.max(shape,Math.abs(next-glassPos)*2));
+ glassPos=target=next;drawGlass();wake();
+}
+function beginGlass(origin){
+ if(reduced()||nav.inert||gliding)return;
+ gliding=true;glassPos=target=clamp(origin,0,4);shape=0;wake();
+}
+function endGlass(destination){
+ gliding=false;snapTime=performance.now();snapFrom=glassPos;target=clamp(destination,0,4);
+ if(!visible){glassPos=target;moveRest(target)}
+ wake();
+}
 function mark(i){if(i===2&&active!==2)window.dispatchEvent(new Event('udtl-rank-open'));active=i;tabs.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-current',j===i?'page':'false');lensTabs[j].classList.toggle('selected',j===i);});}
 const tubes=[tabs[1],lensTabs[1]].map(b=>b.querySelector('.tube')),tubePaths=tubes.flatMap(t=>Array.from(t.querySelectorAll('path'))),tubeEnds=tubes.flatMap(t=>Array.from(t.querySelectorAll('ellipse')));
 const initialPath=tubePaths[0].getAttribute('d');
@@ -485,12 +480,13 @@ function select(i,source){
  if(source==='нижнее меню'&&!reduced()){endGlass(i);}else{hideGlass();moveRest(from);void rest.offsetWidth;moveRest(i,true);}
  v.scrollTo({left:i*v.clientWidth,behavior:reduced()?'auto':'smooth'});report(source+': '+tabs[i].getAttribute('aria-label'));clearTimeout(settle);settle=setTimeout(finishScroll,550);
 }
-function sync(){frame=0;if(drag&&drag.moved)return;const p=v.scrollLeft/Math.max(1,v.clientWidth);
+function sync(){frame=0;if(drag)return;const p=v.scrollLeft/Math.max(1,v.clientWidth);
  if(requested!==null)return; // Programmatic scrolling must never pull a released droplet backwards.
  if(nativeSwipe){moveRest(p);}
  const i=clamp(Math.round(p),0,4);if(i!==active){mark(i);play(i);report('свайп: '+tabs[i].getAttribute('aria-label'));}
 }
 function finishScroll(){
+ if(drag)return;
  const p=v.scrollLeft/Math.max(1,v.clientWidth),i=clamp(Math.round(p),0,4);
  if(requested!==null&&Math.abs(p-requested)>.035&&performance.now()-requestTime<1300){settle=setTimeout(finishScroll,160);return;} if(requested!==null&&Math.abs(p-requested)>.035){const destination=requested;v.scrollTo({left:destination*v.clientWidth,behavior:'instant'});requested=null;mark(destination);if(!gliding&&visible===0)moveRest(destination);return;}
  requested=null; if(i!==active){mark(i);play(i);}
@@ -515,7 +511,7 @@ function moveNav(id,x,y){
  if(!drag||drag.id!==id)return;
  drag.lastX=x;drag.lastY=y;
  const dx=x-drag.x,dy=y-drag.y;
- if(!drag.moved){if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)*.8)return;drag.moved=true;beginGlass(active);}
+ if(!drag.moved){if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)*.8)return;drag.moved=true;beginGlass(pos(x));}
  if(reduced())moveRest(pos(x));else paint(pos(x));
 }
 function finishNav(id,x,y,cancel=false){
@@ -524,7 +520,7 @@ function finishNav(id,x,y,cancel=false){
  const dx=x-g.x,dy=y-g.y;
  const moved=g.moved||(!cancel&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy));
  if(cancel){if(g.moved){if(reduced())moveRest(active);else endGlass(active);}return;}
- if(moved){if(!reduced()){beginGlass(active);paint(pos(x));}select(Math.round(pos(x)),'нижнее меню');}
+ if(moved){if(!reduced()){beginGlass(pos(x));paint(pos(x));}select(Math.round(pos(x)),'нижнее меню');}
  else if(Math.abs(dx)<12&&Math.abs(dy)<12){const r=nav.getBoundingClientRect();if(y>=r.top-8&&y<=r.bottom+8)select(Math.round(pos(x)),'нажатие');}
 }
 nav.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.changedTouches[0];lastTouchAt=performance.now();startNav(t.identifier,t.clientX,t.clientY,'touch');if(e.cancelable)e.preventDefault();},{passive:false});
@@ -546,7 +542,7 @@ toggle.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;d
 toggle.addEventListener('pointerup',e=>{if(!dockGesture||dockGesture.id!==e.pointerId)return;const dy=e.clientY-dockGesture.y,dx=e.clientX-dockGesture.x;dockGesture=null;if(Math.abs(dy)>18&&Math.abs(dy)>Math.abs(dx)){blockToggle=performance.now()+350;collapse(dy>0);}});
 toggle.addEventListener('pointercancel',()=>{dockGesture=null;});
 toggle.addEventListener('click',()=>{if(performance.now()>blockToggle)collapse(!dock.classList.contains('collapsed'));});
-let previousWidth=v.clientWidth;window.addEventListener('resize',()=>{if(v.clientWidth!==previousWidth){previousWidth=v.clientWidth;requested=active;requestTime=performance.now();hideGlass();v.scrollLeft=active*v.clientWidth;sync();clearTimeout(settle);settle=setTimeout(finishScroll,180);}});
+let previousWidth=v.clientWidth;window.addEventListener('resize',()=>{if(v.clientWidth!==previousWidth){drag=null;previousWidth=v.clientWidth;requested=active;requestTime=performance.now();hideGlass();v.scrollLeft=active*v.clientWidth;sync();clearTimeout(settle);settle=setTimeout(finishScroll,180);}});
 hideGlass();mark(0);moveRest(0);report('Water Lens v11 · готово');
 let initialTheme;try{initialTheme=localStorage.getItem('udtl-theme');}catch(_){}setTheme(initialTheme==='light'||(initialTheme!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches));
 function resetNavigation(){if(drag){drag=null;}nativeSwipe=false;screenTouch=null;clearTimeout(settle);if(dock.classList.contains('collapsed'))collapse(false);hideGlass();mark(0);requested=0;requestTime=performance.now();v.scrollTo({left:0,behavior:'instant'});moveRest(0);settle=setTimeout(finishScroll,180);}
@@ -1021,11 +1017,11 @@ function moveBubble(position,smooth=false){
   lensPos=x;
   lens.style.transform='translate3d('+(100*x)+'%,0,0) scale('+(1+stretch)+','+(1-stretch*.42)+')';
  };
- if(calm()||!smooth||Math.abs(dx)<.005){paint(position,ratingDrag&&!calm()?Math.min(.18,Math.abs(dx)*.16):0);return}
+ if(calm()||!smooth||Math.abs(dx)<.005){paint(position,ratingDrag&&!calm()?Math.min(.055,Math.abs(dx)*.1):0);return}
  const t0=performance.now();
  function step(t){
-  const k=bound((t-t0)/310,0,1),r=1-k;
-  paint(bound(start+dx*(1-r*r*Math.cos(k*5)),0,5),.17*Math.sin(k*Math.PI)*Math.min(1,Math.abs(dx)*3));
+  const k=bound((t-t0)/155,0,1),r=1-k;
+  paint(bound(position-dx*r*r*r,0,5),.045*Math.sin(k*Math.PI)*Math.min(1,Math.abs(dx)*3));
   if(k<1)lensFrame=requestAnimationFrame(step);
  }
  lensFrame=requestAnimationFrame(step);
@@ -1040,7 +1036,7 @@ function displayMood(grade,animate=true,pos=null){
   for(const b of gradeKeys)b.dataset.active=String(b.dataset.grade===grade);
   changeMood(pos??i,animate);
  }
- else if(pos!==null)changeMood(pos,true);
+ else changeMood(pos??i,true);
  moveBubble(pos??(i<0?null:i),animate&&pos===null);
 }
 function restoreMood(animate=true){
@@ -1049,17 +1045,19 @@ function restoreMood(animate=true){
 }
 function cancelRatingGesture(){
  if(!ratingDrag)return;
- ratingDrag=null;gradeButtons.dataset.drag='false';restoreMood();paintVote();
+ ratingDrag=null;gradeButtons.dataset.drag='false';paintVote();
 }
 function setupGestures(){
  const position=x=>{
   const box=gradeButtons.getBoundingClientRect();
   return bound((x-box.left-3)*6/Math.max(1,box.width-6)-.5,0,5);
  };
- function preview(x,tap=false){
+ function preview(x){
   const p=position(x);
   previewGrade=ascending[Math.round(p)][0];
-  displayMood(previewGrade,true,tap?null:p);
+  displayMood(previewGrade,true,p);
+  if(ratingDrag.previewed)return;
+  ratingDrag.previewed=true;
   submitVote.disabled=true;submitVote.dataset.status='preview';submitVote.textContent=submitLabel();
   voteMsg.textContent='Отпусти, чтобы выбрать оценку';
  }
@@ -1068,13 +1066,14 @@ function setupGestures(){
   ratingDrag={id:e.pointerId,x:e.clientX,y:e.clientY,drink:selectedDrink[0],moved:false};
   gradeButtons.dataset.drag='true';
   try{gradeButtons.setPointerCapture(e.pointerId)}catch{}
-  preview(e.clientX,true);
+  preview(e.clientX);
  });
  gradeButtons.addEventListener('pointermove',e=>{
   const d=ratingDrag;if(!d||d.id!==e.pointerId)return;
   const dx=Math.abs(e.clientX-d.x),dy=Math.abs(e.clientY-d.y);
   if(!d.moved&&dy>9&&dy>dx){cancelRatingGesture();return}
   if(dx>5)d.moved=true;
+  if(!d.moved&&dy>dx)return;
   preview(e.clientX);
  });
  gradeButtons.addEventListener('pointerup',e=>{
@@ -1089,7 +1088,7 @@ function setupGestures(){
   if(ratingDrag?.id===e.pointerId)cancelRatingGesture();
  });
  window.addEventListener('blur',cancelRatingGesture);
- dialog.addEventListener('close',()=>{if(dialog.open)return;stopCup();ratingDrag=null;gradeButtons.dataset.drag='false'});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;stopCup();cancelAnimationFrame(lensFrame);ratingDrag=null;gradeButtons.dataset.drag='false'});
  gradeButtons.addEventListener('keydown',e=>{
   const i=gradeKeys.indexOf(e.target);if(i<0)return;
   const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:5}[e.key];
