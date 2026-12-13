@@ -302,6 +302,29 @@ nav>.tab{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){#vote-submit{transition:none}}
 @media(max-width:365px){.detail-wrap{padding-inline:14px}.mood-summary{gap:5px}#mood-face{width:100px}#mood-phrase{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#grade-buttons .grade-option,#mood-lens{transition:none}}
+#catalog-shelves[hidden],#catalog-brands[hidden],.catalog-categories button[hidden]{display:none}
+#catalog-shelves{margin-top:10px}
+#catalog-shelves button{font-size:clamp(12px,3.4vw,14px);padding:4px}
+#catalog-page #shelf-caption{font-size:13px;line-height:1.45;color:var(--muted);margin:10px 0 14px}
+#catalog-brands{margin-top:10px;align-items:center}
+#catalog-brands .brand-label{font-size:12px;color:var(--muted);margin-right:4px}
+#catalog-page .shelf-heading{grid-column:1/-1;font-size:17px;letter-spacing:-.4px;margin:12px 0 0;text-align:left}
+#catalog-page .shelf-heading:first-child{margin-top:0}
+#catalog-page .branded{grid-column:1/-1;display:grid;grid-template-columns:34% 1fr;align-items:center;gap:15px}
+.branded .drink-picture{height:124px;overflow:hidden}
+.branded .drink-picture img{width:100%;height:124px;object-fit:contain}
+.product-info{display:grid;min-width:0;gap:6px;overflow-wrap:anywhere}
+.drink-card .product-info>span{font-size:14px;color:var(--accent);font-weight:600}
+.drink-card .product-info>strong{font-size:20px;letter-spacing:-.5px}
+#requests #proposal-fields{display:grid;gap:12px}#requests #proposal-fields[hidden]{display:none}
+#requests .scan-box{border:1px solid var(--glass-edge);border-radius:18px;background:var(--soft);padding:14px;display:grid;gap:9px}
+#requests .scan-box p{margin:0;line-height:1.4;font-size:13px;overflow-wrap:anywhere}
+#requests #scan-text{max-height:90px;overflow:auto;white-space:pre-line}
+#requests #scan-start{color:var(--accent);border:1px solid var(--glass-edge);background:var(--panel)}
+#requests .scan-box button[hidden],#requests #scan-result[hidden]{display:none}
+#requests .scan-box button:disabled{opacity:.55}
+#requests #scan-result{display:grid;gap:8px}
+#requests #match-warning{color:var(--accent);margin:0}
 </style></head><body><div id="udtl-startup" role="status" aria-label="Загрузка UDTL"><div class="launch-center" aria-hidden="true"><svg class="launch-cup" viewBox="0 0 120 132" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="launchStroke" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5fdff"/><stop offset=".40" stop-color="#c0eff9"/><stop offset="1" stop-color="#0cceeb"/></linearGradient><linearGradient id="launchStraw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2fbff"/><stop offset="1" stop-color="#55c9e8"/></linearGradient><linearGradient id="launchWater" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#02def4"/><stop offset=".55" stop-color="#0782d0"/><stop offset="1" stop-color="#064b99"/></linearGradient><clipPath id="launchCupClip"><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z"/></clipPath></defs><path d="M66 51L83 9Q85 6 90 5L101 3" fill="none" stroke="url(#launchStraw)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z" fill="#389ee8" fill-opacity=".04"/><g clip-path="url(#launchCupClip)"><g class="launch-fill"><path d="M17 76C37 86 47 85 61 78S86 65 103 72V137H17Z" fill="url(#launchWater)"/></g></g><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z" fill="none" stroke="url(#launchStroke)" stroke-linejoin="round" stroke-width="6"/><path d="M21 49Q23 31 41 31H79Q97 31 99 49" fill="none" stroke="url(#launchStroke)" stroke-width="6"/><path d="M17 51H103" fill="none" stroke="#d8f6ff" stroke-width="8.5" stroke-linecap="round"/></svg><div class="launch-word">UDTL</div></div><div class="launch-credit">Powered by <strong>Duduha</strong></div></div>
 <script>
 (()=>{const splash=document.getElementById('udtl-startup'),started=performance.now();let theme;try{theme=localStorage.getItem('udtl-theme')}catch(_){}splash.classList.toggle('light',theme==='light'||(theme!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches));let done=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let watchdog;function finish(){if(done)return;done=true;clearTimeout(watchdog);setTimeout(()=>{const fill=splash.querySelector('.launch-fill');const from=getComputedStyle(fill).transform; if(!reduced&&fill.animate){fill.animate([{transform:from},{transform:'translateY(0px)'}],{duration:320,easing:'cubic-bezier(.22,.75,.22,1)',fill:'forwards'});}splash.classList.add('ready');setTimeout(()=>{splash.classList.add('leaving');const app=document.getElementById('app');if(app)app.inert=false;setTimeout(()=>{splash.hidden=true;},reduced?0:450);},reduced?0:320);},reduced?0:Math.max(0,480-(performance.now()-started)));}window.addEventListener('udtl-startup-ready',finish,{once:true});watchdog=setTimeout(finish,8500);document.addEventListener('DOMContentLoaded',()=>{const app=document.getElementById('app');if(app&&!splash.classList.contains('leaving'))app.inert=true;},{once:true});})();
@@ -309,16 +332,26 @@ nav>.tab{touch-action:pan-y}
   <div class="rq-top"><h2 id="req-title">Предложить напиток</h2><button type="button" id="rq-close" aria-label="Закрыть">×</button></div>
   <div class="rq-body">
     <form id="rq-form">
-      <label>Название с брендом и вкусом<input id="rq-name" required maxlength="120" placeholder="Например, лимонад «Байкал»"></label>
-      <label>Категория<select id="rq-cat" required><option value="">Выбери категорию</option></select></label>
-      <label>Производитель · необязательно<input id="rq-maker" maxlength="100" placeholder="С упаковки напитка"></label>
-      <label>Описание · обязательно<textarea id="rq-desc" required maxlength="1000" rows="3" placeholder="Опиши вкус и особенности именно этого напитка"></textarea></label>
       <label>Фото напитка · обязательно<input id="rq-file" required aria-describedby="rq-photo-help" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
       <p id="rq-photo-help">Сфотографируй упаковку так, чтобы были видны название и вкус. Для напитка без упаковки покажи сам напиток. До 20 МБ.</p>
       <img id="rq-preview" alt="Фото для заявки" hidden>
       <button id="rq-remove" type="button" hidden>Убрать фото</button>
+      <div class="scan-box">
+       <b>ИИ-помощник · этикетка</b>
+       <p>Текст на русском и английском распознаётся на устройстве. При первом запуске загрузятся языковые модели.</p>
+       <button type="button" id="scan-start" disabled>Распознать по фото</button>
+       <p id="scan-msg" role="status"></p>
+       <div id="scan-result" hidden><p id="scan-text" dir="auto"></p><button id="scan-apply" type="button">Применить подсказку</button></div>
+      </div>
+      <div id="proposal-fields">
+      <label>Бренд или название<input id="rq-name" required maxlength="120" placeholder="Например, Monster Energy"></label>
+      <label>Серия или вкус<input id="rq-variant" maxlength="80" placeholder="Например, Mango Loco"></label>
+      <p id="match-warning" role="status"></p>
+      <label>Категория<select id="rq-cat" required><option value="">Выбери категорию</option></select></label>
+      <label>Производитель · необязательно<input id="rq-maker" maxlength="100" placeholder="С упаковки напитка"></label>
+      <label>Описание · обязательно<textarea id="rq-desc" required maxlength="1000" rows="3" placeholder="Опиши вкус и особенности именно этого напитка"></textarea></label>
       <p>После проверки описание и фото станут видны в каталоге. Загружай только свои фотографии напитка без людей и личных данных.</p>
-      <button class="rq-primary" id="rq-send">Отправить на проверку</button>
+      <button class="rq-primary" id="rq-send">Отправить на проверку</button></div>
     </form>
     <p id="rq-status" role="status"></p><div id="rq-list"></div>
   </div>
@@ -406,7 +439,7 @@ nav>.tab{touch-action:pan-y}
  <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-cancel" hidden>Отмена</button><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
 </section>
 <p id="drink-desc"></p>
-<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.6.1</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Бренд, вкус или вид напитка" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="catalog-shelves" class="rank-switch" role="group" aria-label="Раздел каталога"><button id="shelf-products">Продукты</button><button id="shelf-types">Виды напитков</button></div><p id="shelf-caption"></p><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div id="catalog-brands" class="catalog-categories" role="group" aria-label="Бренды"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.7.0</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
 <div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
 <div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
 <div id="rank-list"></div>
@@ -692,13 +725,202 @@ $('drink-close').addEventListener('click',()=>dialog.close());dialog.addEventLis
  if(target&&currentUserId)target.focus({preventScroll:true});
  lastCard=null;selectedDrink=null;clearComments();resetVoteDraft();
 });
-function render(){badges.clear();const q=normalize(search.value),result=drinks.filter(d=>(category==='all'||category===d[1])&&(!q||normalize(d[3]+' '+names.get(d[1])+' '+d[4]).includes(q)));const fragment=document.createDocumentFragment();for(const d of result){const b=document.createElement('button');b.type='button';b.className='drink-card';b.dataset.drinkId=d[0];const title=document.createElement('strong'),meta=document.createElement('span');title.textContent=d[3];meta.textContent=names.get(d[1]);b.append(picture(d[2]),title,meta);attachGrade(b,d[0]);b.addEventListener('click',()=>showDrink(d,b));fragment.append(b)}grid.replaceChildren(fragment);$('drink-count').textContent='Найдено: '+result.length+' из '+drinks.length;$('drink-empty').hidden=!!result.length;$('drink-reset').hidden=category==='all'&&!q;$('drink-clear').hidden=!search.value;for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.category===category));}
-function buildFilters(){filters.replaceChildren();
-for(const [id,label] of [['all','Все'],...names]){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.category=id;b.addEventListener('click',()=>{category=id;render()});filters.append(b)}
+const compact=x=>normalize(x||'').replace(/[^a-zа-я0-9]+/g,'');
+const baseTypes=new Set(drinks.map(d=>compact(d[3])));
+let shelf='products',brandFilter='',catalogLive=false;
+const shelves=$('catalog-shelves'),brands=$('catalog-brands');
+const catalogKey=x=>normalize(x).replace(/монстр|монстер/g,'monster').replace(/энерджи/g,'energy').replace(/нитро/g,'nitro').replace(/ред булл?/g,'red bull').replace(/кока[ -]?кола/g,'coca cola').replace(/[^a-zа-я0-9]+/g,' ').trim();
+const product=d=>!!d[5];
+const splitName=name=>name.split(/\s*·\s*/).filter(Boolean);
+const hasPhoto=new Map();
+async function thumbnail(d,box){
+ const id=d[0];
+ if(!realDrink(id)||!product(d))return;
+ try{
+  let src=hasPhoto.get(id);
+  if(!src){
+   const data=await rpc('photo',{item:id});
+   if(!data)return;
+   src='data:image/jpeg;base64,'+data;
+   if(hasPhoto.size>=24)hasPhoto.delete(hasPhoto.keys().next().value);
+   hasPhoto.set(id,src);
+  }
+  if(!box.isConnected)return;
+  const img=make('img');img.alt='';img.src=src;img.decoding='async';box.replaceChildren(img);
+ }catch{}
 }
-search.addEventListener('input',render);$('drink-clear').addEventListener('click',()=>{search.value='';render();search.focus()});$('drink-reset').addEventListener('click',()=>{category='all';search.value='';render()});
+const thumbs=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){
+  thumbs.unobserve(entry.target);thumbnail(entry.target.drink,entry.target);
+ }
+},{root:$('catalog-page'),rootMargin:'150px'});
+function render(){
+ badges.clear();thumbs?.disconnect();
+ const query=catalogKey(search.value),terms=query.split(' ').filter(Boolean);
+ const products=drinks.filter(product),types=drinks.length-products.length;
+ const selecting=query?drinks:drinks.filter(d=>product(d)===(shelf==='products'));
+ const available=selecting.filter(d=>terms.every(w=>catalogKey([d[3],names.get(d[1]),d[4]].join(' ')).includes(w)));
+ const scope=available.filter(d=>category==='all'||category===d[1]);
+ const result=scope.filter(d=>!brandFilter||d[5]===brandFilter);
+ const fragment=document.createDocumentFragment();
+ shelves.hidden=!catalogLive||!!query;
+ $('shelf-products').textContent='Продукты · '+products.length;
+ $('shelf-types').textContent='Виды напитков · '+types;
+ for(const key of ['products','types'])$('shelf-'+key).setAttribute('aria-pressed',String(shelf===key));
+ $('shelf-caption').textContent=query?'Поиск по обоим разделам':!catalogLive?'Примеры без оценок':shelf==='types'?'Общие виды без привязки к бренду.':'Конкретные напитки. У каждого вкуса своя оценка.';
+ for(const b of filters.children){
+  const k=b.dataset.category;b.hidden=k!=='all'&&!available.some(d=>d[1]===k)&&k!==category;
+  b.setAttribute('aria-pressed',String(k===category));
+ }
+ const brandNames=[...new Set(scope.map(d=>d[5]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+ brands.replaceChildren();brands.hidden=!!query||shelf!=='products'||!brandNames.length;
+ if(!brands.hidden){
+  brands.append(make('span','Бренд','brand-label'));
+  for(const name of ['',...brandNames]){
+   const b=action(name||'Все',()=>{brandFilter=name;render()});
+   b.setAttribute('aria-pressed',String(brandFilter===name));brands.append(b);
+  }
+ }
+ result.sort((a,b)=>Number(product(b))-Number(product(a))||names.get(a[1]).localeCompare(names.get(b[1]),'ru')||a[3].localeCompare(b[3],'ru'));
+ let group='';
+ for(const d of result){
+  const key=d[1]+(product(d)?'product':'type');
+  if(key!==group){
+   group=key;
+   const title=make('h3',names.get(d[1])+(query&&!product(d)?' · общий вид':''),'shelf-heading');
+   fragment.append(title);
+  }
+  const b=action('',()=>showDrink(d,b));b.className='drink-card';b.dataset.drinkId=d[0];
+  const artBox=picture(d[2]);b.append(artBox);
+  if(product(d)){
+   b.className+=' branded';artBox.drink=d;
+   const info=make('div','','product-info');info.append(make('span',d[6]?d[5]:names.get(d[1])),make('strong',d[6]||d[3]));
+   attachGrade(info,d[0]);b.append(info);
+   if(thumbs)thumbs.observe(artBox);else thumbnail(d,artBox);
+  }else{b.append(make('strong',d[3]));attachGrade(b,d[0])}
+  fragment.append(b);
+ }
+ grid.replaceChildren(fragment);
+ $('drink-count').textContent='Показано '+result.length+' из '+selecting.length;
+ $('drink-empty').hidden=!!result.length;$('drink-reset').hidden=category==='all'&&!query&&!brandFilter;
+ $('drink-clear').hidden=!search.value;
+}
+function buildFilters(){
+ filters.replaceChildren();
+ for(const [id,label] of [['all','Все'],...[...names].sort((a,b)=>a[1].localeCompare(b[1],'ru'))]){
+  const b=action(label,()=>{category=id;brandFilter='';render()});b.dataset.category=id;filters.append(b);
+ }
+}
+function selectShelf(key){shelf=key;category='all';brandFilter='';search.value='';render()}
+$('shelf-types').onclick=()=>selectShelf('types');
+$('shelf-products').onclick=()=>selectShelf('products');
+search.addEventListener('input',()=>{category='all';brandFilter='';render()});
+$('drink-clear').addEventListener('click',()=>{selectShelf(shelf);search.focus()});
+$('drink-reset').addEventListener('click',()=>selectShelf(shelf));
 const sheet=$('requests'),form=$('rq-form'),list=$('rq-list'),msg=$('rq-status'),send=$('rq-send'),admin=$('rq-admin');
 let view=0,photoVersion=0,jpeg=null,busy=false;
+// Matching stays on the client. Never post a picture to a recognition service.
+const labelRules=[
+ ['energy','Monster Energy','monster energy|монстр энерджи|монстер энерджи|monster|монстр|монстер'],
+ ['energy','Red Bull','red bull|ред булл|ред бул'],['energy','Burn','burn|берн'],['energy','Adrenaline Rush','adrenaline rush|адреналин раш'],
+ ['energy','Gorilla Energy','gorilla energy|gorilla'],['energy','Tornado Energy','tornado energy'],
+ ['soda','Coca-Cola','coca cola|кока кола'],['soda','Pepsi','pepsi|пепси'],['soda','Sprite','sprite|спрайт'],['soda','Fanta','fanta|фанта'],
+ ['water','Боржоми','боржоми|borjomi'],['water','Aqua Minerale','aqua minerale'],['water','Святой Источник','святой источник'],
+ ['tea','Lipton','lipton|липтон'],['milk','Простоквашино','простоквашино'],['juice','J7','j7']
+];
+const samples={
+ energy:'energy drink энергетик энергетический энергетики кофеин таурин caffeine taurine',water:'вода питьевая минеральная water mineral sparkling spring',
+ soda:'газировка лимонад cola soda tonic газированный lemonade',milk:'молоко milk кефир ряженка йогурт кисломолочный dairy',
+ plant:'растительный миндальный овсяный соевый кокосовый oat almond soy',tea:'чай tea улун каркаде матча',
+ coffee:'кофе coffee espresso cappuccino латте эспрессо',juice:'сок соки juice нектар nectar',
+ sport:'изотоник изотонический спортивный isotonic electrolytes электролитный',fermented:'квас kombucha комбуча',
+ alcohol:'пиво beer lager водка вино whisky whiskey вино wine gin джин ром сидр cider алкогольный',
+ traditional:'компот морс какао кисель',cocktails:'коктейль смузи smoothie milkshake',broths:'бульон broth суп'
+};
+const knownVariants=['Ultra Paradise','Ultra White','Ultra Rosa','Ultra Gold','Ultra Fiesta','Mango Loco','Pipeline Punch','Pacific Punch','Nitro Super Dry','Nitro Cosmic Peach','Nitro','Super Dry','Zero Sugar','Sugar Free','Sugarfree','Original','Classic','Ultra','Zero','Без сахара','Оригинальный','Апельсин','Персик','Лимон','Манго','Вишня','Кефир','Молоко','Ряженка'];
+const cleanLabel=s=>normalize(s).replace(/[^a-zа-я0-9]+/g,' ').trim();
+const contains=(text,part)=>!!part&&(' '+text+' ').includes(' '+cleanLabel(part)+' ');
+function suggestLabel(raw){
+ const text=cleanLabel(raw);
+ const hit=labelRules.find(([,,aliases])=>aliases.split('|').some(a=>contains(text,a)));
+ const existing=drinks.find(d=>product(d)&&contains(text,d[5])&&d[6]&&contains(text,d[6]));
+ const brand=existing?.[5]||hit?.[1]||drinks.find(d=>product(d)&&contains(text,d[5]))?.[5]||'';
+ const variant=knownVariants.find(x=>contains(text,x))||existing?.[6]||'';
+ const labels=Object.entries(samples).map(([k,words])=>[k,words.split(' ').filter(x=>contains(text,x)).length]).sort((a,b)=>b[1]-a[1]);
+ const key=existing?.[1]||hit?.[0]||(labels[0][1]>labels[1][1]?labels[0][0]:'');
+ return {brand,variant,key};
+}
+const scan=$('scan-start'),scanMsg=$('scan-msg'),rqName=$('rq-name'),rqVariant=$('rq-variant'),rqCat=$('rq-cat');
+let choices=[],scannerLoader=null,scanJob=null,scanOnly=false;
+let wantsScan=typeof location!=='undefined'&&new URLSearchParams(location.search).get('scan')==='1';
+const proposalName=()=>[rqName.value.trim(),rqVariant.value.trim()].filter(Boolean).join(' · ');
+function checkSimilar(){
+ const name=catalogKey(proposalName()),base=catalogKey(rqName.value);
+ const similar=base.length<2?[]:drinks.filter(d=>realDrink(d[0])&&(compact(catalogKey(d[3]))===compact(name)||(d[5]&&compact(catalogKey(d[5]))===compact(base))));
+ const same=similar.find(d=>compact(catalogKey(d[3]))===compact(name));
+ $('match-warning').textContent=same?'Уже есть в каталоге — '+same[3]+'. Выбери другой вариант.':similar.length?'Похожие карточки — '+similar.slice(0,3).map(d=>d[3]).join(', ')+'. Проверь вкус.':'';
+ return same;
+}
+for(const input of [rqName,rqVariant])input.addEventListener('input',checkSimilar);
+function resetScan(){
+ if(scanJob){scanJob.abort();scanJob=null}
+ scan.disabled=true;scanMsg.textContent='Прикрепи фото с читаемой этикеткой.';
+ $('scan-result').hidden=true;$('scan-text').textContent='';$('scan-apply').onclick=null;
+}
+function loadOCR(){
+ if(window.Tesseract)return Promise.resolve(window.Tesseract);
+ if(!scannerLoader)scannerLoader=new Promise((resolve,reject)=>{
+  const lib=document.createElement('script');
+  lib.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
+  lib.crossOrigin='anonymous';
+  lib.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(Error());
+  lib.onerror=()=>reject(Error());document.head.append(lib);
+ }).catch(err=>{scannerLoader=null;throw err});
+ return scannerLoader;
+}
+scan.onclick=async()=>{
+ if(!jpeg||busy||scanJob)return;
+ const token=photoVersion,job=scanJob=new AbortController(),photo='data:image/jpeg;base64,'+jpeg;
+ let worker,timer;
+ const cancelled=new Promise((_,reject)=>job.signal.addEventListener('abort',()=>reject(Error()),{once:true}));
+ scan.disabled=true;$('scan-result').hidden=true;scanMsg.textContent='Загружаем распознавание…';
+ try{
+  timer=setTimeout(()=>job.abort(),60000);
+  const read=async()=>{
+   const engine=await loadOCR();if(job.signal.aborted)throw Error();
+   worker=await engine.createWorker(['eng','rus'],1,{errorHandler:()=>job.abort()});
+   if(job.signal.aborted){await worker.terminate();throw Error()}
+   scanMsg.textContent='Читаем этикетку…';
+   await worker.setParameters({tessedit_pageseg_mode:'11'});
+   const result=await worker.recognize(photo);
+   return result.data.text.trim();
+  };
+  const raw=await Promise.race([read(),cancelled]);
+  if(token!==photoVersion||job.signal.aborted)return;
+  const guess=suggestLabel(raw),cat=choices.find(x=>(slugs[x.slug]||x.slug)===guess.key);
+  const proposed=[guess.brand,guess.variant,cat?.name].filter(Boolean);
+  $('scan-text').textContent=raw.slice(0,400);$('scan-result').hidden=!raw;
+  scanMsg.textContent=proposed.length?'Проверь подсказку — '+proposed.join(' · ')+'.':'Не уверен в напитке. Сними этикетку крупнее или заполни вручную.';
+  const apply=$('scan-apply');apply.hidden=scanOnly||!proposed.length;
+  apply.onclick=()=>{
+   if(token!==photoVersion||busy)return;
+   if(guess.brand){
+    if(compact(rqName.value)!==compact(guess.brand))rqVariant.value='';
+    rqName.value=guess.brand;
+   }
+   if(guess.variant)rqVariant.value=guess.variant;
+   if(cat)rqCat.value=cat.id;
+   checkSimilar();scanMsg.textContent='Сверь название, вкус и категорию с упаковкой.';apply.hidden=true;
+  };
+ }catch{
+  if(token===photoVersion)scanMsg.textContent='Не удалось прочитать фото. Попробуй ещё раз или заполни поля вручную.';
+ }finally{
+  clearTimeout(timer);
+  if(worker)worker.terminate().catch(()=>{});
+  if(job===scanJob){scanJob=null;scan.disabled=!jpeg}
+ }
+};
+
 const make=(tag,label,cls)=>{const e=document.createElement(tag);if(label)e.textContent=label;if(cls)e.className=cls;return e};
 function action(label,fn,primary=false){
  const b=make('button',label,primary?'rq-primary':'');b.type='button';b.onclick=fn;return b;
@@ -717,11 +939,11 @@ async function rpc(name,args={}){
  return data;
 }
 function clearPhoto(resetInput=true){
- photoVersion++;jpeg=null;if(resetInput)$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
+ photoVersion++;jpeg=null;resetScan();if(resetInput)$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
  $('rq-preview').removeAttribute('src');send.disabled=busy;
 }
 function resetSheet(){
- view++;busy=false;form.reset();clearPhoto();list.replaceChildren();msg.textContent='';sheet.scrollTop=0;
+ view++;busy=false;scanOnly=false;$('proposal-fields').hidden=false;form.reset();choices=[];$('match-warning').textContent='';clearPhoto();list.replaceChildren();msg.textContent='';sheet.scrollTop=0;
 }
 function openSheet(title,edit=false){
  resetSheet();$('req-title').textContent=title;form.hidden=!edit;
@@ -744,7 +966,7 @@ $('rq-file').onchange=async e=>{
    ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);
    const uri=canvas.toDataURL('image/jpeg',.78);
    if(uri.startsWith('data:image/jpeg;base64,')&&uri.length<125000){
-    jpeg=uri.split(',')[1];$('rq-preview').src=uri;$('rq-preview').hidden=$('rq-remove').hidden=false;msg.textContent='';return;
+    jpeg=uri.split(',')[1];scan.disabled=!choices.length;scanMsg.textContent='Фото готово. Можно распознать этикетку.';$('rq-preview').src=uri;$('rq-preview').hidden=$('rq-remove').hidden=false;msg.textContent='';return;
    }
   }
   throw Error();
@@ -756,16 +978,19 @@ async function propose(){
  const select=$('rq-cat');select.replaceChildren(new Option('Выбери категорию',''));
  $('rq-name').value=search.value.trim().slice(0,120);
  try{
-  const {data,error}=await client.from('categories').select('id,name').order('name');
+  const {data,error}=await client.from('categories').select('id,name,slug').order('name');
   if(token!==view)return;
   if(error||!data?.length)throw Error();
+  choices=data;scan.disabled=!jpeg;checkSimilar();
   for(const x of data)select.add(new Option(x.name,x.id));
   send.disabled=false;
  }catch{if(token===view){msg.textContent='Не удалось загрузить категории.';list.append(action('Повторить',propose))}}
 }
 form.onsubmit=async e=>{
- e.preventDefault();if(busy||send.disabled)return;
- const token=view,title=$('rq-name').value.trim(),cat=$('rq-cat').value;
+ e.preventDefault();if(scanOnly||!currentUserId||busy||send.disabled)return;
+ const token=view,title=proposalName(),cat=$('rq-cat').value;
+ if(!rqName.value.trim()||title.length>120){msg.textContent='Укажи название. Вместе со вкусом — до 120 символов.';return}
+ if(checkSimilar()){msg.textContent='Этот напиток уже есть в каталоге.';return}
  if(!title||!cat){msg.textContent='Укажи название и категорию.';return}
  const details=$('rq-desc').value.trim();
  if(!details){msg.textContent='Добавь описание напитка.';$('rq-desc').focus();return}
@@ -840,6 +1065,13 @@ async function checkRole(){
 }
 window.addEventListener('udtl-session-changed',()=>{
  if(sheet.open)sheet.close();resetSheet();admin.hidden=true;
+ if(wantsScan){
+  wantsScan=false;
+  openSheet('Распознать напиток',true);scanOnly=true;
+  $('proposal-fields').hidden=true;send.disabled=true;
+  choices=[...categories,['cocktails','Коктейли'],['fermented','Ферментированные'],['broths','Бульоны']].map(([slug,name])=>({slug,name}));
+  msg.textContent='Демо без отправки в каталог. Снимок обрабатывается на устройстве.';
+ }
  if(currentUserId)setTimeout(()=>{if(currentUserId)checkRole()},0);
 });
 window.addEventListener('online',()=>{if(currentUserId)checkRole()});
@@ -1372,6 +1604,10 @@ function replaceCatalog(rows,labels,message){
   names.clear();
   for(const [key,value] of labels)names.set(key,value);
   if(!names.has(category))category='all';
+  brandFilter='';
+  const live=rows.some(d=>realDrink(d[0]));
+  if(!catalogLive||!live)shelf=rows.some(product)?'products':'types';
+  catalogLive=live;
   drinks.length=0;
   for(const row of rows)drinks.push(row);
   source.textContent=message;
@@ -1391,7 +1627,7 @@ async function refresh(){
     let total;
     do {
       const {data,error,count}=await client.from('drinks')
-        .select('id,name,variant_name,description,manufacturer,categories!inner(slug,name)',{count:'exact'})
+        .select('id,name,variant_name,description,manufacturer,brand_id,categories!inner(slug,name)',{count:'exact'})
         .eq('status','published').order('name').order('id')
         .range(rows.length,rows.length+199).abortSignal(controller.signal);
       if(controller!==pending)return;
@@ -1400,9 +1636,11 @@ async function refresh(){
       for(const item of data){
         const {slug,name}=item.categories;
         const key=Object.hasOwn(slugs,slug)?slugs[slug]:slug;
-        labels.set(key,localNames.get(key)||name);
+        labels.set(key,({cocktails:'Коктейли и смузи',fermented:'Ферментированные',broths:'Бульоны и супы'})[key]||localNames.get(key)||name);
+        const parts=splitName(item.name);
+        const specific=item.brand_id||item.variant_name||item.manufacturer||!baseTypes.has(compact(item.name));
         rows.push([item.id,key,icons.get(key)||'glass',[item.name,item.variant_name].filter(Boolean).join(' · '),
-          [item.manufacturer&&'Производитель — '+item.manufacturer,item.description?.trim()||'Описания пока нет.'].filter(Boolean).join('\n')]);
+          [item.manufacturer&&'Производитель — '+item.manufacturer,item.description?.trim()||'Описания пока нет.'].filter(Boolean).join('\n'),specific?parts[0]:'',item.variant_name||parts.slice(1).join(' · ')]);
       }
     }while(rows.length<total);
     if(rows.length)replaceCatalog(rows,labels,'Опубликованные напитки');
@@ -1417,7 +1655,7 @@ async function refresh(){
 retry.addEventListener('click',refresh);
 window.addEventListener('udtl-session-changed',()=>{
   pending?.abort();
-  pending=null;
+  pending=null;hasPhoto.clear();
   category='all';
   search.value='';
   replaceCatalog(examples,localNames,'Примеры напитков');
