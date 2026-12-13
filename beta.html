@@ -22,13 +22,11 @@ async function showSession(session){
  try{
  if(!await allowed())return lock('У этого аккаунта нет доступа к бете.');
  status.textContent='Загружаем закрытую сборку…';
- const [blob,data,cats]=await Promise.all([result(client.storage.from('udtl-private19').download('release.txt')),state('get'),result(client.from('categories').select('id,name,slug').order('name'))]);
+ const [blob,data]=await Promise.all([result(client.storage.from('udtl-private19').download('tier20.txt')),state('get')]);
  const buf=await blob.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('');
- if(hash!=='7c9808a3154650419fb86ec14485c09b3b1f2d59fdbfa025d4bb905caf0aaca5')throw Error('integrity');
- const catalog=[];
- for(;;){const part=await result(client.from('drinks').select('id,name,variant_name,description,manufacturer,brand_id,created_at,categories!inner(slug,name)').eq('status','published').order('name').order('id').range(catalog.length,catalog.length+199));catalog.push(...part);if(part.length<200)break}
+ if(hash!=='91e74af108bc5eece97c245d322de70b709ce6f61a244970c13b74946c5c0bb8')throw Error('integrity');
  if(!await allowed())return lock('Доступ закрыт.');
- window.beta={seed:{user:{id:session.user.id},catalog,cats,...data},save:(rev,stateData)=>state('save',{rev,state:stateData}),logout,photo:item=>result(client.rpc('udtl_photo',{item}))};
+ window.beta={seed:{user:{id:session.user.id},...data},save:(rev,stateData)=>state('save',{rev,state:stateData}),logout};
  frame=document.createElement('iframe');frame.id='test';frame.title='UDTL · Бета';frame.allow='camera';frame.srcdoc=new TextDecoder().decode(buf);box.hidden=true;document.body.append(frame);
  }catch(e){lock(e.message==='integrity'?'Версия обновилась. Перезагрузи страницу.':'Не удалось загрузить бету. Проверь сеть и обнови страницу.')}
 }
