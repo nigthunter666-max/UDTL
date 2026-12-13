@@ -261,7 +261,7 @@ nav>.tab{touch-action:pan-y}
 #vote-feedback{flex-wrap:wrap}
 #drink-detail #vote-title{margin:0}
 </style><style>.mood-summary{display:flex;align-items:center;gap:12px;min-height:100px;margin:0 0 10px}
-#mood-face{stroke:none;height:auto;aspect-ratio:1;width:clamp(78px,23vw,100px);flex:none;overflow:visible;filter:drop-shadow(0 5px 5px #47230e1c);transform-origin:50% 70%;-webkit-user-select:none;user-select:none}
+#mood-face{stroke:none;height:auto;aspect-ratio:220/250;width:clamp(108px,33vw,154px);flex:none;overflow:visible;filter:drop-shadow(0 3px 4px #07112522);transform-origin:50% 70%;-webkit-user-select:none;user-select:none}
 .mood-words{display:grid;min-width:0;gap:5px}
 #mood-title{font-size:clamp(16px,4.6vw,20px);line-height:1.15;letter-spacing:-.4px}
 #mood-phrase{font-size:13px;color:var(--muted);line-height:1.4;min-height:2.8em}
@@ -276,7 +276,7 @@ nav>.tab{touch-action:pan-y}
 #grade-buttons[data-drag=true] #mood-lens{background-image:radial-gradient(ellipse at 42% -10%,#ffffffc0,transparent 58%),radial-gradient(ellipse at 50% 110%,#a3d8fc77,transparent 47%);box-shadow:inset 0 0 0 1px #e1f3ff88,inset 0 -2px 3px #ffffff42,0 4px 11px #07152538;backdrop-filter:blur(9px) saturate(155%);-webkit-backdrop-filter:blur(9px) saturate(155%)}
 #vote-panel #vote-title{font-size:13px;color:var(--muted)}
 #vote-feedback{min-height:40px}
-@media(max-width:365px){.detail-wrap{padding-inline:14px}.mood-summary{gap:6px}#mood-phrase{font-size:12px}}
+@media(max-width:365px){.detail-wrap{padding-inline:14px}.mood-summary{gap:5px}#mood-face{width:100px}#mood-phrase{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#grade-buttons .grade-option,#mood-lens{transition:none}}
 </style></head><body><div id="udtl-startup" role="status" aria-label="Загрузка UDTL"><div class="launch-center" aria-hidden="true"><svg class="launch-cup" viewBox="0 0 120 132" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="launchStroke" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5fdff"/><stop offset=".40" stop-color="#c0eff9"/><stop offset="1" stop-color="#0cceeb"/></linearGradient><linearGradient id="launchStraw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2fbff"/><stop offset="1" stop-color="#55c9e8"/></linearGradient><linearGradient id="launchWater" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#02def4"/><stop offset=".55" stop-color="#0782d0"/><stop offset="1" stop-color="#064b99"/></linearGradient><clipPath id="launchCupClip"><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z"/></clipPath></defs><path d="M66 51L83 9Q85 6 90 5L101 3" fill="none" stroke="url(#launchStraw)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z" fill="#389ee8" fill-opacity=".04"/><g clip-path="url(#launchCupClip)"><g class="launch-fill"><path d="M17 76C37 86 47 85 61 78S86 65 103 72V137H17Z" fill="url(#launchWater)"/></g></g><path d="M22 51H98L87 113Q86 122 77 122H43Q34 122 33 113Z" fill="none" stroke="url(#launchStroke)" stroke-linejoin="round" stroke-width="6"/><path d="M21 49Q23 31 41 31H79Q97 31 99 49" fill="none" stroke="url(#launchStroke)" stroke-width="6"/><path d="M17 51H103" fill="none" stroke="#d8f6ff" stroke-width="8.5" stroke-linecap="round"/></svg><div class="launch-word">UDTL</div></div><div class="launch-credit">Powered by <strong>Duduha</strong></div></div>
 <script>
@@ -303,31 +303,95 @@ nav>.tab{touch-action:pan-y}
  <h3 id="vote-title">Твоя оценка</h3>
  <div id="mood-wrap" hidden>
  <div class="mood-summary">
-  <svg id="mood-face" viewBox="0 0 112 112" aria-hidden="true" focusable="false">
-   <defs>
-    <radialGradient id="mood-sun" cx=".35" cy=".24" r=".8">
-     <stop stop-color="#fff5a9"/><stop offset=".54" stop-color="#ffda50"/><stop offset=".88" stop-color="#ffb62e"/><stop offset="1" stop-color="#f39427"/>
-    </radialGradient>
-    <radialGradient id="mood-cheek"><stop stop-color="#ff6356" stop-opacity=".85"/><stop offset="1" stop-color="#ff6356" stop-opacity="0"/></radialGradient>
-    <linearGradient id="mood-glint" x2="0" y2="1"><stop stop-color="white" stop-opacity=".7"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
-    <path id="mood-star" d="M0 -12 Q2 -4 5 -4 L12 -4 6 2 8 11 0 6 -8 11 -6 2 -12 -4 -4 -4Z"/>
-    <path id="mood-shine" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10"/>
-   </defs>
-   <circle cx="56" cy="56" r="44" fill="url(#mood-sun)"/>
-   <ellipse cx="49" cy="32" rx="29" ry="16" transform="rotate(-13 49 32)" fill="url(#mood-glint)" opacity=".58"/>
-   <g id="mood-blush" fill="url(#mood-cheek)"><ellipse cx="30" cy="65" rx="15" ry="10"/><ellipse cx="82" cy="65" rx="15" ry="10"/></g>
-   <g fill="none" stroke="#65331d" stroke-linecap="round" stroke-width="4">
-    <path id="mood-brows"/><path id="mood-lids" stroke-width="5"/>
-   </g>
-   <g id="mood-eyes" fill="#50271b"><ellipse cx="39" cy="50" rx="5.4" ry="7.5"/><ellipse cx="73" cy="50" rx="5.4" ry="7.5"/>
-    <g fill="#fff"><circle cx="37.5" cy="47" r="1.8"/><circle cx="71.5" cy="47" r="1.8"/></g>
-   </g>
-   <g id="mood-stars" fill="#8e411e" stroke="#8e411e" stroke-linejoin="round" stroke-width="2" opacity="0"><use href="#mood-star" x="39" y="49"/><use href="#mood-star" x="73" y="49"/></g>
-   <path id="mood-mouth" fill="#572319" stroke="#572319" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
-   <path id="mood-tongue" fill="#ff8274" d="M45 79 Q56 72 67 79 Q56 87 45 79" opacity="0"/>
-   <path id="mood-tear" fill="#6acaef" stroke="#c5f4ff" stroke-width="1.5" d="M30 58Q18 75 30 76Q42 75 30 58" opacity="0"/>
-   <g id="mood-spark" fill="#ffd052" opacity="0"><use href="#mood-shine" x="96" y="20"/><use href="#mood-shine" x="14" y="81"/><use href="#mood-shine" x="103" y="76"/></g>
-  </svg>
+  <svg id="mood-face" viewBox="-110 -137 220 250" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+ <linearGradient id="cup-ice"><stop stop-color="#4c7cae"/><stop offset=".09" stop-color="#8ec6e6"/><stop offset=".24" stop-color="#cbecfc"/><stop offset=".48" stop-color="#ebf9ff"/><stop offset=".73" stop-color="#b9e2f8"/><stop offset=".94" stop-color="#70a7d2"/><stop offset="1" stop-color="#aee0ff"/></linearGradient>
+ <linearGradient id="cup-lime"><stop stop-color="#749738"/><stop offset=".23" stop-color="#c5eb78"/><stop offset=".48" stop-color="#e2faa6"/><stop offset=".82" stop-color="#abe353"/><stop offset="1" stop-color="#659c3b"/></linearGradient>
+ <linearGradient id="cup-tint" x2="0" y2="1"><stop stop-color="#122344" stop-opacity=".8"/><stop offset=".16" stop-color="#28406d" stop-opacity="0"/><stop offset=".8" stop-color="#3787bf" stop-opacity="0"/><stop offset="1" stop-color="#294f87" stop-opacity=".28"/></linearGradient>
+ <linearGradient id="cup-cap"><stop stop-color="#17213f"/><stop offset=".065" stop-color="#536598"/><stop offset=".17" stop-color="#273659"/><stop offset=".45" stop-color="#101834"/><stop offset=".74" stop-color="#28385e"/><stop offset=".87" stop-color="#445685"/><stop offset=".97" stop-color="#18223f"/><stop offset="1" stop-color="#384879"/></linearGradient>
+ <linearGradient id="cup-satin" x2="0" y2="1"><stop stop-color="#bfdbff" stop-opacity=".9"/><stop offset=".26" stop-color="#7488bc" stop-opacity=".18"/><stop offset=".77" stop-color="#09112c" stop-opacity=".08"/><stop offset="1" stop-color="#060e24" stop-opacity=".86"/></linearGradient>
+ <radialGradient id="cup-glove" cx=".35" cy=".2" r=".83"><stop stop-color="#fff"/><stop offset=".54" stop-color="#fff8f4"/><stop offset=".89" stop-color="#cecbdb"/><stop offset="1" stop-color="#a3a3b8"/></radialGradient>
+ <radialGradient id="cup-eye" cx=".55" cy=".59" r=".6"><stop stop-color="#fff"/><stop offset=".65" stop-color="#fffdfd"/><stop offset="1" stop-color="#baaac1"/></radialGradient>
+ <radialGradient id="cup-iris" cx=".45" cy=".83" r=".76"><stop stop-color="#743640"/><stop offset=".56" stop-color="#30152a"/><stop offset="1" stop-color="#160e25"/></radialGradient>
+ <radialGradient id="cup-pink" cx=".33" cy=".28" r=".8"><stop stop-color="#ff9cab"/><stop offset=".45" stop-color="#ff366d"/><stop offset=".9" stop-color="#de074e"/><stop offset="1" stop-color="#a50548"/></radialGradient>
+ <radialGradient id="cup-plump" cx=".35" cy=".25" r=".83"><stop stop-color="#e5ff94"/><stop offset=".58" stop-color="#b7e942"/><stop offset="1" stop-color="#7caa22"/></radialGradient>
+ <linearGradient id="cup-gold"><stop stop-color="#dd7610"/><stop offset=".24" stop-color="#ffd640"/><stop offset=".42" stop-color="#fff094"/><stop offset=".64" stop-color="#ffb416"/><stop offset="1" stop-color="#eb6518"/></linearGradient>
+ <radialGradient id="cup-rose"><stop stop-color="#ff718a" stop-opacity=".78"/><stop offset="1" stop-color="#ff8193" stop-opacity="0"/></radialGradient>
+ <linearGradient id="cup-gum" x2="0" y2="1"><stop stop-color="#210d27"/><stop offset="1" stop-color="#781e3d"/></linearGradient>
+ <linearGradient id="cup-red" x2="0" y2="1"><stop stop-color="#ff9984"/><stop offset=".48" stop-color="#f44e50"/><stop offset="1" stop-color="#ad1733"/></linearGradient>
+ <path id="cup-body-shape" d="M-52 -55 Q0 -64 52 -55 L37 54 Q36 63 0 63 Q-36 63 -37 54Z"/>
+ <path id="cup-rim" d="M-59 -53 L-55 -67 C-52 -78 52 -78 55 -67 L59 -53 Q59 -48 53 -47 Q0 -55 -53 -47 Q-59 -48 -59 -53"/>
+ <g id="cup-love"><path d="M0 15 C-4 12 -23 0 -16 -12 Q-9 -21 0 -11 Q9 -21 16 -12 C23 0 4 12 0 15" fill="url(#cup-pink)" stroke="#ae164b" stroke-width="1.5"/><path d="M-13 -6 Q-12 -13 -6 -12" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></g>
+ <path id="cup-glow" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#ffda54" stroke="#fff0b0" stroke-width="1.4"/>
+ <g id="cup-boot">
+  <path d="M-10 -9 Q-11 -17 -1 -16 L9 -15 L13 -6 Q26 -5 26 9 L-10 9Z" fill="url(#cup-cap)" stroke="#101c3b" stroke-width="1.4"/>
+  <path d="M8 7 C9 -9 26 -6 26 8Z" fill="url(#cup-glove)"/>
+  <path d="M-11 5 Q6 8 26 5 L26 11 Q9 15 -11 11Z" fill="url(#cup-glove)" stroke="#a9b5d0"/>
+  <path d="M-9 -12 L8 -11 M5 -6 L10 -4 M3 -2 L7 0" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.6"/>
+ </g>
+ <g id="cup-knuckles" fill="url(#cup-glove)" stroke="#b5acbe" stroke-width=".8">
+  <path d="M-10 6 Q-17 -2 -12 -9 Q-9 -15 -3 -12 Q2 -17 7 -12 Q14 -12 14 -5 L13 3 Q7 15 -6 11Z"/>
+  <path d="M-3 -12 Q-6 -9 -4 -6 M6 -12 Q3 -10 5 -6" fill="none" stroke-width="1.5"/>
+  <path d="M-12 6 Q-21 -1 -12 -6 L-2 -5 Q6 0 -4 3 L-7 3"/>
+ </g>
+ <g id="cup-palm" fill="url(#cup-glove)" stroke="#bbb5c7" stroke-width="1">
+  <path d="M-12 5 C-18 0 -12 -9 -5 -8 L4 -13 Q10 -16 11 -10 Q18 -11 18 -5 Q25 -4 21 2 Q24 9 6 10 Q-6 14 -12 5Z"/>
+  <path d="M10 -10 L4 -6 M18 -5 L9 -2 M21 2 L12 4" fill="none" stroke-width="1.5"/>
+  <path d="M-13 3 Q-19 -5 -10 -10 L-1 -16 Q6 -17 3 -10 L-2 -5 Q3 -4 3 -1"/>
+ </g>
+ <g id="cup-like" fill="url(#cup-glove)" stroke="#b8afbf" stroke-width="1">
+  <path d="M-12 5 Q-17 -4 -9 -11 L-5 -24 Q-4 -29 1 -27 Q8 -25 4 -11 L11 -11 Q17 -8 13 -4 Q18 0 13 3 Q16 10 5 12 Q-9 14 -12 5Z"/>
+  <path d="M13 -4 H4 M13 3 H4" fill="none" stroke-width="1.5"/>
+ </g>
+ <clipPath id="cup-inside"><path id="cup-lips" fill="black"/></clipPath>
+</defs>
+<ellipse id="cup-shadow" fill="#071125" cy="102" rx="54" ry="6"/>
+<g id="cup-legs" fill="none" stroke-linecap="round">
+ <path id="cup-legs-dark" stroke="#8f8da9" stroke-width="13"/><path id="cup-legs-light" stroke="#fffbf6" stroke-width="10"/>
+ <use id="cup-shoe0" xlink:href="#cup-boot"/><use id="cup-shoe1" xlink:href="#cup-boot"/>
+</g>
+<g id="cup-body">
+ <g stroke-linecap="round" fill="none">
+  <path id="cup-straw-base" stroke="#ac8897" stroke-width="12"/>
+  <path id="cup-straw" stroke="#fff5ea" stroke-width="11"/>
+  <path id="cup-stripes" stroke="url(#cup-red)" stroke-width="11" stroke-dasharray="8 8" stroke-linecap="butt"/>
+  <path id="cup-straw-shine" stroke="#fff" opacity=".55" transform="translate(-1 -2)" stroke-width="2.4"/>
+ </g>
+ <use xlink:href="#cup-body-shape" fill="url(#cup-ice)"/>
+ <use id="cup-sick" xlink:href="#cup-body-shape" fill="url(#cup-lime)"/>
+ <use xlink:href="#cup-body-shape" fill="url(#cup-tint)"/>
+ <path d="M-45 -44 L-32 49" stroke="white" opacity=".3" stroke-width="3" stroke-linecap="round"/>
+ <path d="M-32 56 Q0 63 32 56" stroke="white" opacity=".45" stroke-width="1.5" fill="none"/>
+ <g fill="url(#cup-rose)" id="cup-rosy"><ellipse cx="-31" cy="4" rx="14" ry="9"/><ellipse cx="31" cy="4" rx="14" ry="9"/></g>
+ <g id="cup-expression">
+  <g id="cup-eyes">
+   <g id="cup-eye0"><ellipse rx="12.8" ry="14.3" fill="url(#cup-eye)"/><g id="cup-look0"><ellipse rx="8.5" ry="11" fill="url(#cup-iris)"/><circle cx="-3" cy="-4" r="3" fill="white"/><circle cx="3" cy="2" r="1" fill="#fff"/></g></g>
+   <g id="cup-eye1"><ellipse rx="12.8" ry="14.3" fill="url(#cup-eye)"/><g id="cup-look1"><ellipse rx="8.5" ry="11" fill="url(#cup-iris)"/><circle cx="-3" cy="-4" r="3" fill="white"/><circle cx="3" cy="2" r="1" fill="#fff"/></g></g>
+  </g>
+  <g stroke="#21152a" stroke-linecap="round" fill="none"><path id="cup-brows" stroke-width="4.7"/><path id="cup-lids" stroke-width="4.2"/><path id="cup-wink" stroke-width="5"/></g>
+  <g id="cup-hearts"><use xlink:href="#cup-love" transform="translate(-21 -16) rotate(-12)"/><use xlink:href="#cup-love" transform="translate(21 -16) rotate(12)"/></g>
+  <path id="cup-mouth" fill="url(#cup-gum)" stroke="#341127" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+  <g id="cup-grin" clip-path="url(#cup-inside)"><ellipse cx="1" cy="25" rx="14" ry="9" fill="#ff6c78"/><path d="M-17 1 Q0 6 17 1 L15 9 Q0 14 -15 9Z" fill="#fff7ec"/></g>
+  <g id="cup-cheeks" fill="url(#cup-plump)"><ellipse cx="-29" cy="10" rx="16" ry="16.5"/><ellipse cx="29" cy="10" rx="16" ry="16.5"/></g>
+ </g>
+ <g transform="translate(-25 34) skewX(-8)" fill="#172947" fill-rule="evenodd">
+  <path d="M0 0H4V9Q6 13 8 9V0H12V9Q12 15 6 15Q0 15 0 9Z M14 0H20C29 0 29 15 20 15H14ZM18 4V11H20C24 11 24 4 20 4Z M27 0H39V4H35V15H31V4H27Z M41 0H45V11H52V15H41Z"/>
+ </g>
+ <path d="M-49 -67 L-46 -79 C-44 -87 43 -87 46 -79 L50 -67Z" fill="url(#cup-cap)" stroke="#506187" stroke-width="1.4"/>
+ <path d="M-43 -79Q0 -88 43 -79" fill="none" stroke="#a2c2f2" stroke-width="1.3"/>
+ <use xlink:href="#cup-rim" fill="url(#cup-cap)"/><use xlink:href="#cup-rim" fill="url(#cup-satin)"/>
+ <path d="M-53 -66 Q-38 -73 -7 -72" stroke="#d0e3ff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"/>
+ <g fill="none" stroke-linecap="round"><path id="cup-arm0" stroke="#b8b2c4" stroke-width="12"/><path id="cup-armshine0" stroke="#fff8ed" stroke-width="8"/><path id="cup-arm1" stroke="#b8b2c4" stroke-width="12"/><path id="cup-armshine1" stroke="#fff8ed" stroke-width="8"/></g>
+ <g id="cup-hand0"><use id="cup-fist0" xlink:href="#cup-knuckles"/><use id="cup-palm0" xlink:href="#cup-palm"/></g>
+ <g id="cup-hand1"><use id="cup-fist1" xlink:href="#cup-knuckles"/><use id="cup-palm1" xlink:href="#cup-palm"/><use id="cup-thumb" xlink:href="#cup-like"/></g>
+ <g id="cup-queasy" fill="none" stroke="#c6f977" stroke-width="4" stroke-linecap="round"><path d="M-91 -15Q-85 -19 -81 -13T-71 -11 M-91 -2Q-85 -6 -81 0T-71 2 M-91 11Q-85 7 -81 13T-71 15"/></g>
+ <g id="cup-angry" stroke="#ff5651" stroke-linecap="round" fill="none" stroke-width="4.5"><path d="M-78 -70Q-75 -61 -85 -60M-68 -70Q-70 -61 -60 -61M-60 -51Q-70 -52 -69 -42M-85 -50Q-75 -52 -77 -42"/></g>
+ <g id="cup-crown" stroke="#e89317" stroke-linejoin="round" fill="url(#cup-gold)"><path d="M-19 -6L-8 3 0 -11 9 3 19 -6 15 13Q0 9 -15 13Z"/><circle cx="-19" cy="-6" r="3"/><circle cy="-11" r="3"/><circle cx="19" cy="-6" r="3"/><path d="M-14 9 Q0 5 14 9" stroke="#fff08c" stroke-width="2" fill="none"/></g>
+ <g id="cup-lights"><use id="cup-spark0" xlink:href="#cup-glow"/><use id="cup-spark1" xlink:href="#cup-glow"/><use id="cup-spark2" xlink:href="#cup-glow"/></g>
+ <g id="cup-rays" stroke="#ffc941" stroke-linecap="round" stroke-width="4.5"><path d="M-9 3L-15 -4 M0 0L-1 -11 M9 3L15 -5"/></g>
+</g>
+</svg>
+
   <div class="mood-words"><b id="mood-title"></b><span id="mood-phrase"></span></div>
  </div>
  <div id="grade-buttons" role="group" aria-label="Оценка от F до S"><div id="mood-lens" aria-hidden="true"></div></div>
@@ -335,7 +399,7 @@ nav>.tab{touch-action:pan-y}
 
  <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
 </section>
-<p id="drink-desc"></p></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.5.1</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<p id="drink-desc"></p></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Поиск напитков" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.5.2</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
 <div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
 <div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
 <div id="rank-list"></div>
@@ -618,7 +682,7 @@ let category='all', lastCard=null;
 const names=new Map(categories), normalize=value=>value.toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
 const art={bottle:'<path d="M22 8h20v7H22zM24 15v7l-6 7v29q0 5 5 5h18q5 0 5-5V29l-6-7v-7"/><path d="M19 36q13-6 26 0v19H19z" fill="currentColor" opacity=".18"/>',carton:'<path d="M18 22 26 10h22v12l4 5v35H18zM18 22h25l9 5M43 22v40M26 10l5 12"/><path d="M22 36h17v18H22z" fill="currentColor" opacity=".18"/>',cup:'<path d="M14 24h34v20q0 11-11 11H25q-11 0-11-11zM48 28h5q9 0 9 8t-9 8h-5M9 61h49M24 17q-5-5 0-10M35 17q-5-5 0-10"/><path d="M16 33h30v10q0 10-10 10H26q-10 0-10-10z" fill="currentColor" opacity=".18"/>',glass:'<path d="M13 14h38l-5 43q-.5 5-6 5H24q-5 0-6-5zM16 32q8-4 16 0t16 0"/><path d="M17 33q8-4 15 0t16 0l-3 23q-.5 4-5 4H24q-4 0-5-4z" fill="currentColor" opacity=".18"/>',can:'<rect x="18" y="10" width="28" height="52" rx="8"/><path d="M22 16h20M22 56h20M36 24 25 37h9l-5 12 13-16h-9z"/>',wine:'<path d="M18 10h28l4 20q0 16-18 17-18-1-18-17zM32 47v14M22 62h20M16 28q8-3 16 0t16 0"/><path d="M16 29q8-3 16 0t16 0q1 14-16 16-17-2-16-16z" fill="currentColor" opacity=".18"/>'};
 function picture(type){const box=document.createElement('div');box.className='drink-picture';box.setAttribute('aria-hidden','true');box.innerHTML='<svg viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+art[type]+'</svg>';return box;}
-function showDrink(d,card){lastCard=card;const artBox=$('drink-art');artBox.dataset.item=d[0];artBox.replaceChildren(picture(d[2]));if(d[0].length===36)loadPicture(d[0],artBox);$('drink-kind').textContent=names.get(d[1]);$('drink-title').textContent=d[3];$('drink-desc').textContent=d[4];selectedDrink=d;ratingDrag=null;restoreMood(false);paintVote();dialog.showModal();dialog.scrollTop=0;$('drink-close').focus({preventScroll:true});}
+function showDrink(d,card){lastCard=card;const artBox=$('drink-art');artBox.dataset.item=d[0];artBox.replaceChildren(picture(d[2]));if(d[0].length===36)loadPicture(d[0],artBox);$('drink-kind').textContent=names.get(d[1]);$('drink-title').textContent=d[3];$('drink-desc').textContent=d[4];selectedDrink=d;ratingDrag=null;restoreMood(false);paintVote();dialog.showModal();resumeCup();dialog.scrollTop=0;$('drink-close').focus({preventScroll:true});}
 $('drink-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{
  if(dialog.open)return;
  const target=lastCard?.isConnected?lastCard:Array.from(rankList.children).find(el=>el.dataset.drinkId===selectedDrink?.[0]);
@@ -811,45 +875,118 @@ const ascending=scale.slice().reverse(),gradeKeys=[],lens=$('mood-lens'),face=$(
 const calm=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bound=(n,min,max)=>Math.max(min,Math.min(n,max));
 let ratingDrag=null,shownGrade=undefined,faceFrame=0,lensFrame=0,lensPos=null,previewGrade=null,savingGrade=null;
-const poses=[
- // Mouth half-width, corner, upper/lower curve, brow heights, brow visibility, eyes, lids, stars, blush, tear, tongue.
- [14,80,61,61,39,31,1,.98,0,0,.32,1,0],
- [12,76,65,65,37,33,.95,.8,0,0,.2,0,0],
- [12,72,72,72,34,35,.55,.88,0,0,.16,0,0],
- [15,67,84,84,34,34,0,1,0,0,.55,0,0],
- [19,65,72,101,33,32,0,0,1,0,.85,0,1],
- [21,64,70,105,30,30,0,0,0,1,1,0,1],
- [8,70,76,76,35,35,0,1,0,0,.3,0,0]
-];
-let livePose=poses[6],bounce=null;
-function drawMood(p){
- const [w,y,u,l,bo,bi,brow,eyes,lids,stars,blush,tear,tongue]=p;
- const attr=(id,k,v)=>$('mood-'+id).setAttribute(k,String(v));
- attr('mouth','d','M'+(56-w)+' '+y+' Q56 '+u+' '+(56+w)+' '+y+' Q56 '+l+' '+(56-w)+' '+y+'Z');
- attr('brows','d','M30 '+bo+' Q37 '+(bi-2)+' 46 '+bi+' M66 '+bi+' Q75 '+(bi-2)+' 82 '+bo);
- attr('brows','opacity',brow);
- attr('eyes','transform','translate(0 '+(50*(1-eyes))+') scale(1 '+eyes+')');
- attr('eyes','opacity',Math.min(1,eyes*3));
- attr('lids','d','M31 52Q39 39 47 52 M65 52Q73 39 81 52');
- attr('lids','opacity',lids);attr('stars','opacity',stars);attr('spark','opacity',stars);
- attr('blush','opacity',blush);attr('tear','opacity',tear);attr('tongue','opacity',tongue*tongue);
+// Weights stay continuous when the user reverses direction mid-swipe.
+const cupNodes=new Map();
+function part(id,key,value){
+ let el=cupNodes.get(id);
+ if(!el){el=$('cup-'+id);cupNodes.set(id,el)}
+ const text=String(value);
+ if(el.getAttribute(key)!==text)el.setAttribute(key,text);
 }
-function changeMood(index,animate){
- cancelAnimationFrame(faceFrame);bounce?.cancel();
- const end=poses[index<0?6:index],start=livePose;
- if(!animate||calm()){livePose=end;drawMood(end);return}
- const t0=performance.now();
- function frame(t){
-  const k=bound((t-t0)/185,0,1),blend=1-(1-k)**3;
-  livePose=start.map((v,i)=>v+(end[i]-v)*blend);
-  drawMood(livePose);if(k<1)faceFrame=requestAnimationFrame(frame);
+const fmt=x=>Math.round(x*100)/100;
+function drawCup(weights,t,motion=1){
+ const [f,d,c,b,a,s,n]=weights;
+ const mix=(...values)=>values.reduce((sum,v,i)=>sum+weights[i]*v,0);
+ const sin=(rate,delay=0)=>Math.sin(t*rate+delay)*motion;
+ const op=(id,v)=>part(id,'opacity',fmt(bound(v,0,1)));
+ const path=(id,v)=>part(id,'d',v);
+ const move=(id,x,y,angle=0,sx=1,sy=sx)=>part(id,'transform','translate('+fmt(x)+' '+fmt(y)+') rotate('+fmt(angle)+') scale('+fmt(sx)+' '+fmt(sy)+')');
+ const pop=v=>bound((v-.52)*2.09,0,1);
+ const pulse=(phase,width)=>motion*Math.exp(-Math.pow(phase/width,2));
+ const breath=sin(2.85),wiggle=sin(3.1,-.7);
+ const leap=a*motion*Math.pow(Math.max(0,Math.sin(t*4.15)),1.6);
+ const tilt=mix(8,-5,-4,5,4,4,0)+wiggle*(1.6+f*3.2+s)+d*sin(12)*.8+leap*5;
+ const rad=tilt*Math.PI/180,tx=-tilt*.46,ty=2*breath+f*4+d*2-17*leap-s*2;
+ const tall=1+.016*breath-.035*f+.028*leap;
+ move('body',tx,ty,tilt,1-.009*breath,tall);
+ move('shadow',0,102,0,1-leap*.23,1-leap*.34);op('shadow',.27-leap*.14);
+ let legs='';
+ for(let i=0;i<2;i++){
+  const side=i*2-1;
+  const hipX=tx+side*19*Math.cos(rad)-51*Math.sin(rad),hipY=ty+51*tall+side*19*Math.sin(rad);
+  const x=side*(23+10*a+9*leap),y=89-leap*(22+side*6)-a*(4-side*2);
+  legs+='M'+fmt(hipX)+' '+fmt(hipY)+' Q'+fmt(hipX+side*6)+' '+fmt((hipY+y)*.5)+' '+fmt(x)+' '+fmt(y);
+  move('shoe'+i,x,y,side*(3*a+leap*23),side,1);
  }
- faceFrame=requestAnimationFrame(frame);
- const angle=index<2?-6:index>=4?6:0;
- bounce=face.animate?.([{transform:'scale(1)'},{transform:'translateY(2px) scale(1.05,.91)',offset:.23},
-  {transform:'translateY('+(index===5?-7:-3)+'px) rotate('+angle+'deg) scale(.98,1.08)',offset:.56},{transform:'none'}],
-  {duration:index===5?410:300,easing:'ease-out'});
+ path('legs-dark',legs);path('legs-light',legs);
+ const straw='M8 -77 L14 -95 Q16 -101 23 -101 Q33 '+fmt(-101+f*2)+' 44 '+fmt(-100+15*f+sin(3.1,-1.45)*(3+f)+leap*6);
+ for(const id of ['straw-base','straw','stripes','straw-shine'])path(id,straw);
+ op('sick',f);op('rosy',b*.7+a*.92+s*.98+n*.28);
+ move('expression',sin(1.7)*1.2,2*f+breath*.8);
+ const puff=f*(1+.07*sin(5.5));move('cheeks',0,0,0,Math.max(.01,puff));op('cheeks',f);
+ const blink=pulse((t+1.3)%3.75-2.1,.078)+pulse((t+.2)%5.1-3.1,.067);
+ const open=bound(1-blink,.03,1);
+ const glance=sin(1.55)*1.2+4*c*sin(1.4);
+ const lidsY=mix(-17,-21,-17,-26,-18,-17,-24);
+ for(let i=0;i<2;i++){
+  const side=i*2-1,closed=a+s+(i?b:0);
+  const h=mix(.72,.86,.72,1,1,1,.96)*open*(1-closed);
+  move('eye'+i,side*21,-15+f*2+c*2,side*(14*f-19*d),1,Math.max(.005,h));
+  op('eye'+i,Math.min(1,3*h));
+  move('look'+i,glance-side*2.1,-1+c*(-2+2*sin(1.4,.7))+f*3);
+ }
+ const outer=mix(-37,-39,-33,-34,-35,-39,-34),inner=mix(-44,-28,-33,-37,-39,-40,-37);
+ const browTop=fmt((outer+inner)/2-8*(1-f-d)+3*f);
+ path('brows','M-33 '+fmt(outer)+' Q-24 '+browTop+' -12 '+fmt(inner)+' M12 '+fmt(inner)+' Q24 '+browTop+' 33 '+fmt(outer));
+ op('brows',1-s);
+ const slant=4*d-5*f;
+ path('lids','M-34 '+fmt(lidsY-slant)+' L-9 '+fmt(lidsY+slant)+' M9 '+fmt(lidsY+slant)+' L34 '+fmt(lidsY-slant));
+ op('lids',c+d);
+ path('wink','M11 -13 Q21 -26 31 -13'+(a>.05?' M-31 -13 Q-21 '+fmt(-13-13*a)+' -11 -13':''));
+ op('wink',pop(a+b));
+ op('hearts',pop(s));move('hearts',0,0,0,Math.max(.01,s*(1+.046*sin(6.6))));
+ const w=mix(13,14,10,16,19,17,11),y=mix(10,16,11,5,4,6,9),u=mix(10,-2,10,9,7,9,18),l=mix(10,-2,10,36,42,42,18);
+ const wave=6*f,mid=fmt(.5*(y+u)),ctrl=fmt(.5*(y+u)),bottom=fmt(l+breath*(a+s+b)*2);
+ const mouth='M'+fmt(-w)+' '+fmt(y)+' Q'+fmt(-.5*w)+' '+fmt(ctrl-wave*1.6)+' 0 '+mid+' Q'+fmt(.5*w)+' '+fmt(ctrl+wave*1.6)+' '+fmt(w)+' '+fmt(y)+' Q0 '+bottom+' '+fmt(-w)+' '+fmt(y)+'Z';
+ part('mouth','fill-opacity',fmt(1-f));path('mouth',mouth);path('lips',mouth);op('grin',a+s+b);
+ for(let i=0;i<2;i++){
+  const side=i*2-1;
+  const sweeping=4*d*(1-d);
+  const hx=side*(mix(37,-25,76,i?68:40,77,39,55)+sweeping*6);
+  const hy=mix(33,i?26:29,24,i?-3:41,-46,17,38)+sweeping*(i?5:28)+sin(3.1,i*.7)*(.6+d*.4+4*c+2*b+3*s)+leap*(-7);
+  const elbowX=side*mix(63,71,58,i?63:63,62,61,62);
+  const elbowY=mix(31,28,34,i?25:34,-8,37,31)+sin(3.1,-.6)*2;
+  const arm='M'+(side*43)+' 12 Q'+fmt(elbowX)+' '+fmt(elbowY)+' '+fmt(hx)+' '+fmt(hy);
+  path('arm'+i,arm);path('armshine'+i,arm);
+  const angle=side*mix(19,80,6,i?5:21,24,16,6)+sin(3.8,i)*c*5;
+  const size=1-.18*Math.sin(Math.PI*(c+(i?b:0)));
+  move('hand'+i,hx,hy,angle,side*size,size);
+  const blend=v=>bound((v-.41)/.18,0,1);op('palm'+i,blend(c));op('fist'+i,1-blend(c+(i?b:0)));
+ }
+ op('thumb',bound((b-.41)/.18,0,1));
+ op('queasy',pop(f));move('queasy',sin(4.5)*3,sin(5)*3);
+ op('angry',pop(d));move('angry',sin(11)*1.8,sin(10)*1.5);
+ op('crown',pop(s));move('crown',-17,-106+sin(3.3,-1)*3,-9+sin(2.7)*4,.65+.35*s);
+ op('lights',pop(s));
+ for(let j=0;j<3;j++)move('spark'+j,[-72,68,82][j],[-60,-78,-17][j]+sin(3,j)*4,0,.75+.33*sin(5,j*2.1));
+ op('rays',pop(Math.max(a,b)));move('rays',b>a?65:-45,b>a?-42:-86,b>a?21:-15,.82+.12*sin(5));
 }
+let poseWeights=[0,0,0,0,0,0,1],poseGoal=poseWeights.slice(),lastTick=0,clock=0;
+function cupTick(now){
+ faceFrame=0;
+ if(!dialog.open||document.hidden||$('mood-wrap').hidden){lastTick=0;return}
+ const dt=lastTick?bound((now-lastTick)*.001,0,.055):1/60;
+ lastTick=now;clock+=dt;
+ if(calm()){poseWeights=poseGoal.slice();drawCup(poseWeights,0,0);return}
+ const step=1-Math.exp(-dt*(ratingDrag?23:15));
+ poseWeights=poseWeights.map((v,i)=>v+(poseGoal[i]-v)*step);
+ drawCup(poseWeights,clock);
+ faceFrame=requestAnimationFrame(cupTick);
+}
+function resumeCup(){
+ if(!faceFrame&&dialog.open&&!document.hidden&&!$('mood-wrap').hidden)faceFrame=requestAnimationFrame(cupTick);
+}
+function stopCup(){cancelAnimationFrame(faceFrame);faceFrame=0;lastTick=0}
+function changeMood(index,animate){
+ const pos=index<0?6:index;
+ poseGoal=posesFor(pos);
+ if(!animate||calm()){stopCup();poseWeights=poseGoal.slice();drawCup(poseWeights,clock,calm()?0:1)}
+ if(!calm())resumeCup();
+}
+function posesFor(pos){return Array.from({length:7},(_,i)=>Math.max(0,1-Math.abs(i-pos)))}
+const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
+motionQuery.addEventListener?.('change',()=>{stopCup();resumeCup()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCup();else resumeCup()});
 function moveBubble(position,smooth=false){
  cancelAnimationFrame(lensFrame);
  if(position==null){lens.dataset.on='false';lensPos=null;return}
@@ -876,8 +1013,9 @@ function displayMood(grade,animate=true,pos=null){
   $('mood-phrase').textContent=entry?entry[2]:'Нажми на букву или проведи по шкале.';
   lens.dataset.grade=grade||'';
   for(const b of gradeKeys)b.dataset.active=String(b.dataset.grade===grade);
-  changeMood(i,animate);
+  changeMood(pos??i,animate);
  }
+ else if(pos!==null)changeMood(pos,true);
  moveBubble(pos??(i<0?null:i),animate&&pos===null);
 }
 function restoreMood(animate=true){
@@ -925,7 +1063,7 @@ function setupGestures(){
   if(ratingDrag?.id===e.pointerId)cancelRatingGesture();
  });
  window.addEventListener('blur',cancelRatingGesture);
- dialog.addEventListener('close',()=>{ratingDrag=null;gradeButtons.dataset.drag='false'});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;stopCup();ratingDrag=null;gradeButtons.dataset.drag='false'});
  gradeButtons.addEventListener('keydown',e=>{
   const i=gradeKeys.indexOf(e.target);if(i<0)return;
   const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:5}[e.key];
