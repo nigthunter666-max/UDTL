@@ -342,8 +342,10 @@ nav>.tab{touch-action:pan-y}
       <img id="rq-preview" alt="Фото для заявки" hidden>
       <button id="rq-remove" type="button" hidden>Убрать фото</button>
       <div class="scan-box">
-       <b>ИИ-помощник · этикетка</b>
+       <b>ИИ-помощник</b>
        <p>Текст на русском и английском распознаётся на устройстве. При первом запуске загрузятся языковые модели.</p>
+       <button type="button" id="vision-toggle"></button>
+       <p id="vision-note" role="status"></p>
        <button type="button" id="scan-start" disabled hidden>Распознать ещё раз</button>
        <p id="scan-msg" role="status"></p>
        <p id="scan-summary"></p><details id="scan-result" hidden><summary>Текст на этикетке</summary><p id="scan-text" dir="auto"></p></details>
@@ -447,7 +449,7 @@ nav>.tab{touch-action:pan-y}
  <div id="vote-feedback"><span id="vote-msg" role="status"></span><button type="button" id="vote-cancel" hidden>Отмена</button><button type="button" id="vote-remove" hidden>Убрать</button><button type="button" id="vote-again" hidden>Повторить</button></div>
 </section>
 <p id="drink-desc"></p>
-<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Бренд, вкус или вид напитка" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="catalog-shelves" class="rank-switch" role="group" aria-label="Раздел каталога"><button id="shelf-products">Продукты</button><button id="shelf-types">Виды напитков</button></div><p id="shelf-caption"></p><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div id="catalog-brands" class="catalog-categories" role="group" aria-label="Бренды"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.7.2</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
+<section id="review-feed" hidden><h3>Отзывы других пользователей</h3><div id="review-list"></div><small id="review-state" role="status"></small><button type="button" id="review-more" hidden>Показать ещё</button></section></div></dialog><main id="viewport" inert aria-hidden="true"><section class="page"><small>ТВОЁ ПРОСТРАНСТВО</small><h1 id="home-greeting">Главная</h1><p>Открывай новые вкусы.</p><div class="feature" id="open-catalog" role="button" tabindex="0" aria-label="Открыть каталог"><div class="symbol"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="depth" d="M8 22Q8 19 11 17L21 8Q24 5 27 8L37 17Q40 19 40 22V36Q40 40 36 40H12Q8 40 8 36Z"/><path class="shine" d="M12 19L22 10Q24 8 26 10"/><rect x="19" y="26" width="10" height="14" rx="3"/><g class="door"><rect class="detail" x="19" y="26" width="10" height="14" rx="3"/><circle cx="26" cy="33" r=".8" fill="currentColor" stroke="none"/></g></svg></div><b>Мир напитков</b></div><p class="hint">‹ Проведи пальцем по экрану ›</p></section><section class="page" id="catalog-page"><small>МИР НАПИТКОВ</small><h1>Каталог</h1><div class="rq-links"><button class="rq-primary" id="rq-open">＋ Предложить напиток</button><button id="rq-mine">Мои заявки</button></div><div class="catalog-meta"><span id="catalog-source" role="status">Примеры напитков</span><button type="button" id="catalog-retry">Обновить</button></div><div class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><input id="drink-search" type="search" placeholder="Бренд, вкус или вид напитка" aria-label="Поиск напитков" autocomplete="off" enterkeyhint="search"><button id="drink-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div><div id="catalog-shelves" class="rank-switch" role="group" aria-label="Раздел каталога"><button id="shelf-products">Продукты</button><button id="shelf-types">Виды напитков</button></div><p id="shelf-caption"></p><div id="drink-categories" class="catalog-categories" role="group" aria-label="Категории напитков"></div><div id="catalog-brands" class="catalog-categories" role="group" aria-label="Бренды"></div><div class="catalog-meta"><span id="drink-count" role="status" aria-live="polite"></span><button id="drink-reset" type="button" hidden>Сбросить</button></div><div id="drink-grid" class="drink-grid"></div><p id="drink-empty" hidden>Ничего не найдено. Попробуй другое название или категорию.</p><p class="catalog-foot">UDTL · Alpha 0.8.0</p></section><section class="page" id="rank-page"><small>ВЫБОР СООБЩЕСТВА</small><h1>Рейтинг</h1>
 <div role="group" class="rank-switch" aria-label="Вид рейтинга"><button id="rank-all" aria-pressed="true">Общий</button><button id="rank-own" aria-pressed="false">Мои оценки</button></div>
 <div class="rank-head"><span id="rank-count" role="status"></span><button id="rank-update">Обновить</button></div>
 <div id="rank-list"></div>
@@ -1065,9 +1067,118 @@ function loadOCR(){
  }).catch(err=>{scannerLoader=null;throw err});
  return scannerLoader;
 }
+function visionRuntime(){
+ self.onmessage=async({data:{pixels,width,height}})=>{
+  let stage='модуль';
+  const status=message=>self.postMessage({message});
+  try{
+   const {env,SmolVLMForConditionalGeneration,AutoProcessor,RawImage}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js');
+   env.allowLocalModels=false;
+   env.backends.onnx.wasm.numThreads=1;
+   env.backends.onnx.wasm.proxy=false;
+   const id='HuggingFaceTB/SmolVLM-256M-Instruct',sizes=new Map();
+   stage='настройки модели';status('Загружаем настройки SmolVLM…');
+   const processor=await AutoProcessor.from_pretrained(id);
+   processor.image_processor.do_image_splitting=false;
+   processor.image_processor.size={longest_edge:512};
+   stage='веса модели';status('Загружаем SmolVLM…');
+   let last=-1;
+   const model=await SmolVLMForConditionalGeneration.from_pretrained(id,{
+    device:'wasm',dtype:{embed_tokens:'q8',vision_encoder:'q8',decoder_model_merged:'q4'},
+    progress_callback:e=>{
+     if(e.status!=='progress'||!e.loaded)return;
+     sizes.set(e.file,e.loaded);
+     const mb=Math.floor([...sizes.values()].reduce((a,b)=>a+b,0)/1e6);
+     if(last!==mb){last=mb;status('Загрузка SmolVLM · '+mb+' МБ')}
+    }
+   });
+   stage='обработка фото';
+   const image=new RawImage(pixels,width,height,4).rgb();
+   const ask=async(question)=>{
+    const text=processor.apply_chat_template([{role:'user',content:[{type:'image'},{type:'text',text:question}]}],{add_generation_prompt:true,tokenize:false});
+    const inputs=await processor(text,image);
+    const out=await model.generate({...inputs,max_new_tokens:18,do_sample:false});
+    return processor.batch_decode(out.slice(null,[inputs.input_ids.dims.at(-1),null]),{skip_special_tokens:true})[0].trim();
+   };
+   status('Изучаем упаковку · 1/3');
+   const brand=await ask('Which brand is printed on the main beverage package? Answer with just the brand name or Unknown.');
+   status('Определяем категорию · 2/3');
+   const type=await ask('Classify the main drink. Answer with one label only: energy drink, soda, water, juice, milk, plant milk, tea, coffee, sports drink, alcohol, cocktail, kombucha, broth or unknown.');
+   status('Проверяем серию и вкус · 3/3');
+   const variant=await ask('What flavor or variant is written on the main drink? Output only the printed variant without the brand. If unclear say Unknown.');
+   self.postMessage({brand,type,variant});
+  }catch(e){self.postMessage({error:stage,reason:String(e.message).slice(0,160)})}
+ };
+}
+const visionButton=$('vision-toggle'),visionNote=$('vision-note');
+let visionEnabled=false,stopVision=null,visionPixels=null;
+try{visionEnabled=localStorage.getItem('udtl.vision')==='1'}catch{}
+function visionUI(){
+ visionButton.textContent=visionEnabled?'Отключить зрение':'Включить зрение · ≈220 МБ';
+ visionButton.setAttribute('aria-pressed',String(visionEnabled));
+ visionNote.textContent=visionEnabled?'SmolVLM включена. Анализ начнётся после чтения этикетки.':'Анализ всей упаковки на устройстве. Для первой загрузки лучше использовать Wi-Fi.';
+}
+visionUI();
+visionButton.onclick=()=>{
+ if(busy)return;
+ visionEnabled=!visionEnabled;
+ try{localStorage.setItem('udtl.vision',visionEnabled?'1':'0')}catch{}
+ if(!visionEnabled)stopVision?.();
+ visionUI();
+ if(visionEnabled&&jpeg&&!scanJob)scan.onclick();
+};
+function applyVision({brand,type,variant}){
+ const clean=v=>{
+  const t=String(v||'').trim().replace(/^(?:brand|flavou?r|variant|type)\s*:\s*/i,'').replace(/^["']|[."']$/g,'').trim();
+  return !t||t.length>55||t.split(/\s+/).length>7||/unknown|unclear|not (?:visible|specified|sure|clear)|cannot|don't|\b(?:none|unsure|unreadable|the|is|image|bottle|can|drink|package|brand|flavor)\b|^n\/?a$|[<>\n]/i.test(t)?'':t;
+ };
+ const key=[[/energy/,'energy'],[/sports?|isotonic/,'sport'],[/plant|oat|soy|almond/,'plant'],[/milk|dairy/,'milk'],[/water/,'water'],[/soda|cola|soft drink|lemonade/,'soda'],[/coffee/,'coffee'],[/\btea\b/,'tea'],[/juice/,'juice'],[/kombucha/,'fermented'],[/cocktail/,'cocktails'],[/beer|wine|alcohol/,'alcohol'],[/broth/,'broths']].find(([r])=>r.test(String(type).toLowerCase()))?.[1];
+ const cat=key&&choices.find(x=>(slugs[x.slug]||x.slug)===key);
+ const name=clean(brand),flavor=clean(variant);
+ let count=0;
+ [name,compact(flavor)===compact(name||rqName.value)?'':flavor,cat?.id].forEach((value,i)=>{
+  const field=scanFields[i];
+  if(!value||field.value.trim()||manualFields.has(field))return;
+  field.value=value;autoValues.set(field,value);pendingChecks.add(field);count++;
+ });
+ checkSimilar();updateChecks();
+ visionNote.textContent=count?'SmolVLM предложила данные. Сверь выделенные поля с фото.':'Анализ завершён. Дополнительных подсказок нет.';
+}
+function runVision(job){
+ return new Promise(resolve=>{
+  let worker,url,timer,done=false;
+  const finish=()=>{
+   if(done)return;
+   done=true;clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url);
+   if(stopVision===finish)stopVision=null;
+   resolve();
+  };
+  const failed=stage=>{
+   visionNote.textContent='Не удалось запустить зрение ('+stage+'). Проверь соединение или заполни поля вручную.';
+   finish();
+  };
+  try{
+   if(!visionPixels)return failed('нет изображения');
+   stopVision=finish;
+   visionNote.textContent='Запускаем SmolVLM…';
+   url=URL.createObjectURL(new Blob(['('+visionRuntime.toString()+')()'],{type:'text/javascript'}));
+   worker=new Worker(url,{type:'module'});
+   timer=setTimeout(()=>failed('время ожидания истекло'),240000);
+   worker.onerror=()=>failed('браузер');
+   worker.onmessage=({data})=>{
+    if(done||job!==scanJob||!visionEnabled)return finish();
+    if(data.error){console.warn('SmolVLM',data.reason);return failed(data.error)}
+    if(data.message){visionNote.textContent=data.message;return}
+    try{applyVision(data)}finally{finish()}
+   };
+   worker.postMessage(visionPixels);
+  }catch{failed('браузер')}
+ });
+}
+
 scan.onclick=async()=>{
  if(!jpeg||busy||scanJob||!choices.length)return;
- clearGuesses();send.disabled=true;scan.hidden=true;
+ clearGuesses();visionUI();send.disabled=true;scan.hidden=true;
  const hint=packHint,token=photoVersion,job=scanJob=new AbortController(),photo='data:image/jpeg;base64,'+jpeg;
  let worker,timer;
  const cancelled=new Promise((_,reject)=>job.signal.addEventListener('abort',()=>reject(Error()),{once:true}));
@@ -1100,6 +1211,7 @@ scan.onclick=async()=>{
  }finally{
   clearTimeout(timer);
   if(worker)worker.terminate().catch(()=>{});
+  if(job===scanJob&&visionEnabled&&token===photoVersion)await runVision(job);
   if(job===scanJob){scanJob=null;scan.hidden=false;scan.disabled=!jpeg;updateChecks()}
  }
 };
@@ -1122,7 +1234,7 @@ async function rpc(name,args={}){
  return data;
 }
 function clearPhoto(resetInput=true){
- photoVersion++;packHint=null;jpeg=null;resetScan();if(resetInput)$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
+ stopVision?.();visionPixels=null;visionUI();photoVersion++;packHint=null;jpeg=null;resetScan();if(resetInput)$('rq-file').value='';$('rq-preview').hidden=$('rq-remove').hidden=true;
  $('rq-preview').removeAttribute('src');send.disabled=busy||scanOnly;
 }
 function resetSheet(){
@@ -1148,6 +1260,9 @@ $('rq-file').onchange=async e=>{
    const k=Math.min(1,size/Math.max(im.naturalWidth,im.naturalHeight));
    canvas.width=Math.max(1,Math.round(im.naturalWidth*k));canvas.height=Math.max(1,Math.round(im.naturalHeight*k));
    ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);
+   if(!visionPixels&&ctx.getImageData){
+    try{visionPixels={width:canvas.width,height:canvas.height,pixels:ctx.getImageData(0,0,canvas.width,canvas.height).data}}catch{}
+   }
    const uri=canvas.toDataURL('image/jpeg',.78);
    if(uri.startsWith('data:image/jpeg;base64,')&&uri.length<125000){
     jpeg=uri.split(',')[1];$('rq-preview').src=uri;$('rq-preview').hidden=$('rq-remove').hidden=false;msg.textContent='';if(choices.length)await scan.onclick();return;
