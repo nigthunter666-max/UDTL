@@ -1,9 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5">
 <meta name="color-scheme" content="light dark">
 <title>UDTL — Universal Drink Tier List</title>
 
@@ -176,6 +176,22 @@ footer {
     transition: none !important;
   }
 }
+.session-panel {
+  background: var(--surface);
+  margin-top: 32px;
+  padding: 22px 16px;
+  border-radius: 24px;
+}
+.session-panel button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+[hidden] { display: none !important; }
 </style>
 </head>
 
@@ -207,57 +223,17 @@ footer {
       </p>
     </section>
 
-    <div class="telegram">
-      <div class="telegram-title">
-        Войти через Telegram
-      </div>
-
-      <div class="telegram-caption">
-        Используй свой аккаунт Telegram
-      </div>
-
-      <script>
-      async function onTelegramAuth(user) {
-        const status = document.getElementById("status");
-        status.textContent = "Проверяем авторизацию...";
-
-        try {
-          const response = await fetch(
-            "https://vrfhuwssmcwadduwbxpf.supabase.co/functions/v1/telegram-auth",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify(user)
-            }
-          );
-
-          const data = await response.json();
-
-          if (!response.ok || !data.success) {
-            throw new Error("Ошибка проверки");
-          }
-
-          status.textContent =
-            "Привет, " + data.user.first_name +
-            "! Telegram подтверждён.";
-
-        } catch (error) {
-          status.textContent =
-            "Не удалось подтвердить Telegram. Попробуй снова.";
-        }
-      }
-      </script>
-
-      <script async
-        src="https://telegram.org/js/telegram-widget.js?22"
-        data-telegram-login="UltimateDrinkBot"
-        data-size="large"
-        data-radius="20"
-        data-onauth="onTelegramAuth(user)">
-      </script>
+    <div class="telegram" id="login" hidden>
+      <div class="telegram-title">Войти через Telegram</div>
+      <div class="telegram-caption">Используй свой аккаунт Telegram</div>
+      <div id="telegram-widget"></div>
     </div>
+
+    <section class="session-panel" id="session-panel" aria-label="Аккаунт UDTL" hidden>
+      <h2>Ты в UDTL</h2>
+      <p>Вход через Telegram подтверждён.</p>
+      <button id="sign-out" type="button">Выйти</button>
+    </section>
 
     <div id="status" role="status" aria-live="polite"></div>
 
@@ -305,5 +281,92 @@ theme.addEventListener("change", function() {
 });
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+  integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+  crossorigin="anonymous"></script>
+<script>
+(() => {
+  const url = "https://vrfhuwssmcwadduwbxpf.supabase.co";
+  const publicKey = document.querySelector('meta[name="udtl-supabase-key"]').content.trim();
+  const status = document.getElementById("status");
+  const login = document.getElementById("login");
+  const panel = document.getElementById("session-panel");
+  const signOut = document.getElementById("sign-out");
+
+  if (!publicKey.startsWith("sb_publishable_")) {
+    status.textContent = "Вход пока не настроен.";
+    return;
+  }
+  if (!window.supabase) {
+    status.textContent = "Не удалось загрузить вход. Обнови страницу.";
+    return;
+  }
+
+  const client = window.supabase.createClient(url, publicKey, {
+    auth: { storageKey: "udtl-auth-v2", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  });
+  let submitting = false;
+  function showSession(session) {
+    login.hidden = Boolean(session);
+    panel.hidden = !session;
+  }
+
+  window.onTelegramAuth = async (user) => {
+    if (submitting) return;
+    submitting = true;
+    status.textContent = "Проверяем вход…";
+    try {
+      const response = await fetch(url + "/functions/v1/telegram-auth-v2", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        body: JSON.stringify(user),
+      });
+      const data = await response.json();
+      if (response.status === 409) {
+        status.textContent = "Это подтверждение уже использовано. Обнови страницу и войди заново.";
+        return;
+      }
+      if (!response.ok || typeof data.access_token !== "string" || typeof data.refresh_token !== "string") {
+        throw new Error("Missing session");
+      }
+      const result = await client.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+      if (result.error || !result.data.session) throw new Error("Session not saved");
+      showSession(result.data.session);
+      status.textContent = "";
+    } catch {
+      status.textContent = "Не удалось войти. Обнови страницу и попробуй снова.";
+    } finally { submitting = false; }
+  };
+
+  signOut.addEventListener("click", async () => {
+    signOut.disabled = true;
+    try {
+      const result = await client.auth.signOut({ scope: "local" });
+      if (result.error) throw result.error;
+      showSession(null);
+      status.textContent = "";
+    } catch {
+      status.textContent = "Не удалось выйти. Попробуй ещё раз.";
+    } finally { signOut.disabled = false; }
+  });
+
+  // Register the callback before loading the Telegram widget.
+  const widget = document.createElement("script");
+  widget.async = true;
+  widget.src = "https://telegram.org/js/telegram-widget.js?22";
+  widget.setAttribute("data-telegram-login", "UltimateDrinkBot");
+  widget.setAttribute("data-size", "large");
+  widget.setAttribute("data-radius", "20");
+  widget.setAttribute("data-onauth", "onTelegramAuth(user)");
+  widget.onerror = () => {
+    if (!login.hidden) status.textContent = "Кнопка Telegram не загрузилась. Обнови страницу.";
+  };
+  document.getElementById("telegram-widget").append(widget);
+
+  client.auth.onAuthStateChange((_event, session) => showSession(session));
+})();
+</script>
 </body>
 </html>
