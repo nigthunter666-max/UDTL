@@ -34,7 +34,7 @@ function mock(entries20) {
         window.peak=Math.max(window.peak,++window.inFlight);
         await new Promise(resolve=>setTimeout(resolve,35));
         window.inFlight--;
-        return {data:window.failPhoto?null:image};
+        return {data:window.failPhoto||window.failPhotoId===args.id?null:image};
       }
       if(op==='profile'){
         state.identity.nick=args.name;
