@@ -1,0 +1,131 @@
+// Run with Node and Playwright installed: node tests/ratings.cjs
+// All requests are intercepted. No Telegram, Supabase or production data.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+const version = html.match(/name="udtl-version" content="([^"]+)"/)[1];
+assert.equal(manifest.start_url, './index.html?v=' + version);
+assert(html.includes('manifest.webmanifest?v=' + version));
+const tea = { cat:'Чай', name:'Зелёный чай', grade:'A', author:'self', image:'a'.repeat(36), at:20, body:null };
+const old = { ...tea, grade:'F', at:'10', body:'Старая запись' };
+const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'Лёгкий вкус' };
+
+function mock(entries20) {
+  const state = { entries20, identity:{nick:'Ира'}, archive:[] };
+  window.writes = 0;
+  window.stats = [];
+  window.supabase = { createClient:()=>({
+    auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{}}}) },
+    async rpc(name, {op,args,ids,val}) {
+      if(name==='udtl_avatars'||op==='photo')return {data:null};
+      if(name==='udtl_discuss26'){
+        if(op==='list'&&window.failList)return {error:Error('offline')};
+        if(op==='list')return {data:{total:1,items:[{seq:1,nick:'Ира',body:'Да',created:12345}]}};
+        if(op==='stats')window.stats.push(...ids);
+        const mine=op==='vote'?val:null;
+        return {data:Object.fromEntries(ids.map(id=>[id,{total:1,counts:mine?{[mine]:1}:{},mine}]))};
+      }
+      if(name!=='udtl_tiers21')throw Error('Unexpected RPC');
+      if(op==='get')return {data:structuredClone(state)};
+      if(op==='save'){
+        window.writes++;
+        if(window.mode==='error')return {error:Error('offline')};
+        const before=structuredClone(state);
+        if(window.mode!=='stale'){
+          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1),image:args.image?'c'.repeat(36):'a'.repeat(36)});
+        }
+        return {data:window.mode==='lag'?before:structuredClone(state)};
+      }
+      throw Error('Unexpected operation');
+    }
+  }) };
+}
+
+async function test(browser,width,rows) {
+  const page=await browser.newPage({viewport:{width,height:760},hasTouch:true,
+    colorScheme:width===390?'dark':'light',reducedMotion:width===390?'no-preference':'reduce'});
+  page.setDefaultTimeout(4500);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(mock,rows);
+  await page.route('**/*',r=>{
+    const url=new URL(r.request().url());
+    if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
+    return r.abort();
+  });
+  const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();
+  await page.goto('https://udtl.test/index.html');
+  await page.waitForSelector('.score');
+  assert.equal(await page.textContent('#buildTag'),'Версия '+version);
+  assert.equal(await page.textContent('.score'),'90');
+  await page.click('[data-cat]');
+  assert.equal(await page.textContent('article:has(.tile) .letter'),'S');
+  await tab(3);
+  assert.equal(await page.textContent('h2'),'Мои оценки · 1');
+  await page.click('main [data-item]');
+  assert.equal(await page.textContent('.line b'),'90 из 100');
+  if(rows.some(r=>r?.author==='other'&&r.body.trim())){
+    await page.waitForSelector('.more');
+    assert.deepEqual(await page.evaluate(()=>window.stats),[other.image]);
+    assert.equal(await page.locator('.palette button').count(),0);
+    await page.click('.more');
+    assert.equal(await page.locator('.palette button').count(),12);
+    await page.click('.palette button:nth-child(3)');
+    await page.waitForSelector('.actions [aria-pressed=true]');
+    assert.equal(await page.locator('.palette button').count(),0);
+    await page.evaluate(()=>window.failList=true);
+    await page.click('.chat');
+    await page.getByText('Повторить',{exact:true}).waitFor();
+    await page.evaluate(()=>window.failList=false);
+    await page.click('.older');
+    assert.equal(await page.textContent('.comment p'),'Да');
+  }else{
+    await page.getByText('Отзывов пока нет').waitFor();
+    assert.equal(await page.locator('.votes,.review').count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.stats),[]);
+  }
+  await page.click('#edit');
+  assert.equal(await page.inputValue('#body'),'');
+  assert.equal(await page.getAttribute('[data-grade=A]','aria-pressed'),'true');
+  await page.fill('#body','Новое мнение');
+  for(const mode of ['error','stale','lag']){
+    await page.evaluate(v=>window.mode=v,mode);
+    await page.click('#send');
+    if(mode!=='lag'){
+      await page.waitForFunction(()=>!document.querySelector('main').inert);
+      assert.equal(await page.inputValue('#body'),'Новое мнение');
+      assert.match(await page.textContent('#error'),/подтверд/);
+    }
+  }
+  await page.waitForSelector('.tile');
+  assert.equal(await page.evaluate(()=>window.writes),3);
+  await page.click('.tile');
+  assert.equal(await page.locator('.review>p').first().textContent(),'Новое мнение');
+  await page.click('#edit');
+  if(width===390){
+    await page.waitForSelector('#mood-face');
+    await page.evaluate(()=>{window.mutations=0;new MutationObserver(m=>window.mutations+=m.length)
+      .observe(document.querySelector('#mood-face'),{attributes:true,subtree:true})});
+    await page.waitForFunction(()=>window.mutations>0);
+    await page.evaluate(()=>{window.authEvent('SIGNED_OUT');window.mutations=0});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    assert.equal(await page.evaluate(()=>window.mutations),0);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS',width,'ratings, profile, discussions, save confirmation');
+  await page.close();
+}
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try{
+    await test(browser,320,[tea,old,other,null,{...tea,name:null}]);
+    await test(browser,390,[old,tea,{...other,body:'   '}]);
+    await test(browser,900,[{...tea,at:'2026-01-02T00:00:00Z',body:''},{...old,at:'2026-01-01T00:00:00Z'},other]);
+  } finally {await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
