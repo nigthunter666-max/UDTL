@@ -16,6 +16,7 @@ const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'�
 
 function mock(entries20) {
   const state = { entries20, identity:{nick:'Ира'}, archive:[] };
+  window.publishRating=row=>state.entries20.unshift(row);
   const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
   window.photoCalls=[];window.inFlight=0;window.peak=0;
   window.writes = 0;
@@ -59,7 +60,7 @@ function mock(entries20) {
         return {data};
       }
       if(op==='save'){
-        window.writes++;window.lastPhoto=args.image;
+        window.writes++;window.lastPhoto=args.image;window.lastName=args.name;
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){
@@ -80,7 +81,8 @@ async function openPage(browser,width,rows) {
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(mock,rows);
-  await page.route('**/*',r=>{
+  // WebKit also intercepts local blob: URLs used to decode a selected photo.
+  await page.route(/^https?:/,r=>{
     const url=new URL(r.request().url());
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
