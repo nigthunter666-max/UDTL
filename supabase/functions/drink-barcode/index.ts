@@ -34,7 +34,7 @@ const store = {
   async read(path:string) {
     const {data,error}=await objects.download(path,{}, {cache:'no-store'});
     if(error){if(missing(error))return null;throw error}
-    return await data.json();
+    return JSON.parse(await data.text());
   },
   async insert(path:string,value:object) {
     await ensureBucket();
