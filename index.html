@@ -277,6 +277,8 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 .drink{padding:clamp(13px,3.8vw,22px)}
 .drink-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:clamp(12px,4vw,25px)}
 .picture{position:relative;background:var(--sky);border-radius:17px;overflow:hidden}
+.photo-placeholder{display:grid!important;place-items:center;background:var(--sky);color:var(--dim);flex:none}
+.tile .photo-placeholder{width:100%;aspect-ratio:4/5;border-radius:12px}
 #shell .cover .big{height:clamp(140px,40vw,240px);max-height:none;object-fit:contain;background:var(--sky);margin:0;border-radius:0}
 button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items:end;padding:6px;background:transparent;border-radius:inherit}
 .zoom svg{display:block;color:white;background:#0b243c9c;border:1px solid #ffffff80;width:30px;height:30px;border-radius:99px;padding:6px}
@@ -1546,9 +1548,14 @@ function ratingTime(r){
  // Normalize Unix seconds before comparing with ISO dates or milliseconds.
  return value>=1e9&&value<1e11?value*1000:value
 }
+// New text-only reviews have their own server-issued ID, independent of media.
+// Legacy reviews keep the old image ID for backwards-compatible discussions.
+const reviewIdentity=r=>r?.reviewId||r?.image;
+const entryPhoto=r=>typeof r?.image==='string'&&r.image.trim()?r.image:null;
+const textReview=r=>!entryPhoto(r)&&typeof r?.reviewId==='string'&&r.reviewId.length===36;
 function validEntry(r){
  return categories.includes(r?.cat)&&typeof r.name==='string'&&key(r.name)&&
-  typeof r.image==='string'&&r.image.trim()&&r.author!=null&&
+  (entryPhoto(r)||textReview(r))&&r.author!=null&&
   typeof r.grade==='string'&&r.grade.length===1&&letters.includes(r.grade)
 }
 function boards(entries){
@@ -1569,13 +1576,14 @@ function boards(entries){
  return Array.from(groups,([name,g])=>{
   const items=Array.from(g,([id,{authors,firstAt}])=>{
    const ratings=[...authors.values()].sort((a,b)=>ratingTime(b)-ratingTime(a)),points=avg(ratings.map(r=>gradePoints(r.grade)));
-   return {id,name:ratings[0].name,points,tier:letters[Math.round(points/20)],ratings,firstAt}
+   return {id,category:name,name:ratings[0].name,points,tier:letters[Math.round(points/20)],ratings,firstAt,cover:entryPhoto(ratings.find(entryPhoto))}
   }).sort(order);
   return {name,items,points:avg(items.map(x=>x.points))}
  }).sort(order)
 }
 
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=n=>n.toLocaleString('ru',{maximumFractionDigits:1}),img=(src,cls='big')=>'<img alt="" class="'+cls+'" '+(src.length===36?'data-photo="'+esc(src)+'"':'src="data:image/jpeg;base64,'+esc(src)+'"')+'>';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=n=>n.toLocaleString('ru',{maximumFractionDigits:1}),img=(src,cls='big')=>src?'<img alt="" class="'+cls+'" '+(src.length===36?'data-photo="'+esc(src)+'"':'src="data:image/jpeg;base64,'+esc(src)+'"')+'>':'<span class="'+cls+' photo-placeholder" aria-label="Нет фотографии">—</span>';
+const coverPhoto=d=>d.cover||all.find(c=>c.name===d.category)?.items.find(x=>x.id===d.id)?.cover||null;
 const photos=new Map(),pendingPhotos=new Map(),waitingPhotos=new Set();
 let cacheChars=0,photoEpoch=0,activePhotos=0;
 function resetPhotos(){
@@ -2515,7 +2523,7 @@ function drinkMarkup(){
    const medal=recent?'':'<span class="medal" data-place="'+place+'" aria-label="Место '+place+'">'+place+'</span>';
    const result=num(d.points)+' из 100',count=votes(d.ratings.length);
    return prefix+'<button class="leader" data-leader data-item="'+d.id+'" data-group="'+esc(d.category)+'">'+
-    medal+img(d.ratings[0].image,'thumb')+'<span class="grow"><strong>'+esc(d.name)+'</strong><small>'+esc(d.category)+'</small>'+
+    medal+img(coverPhoto(d),'thumb')+'<span class="grow"><strong>'+esc(d.name)+'</strong><small>'+esc(d.category)+'</small>'+
     '<span class="leader-stats"><span>'+(popular?count:result)+'</span><span>'+(popular?result:count)+'</span></span></span>'+
     badge(d.tier)+'</button>'
   }).join('');
@@ -2712,7 +2720,7 @@ function renderMatches(animate=true,find=$){
  find('match-count').textContent=active?'Найдено · '+matched.length:'Категории · '+all.length;
  find('matches').innerHTML=!active?'':matched.length?matched.map(d=>
   '<button class="row" data-item="'+d.id+'" data-group="'+esc(d.category)+'" data-match>'+
-  img(d.ratings[0].image,'thumb')+'<span class="grow">'+esc(d.name)+'<br><small>'+esc(d.category)+'</small></span>'+
+  img(coverPhoto(d),'thumb')+'<span class="grow">'+esc(d.name)+'<br><small>'+esc(d.category)+'</small></span>'+
   '<span class="score">'+num(d.points)+'</span><span class="rank" aria-label="Тир '+d.tier+'" style="background:'+tones[letters.indexOf(d.tier)]+'">'+d.tier+'</span></button>'
  ).join(''):'<div class="card empty"><b>Ничего не найдено</b><small>Измени запрос или сбрось фильтры.</small></div>';
  if(find!==$)return;
@@ -2755,7 +2763,7 @@ function lists(){
 }
 function categoryList(){
  const active=all.map(c=>{
-  const covers=c.items.slice(0,3).reverse().map(d=>img(d.ratings[0].image,'mini')).join('');
+  const covers=c.items.slice(0,3).reverse().map(d=>img(coverPhoto(d),'mini')).join('');
   return '<button class="collection surface" data-cat="'+esc(c.name)+'">'+
    '<span class="album" aria-hidden="true">'+covers+'</span>'+
    '<span class="collection-title">'+esc(c.name)+'</span>'+
@@ -2835,7 +2843,7 @@ function board(name,rankTop=null,top=0){
  const rows=scale.map(([g])=>{
   const items=c.items.filter(d=>d.tier===g);
   const tiles=items.map(d=>'<button class="tile" data-item="'+d.id+'" data-group="'+esc(name)+'" title="'+esc(d.name)+'">'+
-   img(d.ratings[0].image,'tile-photo')+'<span>'+esc(d.name)+'</span><small>'+num(d.points)+'</small></button>').join('');
+   img(coverPhoto(d),'tile-photo')+'<span>'+esc(d.name)+'</span><small>'+num(d.points)+'</small></button>').join('');
   return '<article class="tier-row surface'+(items.length?'':' vacant')+'" style="--tone:'+tones[letters.indexOf(g)]+'">'+
    '<div class="tier-side"><div class="letter">'+g+'</div><span aria-label="'+drinks(items.length)+'">'+items.length+'</span></div>'+
    (items.length?'<div class="tiles">'+tiles+'</div>':'<small>Нет напитков</small>')+'</article>'
@@ -2932,7 +2940,7 @@ async function loadReviewAvatars(){
 function reviewCard(r){
  const self=r.author===me;
  const name=self?nick():displayName(r.nick);
- return '<div class="card review"><div class="byline">'+authorLink(name,self)+'<strong aria-label="Оценка '+r.grade+'" style="background:'+tones[letters.indexOf(r.grade)]+'">'+r.grade+'</strong></div>' +picture(r.image,'Увеличить фото из отзыва · '+name)+'<p>'+esc(r.body)+'</p><div class="votes" data-review="'+esc(r.image)+'" aria-live="polite"></div>'+(self?'<button id="delete-review"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Удалить текст отзыва</button>':'')+(state.mod?'<button class="ghost" data-hide="'+esc(r.image)+'">Скрыть отзыв</button>':'')+'</div>'
+ return '<div class="card review"><div class="byline">'+authorLink(name,self)+'<strong aria-label="Оценка '+r.grade+'" style="background:'+tones[letters.indexOf(r.grade)]+'">'+r.grade+'</strong></div>' +(entryPhoto(r)?picture(r.image,'Увеличить фото из отзыва · '+name):'')+'<p>'+esc(r.body)+'</p><div class="votes" data-review="'+esc(reviewIdentity(r))+'" aria-live="polite"></div>'+(self?'<button id="delete-review"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Удалить текст отзыва</button>':'')+(state.mod?'<button class="ghost" data-hide="'+esc(reviewIdentity(r))+'">Скрыть отзыв</button>':'')+'</div>'
 }
 const moods=[
  ['heart','❤️','Нравится'],['sick','🤢','Тошнит'],['fire','🔥','Огонь'],['laugh','😂','Смешно'],
@@ -3052,7 +3060,7 @@ async function loadVotes(nodes){
 }
 function picture(source,label,cover=false){
  return '<div class="picture '+(cover?'cover':'sample')+'">'+img(source,cover?'big':'thumb')+
-  '<button class="zoom" aria-label="'+esc(label)+'">'+glyph('M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6')+'</button></div>'
+  (source?'<button class="zoom" aria-label="'+esc(label)+'">'+glyph('M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6')+'</button>':'')+'</div>'
 }
 function openPicture(button){
  const photo=button.parentNode.querySelector('img');
@@ -3138,7 +3146,7 @@ function libraryPage(list,profileTop,top=0,limit=24,mode='current',tier=''){
    const remove=history?'':'<button class="unsave" aria-label="Убрать «'+esc(d.name)+'» из списка" data-remove="'+
      esc(drinkKey(cat,d.id))+'">'+section.icon+'</button>';
    html+='<div class="library-row"><button '+(current?'class="mine-row" ':'')+'data-library-item data-item="'+d.id+'" data-group="'+esc(cat)+'">'+
-    img((mine||d.ratings[0]).image,'thumb')+'<span class="grow">'+esc(current?mine.name:d.name)+'<small>'+esc(cat)+
+    img(entryPhoto(mine)||coverPhoto(d),'thumb')+'<span class="grow">'+esc(current?mine.name:d.name)+'<small>'+esc(cat)+
     (current&&validTime(at)?' · '+date.format(at):'')+'</small></span>'+
     '<span class="library-score">'+score+'</span></button>'+remove+'</div>'
   }
@@ -3204,7 +3212,7 @@ function detail(cat,id,origin=null){
   origin?.type==='profile'?back('К профилю','id="to-profile"'):back(esc(cat),'id="to-board"');
  const tab=origin?.type==='leaderboard'?0:['library','profile','friend'].includes(origin?.type)?3:1;
  show(tab,link+'<h1>'+esc(d.name)+'</h1>'+
-  '<section class="surface drink"><div class="drink-main">'+picture(d.ratings[0].image,'Увеличить фото напитка «'+d.name+'»',true)+
+  '<section class="surface drink"><div class="drink-main">'+picture(coverPhoto(d),'Увеличить фото напитка «'+d.name+'»',true)+
   '<div class="drink-info"><small>'+esc(cat)+'</small><div class="line">'+badge(d.tier)+'<b>'+num(d.points)+' из 100</b></div><small>'+votes(d.ratings.length)+'</small></div></div>'+
   '<div class="distribution" aria-hidden="true">'+bars+'</div><div class="legend'+(Math.max(...Object.values(counts))>=100?' many':'')+'" role="group" aria-label="Оценки по тирам">'+legend+'</div>'+
   listButtons(cat,id)+'<div class="my-score">'+(own?'<span class="mine"><small>Моя оценка</small>'+badge(own.grade)+'</span>':'')+
@@ -3228,9 +3236,9 @@ function detail(cat,id,origin=null){
  if(own?.body)$('delete-review').onclick=()=>{
   const draftId=reviewKey(cat,id);
   const warning=drafts.has(draftId)?' Черновик правок этого отзыва тоже будет удалён.':'';
-  if(!confirm('Удалить текст твоего отзыва о «'+d.name+'»? Оценка '+own.grade+' и фото останутся.'+warning))return;
+  if(!confirm('Удалить текст твоего отзыва о «'+d.name+'»? Оценка '+own.grade+' останется'+(entryPhoto(own)?', фото тоже.':'.')+warning))return;
   commit({entry:{...own,body:''},expected:own,onConflict:()=>detail(cat,id,origin)},()=>{
-   saveDrinkDraft(draftId,null);saveCommentDraft(own.image,'');
+   saveDrinkDraft(draftId,null);saveCommentDraft(reviewIdentity(own),'');
    detail(cat,id,origin);toast('Текст удалён · Оценка сохранена')
   })
  }
@@ -3386,10 +3394,10 @@ async function verifiedAuthor(active,author,id,name,rows,useCache=false){
  const candidates=linked?friends.filter(p=>p.id===linked):
   friends.filter(p=>p.name===name&&name!=='Участник').slice(0,3);
  if(!candidates.length)return;
- const ids=new Set(rows.filter(x=>x.r.image.length===36).map(x=>x.r.image));
+ const ids=new Set(rows.map(x=>reviewIdentity(x.r)).filter(id=>typeof id==='string'&&id.length===36));
  // An ambiguous photo reference cannot establish who wrote a post.
  if(!id)for(const category of all)for(const drink of category.items)for(const rating of drink.ratings){
-  if(rating.author!==author)ids.delete(rating.image)
+  if(rating.author!==author)ids.delete(reviewIdentity(rating))
  }
  if(!id&&!ids.size)return;
  for(const member of candidates){
@@ -3427,7 +3435,7 @@ function openAuthor(trigger,source,comment=null){
   const avatar=self?state.avatar:person?.avatar;
   const label=self?'Это ты':person?'У тебя в друзьях':'Участник UDTL';
   const images=person&&new Set(person.photos);
-  const ratings=self?rows:person?catalogueRatings(r=>r.author!==me&&images.has(r.image)):null;
+  const ratings=self?rows:person?catalogueRatings(r=>r.author!==me&&images.has(reviewIdentity(r))):null;
   intro.innerHTML=memberBanner(person?displayName(person.name):name,avatar,memberInfo(id,label),ratings?.map(x=>x.r))+
    (self||person?'<button class="primary view-account">'+(self?'Перейти в мой профиль':'Перейти в профиль друга')+'</button>':'');
   const more=intro.querySelector('.view-account');
@@ -3622,7 +3630,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null){
    }
   });
   const photos=new Set(p.photos||[]);
-  const matches=()=>catalogueRatings(r=>r.author!==me&&photos.has(r.image));
+  const matches=()=>catalogueRatings(r=>r.author!==me&&photos.has(reviewIdentity(r)));
   let ratings=matches();
   if(photos.size>ratings.length){
    // A friend may have published a rating after we loaded the catalogue.
@@ -3636,7 +3644,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null){
    if(!counts[tier])tier='';
    const selected=tier?ratings.filter(x=>x.r.grade===tier):ratings;
    const rows=selected.slice(0,limit).map(({d,cat,r})=>
-    '<button class="row mine-row" data-item="'+d.id+'" data-group="'+esc(cat)+'">'+img(r.image,'thumb')+
+    '<button class="row mine-row" data-item="'+d.id+'" data-group="'+esc(cat)+'">'+img(entryPhoto(r)||coverPhoto(d),'thumb')+
     '<span class="grow">'+esc(d.name)+'<small>'+esc(cat)+'</small></span>'+badge(r.grade)+chevron+'</button>').join('');
    peer.innerHTML=identityCard(displayName(p.name),p.avatar,ratings.map(x=>x.r),false,id)+
     '<div class="score-title"><h2>'+(tier?'Тир '+tier:'Оценки')+' · '+selected.length+'</h2>'+
@@ -3976,14 +3984,17 @@ async function commit(change,done){
  if(busy)return;if(me==='preview'){toast('Для сохранения войди через Telegram');return}busy=true;nav.inert=main.inert=true;
  const entry=change.entry;
  const op=entry?'save':change.hide?'hide':'profile';
- const args=entry?{name:entry.name,cat:entry.cat,grade:entry.grade,body:entry.body,image:entry.image.length===36?null:entry.image}:change.hide?{id:change.hide}:{name:change.identity.nick,image:change.avatar||null};$('error').textContent='Сохраняем…';
+ const withoutPhoto=entry&&(entry.textOnly===true||textReview(entry));
+ const args=entry?{name:entry.name,cat:entry.cat,grade:entry.grade,body:entry.body,
+  image:withoutPhoto||entry.image?.length===36?null:entry.image,
+  ...(withoutPhoto?{textOnly:true}:{})}:change.hide?{id:change.hide}:{name:change.identity.nick,image:change.avatar||null};$('error').textContent='Сохраняем…';
  try{
   if(entry&&!entry.body){
    // The existing save RPC replaces the entire rating. Check for changes before clearing its text.
    const before=change.expected,fresh=readSnapshot(await save('get',{}));
    if(!shell.isConnected)return;
    const current=myRating(fresh.groups,args.cat,key(args.name));
-   if(current?.image!==before?.image||current?.grade!==before?.grade||
+   if(reviewIdentity(current)!==reviewIdentity(before)||current?.image!==before?.image||current?.grade!==before?.grade||
       current?.body!==before?.body||(current&&ratingTime(current)!==ratingTime(before))){
     applySnapshot(fresh);
     if(change.onConflict){
@@ -3996,11 +4007,12 @@ async function commit(change,done){
   }
   // Never retry a write automatically. A stale response gets one read-only check.
   const matches=snapshot=>{
-   if(op==='hide')return !snapshot.data.entries20.some(r=>r?.image===args.id);
+   if(op==='hide')return !snapshot.data.entries20.some(r=>reviewIdentity(r)===args.id);
    if(op==='profile')return snapshot.data.identity?.nick===args.name;
    const saved=myRating(snapshot.groups,args.cat,key(args.name));
    if(!saved||saved.grade!==args.grade||saved.body!==args.body)return false;
-   if(!args.image)return !change.expected||saved.image===change.expected.image;
+   if(withoutPhoto)return textReview(saved)&&(!change.expected||reviewIdentity(saved)===reviewIdentity(change.expected));
+    if(!args.image)return !change.expected||saved.image===change.expected.image;
    const prev=myRating(all,args.cat,key(args.name));
    return !prev||prev.image!==saved.image||ratingTime(saved)>ratingTime(prev)||saved.image===args.image
   };
@@ -4078,17 +4090,19 @@ function gradeMeaning(g){
 function editorMarkup(cat,d,id){
  const own=d?.ratings.find(x=>x.author===me);
  const draft=drafts.get(id);
- const stamp=own?JSON.stringify([ratingTime(own),own.grade,own.image.length===36?own.image:null]):'';
+ // Activate only when the authenticated server explicitly supports the new contract.
+ const textOnly=!!d&&(textReview(own)||(!own&&state.capabilities?.textOnlyReviews===true));
+ const stamp=own?JSON.stringify([ratingTime(own),own.grade,reviewIdentity(own)?.length===36?reviewIdentity(own):null]):'';
  const original=draft?.stamp??stamp;
  const changedElsewhere=d&&draft&&original!==stamp;
- const image=draft?.image?.length===36?own?.image:draft?.image??own?.image;
+ const image=textOnly?null:draft?.image?.length===36?own?.image:draft?.image??own?.image;
  const heading=own?(own.body?'Изменить отзыв':'Изменить оценку'):'Новая оценка';
  const html=(d?back('К напитку','id="to-drink"'):'')+'<h1>'+heading+'</h1>'+
   '<div class="draft-tools"><small id="draft-status"></small><button class="quiet-action" id="clear-form">'+
    glyph('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')+'Очистить анкету</button></div>'+
   (changedElsewhere?'<p class="hint">После создания черновика оценка изменилась. Проверь данные перед сохранением.</p>':'')+
-  '<div class="editor">'+upload('Фото напитка',image,true)+
-   '<div class="editor-fields surface"><label>Категория<select id="cat" '+(d?'disabled':'')+'><option value="">Выбери категорию</option>'+
+  '<div class="editor">'+(textOnly?'<div class="surface"><strong>'+esc(d.name)+'</strong><p class="hint">'+esc(cat)+' · Фото уже есть в карточке</p></div>':upload('Фото напитка',image,true))+
+   '<div class="editor-fields surface" '+(textOnly?'hidden':'')+'><label>Категория<select id="cat" '+(d?'disabled':'')+'><option value="">Выбери категорию</option>'+
    categoryGroups.map(([group,,names])=>'<optgroup label="'+esc(group)+'">'+names.map(c=>
     '<option '+(c===cat?'selected':'')+'>'+esc(c)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
    '<label>Название и вкус<input id="name" maxlength="100" placeholder="Например, манго и лайм" value="'+esc(d?.name)+'" '+(d?'readonly':'')+'></label>'+
@@ -4102,17 +4116,17 @@ function editorMarkup(cat,d,id){
    '<textarea id="body" maxlength="1200" aria-describedby="remaining" placeholder="Какой вкус? Что запомнилось?">'+esc(own?.body)+'</textarea>'+
    '<small id="remaining"></small></div></div>'+
   '<p class="privacy">'+glyph('M12 3 4 6v5q0 6 8 10 8-4 8-10V6z M9 12l2 2 4-5')+
-  '<span>ИИ обрабатывает фото на устройстве. Впервые нужно загрузить около 15 МБ. После сохранения участники увидят имя, фото, оценку и отзыв. Загружай свои снимки без людей.</span></p>'+
+  (textOnly?'<span>После сохранения участники увидят твоё имя, оценку и отзыв. Фото напитка останется в общей карточке.</span>':'<span>ИИ обрабатывает фото на устройстве. Впервые нужно загрузить около 15 МБ. После сохранения участники увидят имя, фото, оценку и отзыв. Загружай свои снимки без людей.</span>')+'</p>'+
   '<button id="send" class="primary">'+(own?'Сохранить изменения':'Сохранить оценку')+'</button><div id="error" role="alert"></div>';
- return {html,draft,own,original,changedElsewhere,image}
+ return {html,draft,own,original,changedElsewhere,image,textOnly}
 }
 function form(cat='',d,draftId,origin=null){
  const id=draftId??(d?reviewKey(cat,d.id):'new:'+crypto.getRandomValues(new Uint32Array(4)).join('-'));
- const {html,draft,own,original,changedElsewhere,image}=editorMarkup(cat,d,id);
+ const {html,draft,own,original,changedElsewhere,image,textOnly}=editorMarkup(cat,d,id);
  show(2,html);
  $('mascot').replaceWith($('mascot-template').content.cloneNode(true));
  if(d)$('to-drink').onclick=()=>{if(!busy)detail(cat,d.id,origin)};
- const pic=bindFile(image,own?.image);
+ const pic=textOnly?()=>null:bindFile(image,own?.image);
  if(draft){
   $('name').value=draft.name;$('cat').value=draft.cat;$('body').value=draft.body
  }
@@ -4122,9 +4136,9 @@ function form(cat='',d,draftId,origin=null){
  $('clear-form').onclick=()=>{
   if(busy)return;
   const question=own?'Очистить анкету и начать новую? Опубликованная оценка останется без изменений.':
-   'Очистить анкету? Фото, текст и оценка из этого черновика будут удалены.';
+   (textOnly?'Очистить анкету? Текст и оценка из этого черновика будут удалены.':'Очистить анкету? Фото, текст и оценка из этого черновика будут удалены.');
   if(!confirm(question))return;
-  captureScreen=null;saveDrinkDraft(id,null);form();reveal(main.querySelector('.editor'));toast('Анкета очищена')
+  captureScreen=null;saveDrinkDraft(id,null);if(textOnly)form(cat,d,id,origin);else form();reveal(main.querySelector('.editor'));toast('Анкета очищена')
  };
  draftPanel(false,null,Array.from(drafts).filter(([k])=>k!==id));
  let grade,weights=[0,0,0,0,0,0,1],last=0,cupVisible=false;
@@ -4225,7 +4239,7 @@ function form(cat='',d,draftId,origin=null){
  captureScreen=()=>{
   const name=$('name').value,category=$('cat').value,body=$('body').value;
   const selected=drag?drag.old:grade;
-  const changed=name!==(d?.name||'')||category!==cat||body!==(own?.body||'')||selected!==own?.grade||pic()!==own?.image;
+  const changed=name!==(d?.name||'')||category!==cat||body!==(own?.body||'')||selected!==own?.grade||(pic()||null)!==(own?.image||null);
   saveDrinkDraft(id,changed?{stamp:original,originalCat:cat,cat:category,item:d?.id,name,body,image:pic(),grade:selected,top:main.scrollTop}:null)
  };
  choose(draft?.grade??own?.grade);if(grade)renderGrade(letters.indexOf(grade),0);
@@ -4290,7 +4304,7 @@ function form(cat='',d,draftId,origin=null){
  $('send').onclick=()=>{
  if(busy||$('send').disabled)return;
  const name=$('name').value.trim(),cat=$('cat').value,body=$('body').value.trim(),image=pic();
- if(!image)return invalid('file','Добавь фото.');
+ if(!image&&!textOnly)return invalid('file','Добавь фото.');
  if(!cat)return invalid('cat','Выбери категорию.');
  if(!key(name))return invalid('name','Укажи название.');
  if(!grade)return invalid('scale','Выбери оценку.');
@@ -4300,10 +4314,10 @@ function form(cat='',d,draftId,origin=null){
  if(clearing){
   if(!confirm('Удалить текст твоего отзыва о «'+x.name+'» и сохранить оценку '+grade+'?'))return
  }else if(!own&&previous&&!confirm('Заменить твою предыдущую оценку и отзыв о «'+x.name+'»?'))return;
- commit({entry:{name:x?.name||name,cat,body,image,grade},expected:d?own:previous},()=>{
-  if(clearing)saveCommentDraft(clearing.image,'');
+ commit({entry:{name:x?.name||name,cat,body,image,grade,...(textOnly?{textOnly:true}:{})},expected:d?own:previous},()=>{
+  if(clearing)saveCommentDraft(reviewIdentity(clearing),'');
   captureScreen=null;saveDrinkDraft(id,null);
-  if(d&&origin&&origin.type!=='board')detail(cat,d.id,origin);
+  if(d&&(textOnly||origin&&origin.type!=='board'))detail(cat,d.id,origin);
   else board(cat,origin?.rankTop,origin?.top);
   toast((body?'Отзыв сохранён':clearing?'Текст удалён · Оценка сохранена':'Оценка сохранена')+' · '+grade)
  })
