@@ -195,28 +195,52 @@ async function homeScreen(browser){
   assert.equal((await rect('body')).bottom,bottom,'background fits the window');
   assert.deepEqual(await rect('#shell'),{top:0,bottom});
   assert.equal((await rect('header')).top,top);
-  assert.equal((await rect('nav')).bottom,bottom-34,'only the home indicator inset remains');
+  // When the status bar overlays a genuinely clipped window the physical
+  // home indicator is already below it. Keep the usual 10px edge gap.
+  const dockBottom=bottom-(top&&height===812?10:34);
+  assert.equal((await rect('nav')).bottom,dockBottom);
   const labels=page.locator('nav button[data-tab] span');
   assert.equal(await labels.count(),4);
-  for(const tab of [1,2,3,0]){
-   const label=await labels.nth(tab).boundingBox();
-   assert(label.y+label.height<=bottom-34,'tab label visible above the home indicator');
-   await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
-   await page.clock.runFor(600);
-   assert.equal(await page.getAttribute('nav [aria-current=page]','data-tab'),String(tab))
+  async function tapTabs(){
+   assert((await rect('main')).bottom<(await rect('nav')).top);
+   for(const tab of [1,2,3,0]){
+    const label=await labels.nth(tab).boundingBox();
+    assert(label.y+label.height<=dockBottom,'tab label stays inside the dock');
+    await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
+    await page.clock.runFor(600);
+    assert.equal(await page.getAttribute('nav [aria-current=page]','data-tab'),String(tab))
+   }
   }
+  await tapTabs();
   assert((await rect('#buildTag')).top>=top+(top?28:10),'version stays below the status blur');
   await page.locator('#buildTag').dispatchEvent('click');
   assert.equal(await page.locator('#buildTag button,.launch-check,#launch-info,#launch').count(),0);
   if(height===874){
-   // The visible area can change independently of the layout viewport.
+   // An overlaid status bar can be missing from the reported height even
+   // though the full 874px document is visible and tappable.
    await page.evaluate(()=>{
+    document.body.style.maxHeight='812px';
     Object.defineProperty(visualViewport,'height',{value:812,configurable:true});
     visualViewport.dispatchEvent(new Event('resize'))
    });
    await page.clock.runFor(64);
-   assert.equal((await rect('nav')).bottom,812-34);
+   assert.equal((await rect('nav')).bottom,height-34);
+   assert.equal((await rect('header')).top,top);
+   await tapTabs();
+   // A real keyboard still uses the smaller viewport.
    await page.evaluate(()=>{
+    const input=document.createElement('input');
+    document.querySelector('main').append(input);
+    input.focus();
+    Object.defineProperty(visualViewport,'height',{value:480,configurable:true});
+    visualViewport.dispatchEvent(new Event('resize'))
+   });
+   await page.clock.runFor(64);
+   assert.equal((await rect('#shell')).bottom,480);
+   assert(await page.locator('nav').isHidden());
+   await page.evaluate(()=>{
+    document.activeElement.blur();
+    document.body.style.removeProperty('max-height');
     delete visualViewport.height;
     window.dispatchEvent(new Event('pageshow'))
    });
