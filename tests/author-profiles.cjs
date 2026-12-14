@@ -123,6 +123,11 @@ async function check(browser,width){
  assert.equal(await p.textContent('#peer .level-row small'),'Достижения · 2 из 12');
  assert.equal(await p.locator('#peer #achievements').count(),0);
  assert.match(await p.textContent('#friends-back'),/К комментарию/);
+ await p.click('#taste-open');
+ assert.equal(await p.textContent('.taste-dial b'),'80%');
+ await p.click('.taste-rows .taste-row');await p.click('#to-friend');
+ await p.waitForSelector('.taste-hero');await p.click('#friends-back');
+ assert.match(await p.textContent('#friends-back'),/К комментарию/);
  await p.click('#friends-back');
  assert.ok(Math.abs((await top())-prev)<2);
  assert.equal(await own.locator('textarea').inputValue(),'Незаконченный текст');
