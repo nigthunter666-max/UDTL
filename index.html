@@ -366,6 +366,9 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #photo-status:empty,#similar:empty{display:none}
 #photo-status button{margin-top:8px;color:#084982;background:white;padding:10px}
 .editor-fields{display:grid;gap:14px}
+.editor-fields[hidden]{display:none!important}
+.text-review-title{padding:clamp(14px,4vw,20px);grid-column:1/-1}
+.text-review-title .hint{margin:4px 0 0}
 .editor-fields label,.note-panel label{margin:0;min-width:0;font-size:15px}
 .editor-fields select,.editor-fields input,.note-panel textarea{padding:12px 13px;background:var(--sky);border:1px solid var(--line);border-radius:14px;line-height:1.35}
 .editor-fields select{height:48px;text-overflow:ellipsis}
@@ -1552,7 +1555,7 @@ function ratingTime(r){
 // Legacy reviews keep the old image ID for backwards-compatible discussions.
 const reviewIdentity=r=>r?.reviewId||r?.image;
 const entryPhoto=r=>typeof r?.image==='string'&&r.image.trim()?r.image:null;
-const textReview=r=>!entryPhoto(r)&&typeof r?.reviewId==='string'&&r.reviewId.length===36;
+const textReview=r=>!entryPhoto(r)&&typeof r?.reviewId==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(r.reviewId);
 function validEntry(r){
  return categories.includes(r?.cat)&&typeof r.name==='string'&&key(r.name)&&
   (entryPhoto(r)||textReview(r))&&r.author!=null&&
@@ -4101,7 +4104,7 @@ function editorMarkup(cat,d,id){
   '<div class="draft-tools"><small id="draft-status"></small><button class="quiet-action" id="clear-form">'+
    glyph('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')+'Очистить анкету</button></div>'+
   (changedElsewhere?'<p class="hint">После создания черновика оценка изменилась. Проверь данные перед сохранением.</p>':'')+
-  '<div class="editor">'+(textOnly?'<div class="surface"><strong>'+esc(d.name)+'</strong><p class="hint">'+esc(cat)+' · Фото уже есть в карточке</p></div>':upload('Фото напитка',image,true))+
+  '<div class="editor">'+(textOnly?'<div class="surface text-review-title"><strong>'+esc(d.name)+'</strong><p class="hint">'+esc(cat)+' · Фото не требуется</p></div>':upload('Фото напитка',image,true))+
    '<div class="editor-fields surface" '+(textOnly?'hidden':'')+'><label>Категория<select id="cat" '+(d?'disabled':'')+'><option value="">Выбери категорию</option>'+
    categoryGroups.map(([group,,names])=>'<optgroup label="'+esc(group)+'">'+names.map(c=>
     '<option '+(c===cat?'selected':'')+'>'+esc(c)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
@@ -4116,7 +4119,7 @@ function editorMarkup(cat,d,id){
    '<textarea id="body" maxlength="1200" aria-describedby="remaining" placeholder="Какой вкус? Что запомнилось?">'+esc(own?.body)+'</textarea>'+
    '<small id="remaining"></small></div></div>'+
   '<p class="privacy">'+glyph('M12 3 4 6v5q0 6 8 10 8-4 8-10V6z M9 12l2 2 4-5')+
-  (textOnly?'<span>После сохранения участники увидят твоё имя, оценку и отзыв. Фото напитка останется в общей карточке.</span>':'<span>ИИ обрабатывает фото на устройстве. Впервые нужно загрузить около 15 МБ. После сохранения участники увидят имя, фото, оценку и отзыв. Загружай свои снимки без людей.</span>')+'</p>'+
+  (textOnly?'<span>После сохранения участники увидят твоё имя, оценку и отзыв. Фото напитка не изменится.</span>':'<span>ИИ обрабатывает фото на устройстве. Впервые нужно загрузить около 15 МБ. После сохранения участники увидят имя, фото, оценку и отзыв. Загружай свои снимки без людей.</span>')+'</p>'+
   '<button id="send" class="primary">'+(own?'Сохранить изменения':'Сохранить оценку')+'</button><div id="error" role="alert"></div>';
  return {html,draft,own,original,changedElsewhere,image,textOnly}
 }
