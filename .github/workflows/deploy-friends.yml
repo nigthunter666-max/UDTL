@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [supabase/migrations/20261214000000_udtl_friends.sql]
+    paths: [.github/workflows/deploy-friends.yml, supabase/migrations/20261214000000_udtl_friends.sql]
 
 permissions:
   contents: read
@@ -36,8 +36,26 @@ jobs:
           sql=supabase/migrations/20261214000000_udtl_friends.sql
           echo "32450d408876fbd0c49b6f4b7fbe9ccd2f011fe5f921a5775465e8f972f2edf3  $sql" | sha256sum -c -
           # Never log query results, SQL errors containing row data or tokens.
-          status=$(jq -Rs '{query: .}' < "$sql" | curl -sS --max-time 60 -o /dev/null -w '%{http_code}' \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
-            --data-binary @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/database/query")
-          echo "Supabase migration returned HTTP $status"
-          [[ "$status" == 2?? ]]
+          query() {
+            local status response
+            response=$(mktemp)
+            status=$(jq -Rs '{query: .}' | curl -sS --max-time 60 -o "$response" -w '%{http_code}' \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+              --data-binary @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/database/query")
+            echo "Supabase $1 returned HTTP $status"
+            if [[ "$status" != 2?? ]]; then
+              if grep -Eqi 'privileges|permission|scope|not authorized|access to this project' "$response"; then
+                echo "Missing project or database query permission."
+              elif grep -Eqi 'expired|invalid token|revoked|unauthorized' "$response"; then
+                echo "Check the Supabase access token."
+              elif grep -Eqi 'challenge|cloudflare|<html' "$response"; then
+                echo "Request stopped by the API gateway."
+              elif jq -e 'type == "object"' "$response" > /dev/null 2>&1; then
+                echo "Supabase API rejected this operation."
+              fi
+              exit 1
+            fi
+          }
+          echo 'select 1' | query preflight
+          query migration < "$sql"
+          echo "select 1 / (to_regprocedure('public.udtl_social35(text,text,uuid)') is not null)::int" | query verification
