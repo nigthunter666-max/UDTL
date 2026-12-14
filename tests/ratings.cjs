@@ -131,9 +131,24 @@ async function test(browser,width,rows) {
   assert.equal(await page.locator('.review>p').first().textContent(),'Новое мнение');
   await page.click('#edit');
   if(width===390){
-    await page.waitForSelector('#mood-face');
-    await page.evaluate(()=>{window.mutations=0;new MutationObserver(m=>window.mutations+=m.length)
-      .observe(document.querySelector('#mood-face'),{attributes:true,subtree:true})});
+    const face=page.locator('#mood-face');
+    await face.waitFor();
+    await page.setViewportSize({width,height:490});
+    const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    await frames();
+    assert.ok(await face.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('main').getBoundingClientRect().bottom));
+    await face.evaluate(el=>{window.mutations=0;new MutationObserver(m=>window.mutations+=m.length)
+      .observe(el,{attributes:true,subtree:true})});
+    await frames();
+    assert.equal(await page.evaluate(()=>window.mutations),0,'Pause the cup outside the visible form');
+    await face.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>window.mutations>0);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await frames();await frames();
+    await page.evaluate(()=>window.mutations=0);
+    await frames();
+    assert.equal(await page.evaluate(()=>window.mutations),0,'Stop animating after motion preference changes');
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await page.waitForFunction(()=>window.mutations>0);
     await page.evaluate(()=>{window.authEvent('SIGNED_OUT');window.mutations=0});
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
