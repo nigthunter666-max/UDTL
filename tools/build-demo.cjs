@@ -52,7 +52,10 @@ function installDemo() {
   // Give the popularity sort a different order from the score ranking.
   for(const [index,count] of [[1,3],[2,1],[3,2],[5,4],[7,2]]){
     const row=state.entries20[index];
-    for(let i=0;i<count;i++)state.entries20.push({...row,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
+    for(let i=0;i<count;i++){
+      const image=id();media.set(image,media.get(row.image));
+      state.entries20.push({...row,image,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
+    }
   }
   function discussion({op,ids,val}) {
     const stats={};
@@ -68,7 +71,35 @@ function installDemo() {
     return stats;
   }
   const key=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,'');
+  // Synthetic relationships for an offline walkthrough. The last two
+  // accounts have never rated a drink. No live RPCs or real accounts.
+  const myId='426981735',contacts=[
+    {id:'531208644',name:'Мира',author:'other',status:'friend'},
+    {id:'781509342',name:'Алиса',author:'demo-1',status:'friend'},
+    {id:'214671908',name:'Марк Лебедев',author:'demo-0',status:'incoming'},
+    {id:'639152486',name:'Юля',author:'demo-3',status:'outgoing'},
+    {id:'652541630',name:'Дима',status:'incoming'},
+    {id:'123456789',name:'Алиса',status:'none'}
+  ];
+  let change=0;
+  function friends({op,target,token}){
+    const summary=c=>({id:c.id,name:c.name,status:c.status,ticket:c.ticket||c.id});
+    if(op==='list'||op==='sync')return {id:myId,items:contacts.filter(c=>c.status!=='none').map(summary)};
+    if(myId===target)return {error:'self'};
+    const c=contacts.find(p=>p.id===target);
+    if(!c)return {error:'unknown'};
+    if(op==='request'&&c.status==='none'){c.status='outgoing';c.ticket='ticket'+ ++change}
+    if(!['view','request'].includes(op)){
+      if(token!==summary(c).ticket||c.status!==({accept:'incoming',decline:'incoming',cancel:'outgoing',remove:'friend'})[op])
+        return {error:'changed'};
+      c.status=op==='accept'?'friend':'none'
+    }
+    const card=summary(c);
+    if(c.status==='friend')card.photos=state.entries20.filter(r=>r.author===c.author).map(r=>r.image);
+    return card
+  }
   function handle(name,p) {
+    if(name==='udtl_social35')return friends(p);
     if(name==='udtl_discuss26')return discussion(p);
     if(name!=='udtl_tiers21')return null;
     const {op,args:a}=p;
@@ -109,7 +140,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.34.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.35.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
@@ -117,12 +148,12 @@ const html=input
   const sample=i=>drinkKey(state.entries20[i].cat,key(state.entries20[i].name));
   library.favorites=[sample(5),sample(0)];
   library.wishlist=[sample(3),sample(7),sample(1)];
-  library.friends=['other','demo-1'];
   library.history=[{id:sample(0),grade:'B',at:state.entries20[0].at-86400000}];
   saveLibrary()
   }
  }
  rememberGrades(state.entries20);`)
+ .replace('Попроси друга скопировать 9 цифр под именем в его профиле.','В демо введи 123 456 789. У этого участника пока нет оценок.')
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 fs.writeFileSync(process.argv[2]||'demo.html',html);

@@ -11,45 +11,51 @@ async function account(p,id){
  await reload(p)
 }
 async function people(browser){
- const rows=[tea,{...other,nick:'Алёна'},{...other,nick:'Алёна',name:'Жасмин'},
-  {...other,nick:'Алёна',author:'third',name:'Улун'},
-  {...other,nick:'<b>Участник</b>'.repeat(6),author:'fourth',name:'Горный'}];
- const {page:p,tab,errors}=await openPage(browser,320,rows);
+ const {page:p,tab,errors}=await openPage(browser,320,[tea,{...other,nick:'Алёна'}]);
  await p.addInitScript(()=>{
   window.mockAccount=window.name||'account-1';
-  window.mockArchive=[{name:'Яблочный сок',grade:'S',body:'<b>Архив</b>'}]
+  window.mockArchive=[{name:'Яблочный сок',grade:'S',body:'<b>Архив</b>'}];
+  window.calls=[];
+  window.socialRPC=async(op,id,token)=>{
+   window.calls.push({op,id,token});
+   if(op==='sync'||op==='list')return {id:window.mockAccount==='account-2'?'216547984':'345678912',items:[]};
+   if(op==='view'&&id==='111111111'){
+    await new Promise(r=>setTimeout(r,300));
+    return {id,status:'none',name:'Устаревший ответ'}
+   }
+   if(id!=='222222222')return {error:'unknown'};
+   return {id,name:'<b>Участник</b>'.repeat(3),status:op==='request'?'outgoing':'none'}
+  }
  });
+ await p.evaluate(()=>{const key='udtl-library-v1:account-1';const x=JSON.parse(localStorage.getItem(key));x.friends=['other'];localStorage.setItem(key,JSON.stringify(x))});
  await reload(p);await tab(3);
- assert.equal(await p.locator('.mine-row').count(),0);
- assert.equal(await p.locator('[data-friend]').count(),0);
+ assert.equal(await p.locator('.mine-row,[data-friend]').count(),0);
+ assert.equal((await p.textContent('#copy-code')).trim(),'ID 345 678 912');
  await p.click('#find-friends');
- assert.equal(await p.locator('[data-person]').count(),3);
+ assert.equal(await p.locator('[data-person]').count(),0);
+ assert.ok(!(await p.textContent('main')).includes('Алёна'));
+ const find=async q=>{await p.fill('#people-query',q);await p.click('.id-search button')};
+ await find('Алёна');assert.match(await p.textContent('#people-results'),/9 цифр/);
+ await find('345678912');assert.match(await p.textContent('#people-results'),/твой/);
+ assert.equal(await p.evaluate(()=>window.calls.some(c=>c.op==='view')),false);
+ await find('987654321');assert.match(await p.textContent('#people-results'),/не найден/);
+ await find('111111111');await find('222 222 222');await p.waitForTimeout(330);
+ assert.ok(!(await p.textContent('main')).includes('Устаревший ответ'));
  assert.equal(await p.locator('.person b').count(),0);
- await p.fill('#people-query','ира');assert.equal(await p.locator('[data-person]').count(),0);
- await p.fill('#people-query','АЛЕНА');assert.equal(await p.locator('[data-person]').count(),2);
- const add=p.locator('.person').filter({hasText:'Жасмин'}).locator('button');
- await add.click();assert.equal(await add.isDisabled(),true);
- assert.equal(await p.locator('[data-person]:enabled').count(),1);
+ await p.click('[data-social=request]');await p.waitForSelector('[data-social=cancel]');
  await p.click('#people-back');
- assert.equal(await p.locator('[data-friend]').count(),1);
- await p.click('[data-friend]');assert.equal(await p.locator('.mine-row').count(),2);
- await p.locator('.mine-row').first().click();await p.click('#to-friend');await p.click('#friends-back');
- await p.click('[data-library=history]');
- assert.equal(await p.locator('.mine-row').count(),1);
+ await p.click('[data-library=history]');assert.equal(await p.locator('.mine-row').count(),1);
  await p.click('[data-journal=archive]');
- assert.equal(await p.textContent('.legacy p'),'<b>Архив</b>');
- assert.equal(await p.locator('.legacy b').count(),0);
+ assert.equal(await p.textContent('.legacy p'),'<b>Архив</b>');assert.equal(await p.locator('.legacy b').count(),0);
  await account(p,'account-2');await tab(3);
- assert.equal(await p.locator('[data-friend]').count(),0);
- await account(p,'account-1');await tab(3);
- await p.click('[data-friend]');
- p.once('dialog',d=>d.dismiss());await p.click('#unfriend');
- p.once('dialog',d=>d.accept());await p.click('#unfriend');
+ assert.equal((await p.textContent('#copy-code')).trim(),'ID 216 547 984');
+ await p.addInitScript(()=>window.socialFailure=true);
  await reload(p);await tab(3);
- assert.equal(await p.locator('[data-friend]').count(),0);
+ await p.waitForSelector('#retry-social');assert.equal(await p.locator('[data-friend],#find-friends,#copy-code').count(),0);
+ await p.evaluate(()=>window.socialFailure=false);await p.click('#retry-social');await p.waitForSelector('#find-friends');
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS friends, duplicate names, public ratings, archive, removal and separate accounts')
+ console.log('PASS ID only, stale responses, local contacts ignored, archive, account isolation, server outage and retry')
 }
 async function drafts(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[tea,other]);

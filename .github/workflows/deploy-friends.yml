@@ -2,9 +2,6 @@ name: Deploy UDTL 0.35 friendships
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [.github/workflows/deploy-friends.yml, supabase/migrations/20261214000000_udtl_friends.sql]
 
 permissions:
   contents: read

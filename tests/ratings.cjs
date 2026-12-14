@@ -22,7 +22,12 @@ function mock(entries20) {
   window.stats = [];
   window.supabase = { createClient:()=>({
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
-    async rpc(name, {op,args,ids,val}) {
+    async rpc(name, {op,args,ids,val,target,token}) {
+      if(name==='udtl_social35'){
+        if(window.socialFailure)return {error:{code:'PGRST202'}};
+        if(window.socialRPC)return {data:await window.socialRPC(op,target,token)};
+        return {data:{id:window.mockAccount==='account-2'?'216547984':'345678912',items:[]}}
+      }
       if(name==='udtl_avatars')return {data:null};
       if(op==='photo'){
         window.photoCalls.push(args.id);
