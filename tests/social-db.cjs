@@ -6,6 +6,7 @@ const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 const {Client}=require('pg');
 const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261214000000_udtl_friends.sql'),'utf8');
+const authorSql=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261214010000_udtl_author_contacts.sql'),'utf8');
 async function fixture(test){
  assert(process.env.PGHOST?.startsWith('/'),'Use a local PostgreSQL socket');
  const root=new Client({database:'postgres'});
@@ -49,6 +50,7 @@ async function fixture(test){
   const empty={entries20:[],identity:{nick:'Ира'}};
   const a=await account(empty);
   await owner.query(sql);await owner.query(sql);
+  await owner.query(authorSql);await owner.query(authorSql);
   const b=await account(empty),third=await account(empty);
   await test({a,b,third,account,owner,empty})
  }finally{
@@ -74,6 +76,18 @@ async function check({a,b,third,account,owner,empty}){
    avatar:'/9j/mock',identity:{nick:'Имя'},archive:[{name:'Личное'}]});
  assert.equal((await a.rpc('sync')).id,A);
  assert.deepEqual(await b.rpc('view',A),{id:A,name:'Имя',status:'none',ticket:null});
+ const visible={...empty,entries20:[{author:'opaque-a',image:photo}]};
+ await b.set(visible);
+ assert.deepEqual(await b.rpc('author',photo),{id:A,name:'Имя',status:'none',ticket:null});
+ assert.equal((await a.rpc('author',photo)).error,'unknown');
+ assert.equal((await third.rpc('author',photo)).error,'unknown');
+ await b.set({...empty,entries20:[...visible.entries20,{author:'opaque-other',image:photo}]});
+ assert.equal((await b.rpc('author',photo)).error,'unknown');
+ await b.set(visible);
+ await third.set({...empty,entries20:[{author:'self',image:photo}]});
+ await third.rpc('sync');
+ assert.equal((await b.rpc('author',photo)).error,'unknown');
+ await third.set(empty);await third.rpc('sync');
  let x=await a.rpc('request',B);
  assert.equal(x.status,'outgoing');assert.equal((await b.rpc('request',A)).status,'incoming');
  assert.equal((await b.rpc('list')).items.length,1);
@@ -89,6 +103,7 @@ async function check({a,b,third,account,owner,empty}){
  const sender=both[0].status==='incoming'?b:a,receiver=sender===a?b:a;
  assert.equal((await receiver.rpc('accept',sender===a?A:B,both[0].ticket)).status,'friend');
  assert.deepEqual((await b.rpc('view',A)),{id:A,name:'Имя',status:'friend',ticket:both[0].ticket,avatar:'/9j/mock',photos:[photo]});
+ assert.deepEqual(await b.rpc('author',photo),await b.rpc('view',A));
  assert.deepEqual((await a.rpc('view',B)).photos,[]);
  assert.equal((await third.rpc('view',A)).photos,undefined);
  assert.equal((await a.rpc('list')).items[0].status,'friend');

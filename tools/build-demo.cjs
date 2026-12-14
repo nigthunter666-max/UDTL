@@ -90,10 +90,12 @@ function installDemo() {
     const summary=c=>({id:c.id,name:c.name,status:c.status,ticket:c.ticket||c.id});
     if(op==='list'||op==='sync')return {id:myId,items:contacts.filter(c=>c.status!=='none').map(summary)};
     if(myId===target)return {error:'self'};
-    const c=contacts.find(p=>p.id===target);
+    const authors=op==='author'?[...new Set(state.entries20.filter(r=>r.image===target).map(r=>r.author))]:[];
+    const c=op==='author'?(authors.length===1&&authors[0]!=='self'?contacts.find(p=>p.author===authors[0]):null):
+      contacts.find(p=>p.id===target);
     if(!c)return {error:'unknown'};
     if(op==='request'&&c.status==='none'){c.status='outgoing';c.ticket='ticket'+ ++change}
-    if(!['view','request'].includes(op)){
+    if(!['view','request','author'].includes(op)){
       if(token!==summary(c).ticket||c.status!==({accept:'incoming',decline:'incoming',cancel:'outgoing',remove:'friend'})[op])
         return {error:'changed'};
       c.status=op==='accept'?'friend':'none'
