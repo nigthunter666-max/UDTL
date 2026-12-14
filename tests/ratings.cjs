@@ -22,7 +22,8 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
-    functions:{invoke:(name,options)=>name==='drink-duplicates'?
+    functions:{invoke:(name,options)=>name==='profile-style'?
+      (window.styleMock?window.styleMock(options.body):{data:{style:null}}):name==='drink-duplicates'?
       (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
     async rpc(name, {op,args,ids,val,target,token}) {

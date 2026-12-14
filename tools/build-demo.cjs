@@ -133,8 +133,15 @@ function installDemo(reports) {
     async *batches(){yield [...reportFiles.keys()].filter(k=>k.startsWith('reports/')).map(k=>k.split('/')[1].split('.')[0])}
   };
   const codes=new Map([['04006381333931',state.entries20[0]]]);
+  let profileStyle=null;
   window.supabase={createClient:()=>({
     functions:{async invoke(name,{body}){
+      if(name==='profile-style'){
+        if(body.op==='save')profileStyle=structuredClone(body.style);
+        const style=body.target==='531208644'?{background:'citrus',frame:'tide',title:'scout',badges:['star','chat','map']}:
+          body.target?null:profileStyle;
+        return {data:{style:structuredClone(style)}}
+      }
       if(name==='drink-duplicates')return {data:await reports(body,reportStore,'offline-demo',async()=>state)};
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
@@ -172,7 +179,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.46.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.47.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
