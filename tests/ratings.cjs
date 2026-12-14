@@ -47,6 +47,7 @@ function mock(entries20) {
       if(op==='get'){
         const data=structuredClone(state);
         if(window.mockRows)data.entries20=window.mockRows;
+        if(window.mockArchive)data.archive=window.mockArchive;
         if(window.mode==='changed')data.entries20[0].body='Отзыв изменён в другой вкладке';
         return {data};
       }
@@ -92,7 +93,8 @@ async function test(browser,width,rows) {
   await page.click('[data-cat]');
   assert.equal(await page.textContent('article:has(.tile) .letter'),'S');
   await tab(3);
-  assert.equal(await page.textContent('h2'),'Мои оценки · 1');
+  await page.click('[data-library=history]');
+  assert.equal(await page.textContent('h2'),'Все оценки · 1');
   await page.click('main [data-item]');
   assert.equal(await page.textContent('.line b'),'90 из 100');
   if(rows.some(r=>r?.author==='other'&&r.body.trim())){
@@ -128,10 +130,10 @@ async function test(browser,width,rows) {
       assert.match(await page.textContent('#error'),/подтверд/);
     }
   }
-  await page.waitForSelector('#to-profile');
+  await page.waitForSelector('#to-library');
   assert.equal(await page.evaluate(()=>window.writes),3);
-  await page.click('#to-profile');
-  assert.equal(await page.textContent('h2'),'Мои оценки · 1');
+  await page.click('#to-library');
+  assert.equal(await page.textContent('h2'),'Все оценки · 1');
   await page.click('main [data-item]');
   assert.equal(await page.locator('.review>p').first().textContent(),'Новое мнение');
   await page.click('#edit');

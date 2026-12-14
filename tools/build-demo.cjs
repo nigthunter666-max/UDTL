@@ -1,8 +1,8 @@
-// node tools/build-demo.cjs [output.html] — offline sample, no credentials or storage.
+// node tools/build-demo.cjs [output.html] — offline sample, isolated demo data, no credentials.
 const fs = require('node:fs');
 const path = require('node:path');
 function installDemo() {
-  const state = {identity: {nick: 'Саша'}, entries20: [], archive: []};
+  const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
   function label(color, accent, name) {
@@ -52,7 +52,7 @@ function installDemo() {
   // Give the popularity sort a different order from the score ranking.
   for(const [index,count] of [[1,3],[2,1],[3,2],[5,4],[7,2]]){
     const row=state.entries20[index];
-    for(let i=0;i<count;i++)state.entries20.push({...row,author:'demo-'+i,body:'',nick:'Гость',at:row.at-1000*(i+1)})
+    for(let i=0;i<count;i++)state.entries20.push({...row,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
   }
   function discussion({op,ids,val}) {
     const stats={};
@@ -87,7 +87,11 @@ function installDemo() {
     return structuredClone(state);
   }
   window.supabase={createClient:()=>({
-    auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{}}}),signOut:async()=>({})},
+    auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'offline-demo'}}}}),signOut:async()=>{
+     try{localStorage.removeItem('udtl-library-v1:offline-demo')}catch{}
+     try{indexedDB.deleteDatabase('udtl-drafts-v1:offline-demo')}catch{}
+     return {}
+    }},
     rpc:async(name,p)=>({data:handle(name,p)})
   })};
 }
@@ -105,12 +109,18 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.33.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.34.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
+  let seedDemo=true;
+  try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
+  if(seedDemo){
   const sample=i=>drinkKey(state.entries20[i].cat,key(state.entries20[i].name));
   library.favorites=[sample(5),sample(0)];
   library.wishlist=[sample(3),sample(7),sample(1)];
+  library.friends=['other','demo-1'];
   library.history=[{id:sample(0),grade:'B',at:state.entries20[0].at-86400000}];
+  saveLibrary()
+  }
  }
  rememberGrades(state.entries20);`)
  .replace('Выйти из аккаунта','Начать демо заново');

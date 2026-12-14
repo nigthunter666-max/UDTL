@@ -47,8 +47,7 @@ async function drafts(browser){
  assert.equal(await p.textContent('.tile small'),'60');
  await tab(2);
  assert.equal(await p.inputValue('#body'),'Черновик 2');
- await p.click('.drafts summary');
- p.once('dialog',d=>d.accept());await p.click('.discard');
+ p.once('dialog',d=>d.accept());await p.click('#clear-form');
  assert.equal(await p.inputValue('#name'),'');
  await tab(3);await p.click('#settings');
  await p.fill('#name','Варя');await p.setInputFiles('#camera',photo);
@@ -88,7 +87,7 @@ async function photos(browser){
  await p.click('.photo-retry');
  await p.waitForFunction(()=>document.querySelector('img.big')?.naturalWidth>0);
  assert.equal(await p.locator('.photo-retry').count(),0);
- await tab(3);await p.waitForSelector('[data-item]');
+ await tab(3);await p.click('[data-library=history]');await p.waitForSelector('[data-item]');
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS bounded photo requests, cache eviction and manual retry');
 }

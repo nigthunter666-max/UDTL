@@ -51,6 +51,8 @@ async function screens(browser,width){
  assert.deepEqual(await all('.score'),['60','60','45','0']);
  await tab(3);
  assert.deepEqual(await all('.stats b'),['3','3','1']);
+ assert.equal(await p.locator('.mine-row').count(),0);
+ await p.click('[data-library=history]');
  assert.equal(await p.locator('.mine-row').count(),3);
  assert.equal(await p.locator('[data-mine="S"]').isDisabled(),true);
  await p.click('[data-mine="F"]');
@@ -66,7 +68,7 @@ async function screens(browser,width){
  assert.equal(await p.textContent('.no-reviews'),'Отзывов пока нет');
  await fit();
  await p.click('#edit');await p.click('#to-drink');
- await p.click('#to-profile');
+ await p.click('#to-library');
  assert.equal(await p.getAttribute('[data-mine="F"]','aria-pressed'),'true');
  assert.equal(await p.locator('main').evaluate(e=>e.scrollTop),top);
  await p.click('#all-mine');
@@ -92,6 +94,7 @@ async function empty(browser){
  await p.click('[data-add]');await p.waitForSelector('#scale');
  await tab(3);
  assert.deepEqual(await p.locator('.stats b').allTextContents(),['0','0','0']);
+ await p.click('[data-library=history]');
  await p.click('[data-add]');await p.waitForSelector('#scale');
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);await p.close();

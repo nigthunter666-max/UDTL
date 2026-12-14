@@ -24,7 +24,7 @@ async function lists(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,rows);
  const favorite=p.locator('[data-save-list=favorites]'),want=p.locator('[data-save-list=wishlist]');
  const items=p.locator('[data-library-item]');
- await tab(3);assert.deepEqual(await counts(p),['0','0','3']);await fit(p);
+ await tab(3);assert.deepEqual(await counts(p),['0','0','2']);await fit(p);
  await p.click('[data-library=wishlist]');await p.click('#browse-library');
  const same=p.locator('[data-leader][data-item="зеленыйчай"]');
  assert.equal(await same.count(),2);
@@ -37,7 +37,7 @@ async function lists(browser,width){
  assert.equal(await favorite.getAttribute('aria-pressed'),'false');
  assert.equal(await want.getAttribute('aria-pressed'),'false');
  await favorite.press('Enter');
- await tab(3);assert.deepEqual(await counts(p),['2','1','3']);
+ await tab(3);assert.deepEqual(await counts(p),['2','1','2']);
  await p.click('[data-library=favorites]');await fit(p);
  assert.deepEqual(await items.evaluateAll(els=>els.map(e=>e.dataset.group)),['Кофе','Чай']);
  await items.first().click();
@@ -45,11 +45,13 @@ async function lists(browser,width){
  await p.click('#edit');await p.click('#to-drink');await p.click('#to-library');
  await p.locator('[data-remove]').first().click();
  assert.equal(await items.count(),1);
- await refetch(p);await tab(3);assert.deepEqual(await counts(p),['1','1','3']);
+ await refetch(p);await tab(3);assert.deepEqual(await counts(p),['1','1','2']);
  await p.click('[data-library=wishlist]');await items.first().click();await want.click();await p.click('#to-library');
  await p.waitForSelector('.library-empty');
- await p.click('#library-back');assert.deepEqual(await counts(p),['1','0','3']);
+ await p.click('#library-back');assert.deepEqual(await counts(p),['1','0','2']);
  await p.click('[data-library=history]');await fit(p);
+ assert.deepEqual(await badgeText(p),['A','S']);
+ await p.click('[data-journal=timeline]');
  assert.deepEqual(await badgeText(p),['FA','F','S']);
  assert.equal(await p.locator('.rank-date').last().textContent(),'Без даты');
  assert.equal(await p.evaluate(()=>window.writes),0);
@@ -68,7 +70,7 @@ async function lists(browser,width){
  assert.deepEqual(await badgeText(p),['AB','FA','F','S']);
  // Only the current rating survives in some server snapshots.
  await p.addInitScript(row=>window.mockRows=[row],{...tea,at:day(40),grade:'B'});
- await refetch(p);await tab(3);await p.click('[data-library=history]');
+ await refetch(p);await tab(3);await p.click('[data-library=history]');await p.click('[data-journal=timeline]');
  assert.deepEqual(await badgeText(p),['AB','FA','F']);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS',width,'independent lists, category keys, history, rejected writes, reload and navigation')
@@ -76,7 +78,7 @@ async function lists(browser,width){
 
 async function accounts(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[tea]);
- await tab(3);await p.click('.mine-row');await p.click('[data-save-list=favorites]');
+ await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await p.click('[data-save-list=favorites]');
  const snapshot=await saved(p);
  await p.evaluate(()=>window.authEvent('SIGNED_IN',{user:{id:'account-2'}}));
  assert.equal(await p.locator('#shell').count(),0);
@@ -115,7 +117,7 @@ async function unavailable(browser){
   const {page:p,errors,tab}=await openPage(browser,320,[tea]);
   if(type==='quota')await p.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new Error('quota')}});
   else await p.evaluate(k=>localStorage.setItem(k,'{bad json'),store);
-  await refetch(p);await tab(3);await p.click('.mine-row');await p.click('[data-save-list=wishlist]');
+  await refetch(p);await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await p.click('[data-save-list=wishlist]');
   await tab(3);assert.deepEqual(await counts(p),['0','1','1']);await p.click('[data-library=wishlist]');
   assert.match(await p.textContent('.library-note'),/до перезагрузки/);
   assert.equal(await p.locator('[data-library-item]').count(),1);

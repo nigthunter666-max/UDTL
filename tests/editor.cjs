@@ -73,7 +73,7 @@ async function editor(browser,width){
  assert.equal(await p.locator('#preview img').count(),0);
  assert.equal(await p.inputValue('#body'),'Очень яркий вкус');
  await fit();
- await tab(3);await p.click('.mine-row');await p.click('#edit');
+ await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await p.click('#edit');
  await p.waitForFunction(()=>document.querySelector('#preview img')?.naturalWidth>0);
  const old=await p.getAttribute('#preview img','src');
  await p.setInputFiles('#file',photo);
