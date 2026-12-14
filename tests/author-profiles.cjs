@@ -30,9 +30,19 @@ async function check(browser,width){
    {id:'456789124',name:'Ника',status:'friend',ticket:'4'},
    {id:'567891234',name:'Миша',status:'friend',ticket:'5'}
   ];
+  window.stranger={id:'678912345',name:'Ира',status:'none',ticket:null};
   window.socialRPC=async(op,id)=>{
    window.calls.push({op,id});
-   if(op==='list'||op==='sync')return {id:'876543219',items:window.people};
+   if(op==='list'||op==='sync')return {id:'876543219',items:window.people.concat(window.stranger.status==='none'?[]:[window.stranger])};
+   if(op==='author'){
+    if(['d'.repeat(36),'e'.repeat(36)].includes(id))return {...window.stranger};
+    return {error:'unknown'}
+   }
+   if(id===window.stranger.id){
+    if(op==='request')Object.assign(window.stranger,{status:'outgoing',ticket:'6'});
+    if(op==='cancel')Object.assign(window.stranger,{status:'none',ticket:null});
+    return {...window.stranger}
+   }
    if(op==='view'&&id==='123456789'){
     if(window.slow)await new Promise(r=>setTimeout(r,480));
     return {...window.people[0],status:window.noLongerFriends?'none':'friend',photos:['b'.repeat(36),'c'.repeat(36)],avatar:'k'.repeat(36)}
@@ -98,7 +108,14 @@ async function check(browser,width){
  assert.ok(await author('Первый отзыв').evaluate(b=>b===document.activeElement));
  await author('Совсем другой человек').click();
  assert.deepEqual(await dialog.locator('.member-post p').allTextContents(),['Совсем другой человек']);
- assert.equal(await dialog.locator('.view-account,.stats,[data-social],img,.user-code').count(),0);
+ await dialog.locator('[data-social=request]').waitFor();
+ assert.equal(await dialog.locator('.view-account,.stats,img').count(),0);
+ assert.match(await dialog.innerText(),/678 912 345/);
+ await dialog.locator('[data-social=request]').click();
+ await dialog.locator('[data-social=cancel]').waitFor();
+ assert.match(await dialog.innerText(),/Заявка отправлена/);
+ await dialog.locator('[data-social=cancel]').click();
+ await dialog.locator('[data-social=request]').waitFor();
  await close();
  await own.locator('.chat').click();await own.locator('textarea').fill('Незаконченный текст');
  const comment=body=>own.locator('.comment').filter({hasText:body}).locator('.author-link');
@@ -110,6 +127,10 @@ async function check(browser,width){
  assert.equal(await comment('Ответ друга').locator('img').getAttribute('data-photo'),'k'.repeat(36));
  assert.equal(await comment('Нет идентификатора').locator('img').count(),0);
  assert.equal(await comment('Не друг').locator('img').count(),0);
+ await comment('Не друг').click();
+ await dialog.locator('[data-social=request]').waitFor();
+ assert.match(await dialog.innerText(),/678 912 345/);
+ await close();
  await comment('Ответ друга').scrollIntoViewIfNeeded();
  const top=()=>p.locator('main').evaluate(el=>el.scrollTop);
  const prev=await top();
@@ -159,7 +180,7 @@ async function check(browser,width){
  await p.click('#find-friends');await p.fill('#people-query','456789123');await p.click('.id-search button');
  await p.click('.person-link');assert.match(await dialog.innerText(),/456 789 123/);
  await close();assert.equal(await p.inputValue('#people-query'),'456789123');
- assert.deepEqual(await p.evaluate(()=>window.calls.filter(x=>!['view','sync','list'].includes(x.op))),[{op:'decline',id:'234567891'}]);
+ assert.deepEqual(await p.evaluate(()=>window.calls.filter(x=>!['view','author','sync','list'].includes(x.op))),[{op:'request',id:'678912345'},{op:'cancel',id:'678912345'},{op:'decline',id:'234567891'}]);
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);
  console.log('PASS',width,'author profiles, same names, privacy, return, comments, requests and ID search');
