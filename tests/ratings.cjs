@@ -54,6 +54,7 @@ function mock(entries20) {
         const data=structuredClone(state);
         if(window.mockRows)data.entries20=window.mockRows;
         if(window.mockArchive)data.archive=window.mockArchive;
+        if(window.mockAvatar)data.avatar=window.mockAvatar;
         if(window.mode==='changed')data.entries20[0].body='Отзыв изменён в другой вкладке';
         return {data};
       }
