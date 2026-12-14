@@ -14,8 +14,8 @@ const tea = { cat:'Чай', name:'Зелёный чай', grade:'A', author:'sel
 const old = { ...tea, grade:'F', at:'10', body:'Старая запись' };
 const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'Лёгкий вкус' };
 
-function mock(entries20) {
-  const state = { entries20, identity:{nick:'Ира'}, archive:[] };
+function mock({entries20,textOnlyReviews}) {
+  const state = { entries20, identity:{nick:'Ира'}, archive:[], ...(textOnlyReviews?{capabilities:{textOnlyReviews:true}}:{}) };
   const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
   window.photoCalls=[];window.inFlight=0;window.peak=0;
   window.writes = 0;
@@ -59,11 +59,18 @@ function mock(entries20) {
         return {data};
       }
       if(op==='save'){
-        window.writes++;window.lastPhoto=args.image;
+        window.writes++;window.lastPhoto=args.image;window.lastArgs=structuredClone(args);
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){
-          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:args.image?'c'.repeat(36):'a'.repeat(36)});
+          if(args.textOnly){
+            if(!textOnlyReviews||args.image!==null||!state.entries20.some(r=>r?.cat===args.cat&&r.name===args.name))
+              return {error:Error('bad_text_review')};
+            const previous=state.entries20.find(r=>r?.cat===args.cat&&r.name===args.name&&r.author==='self');
+            if(previous?.image)return {error:Error('photo_exists')};
+            const reviewId=previous?.reviewId||'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+            state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:null,reviewId});
+          }else state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:args.image?'c'.repeat(36):'a'.repeat(36)});
         }
         return {data:window.mode==='lag'?before:structuredClone(state)};
       }
@@ -72,13 +79,13 @@ function mock(entries20) {
   }) };
 }
 
-async function openPage(browser,width,rows) {
+async function openPage(browser,width,rows,{textOnlyReviews=false}={}) {
   const page=await browser.newPage({viewport:{width,height:760},hasTouch:true,
     colorScheme:width===390?'dark':'light',reducedMotion:width===390?'no-preference':'reduce'});
   page.setDefaultTimeout(4500);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(mock,rows);
+  await page.addInitScript(mock,{entries20:rows,textOnlyReviews});
   await page.route('**/*',r=>{
     const url=new URL(r.request().url());
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
