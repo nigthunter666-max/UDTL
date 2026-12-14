@@ -1,0 +1,158 @@
+// Timeline and authentication checks with a paused clock and local responses only.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const errors=[];
+
+function mock(mode){
+ if(mode==='missing')return;
+ const session={user:{id:'demo'}};
+ window.supabase={createClient(){
+  if(mode==='init-error')throw Error('offline');
+  return {
+   auth:{
+    onAuthStateChange:fn=>window.authEvent=fn,
+    getSession:async()=>({data:{session:mode==='login'?null:session}}),
+    setSession:async()=>({data:{session}})
+   },
+   async rpc(name,{op}){
+    if(name==='udtl_avatars')return {data:null};
+    if(name==='udtl_social35')return {data:{id:'123456789',items:[]}};
+    if(op==='get'){
+     if(mode==='slow')await new Promise(resolve=>window.release=resolve);
+     if(mode==='error')return {error:{message:'unavailable'}};
+     return {data:{entries20:[],identity:{nick:'Ира'},archive:[]}}
+    }
+    throw Error('Unexpected request')
+   }
+  }
+ }}
+}
+async function open(browser,mode,width=390,height=844,reducedMotion='no-preference'){
+ const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion});
+ page.on('pageerror',error=>errors.push(error.message));
+ page.setDefaultTimeout(5000);
+ await page.addInitScript(mock,mode);
+ let tries=0;
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.href==='https://udtl.test/index.html')return route.fulfill({body:html,contentType:'text/html'});
+  if(url.hostname==='telegram.org')return route.fulfill({body:'',contentType:'application/javascript'});
+  if(url.pathname==='/functions/v1/telegram-auth-v2'){
+   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
+   if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204});
+   if(!tries++)return route.fulfill({headers,status:409,json:{}});
+   return route.fulfill({headers,json:{access_token:'test',refresh_token:'test'}})
+  }
+  return route.abort()
+ });
+ await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
+ await page.goto('https://udtl.test/index.html');
+ return page
+}
+const mounted=page=>page.locator('#shell [data-overview]').waitFor({state:'attached'});
+const done=async page=>{
+ assert.equal(await page.locator('#launch').count(),0);
+ assert.equal(await page.locator('#shell').evaluate(el=>el.inert),false)
+};
+// Sample the actual drawing to distinguish a moving front from a hard cut.
+const coverage=page=>page.locator('#launch canvas').evaluate(canvas=>{
+ const {width:w,height:h}=canvas;
+ const pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
+ let total=0,solid=0;
+ for(let y=0;y<h;y+=5)for(let x=0;x<w;x+=5){
+  total++;
+  if(pixels[(y*w+x)*4+3]>250)solid++
+ }
+ return solid/total
+});
+async function timeline(browser,width,height){
+ const page=await open(browser,'slow',width,height);
+ const first=await coverage(page);
+ await page.clock.runFor(550);
+ const filled=await coverage(page);
+ assert(filled>first+.003,'liquid level should rise before the response');
+ await page.clock.fastForward(12000);
+ assert(await page.locator('#launch button').isVisible());
+ assert(await page.locator('#box').evaluate(el=>el.inert));
+ await page.locator('#launch').dispatchEvent('click');
+ assert.equal(await page.locator('#shell').count(),0);
+ assert(await page.locator('#launch').isVisible());
+ await page.evaluate(()=>window.release());
+ await mounted(page);
+ assert(await page.locator('#shell').evaluate(el=>el.inert));
+ assert(await page.locator('#launch button').isHidden());
+ await page.clock.runFor(460);
+ const shaking=await coverage(page);
+ assert(shaking>filled&&shaking<.16,'the glass should finish filling before the splash');
+ await page.clock.runFor(395);
+ const splash=await coverage(page);
+ assert(splash>shaking+.05&&splash<.95,'splash should expand across the screen');
+ await page.clock.runFor(240);
+ assert.equal(await coverage(page),1,'all corners covered before the reveal');
+ await page.clock.runFor(260);
+ const wave=await coverage(page);
+ assert(wave>.14&&wave<.96,'wave should reveal part of the screen');
+ await page.clock.runFor(400);
+ await done(page);
+ await page.close();
+ console.log('PASS',width,height,'slow start, fill, splash, full coverage, wave and release')
+}
+async function exits(browser){
+ for(const [mode,pattern] of [['missing',/загрузить вход/],['init-error',/подключиться/],['error',/загрузить рейтинг/]]){
+  const page=await open(browser,mode);
+  assert.match(await page.textContent('#status'),pattern);
+  assert.equal(await page.locator('#launch').count(),0);
+  assert.equal(await page.locator('#box').evaluate(el=>el.inert),false);
+  await page.close()
+ }
+ const login=await open(browser,'login');
+ assert.equal(await login.locator('#launch').count(),0);
+ assert.equal(await login.locator('#telegram-widget').getAttribute('hidden'),null);
+ await login.evaluate(()=>window.onTelegramAuth({}));
+ assert.match(await login.textContent('#status'),/уже использовано/);
+ assert.equal(await login.locator('#launch').count(),0);
+ await login.evaluate(()=>window.onTelegramAuth({}));
+ await mounted(login);
+ assert(await login.locator('#launch').isVisible());
+ await login.touchscreen.tap(130,270);
+ await done(login);
+ await login.close();
+
+ for(const mode of ['reduce','change','escape','logout','normal']){
+  const page=await open(browser,mode,390,844,mode==='reduce'?'reduce':'no-preference');
+  await mounted(page);
+  if(mode!=='reduce')assert(await page.locator('#launch').isVisible());
+  if(mode==='logout'){
+   await page.evaluate(()=>window.authEvent('SIGNED_OUT'));
+   assert.equal(await page.locator('#launch, #shell').count(),0);
+   assert.match(await page.textContent('#status'),/Сеанс завершён/);
+   await page.close();
+   continue
+  }
+  if(mode==='change'){
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.locator('#launch').waitFor({state:'detached'})
+  }
+  if(mode==='escape')await page.keyboard.press('Escape');
+  if(mode==='normal'){
+   await page.setViewportSize({width:844,height:390});
+   await page.clock.runFor(700);
+   assert.equal(await page.locator('#launch canvas').evaluate(el=>el.width),844);
+   await page.clock.runFor(1300)
+  }
+  await done(page);
+  await page.close()
+ }
+ console.log('PASS errors, Telegram retry, touch, reduced motion, Escape, sign-out, resize and fast start')
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  for(const [w,h] of [[320,568],[390,844],[900,480]])await timeline(browser,w,h);
+  await exits(browser);
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

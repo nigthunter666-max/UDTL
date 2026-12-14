@@ -90,6 +90,7 @@ async function openPage(browser,width,rows) {
   const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();
   await page.goto('https://udtl.test/index.html');
   await page.waitForSelector(rows.length?'.score':'[data-overview]');
+  await page.locator('#launch').waitFor({state:'detached'});
   assert.equal(await page.textContent('#buildTag'),'Версия '+version);
   return {page,errors,tab};
 }
