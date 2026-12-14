@@ -3,3 +3,7 @@ project_id = "udtl"
 
 [functions.telegram-auth-v2]
 verify_jwt = false
+
+[functions.drink-barcode]
+# Verify the caller's current Supabase session inside the function (also works with asymmetric JWTs).
+verify_jwt = false
