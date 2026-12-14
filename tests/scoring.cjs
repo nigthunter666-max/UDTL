@@ -8,6 +8,43 @@ const rows=[
  {...orange,author:other.author,grade:'S'},
  {...orange,name:'Вишня',grade:'B'}
 ];
+async function checkBlender(guide){
+ const row=guide.locator('.orange-mix');
+ const replay=guide.getByRole('button',{name:/Повторить смешивание/});
+ const frames=await row.evaluate(el=>{
+  const animations=el.getAnimations({subtree:true}).filter(a=>a.animationName);
+  const score=el.querySelector('.flavour-points');
+  const duration=animations.find(a=>a.animationName==='pourScore').effect.getTiming().duration;
+  for(const a of animations)a.pause();
+  return [.1,.4,.55,.7,.8,.93,1.1].map(t=>{
+   for(const a of animations)a.currentTime=duration*t;
+   const jar=el.querySelector('.blender').getBoundingClientRect();
+   const box=score.getBoundingClientRect();
+   return {
+    badges:[...el.querySelectorAll('small b')].map(b=>{
+     const r=b.getBoundingClientRect();
+     return [Number(getComputedStyle(b).opacity),Math.abs(r.x+r.width/2-jar.x-jar.width/2)]
+    }),
+    swirl:Number(getComputedStyle(el.querySelector('.mix-swirl')).opacity),
+    opacity:Number(getComputedStyle(score).opacity),
+    glow:Number(getComputedStyle(score.firstChild,'::before').opacity),
+    x:box.x,y:box.y
+   }
+  })
+ });
+ const [start,inside,spin,flight,land,fade,end]=frames;
+ assert.equal(start.badges.length,2);
+ assert(start.badges.every(([opacity,distance])=>opacity===1&&distance>25));
+ assert(inside.badges.every(([opacity,distance])=>opacity===1&&distance<12));
+ assert(spin.swirl>.9&&spin.opacity===0);
+ assert(flight.opacity===1&&flight.x<end.x&&flight.y<end.y);
+ assert(land.glow>fade.glow&&fade.glow>0&&end.glow===0);
+ assert(end.badges.every(([opacity])=>opacity===0)&&end.opacity===1);
+ await replay.click();
+ assert(await row.evaluate(el=>el.getAnimations({subtree:true}).some(a=>
+  a.animationName==='pourScore'&&a.playState==='running'&&a.currentTime<1000)));
+ assert.equal(await row.locator('.flavour-points').textContent(),'90')
+}
 async function check(browser,width,height){
  const {page:p,errors}=await openPage(browser,width,rows);
  await p.setViewportSize({width,height});
@@ -17,6 +54,11 @@ async function check(browser,width,height){
  await open.click();
  assert.equal(await guide.getAttribute('aria-labelledby'),'guide-title');
  assert.equal(await guide.locator('.example-ring b').textContent(),'75');
+ if(width===390)await checkBlender(guide);
+ else{
+  assert(await guide.locator('.remix').isHidden());
+  assert.equal(await guide.locator('.orange-mix .flavour-points').evaluate(el=>getComputedStyle(el).opacity),'1')
+ }
  assert.deepEqual(await guide.locator('[data-example-grade] small').allTextContents(),['100','80','60','40','20','0']);
  await guide.locator('[data-example-grade="F"]').click();
  if(width!==390)assert.equal(await guide.evaluate(el=>el.getAnimations({subtree:true}).length),0);
@@ -25,6 +67,8 @@ async function check(browser,width,height){
   assert.equal(await guide.locator('[data-example-grade="F"]').getAttribute('aria-pressed'),'true');
   const rule=await guide.locator('.category-rule').textContent();
   if(mode==='mine'){
+   assert.equal(await guide.locator('.orange-mix').count(),0);
+   assert(await guide.locator('.blender>svg').isHidden());
    assert.match(rule,/твои баллы/);
    assert.doesNotMatch(rule,/3 оценки/);
   }else{
