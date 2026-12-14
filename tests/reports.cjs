@@ -72,6 +72,7 @@ async function run(browser){
  await p.reload();await p.waitForSelector('.score');
  assert.equal(await p.textContent('.score'),'75');
  await user.tab(3);assert.equal(await p.textContent('[data-library=favorites] b'),'1');
+ assert.equal(await p.textContent('#achievements .level-line span'),'25 XP','Merged cards count once, including across categories');
  await p.click('[data-library=favorites]');await p.click('[data-library-item]');
  assert.equal(await p.textContent('main h1'),title);
  assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
