@@ -13,6 +13,7 @@ async function check(browser,width){
  const {page:p,errors,tab}=await openPage(browser,width,rows);
  await p.addInitScript(()=>{
   window.calls=[];
+  window.mockAvatar='f'.repeat(36);
   window.mockComments=[
    {seq:7,profileId:'123456789',nick:'Старое имя друга',body:'Есть код профиля',created:12345},
    {seq:6,mine:true,nick:'Старое имя',body:'Мой ответ',created:12345,removable:true},
@@ -47,6 +48,13 @@ async function check(browser,width){
  const review=body=>p.locator('.review').filter({hasText:body});
  const author=body=>review(body).locator('.byline button');
  const own=review('Мой отзыв');
+ await author('Мой отзыв').locator('.review-avatar-photo.loaded').waitFor();
+ await author('Первый отзыв').locator('.review-avatar-photo.loaded').waitFor();
+ assert.equal(await author('Мой отзыв').locator('img').getAttribute('data-photo'),'f'.repeat(36));
+ assert.equal(await author('Первый отзыв').locator('img').getAttribute('data-photo'),'k'.repeat(36));
+ assert.equal(await author('Совсем другой человек').locator('img').count(),0);
+ assert.equal(await author('Совсем другой человек').locator('.avatar').textContent(),'И');
+ await fit();
  await author('Мой отзыв').click();
  assert.equal(await dialog.locator('h2').textContent(),'Мой профиль');
  assert.match(await dialog.innerText(),/876 543 219/);
