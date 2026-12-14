@@ -57,6 +57,10 @@ function installDemo() {
       state.entries20.push({...row,image,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
     }
   }
+  threads.set(state.entries20[1].image,{mine:null,items:[
+    {seq:2,author:'demo-1',nick:'Алиса',body:'А мне понравился со льдом!',created:Date.now()-190000},
+    {seq:1,author:'demo-0',nick:'Марк Лебедев',body:'Похож на свежий грейпфрут?',created:Date.now()-360000}
+  ]});
   function discussion({op,ids,val}) {
     const stats={};
     for (const key of ids) {
@@ -140,7 +144,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.37.1 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.38.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

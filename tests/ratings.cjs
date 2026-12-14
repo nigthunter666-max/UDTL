@@ -43,6 +43,7 @@ function mock(entries20) {
       }
       if(name==='udtl_discuss26'){
         if(op==='list'&&window.failList)return {error:Error('offline')};
+        if(op==='list'&&window.mockComments)return {data:{total:window.mockComments.length,items:window.mockComments}};
         if(op==='list'||op==='add')return {data:{total:1,items:[{seq:1,nick:'Ира',body:'Да',created:12345}]}};
         if(op==='stats')window.stats.push(...ids);
         const mine=op==='vote'?val:null;

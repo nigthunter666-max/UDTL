@@ -17,7 +17,7 @@ async function exercise({a,b,empty}){
    const code=(await page.textContent('#copy-code')).replace(/\D/g,'');
    const refresh=async()=>{await tab(3);await page.waitForSelector('#copy-code')};
    const requests=async()=>{await refresh();await page.click('[data-requests="1"]')};
-   return {page,errors,code,refresh,requests}
+   return {page,errors,code,refresh,requests,tab}
   }
   const first=await connect(a,390,owner),second=await connect(b,320,viewer);
   const x=first.page,y=second.page;
@@ -32,7 +32,13 @@ async function exercise({a,b,empty}){
   await first.refresh();await x.waitForSelector('[data-friend]');
   await x.click('[data-friend]');await x.waitForSelector('#unfriend');
   assert.match(await x.textContent('#peer'),/пока нет оценок/);
-  await y.click('[data-friend]');await y.waitForSelector('.mine-row');
+  // Resolve a friend's review on the very first tap, before any friend-page cache.
+  await second.tab(0);await y.click('[data-cat="Чай"]');await y.click('.tile');
+  await y.click('.byline .author-link');await y.waitForSelector('#member-profile .view-account');
+  assert.equal((await y.textContent('#member-profile .user-code')).replace(/\D/g,''),first.code);
+  await y.click('#member-profile .view-account');await y.waitForSelector('#peer .mine-row');
+  await y.click('#friends-back');await y.waitForSelector('.review');
+  await second.tab(3);await y.click('[data-friend]');await y.waitForSelector('.mine-row');
   assert.deepEqual(await y.locator('#peer .stats b').allTextContents(),['1','1','1']);
   assert.equal(await y.locator('#peer img.avatar').count(),1);
   await y.click('[data-peer-grade=A]');await y.click('.mine-row');await y.click('#to-friend');

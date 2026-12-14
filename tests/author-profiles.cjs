@@ -1,0 +1,126 @@
+// Names are deliberately identical. No live accounts or server writes.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {openPage,tea,other}=require('./ratings.cjs');
+const name='Ира';
+const rows=[
+ {...tea,body:'Мой отзыв'}, {...other,body:'Первый отзыв друга',nick:name},
+ {...other,image:'c'.repeat(36),name:'Какао',at:10,body:'Второй отзыв друга',nick:name},
+ {...other,image:'d'.repeat(36),author:'different',body:'Совсем другой человек',nick:name},
+ {...other,image:'e'.repeat(36),author:'different',body:'',nick:name,name:'Без отзыва'}
+];
+async function check(browser,width){
+ const {page:p,errors,tab}=await openPage(browser,width,rows);
+ await p.addInitScript(()=>{
+  window.calls=[];
+  window.mockComments=[
+   {seq:7,profileId:'123456789',nick:'Старое имя друга',body:'Есть код профиля',created:12345},
+   {seq:6,mine:true,nick:'Старое имя',body:'Мой ответ',created:12345,removable:true},
+   {seq:5,nick:'Ира',author:'other',body:'Ответ друга',created:12345},
+   {seq:4,nick:'Ира',body:'Нет идентификатора',created:12345},
+   {seq:3,nick:'<em>Длинное имя</em>'.repeat(3),body:'<script>Комментарий</script>',created:12345,removable:true},
+   {seq:2,nick:'Ира',author:'different',body:'Не друг',created:12345}
+  ];
+  window.people=[
+   {id:'123456789',name:'Ира',status:'friend',ticket:'1'},
+   {id:'234567891',name:'Олег',status:'incoming',ticket:'2'},
+   {id:'345678912',name:'Света',status:'outgoing',ticket:'3'}
+  ];
+  window.socialRPC=async(op,id)=>{
+   window.calls.push({op,id});
+   if(op==='list'||op==='sync')return {id:'876543219',items:window.people};
+   if(op==='view'&&id==='123456789'){
+    if(window.slow)await new Promise(r=>setTimeout(r,480));
+    return {...window.people[0],status:window.noLongerFriends?'none':'friend',photos:['b'.repeat(36),'c'.repeat(36)],avatar:'k'.repeat(36)}
+   }
+   if(op==='view')return {name:'Участник',id,status:'none'};
+   if(op==='decline'||op==='cancel'){window.people=window.people.filter(p=>p.id!==id);return {id,status:'none'}}
+   throw Error('Unexpected mutation')
+  }
+ });
+ await p.reload();
+ await p.click('[data-cat="Чай"]');await p.click('[title="Зелёный чай"]');
+ const dialog=p.locator('#member-profile');
+ const closed=()=>dialog.waitFor({state:'detached'});
+ const close=async()=>{await dialog.locator('.dismiss').click();await closed()};
+ const fit=async()=>assert.ok(await p.evaluate(()=>[...document.querySelectorAll('main,.comment,.byline,dialog,.member-content,.member-post,.request')].every(x=>x.scrollWidth<=x.clientWidth+1)));
+ const review=body=>p.locator('.review').filter({hasText:body});
+ const author=body=>review(body).locator('.byline button');
+ const own=review('Мой отзыв');
+ await author('Мой отзыв').click();
+ assert.equal(await dialog.locator('h2').textContent(),'Мой профиль');
+ assert.match(await dialog.innerText(),/876 543 219/);
+ await dialog.locator('.view-account').click();await closed();
+ await p.waitForSelector('#settings');await p.click('#discussion-back');
+ await p.waitForSelector('.review');
+ await author('Первый отзыв').locator('.avatar').click();
+ await dialog.locator('.view-account').waitFor();
+ assert.deepEqual(await dialog.locator('.member-post p').allTextContents(),['Первый отзыв друга','Второй отзыв друга']);
+ assert.match(await dialog.innerText(),/123 456 789/);
+ await fit();await p.keyboard.press('Escape');await closed();
+ assert.ok(await author('Первый отзыв').evaluate(b=>b===document.activeElement));
+ await author('Совсем другой человек').click();
+ assert.deepEqual(await dialog.locator('.member-post p').allTextContents(),['Совсем другой человек']);
+ assert.equal(await dialog.locator('.view-account,.stats,[data-social],img,.user-code').count(),0);
+ await close();
+ await own.locator('.chat').click();await own.locator('textarea').fill('Незаконченный текст');
+ const comment=body=>own.locator('.comment').filter({hasText:body}).locator('.author-link');
+ await comment('Ответ друга').scrollIntoViewIfNeeded();
+ const top=()=>p.locator('main').evaluate(el=>el.scrollTop);
+ const prev=await top();
+ await comment('Ответ друга').click();
+ await dialog.locator('.view-account').waitFor();
+ assert.equal(await dialog.locator('.member-post').count(),3);
+ await dialog.locator('.view-account').click();await closed();
+ await p.waitForSelector('#peer .mine-row');
+ assert.match(await p.textContent('#friends-back'),/К комментарию/);
+ await p.click('#friends-back');
+ assert.ok(Math.abs((await top())-prev)<2);
+ assert.equal(await own.locator('textarea').inputValue(),'Незаконченный текст');
+ assert.equal(await own.locator('.chat').getAttribute('aria-expanded'),'true');
+ await comment('Есть код профиля').click();
+ await dialog.locator('.view-account').waitFor();
+ assert.equal(await dialog.locator('.identity strong').textContent(),'Ира');
+ assert.equal(await dialog.locator('.member-post').count(),3);await close();
+ await comment('Мой ответ').click();
+ assert.equal(await dialog.locator('.identity strong').textContent(),'Ира');await close();
+ const count=()=>p.evaluate(()=>window.calls.length);
+ const before=await count();
+ await comment('Нет идентификатора').click();
+ assert.equal(await dialog.locator('.member-post').count(),1);
+ assert.equal(await dialog.locator('.stats,.user-code,.view-account').count(),0);
+ assert.equal(await count(),before);await close();
+ await comment('Комментарий').click();await fit();
+ assert.equal(await dialog.locator('em,script').count(),0);
+ assert.match(await dialog.textContent(),/<script>Комментарий/);
+ await close();
+ await p.evaluate(()=>window.slow=true);
+ await comment('Ответ друга').click();
+ await p.keyboard.press('Escape');await closed();
+ await comment('Нет идентификатора').click();
+ await p.waitForTimeout(540);
+ assert.equal(await dialog.locator('.view-account,.stats').count(),0);await close();
+ await p.evaluate(()=>{window.slow=false;window.noLongerFriends=true});
+ await comment('Ответ друга').click();
+ assert.equal(await dialog.locator('.view-account,.stats').count(),0);await close();
+ await tab(3);await p.click('[data-requests="1"]');
+ await p.click('[data-person="345678912"] .person-link');
+ assert.match(await dialog.innerText(),/Заявка отправлена/);
+ assert.equal(await dialog.locator('img,.stats').count(),0);await close();
+ await p.click('[data-person="234567891"] .person-link');
+ assert.match(await dialog.innerText(),/Входящая заявка/);await fit();
+ await dialog.locator('[data-social=decline]').click();await closed();
+ await p.locator('[data-person="234567891"]').waitFor({state:'detached'});
+ await p.click('#find-friends');await p.fill('#people-query','456789123');await p.click('.id-search button');
+ await p.click('.person-link');assert.match(await dialog.innerText(),/456 789 123/);
+ await close();assert.equal(await p.inputValue('#people-query'),'456789123');
+ assert.deepEqual(await p.evaluate(()=>window.calls.filter(x=>!['view','sync','list'].includes(x.op))),[{op:'decline',id:'234567891'}]);
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS',width,'author profiles, same names, privacy, return, comments, requests and ID search');
+ await p.close()
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{for(const width of [320,390,900])await check(browser,width)}finally{await browser.close()}
+})().catch(err=>{console.error(err.message.slice(0,600),err.stack?.split('\n').slice(-5));process.exitCode=1});
