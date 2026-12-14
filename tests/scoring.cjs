@@ -23,6 +23,14 @@ async function check(browser,width,height){
  for(const mode of ['mine','all']){
   await guide.locator('[data-example-mode="'+mode+'"]').click();
   assert.equal(await guide.locator('[data-example-grade="F"]').getAttribute('aria-pressed'),'true');
+  const rule=await guide.locator('.category-rule').textContent();
+  if(mode==='mine'){
+   assert.match(rule,/твои баллы/);
+   assert.doesNotMatch(rule,/3 оценки/);
+  }else{
+   assert.match(rule,/3 оценки на 2 лимонада/);
+   assert.match(rule,/один раз/);
+  }
   // Exercise rapid changes too. Read the actual text before any motion finishes.
   const values=await guide.evaluate(el=>[...el.querySelectorAll('[data-example-grade]')].map(button=>{
    button.click();
