@@ -89,11 +89,13 @@ Deno.serve(async req=>{
       if(!style&&target===undefined&&path!==privateKey)return response(200,{style:await read(privateKey)});
       return response(200,{style});
     }
-    const [snapshot,links]=await Promise.all([
-      client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks()
-    ]);
-    if(snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
-    if(!canWear(input.style,snapshot.data.entries20,links))return response(200,{error:'locked'});
+    if(input.style.badges.length){
+      const [snapshot,links]=await Promise.all([
+        client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks()
+      ]);
+      if(snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
+      if(!canWear(input.style,snapshot.data.entries20,links))return response(200,{error:'locked'});
+    }
     await ensureBucket();
     const {error}=await objects.upload(path,JSON.stringify(input.style),{
       contentType:'application/json',cacheControl:'0',upsert:true

@@ -57,10 +57,15 @@ assert.equal((await send({...save,target:ids.bob})).error,'invalid');
 for(const patch of [{badges:['cup','cup']},{badges:['cup','book','compass','chat']},{badges:['bad']},{background:'__proto__'},{frame:null},{xp:12345}]){
  assert.equal((await send({op:'save',style:{...style,...patch}})).error,'invalid')
 }
-for(const patch of [{badges:['trophy']},{title:'legend'},{background:'space'},{frame:'crown'}]){
- assert.equal((await send({op:'save',style:{...style,...patch}})).error,'locked')
-}
+assert.equal((await send({op:'save',style:{...style,badges:['trophy']}})).error,'locked');
 assert.equal(media.size,0);
+const custom={background:'space',frame:'crown',title:'legend',badges:[]};
+const ratings=entries20;
+entries20=[];
+assert.deepEqual(await send({op:'save',style:custom}),{style:custom});
+assert.deepEqual(await send(read),{style:custom});
+assert.equal((await send(save)).error,'locked');
+entries20=ratings;
 assert.deepEqual(await send(save),{style});
 assert.deepEqual(await send(read),{style});
 assert.deepEqual(await send(read,'bob'),{style:null});
@@ -81,4 +86,4 @@ assert.deepEqual(await send(read,'alice'),{style:null});
 assert.equal((await send(alice,'bob')).error,'forbidden');
 assert.ok(validStyle(reset)&&canWear(reset,[],{}));
 assert.equal(canWear(style,['Адреналин','Adrenaline Rush'].map(name=>({...base,name,cat:'Энергетики'})),{}),false);
-console.log('PASS profile styles, server unlocks, duplicate merges, own writes, confirmed friends, isolation and offline failure');
+console.log('PASS profile styles, unrestricted cosmetics, earned medals, duplicate merges, own writes, confirmed friends, isolation and offline failure');
