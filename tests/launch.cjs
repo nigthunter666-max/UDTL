@@ -100,6 +100,44 @@ async function timeline(browser,width,height){
  await page.close();
  console.log('PASS',width,height,'slow start, fill, splash, full coverage, wave and release')
 }
+async function safeArea(browser){
+ const page=await open(browser,'normal',393,852,'reduce');
+ await mounted(page);
+ const cdp=await page.context().newCDPSession(page);
+ const inset=insets=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets});
+ const bounds=()=>page.evaluate(()=>{
+  const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+  return {top:rect('header').top,content:rect('main').top,height:rect('#shell').height,bottom:innerHeight-rect('nav').bottom}
+ });
+ assert.match(await page.getAttribute('meta[name=viewport]','content'),/viewport-fit=cover/);
+ assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'black-translucent');
+ const plain=await bounds();
+ assert.equal(plain.top,0);
+ await inset({top:59,bottom:34,left:0,right:0});
+ assert.deepEqual(await bounds(),{top:59,content:plain.content+59,height:852,bottom:34});
+ for(const colorScheme of ['dark','light']){
+  await page.emulateMedia({colorScheme});
+  const colors=await page.evaluate(()=>{
+   const theme=[...document.querySelectorAll('meta[name=theme-color]')].find(m=>matchMedia(m.media).matches);
+   const bg=el=>getComputedStyle(el).backgroundColor;
+   return [theme.content,bg(document.documentElement),bg(document.body)]
+  });
+  const rgb=colorScheme==='dark'?'rgb(14, 28, 42)':'rgb(239, 246, 252)';
+  assert.deepEqual(colors,[colorScheme==='dark'?'#0e1c2a':'#eff6fc',rgb,rgb])
+ }
+ await page.evaluate(()=>document.getElementById('shell').classList.add('typing'));
+ assert.equal((await bounds()).content,59,'content stays below the clock with the header hidden');
+ await page.evaluate(()=>document.getElementById('shell').classList.remove('typing'));
+ await page.setViewportSize({width:852,height:393});
+ await inset({top:0,bottom:21,left:59,right:59});
+ await page.clock.runFor(64);
+ const landscape=await bounds();
+ assert.equal(landscape.content,0);
+ assert.equal(landscape.bottom,21);
+ assert.equal(await page.locator('#shell').evaluate(el=>getComputedStyle(el).paddingLeft),'59px');
+ await page.close();
+ console.log('PASS full viewport, single status inset, adaptive background, keyboard and rotation')
+}
 async function exits(browser){
  for(const [mode,pattern] of [['missing',/загрузить вход/],['init-error',/подключиться/],['error',/загрузить рейтинг/]]){
   const page=await open(browser,mode);
@@ -151,6 +189,7 @@ async function exits(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await safeArea(browser);
   for(const [w,h] of [[320,568],[390,844],[900,480]])await timeline(browser,w,h);
   await exits(browser);
   assert.deepEqual(errors,[])
