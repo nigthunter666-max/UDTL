@@ -3,3 +3,4 @@ studio/v1/ort*.js binary linguist-vendored
 studio/v1/ort*.mjs binary linguist-vendored
 studio/v1/*.wasm binary linguist-vendored
 studio/v1/*.onnx binary linguist-vendored
+scanner/v1/reader.mjs binary linguist-vendored

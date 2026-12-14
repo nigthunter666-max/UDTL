@@ -22,6 +22,7 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
+    functions:{invoke:(name,options)=>window.barcodeMock(name,options.body)},
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
     async rpc(name, {op,args,ids,val,target,token}) {
       if(name==='udtl_social35'){
@@ -86,6 +87,8 @@ async function openPage(browser,width,rows) {
     const url=new URL(r.request().url());
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/scanner/v1/reader.mjs')
+      return r.fulfill({path:path.join(root,url.pathname),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&/^\/studio\/v1\/[a-z0-9.-]+$/.test(url.pathname))
       return r.fulfill({path:path.join(root,url.pathname)});
     return r.abort();

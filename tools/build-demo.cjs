@@ -121,7 +121,19 @@ function installDemo() {
     }else if(op!=='get')throw Error('Unknown operation');
     return structuredClone(state);
   }
+  const codes=new Map([['04006381333931',state.entries20[0]]]);
   window.supabase={createClient:()=>({
+    functions:{async invoke(name,{body}){
+      if(name!=='drink-barcode')throw Error('offline');
+      const code=body.code.padStart(14,'0');
+      if(body.op==='link'&&!codes.has(code)){
+        const row=state.entries20.find(r=>r.author==='self'&&r.image===body.photo);
+        if(!row)return {data:{error:'invalid_rating'}};
+        codes.set(code,row)
+      }
+      const d=codes.get(code);
+      return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
+    }},
     auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'offline-demo'}}}}),signOut:async()=>{
      try{localStorage.removeItem('udtl-library-v1:offline-demo')}catch{}
      try{indexedDB.deleteDatabase('udtl-drafts-v1:offline-demo')}catch{}
@@ -136,7 +148,10 @@ const studio=studioFiles.map(name=>'<script type="application/octet-stream" id="
  fs.readFileSync(path.join(__dirname,'..','studio','v1',name)).toString('base64')+'</script>').join('');
 const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
  fs.readFileSync(path.join(__dirname,'..','studio','v1',name),'utf8'));
+const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v1','reader.mjs')).toString('base64');
+notices.push(fs.readFileSync(path.join(__dirname,'..','scanner','LICENSE-ZXing'),'utf8'));
 const html=input
+ .replace("'./scanner/v1/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
@@ -144,7 +159,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.41.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.42.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
