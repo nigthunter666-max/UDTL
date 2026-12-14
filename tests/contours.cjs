@@ -1,53 +1,52 @@
-// Feed known geometry and intentionally incorrect neural masks to the worker.
-// This isolates postprocessing from changes in model confidence across engines.
+// Feed known geometry and deliberately imperfect scores to the real worker.
+// Image quality checks stay independent of model and browser variability.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const api={self:{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../studio/v1/processor.js'),'utf8'),api);
-const N=320,w=960,h=1280;
-function sample(slope,neck=false){
- const scores=new Float32Array(N*N);
+const worker=fs.readFileSync(require.resolve('../studio/v1/processor.js'),'utf8');
+const api=vm.compileFunction(worker+'\nreturn {focusMap,enhance}', ['self'])({});
+const N=320;
+function sample(slope,colour){
+ const scores=new Float32Array(N*N),pixels=new Uint8ClampedArray(N*N*4);
  const center=y=>159.5+slope*(y-129);
- const radius=y=>neck&&y<65?19:y<22||y>237?44:53;
- function pixels(width,height){
-  const rgb=new Uint8ClampedArray(width*height*4);
-  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-   const x=(i+.5)*N/width-.5,y=(j+.5)*N/height-.5;
-   const body=Math.abs(x-center(y))<radius(y)&&y>=6&&y<252;
-   const k=4*(width*j+i);
-   rgb[k]=body?36:178;rgb[k+1]=body?35:124;rgb[k+2]=body?44:91;rgb[k+3]=255
+ const index=(x,y)=>y*N+Math.round(x);
+ const red=colour==='red',neutral=colour==='grey';
+ for(let y=0;y<N;y++){
+  const radius=y<22||y>237?39:45;
+  for(let x=0;x<N;x++){
+   const i=index(x,y),dx=x-center(y);
+   const body=Math.abs(dx)<radius&&y>=6&&y<252;
+   const dent=dx< -37&&y>=75&&y<101||dx>37&&y>=124&&y<145;
+   const finger=dx>=42&&dx<78&&y>=178&&y<217;
+   scores[i]=(body&&!dent||finger) ? .99 : 0;
+   // Alternating details on both label and background.
+   const v=((x>>1)&1)*36;
+   const grey=(y<110?100:150)+v;
+   const label=neutral?[56+v,56+v,56+v]:red?[105+v,25+v,25+v]:[25+v,25+v,105+v];
+   pixels.set([...(body?label:[grey,grey,grey]),255],i*4)
   }
-  return rgb
  }
- for(let y=6;y<252;y++){
-  // A dent in each side and a connected, high-confidence finger.
-  const l=center(y)-radius(y)+(y>=75&&y<101?9:0);
-  const r=center(y)+radius(y)-(y>=124&&y<145?8:0)+(y>=178&&y<217?36:0);
-  scores.fill(.99,N*y+Math.ceil(l),N*y+Math.ceil(r))
+ const map=api.focusMap(scores,pixels,pixels,N,N);
+ for(const y of [81,137,191]){
+  for(const sign of [-1,1])assert.ok(map[index(center(y)+sign*41,y)]>.75,'edge of label')
  }
- const rgba=pixels(N,N),frame=pixels(w,h),box=api.subject(scores);
- api.checkOutline(box,rgba,w,h,frame);
- const alpha=api.refine(box,rgba);
- const bounds=api.lightSubject(frame,w,h,alpha,rgba,box);
- function opacity(x,y){
-  const px=Math.floor((x+.5)*w/N),py=Math.floor((y+.5)*h/N);
-  if(px<bounds.left||px>=bounds.left+bounds.width||py<bounds.top||py>=bounds.top+bounds.height)return 0;
-  return frame[4*(py*w+px)+3]
- }
- if(neck){
-  assert.equal(box.sides,undefined);
-  assert.equal(opacity(center(40)+32,40),0);
-  return
- }
- assert.ok(box.sides);
- assert.ok(Math.abs((bounds.left+bounds.width/2)-w/2)<5);
- for(let y=46;y<=211;y++)for(const sign of [-1,1]){
-  assert.equal(opacity(center(y)+sign*52,y),255,'body at '+[slope,y,sign]);
-  assert.equal(opacity(center(y)+sign*54,y),0,'background at '+[slope,y,sign])
- }
- assert.equal(opacity(center(195)+78,195),0);
- assert.equal(opacity(center(12)+49,12),0);
- assert.equal(opacity(center(246)-39,246),255)
+ assert.ok(map[index(center(195)+58,195)]<.12,'attached background should be soft');
+ assert.ok(map[index(center(12)+47,12)]<.1,'rounded top');
+ const frame=api.enhance(scores,pixels,pixels.slice(),N,N);
+ const rgb=(x,y)=>Array.from(frame.subarray(4*index(x,y),4*index(x,y)+3));
+ const bg=rgb(24,160),label=rgb(156,129);
+ if(neutral)assert.ok(Math.abs(bg[0]-bg[2])<2);
+ else assert.ok((red?1:-1)*(bg[0]-bg[2])>14,'background hue follows the label');
+ assert.ok(label[1]>pixels[4*index(156,129)+1],'lift dark midtones');
+ assert.ok(rgb(24,160)[1]-rgb(24,40)[1]>25,'preserve background structure');
+ assert.ok(Math.abs(rgb(24,160)[1]-rgb(26,160)[1])<4,'soften texture behind drink');
+ assert.ok(rgb(158,129)[1]-label[1]>30,'keep label detail');
+ for(let i=3;i<frame.length;i+=4)assert.equal(frame[i],255)
 }
-for(const slope of [-.31,-.18,0,.224,.37])sample(slope);
-sample(.18,true);
-console.log('PASS tilted edges, missing label pixels, attached protrusion, centring, rims and bottle neck');
+sample(-.31,'red');sample(0,'grey');sample(.224,'blue');
+const empty=new Float32Array(N*N),px=new Uint8ClampedArray(N*N*4);
+const fallback=api.focusMap(empty,px,px,N,N);
+assert.ok(fallback[160*N+160]>.95&&fallback[0]<.15);
+const badge=empty.slice();
+for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(Math.hypot(x-160,y-160)<53)badge[y*N+x]=1;
+const wide=api.focusMap(badge,px,px,N,N);
+assert.ok(wide[25*N+150]>.95&&wide[290*N+160]>.95,'do not isolate a logo');
+console.log('PASS tilted edges, attached fingers, opaque frame, light, detail, selective blur, colour and fallback');

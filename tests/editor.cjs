@@ -36,7 +36,7 @@ async function editor(browser,width){
   await dialog.setFiles(id==='file'?photo:[])
  }
  await p.waitForSelector('#photo-status.complete',{timeout:40000});
- await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===900);
+ await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===1200);
  await p.click('#preview .zoom');await p.waitForSelector('dialog[open]');
  await p.keyboard.press('Escape');
  await p.click('#undo-photo');
@@ -51,8 +51,8 @@ async function editor(browser,width){
  assert.equal(await p.locator('#preview img').count(),0);
  await drop(p,1);
  await p.waitForSelector('#photo-status.complete',{timeout:40000});
- await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===900);
- assert.equal(await p.locator('#preview img').evaluate(el=>el.naturalHeight),900);
+ await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===1440);
+ assert.equal(await p.locator('#preview img').evaluate(el=>el.naturalHeight),960);
  const src=await p.getAttribute('#preview img','src');
  await drop(p,2);
  await p.waitForSelector('#photo-status button');

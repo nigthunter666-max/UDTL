@@ -14,7 +14,7 @@ async function drafts(browser){
  await p.click('[data-grade=B]');
  await p.setInputFiles('#file',photo);
  await p.waitForSelector('#photo-status.complete',{timeout:40000});
- await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===900);
+ await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===512);
  const src=await p.getAttribute('#preview img','src');
  assert.match(src,/^data:image\/jpeg;base64,/);
  await p.setInputFiles('#file',damaged);

@@ -1,4 +1,4 @@
-// Runs in a dedicated worker with the local ONNX Runtime. No image leaves this worker.
+// Runs in a dedicated worker with the local ONNX Runtime. Only the finished frame goes back to the editor.
 'use strict';
 const N=320,area=N*N;
 async function predict(model,wasm,moduleUrl,rgba){
@@ -36,7 +36,7 @@ function subject(scores){
   }
   if(sum>best){best=sum;selected=queue.slice(0,n)}
  }
- if(best<area*.015||selected.length>area*.88)throw Error('subject');
+ if(best<area*.015||selected.length>area*.94)return;
  const left=new Int16Array(N).fill(N),right=new Int16Array(N).fill(-1),mask=new Float32Array(area);
  let top=N,bottom=-1,x0=N,x1=-1,strong=0;
  for(const i of selected){
@@ -47,9 +47,8 @@ function subject(scores){
   x0=Math.min(x0,x);x1=Math.max(x1,x);
   mask[i]=scores[i]
  }
- if(strong<selected.length*.32||x1-x0<24||bottom-top<38)throw Error('subject');
- if(x0<2||x1>N-3||top<2)throw Error('edges');
- return {mask,left,right,x0,x1,top,bottom}
+ if(strong<selected.length*.25||x1-x0<18||bottom-top<22)return;
+ return {mask,left,right,top,bottom,x0,x1}
 }
 // Look for two long, nearly parallel edges. A finger can be part of the same
 // connected component as the drink, even at very high model confidence.
@@ -113,203 +112,193 @@ function canSides(box,rgba,frame,w,h){
   if(right[y]-left[y]<body*.66||left[y]>l(y)+body*.26||right[y]<r(y)-body*.26)return
  }
  for(const [line,edges,sign] of [[l,left,-1],[r,right,1]]){
-  let near=0,inside=0,blocked=0;
+  let near=0,inside=0;
   for(let y=a;y<=b;y++){
    const x=line(y),d=sign*(edges[y]-x);
    if(Math.abs(d)<body*.055)near++;
    if(mask[y*N+Math.round(x-sign*body*.12)]>.4)inside++;
-   // A continuous patch of the same colour crossing the expected edge
-   // means foreground covers the label. Never paint a replacement label.
-   const i=4*(Math.floor((y+.5)*h/N)*w+Math.floor((x+.5)*w/N));
-   const step=4*Math.max(2,Math.round(body*.04*w/N));
-   const covered=d>body*.08&&diff(frame,i-step,i+step)<42&&diff(frame,i,i-sign*step*2)<50;
-   blocked=covered?blocked+1:0;
-   if(blocked>height*.075)throw Error('occluded')
   }
-  if(near<(b-a)*.22||inside<(b-a)*.82)return
+  if(near<(b-a)*.14||inside<(b-a)*.82)return
  }
- return {l,r,a,b}
-}
-function checkOutline(box,rgba,w,h,frame){
- const {left,right,top}=box;
- let {bottom}=box;
- const width=y=>right[y]-left[y]+1;
- const at=t=>Math.round(top+(bottom-top)*t);
- const band=(fn,a,b)=>median(Array.from({length:at(b)-at(a)+1},(_,i)=>fn(i+at(a))));
- const middle=band(width,.35,.72);
- // A shiny table can mirror the whole can. Only split at a narrow bright
- // metal base with a darker, widening reflection. Otherwise require a retake.
+ // When the model follows a hand or reflection off the bottom of the
+ // photo, let focus fall off past the last supported part of the sides.
+ let end=bottom;
  if(bottom>=N-2){
-  let base=-1,contrast=0;
-  const light=y=>{
-   let value=0;
-   for(let x=left[y];x<=right[y];x++){
-    const i=4*(y*N+x);value+=(rgba[i]+rgba[i+1]+rgba[i+2])/3
-   }
-   return value/width(y)
-  };
-  for(let y=at(.72);y<N-12;y++){
-   if(width(y)<middle*.8||width(y)>middle*1.03||light(y)<145)continue;
-   const delta=light(y)-light(y+9);
-   if(delta>Math.max(contrast,50)&&width(y+4)+2<=width(y+11)){base=y+5;contrast=delta}
-  }
-  if(base<0)throw Error('edges');
-  bottom=box.bottom=base;
-  box.mask.fill(0,(bottom+1)*N);
-  // Follow the curved lower rim at the join with its reflection.
-  const cx=(left[base]+right[base])/2,rx=width(base)/2;
-  for(let y=base-5;y<=base;y++)for(let x=left[y];x<=right[y];x++){
-   if(y>base-1-4*((x-cx)/rx)**4)box.mask[y*N+x]=0
-  }
+  while(end>b-height*.2&&Math.min(Math.abs(left[end]-l(end)),Math.abs(right[end]-r(end)))>body*.055)end--
  }
- // Exclude weak, sideways table shadows at the foot of a straight glass.
- const footL=band(y=>left[y],.77,.91),footR=band(y=>right[y],.77,.91);
- const footWidth=footR-footL+1;
- if(footWidth>.8*middle&&footWidth<1.17*middle){
-  // A solid cast shadow often widens abruptly below the base. Remove it
-  // only if its colour also continues underneath the entire drink.
-  for(let y=at(.93);y<bottom;y++){
-   if(width(y)<1.24*footWidth)continue;
-   const outside=footL-left[y]>right[y]-footR?footL-5:footR+5;
-   const ref=4*(y*N+outside);
-   let matching=0;
-   for(let x=footL;x<=footR;x++){
-    const i=4*(y*N+x);
-    if(Math.abs(rgba[i]-rgba[ref])+Math.abs(rgba[i+1]-rgba[ref+1])+Math.abs(rgba[i+2]-rgba[ref+2])<36)matching++
-   }
-   if(matching<.9*footWidth)continue;
-   bottom=box.bottom=y-1;
-   box.mask.fill(0,y*N);
-   for(let j=y-1;j>=y-7;j--){
-    for(let x=left[j];x<=right[j];x++){
-     const i=4*(j*N+x);
-     const ground=Math.abs(rgba[i]-rgba[ref])+Math.abs(rgba[i+1]-rgba[ref+1])+Math.abs(rgba[i+2]-rgba[ref+2])<45;
-     if(x<footL-1||x>footR+1||ground&&(x<footL+.11*footWidth||x>footR-.11*footWidth))box.mask[j*N+x]=0
-    }
-   }
-   break
-  }
-  for(let y=at(.92);y<=bottom;y++){
-   if(width(y)>1.12*footWidth||left[y]<footL-.14*footWidth||right[y]>footR+.14*footWidth){
-    for(let x=left[y];x<=right[y];x++){
-     if((x<footL-1||x>footR+1)&&box.mask[y*N+x]<.8)box.mask[y*N+x]=0
-    }
-   }
-  }
- }
- // Remove protrusions even when the network is certain about them.
- // Use the original pixels across the straight body, retaining the model's
- // curved ends. Recompute the crop and light from the corrected silhouette.
- const sides=canSides(box,rgba,frame,w,h);
- if(sides){
-  const {l,r,a,b}=box.sides=sides;
-  for(let y=top;y<=bottom;y++){
-   const lo=Math.ceil(l(y)),hi=Math.floor(r(y));
-   if(lo<2||hi>N-3)throw Error('edges');
-   box.mask.fill(0,y*N,y*N+lo);
-   box.mask.fill(0,y*N+hi+1,(y+1)*N);
-   if(y>=a&&y<=b)box.mask.fill(1,y*N+lo,y*N+hi+1);
-   left[y]=lo;right[y]=hi
-  }
- }
- // Centre the light and framing on the retained subject.
- box.x0=N;box.x1=0;
- for(let y=top;y<=bottom;y++)for(let x=left[y];x<=right[y];x++){
-  if(box.mask[y*N+x]>.27){box.x0=Math.min(box.x0,x);box.x1=Math.max(box.x1,x)}
- }
- if(sides)return;
- const aspect=(bottom-top+1)*h/((box.x1-box.x0+1)*w);
- // A circular badge isolated in the centre of a close-up is not a full can.
- if(aspect<1.27&&band(width,.03,.13)<.78*middle&&band(width,.87,.97)<.78*middle)throw Error('subject');
- // Fit the two long sides separately, including a mild camera tilt. Repair
- // short inward bites, never trim the wider portions of the actual mask.
- const a=at(.28),b=at(.74);
- function side(array){
-  const start=band(y=>array[y],.21,.35),end=band(y=>array[y],.67,.81);
-  return y=>start+(end-start)*(y-a)/(b-a)
- }
- const l=side(left),r=side(right);
- if(aspect<1.12||Math.abs(width(a)-width(b))>.13*middle)return;
- let aligned=0;
- for(let y=a;y<=b;y++){
-  if(Math.abs(l(y)-left[y])<middle*.055&&Math.abs(r(y)-right[y])<middle*.055)aligned++
- }
- if(aligned<.78*(b-a))return;
- for(let y=at(.09);y<=at(.91);y++){
-  const start=Math.min(left[y],Math.max(Math.round(l(y)),left[y]-Math.ceil(middle*.1)));
-  const end=Math.max(right[y],Math.min(Math.round(r(y)),right[y]+Math.ceil(middle*.1)));
-  box.mask.fill(1,y*N+start+1,y*N+end)
- }
+ return {l,r,a,b,end}
 }
-function refine(box,rgba){
- const {mask,x0,x1,top,bottom}=box;
- // Keep the low-confidence rim immediately next to the subject. Smoothing
- // uses the original colours to retain thin edges and lettering.
- const alpha=new Float32Array(area);
- for(let y=top-1;y<=bottom+1;y++)for(let x=x0-1;x<=x1+1;x++){
-  const i=y*N+x;
-  let sum=0,weight=0;
-  for(let j=i-N;j<=i+N;j+=N)for(let k=j-1;k<=j+1;k++){
-   const diff=Math.abs(rgba[i*4]-rgba[k*4])+Math.abs(rgba[i*4+1]-rgba[k*4+1])+Math.abs(rgba[i*4+2]-rgba[k*4+2]);
-   const factor=1/(1+diff*diff/3600);
-   sum+=mask[k]*factor;weight+=factor
+// Three separable box passes approximate a Gaussian in linear time. Replicate
+// border pixels and compensate for the aspect ratio of the 320 x 320 input.
+function blur(values,radius,w,h){
+ const tmp=new Float32Array(area);
+ function pass(input,output,step,r){
+  const stride=step===1?N:1;
+  for(let row=0;row<N;row++){
+   const start=row*stride;
+   let sum=input[start]*(r+1);
+   for(let j=1;j<=r;j++)sum+=input[start+j*step];
+   for(let j=0;j<N;j++){
+    output[start+j*step]=sum/(2*r+1);
+    sum+=input[start+Math.min(N-1,j+r+1)*step]-input[start+Math.max(0,j-r)*step]
+   }
   }
-  const v=clamp((sum/weight-.09)/.65,0,1);
-  alpha[i]=v*v*(3-2*v)
  }
- return alpha
+ const scale=radius*Math.min(w,h);
+ for(let i=0;i<3;i++){
+  pass(values,tmp,1,Math.max(1,Math.round(scale/w)));
+  pass(tmp,values,N,Math.max(1,Math.round(scale/h)))
+ }
+ return values
 }
-function lightSubject(frame,w,h,alpha,small,box){
- const {x0,x1,top,bottom}=box;
- const left=Math.max(0,Math.floor((x0-2)*w/N)),right=Math.min(w,Math.ceil((x1+3)*w/N));
- const start=Math.max(0,Math.floor((top-2)*h/N)),end=Math.min(h,Math.ceil((bottom+3)*h/N));
- let light=0,count=0;
- for(let i=0;i<area;i++)if(alpha[i]>.8){
-  light+=.2126*small[i*4]+.7152*small[i*4+1]+.0722*small[i*4+2];count++
+function smooth(x){
+ const t=clamp(x,0,1);
+ return t*t*(3-2*t)
+}
+// Confidence controls focus only. No pixel is made transparent or cropped.
+// If segmentation is uncertain, fall back to a broad, forgiving focal area.
+function focusMap(scores,rgba,frame,w,h){
+ const box=subject(scores),focus=new Float32Array(area);
+ const sides=box&&canSides(box,rgba,frame,w,h);
+ // A round logo can be more salient than the rest of a close-up can.
+ // Keep a wider vertical band in focus instead of isolating that badge.
+ const compact=box&&(box.bottom-box.top)*h<1.32*(box.x1-box.x0)*w&&box.bottom-box.top<N*.68;
+ const broad=compact||!box;
+ for(let y=0;y<N;y++){
+  for(let x=0;x<N;x++){
+   const i=y*N+x;
+   let f=box?smooth((box.mask[i]-.24)/.6):0;
+   if(broad){
+    const cx=box?(box.x0+box.x1)/2:159.5;
+    const spread=box?clamp((box.x1-box.x0)*.73,58,86):65;
+    const d=Math.abs(x-cx);
+    f=Math.max(f,1-smooth((d-spread)/(spread*.84)))
+   }
+   // Suppress fingers beside a can, even if they received a high score.
+   // Preserve the model's curved rims and taper the correction near them.
+   if(sides){
+    const {l,r,a,b,end}=sides,lo=l(y),hi=r(y),dist=Math.min(x-lo,hi-x);
+    const body=smooth(1+Math.min(y-a,b-y)/((b-a)*.09));
+    f=Math.max(f,body)*smooth((dist+2)/3);
+    // If a finger crosses the side, soften the matching patch inside
+    // the outline too. Never synthesize any covered part of the label.
+    const span=hi-lo;
+    if(f>0&&dist<span*.25){
+     const left=x-lo<hi-x,edge=left?lo:hi;
+     const step=Math.max(2,Math.round(span*.04))*(left?-1:1);
+     const outside=y*N+clamp(Math.round(edge)+step,0,N-1);
+     const inside=y*N+clamp(Math.round(edge)-step,0,N-1);
+     if(box.mask[outside]>.5){
+      const difference=k=>Math.abs(rgba[4*k]-rgba[4*outside])+Math.abs(rgba[4*k+1]-rgba[4*outside+1])+Math.abs(rgba[4*k+2]-rgba[4*outside+2]);
+      const match=smooth(1-difference(inside)/70)*smooth(1-difference(i)/100);
+      f*=1-body*match*smooth(1.7-dist*6/span)
+     }
+    }
+    if(end<box.bottom)f*=1-smooth((y-end)/((b-a)*.17))
+   }
+   focus[i]=f
+  }
  }
- const gain=clamp((145-light/Math.max(count,1))*.0018,-.08,.18);
- for(let y=start;y<end;y++)for(let x=left;x<right;x++){
-  const u=(x+.5)*N/w-.5,v=(y+.5)*N/h-.5;
-  const ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy;
-  const i=iy*N+ix,j=(y*w+x)*4;
-  let opacity=0;
-  if(ix>=0&&iy>=0&&ix<N-1&&iy<N-1){
-   opacity=(1-fy)*(alpha[i]*(1-fx)+alpha[i+1]*fx)+fy*(alpha[i+N]*(1-fx)+alpha[i+N+1]*fx)
+ return blur(focus,2,w,h)
+}
+const luminance=(r,g,b)=>.2126*r+.7152*g+.0722*b;
+// Vote for a coherent accent among well-focused pixels. Weight by chroma
+// so white type, dark glass and metallic highlights don't dominate the hue.
+function palette(rgba,focus){
+ const bins=Array.from({length:24},()=>({weight:0,r:0,g:0,b:0}));
+ let sum=0,light=0;
+ for(let i=0;i<area;i++){
+  if(focus[i]<.8)continue;
+  const r=rgba[4*i],g=rgba[4*i+1],b=rgba[4*i+2],y=luminance(r,g,b);
+  light+=y;sum++;
+  const range=Math.max(r,g,b)-Math.min(r,g,b);
+  if(range<26||y<20||y>235)continue;
+  const angle=Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b);
+  const bin=bins[(Math.round(angle*12/Math.PI)+24)%24];
+  const weight=range*range;
+  bin.weight+=weight;
+  bin.r+=weight*(r-y)/range;bin.g+=weight*(g-y)/range;bin.b+=weight*(b-y)/range
+ }
+ const best=bins.reduce((a,b)=>a.weight>b.weight?a:b);
+ const amount=32/Math.max(1,best.weight,sum*300);
+ const mean=sum?light/sum:128;
+ return {tint:[best.r*amount,best.g*amount,best.b*amount],lift:clamp((132-mean)*.43,-20,34)}
+}
+// Normalised convolution keeps colours from the label out of the defocused
+// surroundings. The tiny weight floor handles large uniform foregrounds.
+function background(rgba,focus,w,h,tint){
+ const weights=new Float32Array(area),rgb=Array.from({length:3},()=>new Float32Array(area));
+ for(let i=0;i<area;i++){
+  const weight=.0001+(1-smooth(focus[i]*2.6))**2;
+  weights[i]=weight;
+  for(let c=0;c<3;c++)rgb[c][i]=weight*rgba[4*i+c]**2
+ }
+ // Soften the transition in depth, especially the supporting surface.
+ // This retains a little of the nearby texture without a sharp halo.
+ const near=blur(focus.slice(),16,w,h);
+ const softWeight=blur(weights.slice(),2,w,h);
+ blur(weights,9,w,h);
+ for(const channel of rgb){
+  const soft=blur(channel.slice(),2,w,h);
+  blur(channel,9,w,h);
+  for(let i=0;i<area;i++){
+   const floor=smooth((Math.floor(i/N)/N-.78)/.18);
+   const mix=.62*smooth(near[i]*1.8)+.31*floor;
+   const far=channel[i]/weights[i],close=soft[i]/softWeight[i];
+   channel[i]=Math.sqrt(Math.max(0,far+(close-far)*mix))
   }
-  if(box.sides){
-   const {l,r,a,b}=box.sides;
-   const edge=clamp(.5+Math.min(u-l(v),r(v)-u)*w/N,0,1);
-   const blend=clamp(1+Math.min(v-a,b-v)/((b-a)*.05),0,1);
-   opacity=Math.min(opacity,edge)*(1-blend)+edge*blend
-  }
-  frame[j+3]=255*opacity;
-  if(opacity<.003)continue;
-  const nx=(u-x0)/(x1-x0),ny=(v-top)/(bottom-top);
-  const fill=gain+.095*(1-nx)-.045*ny;
+ }
+ for(let i=0;i<area;i++){
+  const y=luminance(rgb[0][i],rgb[1][i],rgb[2][i]);
+  const mid=4*y*(255-y)/(255*255);
+  const edge=((i%N-159.5)**2+(Math.floor(i/N)-159.5)**2)/51200;
   for(let c=0;c<3;c++){
-   const channel=frame[j+c]/255;
-   frame[j+c]=255*(channel+fill*channel*(1-channel)*2)
+   rgb[c][i]=y*.93+7+(rgb[c][i]-y)*.73+(tint[c]-18*edge)*mid
   }
  }
- const bounds={left,top:start,width:right-left,height:end-start};
- // Anchor the shadow below the actual base, including on tilted cans.
- if(box.sides){
-  const l=box.sides.l(bottom),r=box.sides.r(bottom);
-  bounds.foot={center:((l+r+1)/2)*w/N-left,width:(r-l)*w/N}
+ return rgb
+}
+function enhance(scores,rgba,frame,w,h){
+ const focus=focusMap(scores,rgba,frame,w,h);
+ const {tint,lift}=palette(rgba,focus);
+ const bg=background(rgba,focus,w,h,tint);
+ // Read neighbours from the untouched luminance plane. Limit sharpening
+ // to detail on the drink and avoid boosting noise or bright reflections.
+ const luma=new Uint8ClampedArray(w*h);
+ for(let i=0;i<w*h;i++)luma[i]=luminance(frame[4*i],frame[4*i+1],frame[4*i+2]);
+ function sample(map,i,fx,fy){
+  return (1-fy)*(map[i]*(1-fx)+map[i+1]*fx)+fy*(map[i+N]*(1-fx)+map[i+N+1]*fx)
  }
- return bounds
+ for(let y=0;y<h;y++){
+  const v=clamp((y+.5)*N/h-.5,0,N-1),iy=Math.min(N-2,Math.floor(v)),fy=v-iy;
+  for(let x=0;x<w;x++){
+   const u=clamp((x+.5)*N/w-.5,0,N-1),ix=Math.min(N-2,Math.floor(u)),fx=u-ix;
+   const i=iy*N+ix,j=y*w+x,light=luma[j];
+   const sharp=smooth(sample(focus,i,fx,fy)*1.32);
+   const tone=4*light*(255-light)/(255*255);
+   const exposure=tone*(lift+.085*(light-128));
+   let detail=0;
+   if(x>0&&x<w-1&&y>0&&y<h-1){
+    const d=light-(luma[j-1]+luma[j+1]+luma[j-w]+luma[j+w])/4;
+    detail=Math.abs(d)<4?-.24*d:clamp(.24*d,-6,6)
+   }
+   for(let c=0;c<3;c++){
+    const value=frame[j*4+c];
+    const lit=value+exposure*(.7+.3*value/Math.max(32,light))+detail;
+    frame[j*4+c]=sharp*lit+(1-sharp)*sample(bg[c],i,fx,fy)
+   }
+  }
+ }
+ return frame
 }
 self.onmessage=async({data})=>{
  try{
   const {model,wasm,moduleUrl,rgba,frame,w,h}=data;
   const scores=await predict(model,wasm,moduleUrl,rgba);
-  const box=subject(scores);
-  checkOutline(box,rgba,w,h,frame);
   postMessage({stage:'light'});
-  const alpha=refine(box,rgba);
-  const bounds=lightSubject(frame,w,h,alpha,rgba,box);
-  postMessage({frame,bounds},[frame.buffer])
- }catch(error){
-  postMessage({error:['edges','subject','occluded'].includes(error.message)?error.message:'engine'})
+  enhance(scores,rgba,frame,w,h);
+  postMessage({frame},[frame.buffer])
+ }catch{
+  postMessage({error:'engine'})
  }
 }

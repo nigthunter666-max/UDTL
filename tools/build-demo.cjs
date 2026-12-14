@@ -105,7 +105,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.32.1 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.33.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   const sample=i=>drinkKey(state.entries20[i].cat,key(state.entries20[i].name));
   library.favorites=[sample(5),sample(0)];
