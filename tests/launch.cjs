@@ -53,7 +53,13 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
  return page
 }
 const mounted=page=>page.locator('#shell [data-overview]').waitFor({state:'attached'});
+const edgeColors=page=>page.evaluate(()=>[
+ document.documentElement.style.backgroundColor,...Array.from(document.querySelectorAll('meta[name=theme-color]'),tag=>tag.content)
+]);
+const restored=['','#0e1c2a','#eff6fc'];
+const flooded=['rgb(68, 249, 245)','#44f9f5','#44f9f5'];
 const done=async page=>{
+ assert.deepEqual(await edgeColors(page),restored);
  assert.equal(await page.locator('#launch').count(),0);
  assert.equal(await page.locator('#shell').evaluate(el=>el.inert),false)
 };
@@ -70,6 +76,12 @@ const coverage=page=>page.locator('#launch canvas').evaluate(canvas=>{
 });
 async function timeline(browser,width,height){
  const page=await open(browser,'slow',width,height);
+ const top=width===390?59:0;
+ if(top){
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,left:0,right:0,bottom:34}});
+ }
+ assert.deepEqual(await edgeColors(page),['rgb(6, 29, 73)','#061d49','#061d49']);
  const first=await coverage(page);
  await page.clock.runFor(550);
  const filled=await coverage(page);
@@ -92,11 +104,29 @@ async function timeline(browser,width,height){
  assert(splash>shaking+.05&&splash<.95,'splash should expand across the screen');
  await page.clock.runFor(240);
  assert.equal(await coverage(page),1,'all corners covered before the reveal');
- await page.clock.runFor(260);
+ assert.deepEqual(await edgeColors(page),flooded);
+ if(top){
+  const bounds=await page.locator('#launch canvas').boundingBox();
+  assert.equal(bounds.y,-top);
+  assert.equal(bounds.y+bounds.height,height);
+  // Probe the visible status area itself, including both sides of the cutout.
+  const covered=await page.locator('#launch canvas').evaluate((canvas,h)=>{
+   const ctx=canvas.getContext('2d'),dpr=canvas.height/canvas.clientHeight;
+   const pixels=ctx.getImageData(0,Math.round(h*dpr),canvas.width,Math.round(h*dpr)).data;
+   for(let i=0;i<pixels.length;i+=4)if(pixels[i+1]<150||pixels[i+2]<190||pixels[i+3]!==255)return false;
+   return true
+  },top);
+  assert(covered,'the whole status area must be covered by water')
+ }
+ await page.clock.runFor(110);
+ assert.deepEqual(await edgeColors(page),flooded);
+ await page.clock.runFor(280);
+ assert.deepEqual(await edgeColors(page),restored);
  const wave=await coverage(page);
  assert(wave>.14&&wave<.96,'wave should reveal part of the screen');
  await page.clock.runFor(400);
  await done(page);
+ if(top)assert.equal((await page.locator('header').boundingBox()).y,top);
  await page.close();
  console.log('PASS',width,height,'slow start, fill, splash, full coverage, wave and release')
 }
@@ -142,6 +172,7 @@ async function exits(browser){
  for(const [mode,pattern] of [['missing',/загрузить вход/],['init-error',/подключиться/],['error',/загрузить рейтинг/]]){
   const page=await open(browser,mode);
   assert.match(await page.textContent('#status'),pattern);
+  assert.deepEqual(await edgeColors(page),restored);
   assert.equal(await page.locator('#launch').count(),0);
   assert.equal(await page.locator('#box').evaluate(el=>el.inert),false);
   await page.close()
@@ -155,6 +186,8 @@ async function exits(browser){
  await login.evaluate(()=>window.onTelegramAuth({}));
  await mounted(login);
  assert(await login.locator('#launch').isVisible());
+ await login.clock.runFor(1350);
+ assert.deepEqual(await edgeColors(login),flooded);
  await login.touchscreen.tap(130,270);
  await done(login);
  await login.close();
@@ -167,6 +200,7 @@ async function exits(browser){
    await page.evaluate(()=>window.authEvent('SIGNED_OUT'));
    assert.equal(await page.locator('#launch, #shell').count(),0);
    assert.match(await page.textContent('#status'),/Сеанс завершён/);
+   assert.deepEqual(await edgeColors(page),restored);
    await page.close();
    continue
   }
