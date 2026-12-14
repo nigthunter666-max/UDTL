@@ -1,7 +1,7 @@
 // node tools/build-demo.cjs [output.html] — offline sample, isolated demo data, no credentials.
 const fs = require('node:fs');
 const path = require('node:path');
-function installDemo() {
+function installDemo(reports) {
   const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
@@ -116,14 +116,26 @@ function installDemo() {
       if(!a.body)threads.delete(image);
       const next={...a,image,author:'self',at:Date.now()};
       if(prev)Object.assign(prev,next);else state.entries20.push(next);
+    }else if(op==='hide'){
+      state.entries20=state.entries20.filter(r=>r.image!==a.id);
     }else if(op==='profile'){
       state.identity.nick=a.name;state.avatar=a.image;
     }else if(op!=='get')throw Error('Unknown operation');
     return structuredClone(state);
   }
+  state.mod=true;
+  const reportFiles=new Map();
+  const reportStore={
+    read:async p=>structuredClone(reportFiles.get(p)||null),
+    async latest(){return this.read([...reportFiles.keys()].filter(k=>k.startsWith('decisions/')).sort().at(-1))},
+    async insert(p,o){if(reportFiles.has(p))return false;reportFiles.set(p,structuredClone(o));return true},
+    async reserve(){return true},
+    async *batches(){yield [...reportFiles.keys()].filter(k=>k.startsWith('reports/')).map(k=>k.split('/')[1].split('.')[0])}
+  };
   const codes=new Map([['04006381333931',state.entries20[0]]]);
   window.supabase={createClient:()=>({
     functions:{async invoke(name,{body}){
+      if(name==='drink-duplicates')return {data:await reports(body,reportStore,'offline-demo',async()=>state)};
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
       if(body.op==='link'&&!codes.has(code)){
@@ -150,16 +162,17 @@ const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
  fs.readFileSync(path.join(__dirname,'..','studio','v1',name),'utf8'));
 const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v1','reader.mjs')).toString('base64');
 notices.push(fs.readFileSync(path.join(__dirname,'..','scanner','LICENSE-ZXing'),'utf8'));
+const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','drink-duplicates','reports.mjs'),'utf8').replace(/^export /gm,'');
 const html=input
  .replace("'./scanner/v1/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
- .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')()</script>')
+ .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})())</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.42.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.43.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

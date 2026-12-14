@@ -4,6 +4,10 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {ref} from '../supabase/functions/drink-duplicates/reports.mjs';
+// Compare the complete list so adding an alias to only one side fails CI.
+const aliases=src=>src.match(/for\(const \[cat,\.\.\.names\] of \[[\s\S]*?\]\)\{/)[0];
+assert.equal(aliases(readFileSync(new URL('../index.html',import.meta.url),'utf8')),
+ aliases(readFileSync(new URL('../supabase/functions/drink-duplicates/reports.mjs',import.meta.url),'utf8')));
 const credentials={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'server'};
 let serve,storage=false,quota=false;
 globalThis.Deno={env:{get:k=>credentials[k]},serve:callback=>{serve=callback}};

@@ -22,7 +22,8 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
-    functions:{invoke:(name,options)=>window.barcodeMock(name,options.body)},
+    functions:{invoke:(name,options)=>name==='drink-duplicates'?
+      (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
     async rpc(name, {op,args,ids,val,target,token}) {
       if(name==='udtl_social35'){
@@ -54,6 +55,7 @@ function mock(entries20) {
       if(name!=='udtl_tiers21')throw Error('Unexpected RPC');
       if(op==='get'){
         const data=structuredClone(state);
+        if(window.mockMod)data.mod=true;
         if(window.mockRows)data.entries20=window.mockRows;
         if(window.mockArchive)data.archive=window.mockArchive;
         if(window.mockAvatar)data.avatar=window.mockAvatar;
