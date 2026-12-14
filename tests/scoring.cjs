@@ -14,14 +14,17 @@ async function checkBlender(guide){
  const frames=await row.evaluate(el=>{
   const animations=el.getAnimations({subtree:true}).filter(a=>a.animationName);
   const score=el.querySelector('.flavour-points');
+  const tier=el.querySelector('small b');
   const duration=animations.find(a=>a.animationName==='pourScore').effect.getTiming().duration;
   for(const a of animations)a.pause();
   return [.1,.4,.55,.7,.8,.93,1.1].map(t=>{
    for(const a of animations)a.currentTime=duration*t;
    const jar=el.querySelector('.blender').getBoundingClientRect();
    const box=score.getBoundingClientRect();
+   const label=tier.getBoundingClientRect();
    return {
-    badges:[...el.querySelectorAll('small b')].map(b=>{
+    tier:{x:label.x,y:label.y,opacity:Number(getComputedStyle(tier).opacity)},
+    badges:[...el.querySelectorAll('.mix-inputs b')].map(b=>{
      const r=b.getBoundingClientRect();
      return [Number(getComputedStyle(b).opacity),Math.abs(r.x+r.width/2-jar.x-jar.width/2)]
     }),
@@ -37,12 +40,15 @@ async function checkBlender(guide){
  assert(start.badges.every(([opacity,distance])=>opacity===1&&distance>25));
  assert(inside.badges.every(([opacity,distance])=>opacity===1&&distance<12));
  assert(spin.swirl>.9&&spin.opacity===0);
+ assert(spin.tier.opacity===0&&end.tier.opacity===1);
+ assert(flight.tier.x>end.tier.x&&flight.tier.y<end.tier.y);
  assert(flight.opacity===1&&flight.x<end.x&&flight.y<end.y);
  assert(land.glow>fade.glow&&fade.glow>0&&end.glow===0);
  assert(end.badges.every(([opacity])=>opacity===0)&&end.opacity===1);
  await replay.click();
  assert(await row.evaluate(el=>el.getAnimations({subtree:true}).some(a=>
   a.animationName==='pourScore'&&a.playState==='running'&&a.currentTime<1000)));
+ await row.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.finish()));
  assert.equal(await row.locator('.flavour-points').textContent(),'90')
 }
 async function check(browser,width,height){
@@ -54,11 +60,19 @@ async function check(browser,width,height){
  await open.click();
  assert.equal(await guide.getAttribute('aria-labelledby'),'guide-title');
  assert.equal(await guide.locator('.example-ring b').textContent(),'75');
+ assert.deepEqual(await guide.locator('.guide-drink small b').allTextContents(),['S','B']);
+ assert.deepEqual(await guide.locator('.mix-inputs b').allTextContents(),['A','S']);
  if(width===390)await checkBlender(guide);
  else{
   assert(await guide.locator('.remix').isHidden());
   assert.equal(await guide.locator('.orange-mix .flavour-points').evaluate(el=>getComputedStyle(el).opacity),'1')
  }
+ const gaps=await guide.locator('.guide-drink').evaluateAll(rows=>rows.map(row=>{
+  const name=row.querySelector('strong').getBoundingClientRect();
+  const tier=row.querySelector('small b').getBoundingClientRect();
+  return tier.left-name.right
+ }));
+ assert(gaps.every(g=>Math.abs(g-8)<1),'each result tier sits next to its drink name');
  assert.deepEqual(await guide.locator('[data-example-grade] small').allTextContents(),['100','80','60','40','20','0']);
  await guide.locator('[data-example-grade="F"]').click();
  if(width!==390)assert.equal(await guide.evaluate(el=>el.getAnimations({subtree:true}).length),0);
@@ -91,7 +105,7 @@ async function check(browser,width,height){
    const mine=mode==='mine',own=100-20*i,drink=mine?own:(own+100)/2,total=(drink+60)/2;
    assert.deepEqual(values[i],[
     (mine?grade:'('+own+' + 100) ÷ 2')+' = '+drink,
-    mine?grade:grade+'S',String(drink),'B','60',
+    mine?grade:'SSAABB'[i],String(drink),'B','60',
     '('+drink+' + 60) ÷ 2',String(total),String(100-total),1
    ])
   }
