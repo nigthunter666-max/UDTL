@@ -87,6 +87,8 @@ async function check(browser,width){
  await author('Мой отзыв').click();
  assert.equal(await dialog.locator('h2').textContent(),'Мой профиль');
  assert.match(await dialog.innerText(),/876 543 219/);
+ assert.equal(await dialog.locator('.member-status').evaluate(el=>getComputedStyle(el).color),
+   await dialog.locator('.user-code').evaluate(el=>getComputedStyle(el).color));
  await dialog.locator('.view-account').click();await closed();
  await p.waitForSelector('#settings');await p.click('#discussion-back');
  await p.waitForSelector('.review');

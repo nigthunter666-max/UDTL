@@ -10,7 +10,7 @@ const rows=[tea,{...tea,name:'Ассам',image:'c'.repeat(36),body:'Отзыв'
  {...tea,name:'Белый чай',image:'d'.repeat(36)},{...tea,name:'Мокка',cat:'Кофе',image:'e'.repeat(36)},other];
 const peerName='<b>Ира</b>'.repeat(5);
 const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
- document.querySelectorAll('main,.identity,.look-heading,.look-rack,.style-item-label,.style-tabs,.user-code,.look-title'))
+ document.querySelectorAll('main,.identity,.look-heading,.look-rack,.style-item-label,.style-tabs,.user-code,.look-title,.title-sample,.profile-shield'))
  .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[]);
 
 async function check(browser,width){
@@ -80,6 +80,18 @@ async function check(browser,width){
  await p.click('#style-save');await p.waitForSelector('#style-open');assert.deepEqual(stored,chosen);
  await reload();await p.waitForSelector('main .scene-sunset .frame-amber');
  assert.match(await p.textContent('.look-title'),/Дегустатор/);assert.deepEqual(await pins(),chosen.badges);
+ assert.equal(await p.textContent('#achievements .profile-shield b'),'2');
+ assert.equal(await p.locator('.account .pin-mark svg').count(),3);
+ // Switching system appearance must keep the same choices and use the app's text colours.
+ for(const scheme of ['dark','light']){
+  await p.emulateMedia({colorScheme:scheme});
+  assert(await p.locator('.account.scene-sunset').evaluate(card=>{
+   const color=sel=>getComputedStyle(card.querySelector(sel)).color;
+   return color('.user-code')===color('.stats span')&&color('.identity strong')===color('.stats b')
+  }));
+  assert.deepEqual(await pins(),chosen.badges);await fit(p)
+ }
+ await p.emulateMedia({colorScheme:width===390?'dark':'light'});
  if(width===320)assert.equal(await p.textContent('main .frame-amber .avatar'),'И');
  else {
   if(width===900){
