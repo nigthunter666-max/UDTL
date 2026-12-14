@@ -3786,8 +3786,7 @@ const previewMarkup=src=>src?picture(src,'Увеличить выбранное 
 function upload(label,pic,studio=false){
  return '<section class="upload ocean" aria-label="'+label+'">'+
   '<div class="photo-head"><div id="preview">'+previewMarkup(pic)+'</div>'+
-  '<div class="photo-copy"><strong>'+label+'</strong><span>До 25 МБ · до 64 Мп</span>'+
-  (studio?'<span class="studio-hint">'+glyph('M9 2l2.4 6.6L18 11l-6.6 2.4L9 20l-2.4-6.6L0 11l6.6-2.4z M19 2v5m-2.5-2.5h5')+'Автообработка с ИИ</span>':'')+
+  '<div class="photo-copy"><strong>'+label+'</strong><span>'+(studio?'У каждого вкуса своя история':'До 25 МБ · до 64 Мп')+'</span>'+
   '<span class="drop-tip">Перетащи файл сюда</span><button hidden id="undo-photo"></button></div></div>'+
   '<div class="sources"><label>'+cameraIcon+'Камера<input id="camera" type="file" accept="image/*" capture="environment"></label>'+
   '<label>'+galleryIcon+'Галерея<input id="file" type="file" accept="image/*"></label></div>'+
