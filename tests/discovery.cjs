@@ -1,0 +1,148 @@
+// Offline browser tests for category selection, rankings and recent drinks.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {openPage,tea,other}=require('./ratings.cjs');
+
+async function fit(p){
+ const overflow=await p.evaluate(()=>Array.from(document.querySelectorAll(
+  'main,.picker-list,dialog,.results-head,.leader,.rank-head,.rank-views'
+ )).filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className||el.tagName));
+ assert.deepEqual(overflow,[]);
+}
+async function picker(browser,width){
+ const {page:p,tab,errors}=await openPage(browser,width,[tea,other]);
+ await tab(1);
+ const button=p.locator('#open-categories'),dialog=p.locator('#category-picker');
+ const search=dialog.locator('input'),options=dialog.locator('[data-add]');
+ assert.equal(await button.locator('.total').textContent(),'34');
+ assert.equal(await p.locator('main [data-add]').count(),0);
+ assert.equal(await p.locator('.collection').count(),1);
+ assert.ok((await button.boundingBox()).height<=48);
+ await p.fill('#query','чай');assert.equal(await button.isVisible(),false);
+ await p.click('#reset-filters');await button.tap();
+ assert.equal(await dialog.locator('details').count(),6);
+ assert.equal(await dialog.locator('[data-add]:visible').count(),0);
+ const names=await options.allTextContents();
+ assert.equal(names.length,34);assert.equal(new Set(names).size,34);
+ assert.ok(!names.includes('Чай'));
+ await fit(p);
+ await dialog.locator('summary').first().click();
+ await dialog.locator('[data-add="Вода"]').waitFor();
+ await dialog.locator('summary').last().click();
+ await p.waitForFunction(()=>document.querySelectorAll('#category-picker details[open]').length===1);
+ assert.equal(await dialog.locator('[data-add="Виски"]').isVisible(),true);
+ await search.fill('неттакойкатегории');
+ await dialog.locator('[role=status]').waitFor();
+ await search.press('Escape');
+ assert.equal(await search.inputValue(),'');
+ await search.press('Escape');
+ await dialog.waitFor({state:'detached'});
+ assert.equal(await button.evaluate(b=>b===document.activeElement),true);
+ await button.click();await search.fill('ЛИ-керы');
+ assert.deepEqual(await options.allTextContents(),['Ликёры']);
+ await search.press('Enter');await dialog.waitFor({state:'detached'});
+ assert.equal(await p.inputValue('#cat'),'Ликёры');
+ assert.equal(await p.locator('#cat optgroup').count(),6);
+ const all=await p.locator('#cat optgroup option').allTextContents();
+ assert.deepEqual(all.sort(),[...names,'Чай'].sort());
+ await tab(1);await button.click();await dialog.locator('.dismiss').click();
+ await dialog.waitFor({state:'detached'});
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS',width,'compact category picker, grouped options, search, Escape, selection and filters');
+ return all
+}
+async function rankings(browser,width){
+ const day=n=>Date.UTC(2026,1,n,12);
+ const juice={...tea,cat:'Соки',name:'Апельсин',grade:'C',at:day(2)};
+ const rows=[
+  {...tea,grade:'F',at:new Date(day(1)).toISOString()},
+  {...tea,at:day(7)/1000},{...other,at:day(8)},
+  juice,{...juice,author:'u2'},{...juice,author:'u3'},
+  {...juice,at:day(9)}, // same author, same drink: still 3 votes, still February 2
+  {...tea,cat:'Кофе',grade:'S',at:day(3)}, // same name as tea, different category
+  {...tea,name:'Латте',cat:'Кофе',grade:'S',at:'invalid'},
+  {...tea,cat:'Вода',grade:'?',at:day(10)}
+ ];
+ const {page:p,errors}=await openPage(browser,width,rows);
+ const drinks=p.locator('[data-leader]');
+ await p.click('[data-scope="1"]');
+ await p.click('[data-rank-view="drinks"]');
+ assert.deepEqual(await drinks.locator('.medal').allTextContents(),['1','1','3','4']);
+ assert.equal(await drinks.nth(2).getAttribute('data-group'),'Чай');
+ assert.equal(await drinks.nth(2).locator('.leader-stats span').first().textContent(),'90 из 100');
+ await p.selectOption('#drink-sort','popular');await fit(p);
+ assert.deepEqual(await drinks.locator('.medal').allTextContents(),['1','2','3','3']);
+ assert.equal(await drinks.first().getAttribute('data-group'),'Соки');
+ assert.equal(await drinks.first().locator('.leader-stats span').first().textContent(),'3 оценки');
+ await drinks.first().click();
+ assert.equal(await p.textContent('.drink-info .line b'),'40 из 100');
+ await p.click('#to-leaders');assert.equal(await p.inputValue('#drink-sort'),'popular');
+ await p.click('[data-rank-view="recent"]');await fit(p);
+ assert.deepEqual(await drinks.evaluateAll(list=>list.map(el=>el.dataset.group)),['Кофе','Соки','Чай','Кофе']);
+ assert.equal(await p.locator('.rank-date').last().textContent(),'Без даты');
+ await drinks.first().click();assert.equal(await p.textContent('.drink-info .line b'),'100 из 100');
+ await p.click('#to-leaders');await p.waitForSelector('.rank-date');
+ await p.click('[data-rank-view="categories"]');
+ assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS',width,'shared places, unique voters, mixed date formats, first rating and return to ranking')
+}
+async function lastCategory(browser,names){
+ const rows=names.slice(1).map(cat=>({...tea,cat}));
+ const {page:p,tab,errors}=await openPage(browser,320,rows);
+ await tab(1);await p.click('#open-categories');
+ assert.deepEqual(await p.locator('#category-picker [data-add]:visible').allTextContents(),[names[0]]);
+ await p.fill('#category-picker input','проверка');
+ await p.waitForSelector('#category-picker [role=status]');
+ await p.fill('#category-picker input','');
+ await p.click('#category-picker [data-add]');
+ assert.equal(await p.inputValue('#cat'),names[0]);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS direct selection of the last available category')
+}
+async function extremes(browser,names){
+ for(const filled of [false,true]){
+  const rows=filled?names.map((cat,i)=>({...tea,cat,name:'Напиток '+i,at:Date.UTC(2026,2,1)})):[];
+  const {page:p,tab,errors}=await openPage(browser,320,rows);
+  await tab(1);await fit(p);
+  if(filled){
+   assert.equal(await p.locator('#open-categories').count(),0);
+   assert.equal(await p.locator('.collection').count(),35)
+  }else{
+   await p.click('#open-categories');assert.equal(await p.locator('#category-picker [data-add]').count(),35);
+   await p.click('.dismiss')
+  }
+  await tab(0);
+  for(const view of ['drinks','recent']){
+   await p.click('[data-rank-view="'+view+'"]');
+   if(filled){
+    assert.equal(await p.locator('[data-leader]').count(),24);
+    await p.click('#more-drinks');
+    assert.equal(await p.locator('[data-leader]').count(),35);
+    await fit(p);
+    const last=p.locator('[data-leader]').last();
+    await last.scrollIntoViewIfNeeded();
+    const top=await p.locator('main').evaluate(el=>el.scrollTop);
+    await last.click();await p.click('#to-leaders');
+    assert.equal(await p.locator('main').evaluate(el=>el.scrollTop),top);
+    assert.equal(await p.locator('[data-leader]').count(),35)
+   }else await p.getByText('Напитков пока нет').waitFor();
+  }
+  assert.deepEqual(errors,[]);await p.close()
+ }
+ console.log('PASS empty catalogue, all categories filled, pagination and scroll restoration')
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  let names;
+  for(const width of [320,390,900]){
+   names=await picker(browser,width);
+   await rankings(browser,width)
+  }
+  await lastCategory(browser,names);
+  await extremes(browser,names)
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

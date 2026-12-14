@@ -78,7 +78,7 @@ async function openPage(browser,width,rows) {
   });
   const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();
   await page.goto('https://udtl.test/index.html');
-  await page.waitForSelector('.score');
+  await page.waitForSelector(rows.length?'.score':'[data-overview]');
   assert.equal(await page.textContent('#buildTag'),'Версия '+version);
   return {page,errors,tab};
 }

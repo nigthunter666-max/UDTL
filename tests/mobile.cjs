@@ -21,10 +21,12 @@ async function drafts(browser){
  assert.equal(await p.isDisabled('#send'),true);
  await p.click('#photo-status button');
  assert.equal(await p.isEnabled('#send'),true);
- await tab(1);await p.click('[data-add="Кофе"]');
+ await tab(1);await p.click('#open-categories');
+ await p.fill('#category-picker input','кофе');await p.click('[data-add="Кофе"]');
  assert.equal(await p.inputValue('#name'),'Латте');
  await tab(1);
- await p.click('[data-add="Соки"]');
+ await p.click('#open-categories');
+ await p.fill('#category-picker input','соки');await p.click('[data-add="Соки"]');
  assert.equal(await p.inputValue('#body'),'');
  await p.fill('#name','Яблочный сок');
  await p.fill('#body','Черновик 2');

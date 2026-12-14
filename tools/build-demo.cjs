@@ -38,7 +38,7 @@ function installDemo() {
   function seed(cat,name,grade,color,accent,brand,body='',author='other') {
     const image=id();
     media.set(image,label(color,accent,brand));
-    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()});
+    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()-Math.floor((8-state.entries20.length)/3)*86400000});
   }
   seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
   seed('Лимонады','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
@@ -49,6 +49,11 @@ function installDemo() {
   seed('Кофе','Ванильный латте','D','#995c36','#ffdfa0','BEAN');
   seed('Вода','Горная вода','B','#125eb1','#6fedf7','WAVE');
   seed('Вода','Лимон и мята','F','#188997','#d7ec75','MINT');
+  // Give the popularity sort a different order from the score ranking.
+  for(const [index,count] of [[1,3],[2,1],[3,2],[5,4],[7,2]]){
+    const row=state.entries20[index];
+    for(let i=0;i<count;i++)state.entries20.push({...row,author:'demo-'+i,body:'',nick:'Гость',at:row.at-1000*(i+1)})
+  }
   function discussion({op,ids,val}) {
     const stats={};
     for (const key of ids) {
@@ -93,7 +98,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.29.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.30.0 · офлайн'`)
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 fs.writeFileSync(process.argv[2]||'demo.html',html);
