@@ -120,9 +120,8 @@ async function check(browser,width){
  assert.equal(await dialog.locator('.member-post').count(),3);
  await dialog.locator('.view-account').click();await closed();
  await p.waitForSelector('#peer .mine-row');
- assert.equal(await p.textContent('#peer .level-line b'),'Уровень 2');
- assert.equal(await p.textContent('#peer .level-line span'),'40 XP');
- assert.equal(await p.textContent('#peer .level-row small'),'Достижения · 2 из 12');
+ assert.equal(await p.textContent('#peer .award-summary'),'Достижения 2 из 12');
+ assert.doesNotMatch(await p.innerText('#peer'),/уровень|опыт|XP/i);
  assert.equal(await p.locator('#peer #achievements').count(),0);
  assert.match(await p.textContent('#friends-back'),/К комментарию/);
  await p.click('#taste-open');

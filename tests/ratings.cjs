@@ -145,12 +145,12 @@ async function test(browser,width,rows) {
       await page.waitForFunction(()=>!document.querySelector('main').inert);
       assert.equal(await page.inputValue('#body'),'Новое мнение');
       assert.match(await page.textContent('#error'),/подтверд/);
-      assert.equal(await page.locator('#xp-notice').count(),0);
+      assert.equal(await page.locator('#award-notice').count(),0);
     }
   }
   await page.waitForSelector('#to-library');
-  assert.equal(await page.textContent('#xp-notice strong'),'+5 XP');
-  assert.equal(await page.textContent('#xp-notice small'),'Первое слово');
+  assert.equal(await page.textContent('#award-notice b'),'Новое достижение');
+  assert.equal(await page.textContent('#award-notice small'),'Первое слово');
   assert.equal(await page.evaluate(()=>window.writes),3);
   await page.click('#to-library');
   assert.equal(await page.textContent('h2'),'Все оценки · 1');

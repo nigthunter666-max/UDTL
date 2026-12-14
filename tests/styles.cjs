@@ -10,7 +10,7 @@ const rows=[tea,{...tea,name:'Ассам',image:'c'.repeat(36),body:'Отзыв'
  {...tea,name:'Белый чай',image:'d'.repeat(36)},{...tea,name:'Мокка',cat:'Кофе',image:'e'.repeat(36)},other];
 const peerName='<b>Ира</b>'.repeat(5);
 const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
- document.querySelectorAll('main,.identity,.look-heading,.look-rack,.style-item-label,.style-tabs,.user-code,.look-title,.title-sample,.profile-shield'))
+ document.querySelectorAll('main,.identity,.look-heading,.look-rack,.style-item-label,.style-tabs,.user-code,.look-title,.title-sample,.award-summary'))
  .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[]);
 
 async function check(browser,width){
@@ -28,7 +28,7 @@ async function check(browser,width){
   calls.push(input);
   if(input.target){
    assert.deepEqual(input,{op:'get',target:friend});
-   // The peer has just one vote and a review. Hide unearned decorations and unknown IDs.
+   // The peer has just one vote and a review. Keep the frame but hide unearned medals and unknown IDs.
    return {data:{style:{background:'sunset',frame:'crown',title:'rookie',badges:['chat','chat','map','<img>']}}}
   }
   if(input.op==='save')stored=input.style;
@@ -45,26 +45,25 @@ async function check(browser,width){
  assert.deepEqual(await pins(),[]);
  await p.click('#style-open');await p.waitForSelector('[data-choice]');
  assert(await p.isDisabled('#style-save'));await fit(p);
- const {unlocks}=await import('../supabase/functions/profile-style/styles.mjs');
- for(const [key,items] of Object.entries(unlocks)){
+ const {styleOptions}=await import('../supabase/functions/profile-style/styles.mjs');
+ for(const [key,items] of Object.entries(styleOptions)){
   await section(key);
-  const gates=await p.locator('[data-choice]').evaluateAll(els=>Object.fromEntries(els.map(el=>
-   [el.dataset.choice,el.querySelector('.style-locked')?.textContent||''])));
-  assert.deepEqual(gates,Object.fromEntries(Object.entries(items).map(([id,l])=>[id,l>2?'Ур. '+l:''])));
+  assert.deepEqual(await p.locator('[data-choice]').evaluateAll(els=>els.map(el=>el.dataset.choice)),items);
+  assert.equal(await p.locator('.style-locked').count(),0);
+  assert.doesNotMatch(await p.innerText('main'),/уровень|опыт|XP/i);
   await fit(p)
  }
- await section('background');await pick('sunset');await pick('space');
- await p.waitForSelector('.account.scene-space');
- assert.match(await p.textContent('#style-message'),/уровне 6/);
- assert(await p.isDisabled('#style-save'));await p.click('[data-untry]');
- await p.waitForSelector('.account.scene-sunset');assert(await p.isEnabled('#style-save'));
- await section('frame');await pick('amber');await pick('crown');
- await p.waitForSelector('#style-preview .frame-crown');assert(await p.isDisabled('#style-save'));
- await section('title');await pick('taster');
+ await section('background');await pick('space');
+ await p.waitForSelector('.account.scene-space');assert(await p.isEnabled('#style-save'));
+ await pick('sunset');await section('frame');await pick('crown');
+ await p.waitForSelector('#style-preview .frame-crown');assert(await p.isEnabled('#style-save'));
+ await pick('amber');await section('title');await pick('taster');
  await p.waitForSelector('#style-preview .frame-amber');
  await p.click('[data-slot="0"]');await p.waitForSelector('.for-badges');
  assert.equal(await p.locator('[data-choice]').count(),12);
  await pick('map');assert(await p.isDisabled('#style-save'));
+ assert.match(await p.textContent('#style-message'),/4 разных категориях/);
+ await p.click('[data-untry]');assert(await p.isEnabled('#style-save'));
  await pick('chat');await pick('compass');await pick('cup');await pick('gem');
  assert.match(await p.textContent('#style-message'),/уже три/);
  assert.equal(await p.locator('[data-choice=chat] .style-check').textContent(),'1');
@@ -80,7 +79,6 @@ async function check(browser,width){
  await p.click('#style-save');await p.waitForSelector('#style-open');assert.deepEqual(stored,chosen);
  await reload();await p.waitForSelector('main .scene-sunset .frame-amber');
  assert.match(await p.textContent('.look-title'),/Дегустатор/);assert.deepEqual(await pins(),chosen.badges);
- assert.equal(await p.textContent('#achievements .profile-shield b'),'2');
  assert.equal(await p.locator('.account .pin-mark svg').count(),3);
  // Switching system appearance must keep the same choices and use the app's text colours.
  for(const scheme of ['dark','light']){
@@ -104,7 +102,8 @@ async function check(browser,width){
  await fit(p);
  await p.click('[data-friend]');await p.waitForSelector('#peer .scene-sunset .title-rookie');
  assert.equal(await p.textContent('#peer .identity strong'),peerName);
- assert.equal(await p.locator('#peer .identity strong b,#peer .look-frame,#style-open').count(),0);
+ assert.equal(await p.locator('#peer .identity strong b,#style-open').count(),0);
+ assert.equal(await p.locator('#peer .frame-crown').count(),1);
  assert.deepEqual(await pins(),['chat']);await fit(p);
  await p.click('#friends-back');await p.waitForSelector('#style-open');assert.deepEqual(await pins(),chosen.badges);
  if(width===320){
