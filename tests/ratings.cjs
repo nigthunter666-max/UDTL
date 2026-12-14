@@ -63,7 +63,8 @@ function mock(entries20) {
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){
-          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:args.image?'c'.repeat(36):'a'.repeat(36)});
+          const current=state.entries20.find(r=>r?.author==='self'&&r.cat===args.cat&&r.name===args.name);
+          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
         }
         return {data:window.mode==='lag'?before:structuredClone(state)};
       }
@@ -174,6 +175,38 @@ async function test(browser,width,rows) {
   await page.close();
 }
 
+async function testCatalogReview(browser,width){
+  const {page,errors}=await openPage(browser,width,[other]);
+  await page.click('[data-cat]');await page.click('.tile');await page.click('#edit');
+  assert.equal(await page.locator('#file,#camera').count(),0);
+  assert.equal(await page.textContent('h1'),'Оставить отзыв');
+  await page.fill('#body','Мой отзыв без нового фото');
+  await page.click('#send');
+  assert.equal(await page.textContent('#error'),'Выбери оценку.');
+  await page.click('[data-grade=C]');
+  await page.click('#to-drink');await page.click('#edit');
+  assert.equal(await page.inputValue('#body'),'Мой отзыв без нового фото');
+  assert.equal(await page.getAttribute('[data-grade=C]','aria-pressed'),'true');
+  await page.click('#send');
+  await page.locator('.tile').waitFor();
+  await page.click('.tile');
+  assert.equal(await page.textContent('.line b'),'70 из 100');
+  assert.equal(await page.locator('.review').count(),2);
+  assert.deepEqual((await page.locator('.votes').evaluateAll(rows=>rows.map(r=>r.dataset.review))).sort(),[other.image,'c'.repeat(36)].sort());
+  assert.equal(await page.locator('.review>p').first().textContent(),'Мой отзыв без нового фото');
+  assert.match(await page.evaluate(()=>window.lastPhoto),/^\/9j\//);
+  assert.equal(await page.evaluate(()=>window.writes),1);
+  await page.click('#edit');await page.click('[data-grade=A]');await page.click('#send');
+  await page.locator('.tile').waitFor();await page.click('.tile');
+  assert.equal(await page.textContent('.line b'),'90 из 100');
+  assert.equal(await page.locator('.review').count(),2);
+  assert.equal(await page.evaluate(()=>window.lastPhoto),null);
+  assert.equal(await page.evaluate(()=>window.writes),2);
+  assert.deepEqual(errors,[]);
+  console.log('PASS',width,'catalog review without new photo');
+  await page.close();
+}
+
 module.exports={openPage,tea,other};
 if(require.main===module)(async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -181,5 +214,7 @@ if(require.main===module)(async()=>{
     await test(browser,320,[tea,old,other,null,{...tea,name:null}]);
     await test(browser,390,[old,tea,{...other,body:'   '}]);
     await test(browser,900,[{...tea,at:'2026-01-02T00:00:00Z',body:''},{...old,at:'2026-01-01T00:00:00Z'},other]);
+    await testCatalogReview(browser,320);
+    await testCatalogReview(browser,390);
   } finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
