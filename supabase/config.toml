@@ -7,3 +7,7 @@ verify_jwt = false
 [functions.drink-barcode]
 # Verify the caller's current Supabase session inside the function (also works with asymmetric JWTs).
 verify_jwt = false
+
+[functions.drink-duplicates]
+# Verify the caller via Supabase Auth and check the catalogue moderator flag on every decision.
+verify_jwt = false
