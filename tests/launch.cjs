@@ -29,8 +29,10 @@ function mock(mode){
   }
  }}
 }
-async function open(browser,mode,width=390,height=844,reducedMotion='no-preference'){
- const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion});
+async function open(browser,mode,width=390,height=844,reducedMotion='no-preference',screenHeight){
+ const screen={width,height:screenHeight||height};
+ const page=await browser.newPage({viewport:{width,height},screen,hasTouch:true,reducedMotion});
+ if(screenHeight)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
  page.on('pageerror',error=>errors.push(error.message));
  page.setDefaultTimeout(5000);
  await page.addInitScript(mock,mode);
@@ -76,7 +78,7 @@ const coverage=page=>page.locator('#launch canvas').evaluate(canvas=>{
 });
 async function timeline(browser,width,height){
  const page=await open(browser,'slow',width,height);
- const top=width===390?59:0;
+ const top=width===390?59:width===402?62:0;
  if(top){
   const cdp=await page.context().newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,left:0,right:0,bottom:34}});
@@ -133,6 +135,7 @@ async function timeline(browser,width,height){
 async function safeArea(browser){
  const page=await open(browser,'normal',393,852,'reduce');
  await mounted(page);
+ assert.equal(await page.locator('.launch-check').count(),0,'no iOS check in a browser tab');
  const cdp=await page.context().newCDPSession(page);
  const inset=insets=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets});
  const bounds=()=>page.evaluate(()=>{
@@ -167,6 +170,45 @@ async function safeArea(browser){
  assert.equal(await page.locator('#shell').evaluate(el=>getComputedStyle(el).paddingLeft),'59px');
  await page.close();
  console.log('PASS full viewport, single status inset, adaptive background, keyboard and rotation')
+}
+async function homeScreen(browser){
+ // Same physical screen as the recording. A locked status bar removes 62
+ // points from the window. An overlaid one leaves all 874 points drawable.
+ for(const [mode,height] of [['login',812],['normal',812],['login',874],['normal',874]]){
+  const page=await open(browser,mode,402,height,'no-preference',874);
+  const full=height===874;
+  const root=mode==='login'?'#box':'#shell';
+  if(full){
+   const cdp=await page.context().newCDPSession(page);
+   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34,left:0,right:0}})
+  }
+  if(mode==='normal'){
+   await mounted(page);
+   await page.clock.runFor(1350);
+   assert.equal(await page.locator('#launch.capped').count(),+!full);
+   await page.clock.runFor(900);
+   await done(page)
+  }
+  await page.locator(root+' .launch-check').dispatchEvent('click');
+  const panel=page.locator('#launch-info[open]');
+  assert.equal(await panel.locator('h2').textContent(),full?'Окно на весь экран':'Верхнюю полосу рисует iOS');
+  assert((await panel.textContent()).includes(height+' из 874'));
+  await panel.locator('.replay').dispatchEvent('click');
+  await page.clock.runFor(1350);
+  assert.equal(await page.locator('#launch.capped').count(),+!full);
+  assert.deepEqual(await edgeColors(page),full?flooded:['rgb(16, 52, 113)','#103471','#103471']);
+  assert.equal(await coverage(page),1);
+  await page.clock.runFor(900);
+  assert.deepEqual(await edgeColors(page),restored);
+  assert.equal(await page.locator('#launch, #launch-info').count(),0);
+  assert.equal(await page.locator(root).evaluate(el=>el.inert),false);
+  if(mode==='login'){
+   assert.equal(await page.locator('#shell').count(),0);
+   assert.equal(await page.locator('#telegram-widget').getAttribute('hidden'),null)
+  }else assert.equal((await page.locator('header').boundingBox()).y,full?62:0);
+  await page.close()
+ }
+ console.log('PASS 402 × 874, iOS standalone, reserved / overlay status bar, replay before and after sign-in')
 }
 async function exits(browser){
  for(const [mode,pattern] of [['missing',/загрузить вход/],['init-error',/подключиться/],['error',/загрузить рейтинг/]]){
@@ -224,7 +266,8 @@ async function exits(browser){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
   await safeArea(browser);
-  for(const [w,h] of [[320,568],[390,844],[900,480]])await timeline(browser,w,h);
+  await homeScreen(browser);
+  for(const [w,h] of [[320,568],[390,844],[402,874],[900,480]])await timeline(browser,w,h);
   await exits(browser);
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
