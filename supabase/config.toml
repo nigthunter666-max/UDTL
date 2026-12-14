@@ -11,3 +11,7 @@ verify_jwt = false
 [functions.drink-duplicates]
 # Verify the caller via Supabase Auth and check the catalogue moderator flag on every decision.
 verify_jwt = false
+
+[functions.profile-style]
+# Authenticate with Supabase Auth and check accepted friendship in the caller's session.
+verify_jwt = false

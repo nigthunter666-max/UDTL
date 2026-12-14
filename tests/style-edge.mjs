@@ -1,0 +1,84 @@
+// Node 24, @supabase/supabase-js 2.120.0. All RPCs, Auth and Storage stay in memory.
+import {stripTypeScriptTypes,createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+import {canWear,validStyle} from '../supabase/functions/profile-style/styles.mjs';
+let serve,storage=false,accepted=true,unavailable=false,legacy=false,links={};
+const origin='https://nigthunter666-max.github.io';
+const credentials={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'server'};
+globalThis.Deno={env:{get:k=>credentials[k]},serve:callback=>{serve=callback}};
+const media=new Map(),bucket='udtl-profile-style-v1';
+const reply=(data,status=200)=>Response.json(data,{status});
+const missing=()=>reply({message:'Not found',statusCode:'404'},400);
+const base={cat:'Чай',name:'Чай',grade:'A',image:'x'.repeat(36),author:'self',body:'Вкусно',at:10};
+let entries20=[base,{...base,name:'Кофе',cat:'Кофе',body:''},{...base,author:'other',name:'Другой'}];
+const ids={alice:'123456789',bob:'987654321'};
+globalThis.fetch=async (url,options)=>{
+ const req=new Request(url,options),path=new URL(req.url).pathname,who=req.headers.get('authorization')?.slice(7);
+ if(path==='/auth/v1/user')return ids[who]?reply({id:who}):reply({message:'expired'},401);
+ if(path==='/rest/v1/rpc/udtl_social35'&&ids[who]){
+  if(legacy)return reply({code:'PGRST202',message:'undefined'},404);
+  const peer=who==='alice'?'bob':'alice';
+  return reply({id:ids[who],items:[{id:ids[peer],status:accepted?'friend':'incoming'}]})
+ }
+ if(path==='/rest/v1/rpc/udtl_tiers21'&&ids[who])return reply({entries20});
+ if(who!=='server')throw Error('wrong session');
+ if(path==='/storage/v1/bucket/'+bucket)return storage?reply({public:false}):missing();
+ if(path==='/storage/v1/bucket'&&req.method==='POST'){
+  const {public:pub,id}=await req.json();assert.equal(pub,false);assert.equal(id,bucket);storage=true;return reply({name:bucket})
+ }
+ if(path==='/storage/v1/object/list/udtl-drink-duplicates-v1')return reply([{name:'1.json'}]);
+ if(path==='/storage/v1/object/udtl-drink-duplicates-v1/decisions/1.json')return reply({links});
+ if(path.startsWith('/storage/v1/object/'+bucket+'/')){
+  const id=path.split(bucket+'/')[1];
+  if(req.method==='GET')return media.has(id)?reply(media.get(id)):missing();
+  if(unavailable)return reply({message:'fail'},500);
+  assert.equal(req.headers.get('x-upsert'),'true');
+  media.set(id,await req.json());return reply({Id:id,Key:id})
+ }
+ throw Error('unhandled '+path)
+};
+const moduleUrl=new URL('../supabase/functions/profile-style/index.ts',import.meta.url);
+const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
+const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2.120.0',sdk)
+ .replace('./styles.mjs',new URL('./styles.mjs',moduleUrl).href);
+await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
+const send=async(body,actor='alice',site=origin)=>{
+ const req=new Request('https://mock.test/functions/v1/profile-style',{method:'POST',headers:{origin:site,authorization:'Bearer '+actor,'content-type':'application/json'},body:JSON.stringify(body)});
+ const result=await serve(req);return await result.json()
+};
+const style={background:'grove',frame:'amber',title:'taster',badges:['compass','cup','chat']};
+const save={op:'save',style},read={op:'get'},alice={...read,target:ids.alice};
+assert.deepEqual(await send(read),{style:null});
+assert.equal((await send(save,'missing')).error,'auth');
+assert.equal((await send(save,'alice','https://invalid.test')).error,'origin');
+assert.equal((await send({...save,target:ids.bob})).error,'invalid');
+for(const patch of [{badges:['cup','cup']},{badges:['cup','book','compass','chat']},{badges:['bad']},{background:'__proto__'},{frame:null},{xp:12345}]){
+ assert.equal((await send({op:'save',style:{...style,...patch}})).error,'invalid')
+}
+for(const patch of [{badges:['trophy']},{title:'legend'},{background:'space'},{frame:'crown'}]){
+ assert.equal((await send({op:'save',style:{...style,...patch}})).error,'locked')
+}
+assert.equal(media.size,0);
+assert.deepEqual(await send(save),{style});
+assert.deepEqual(await send(read),{style});
+assert.deepEqual(await send(read,'bob'),{style:null});
+assert.deepEqual(await send(alice,'bob'),{style});
+accepted=false;assert.equal((await send(alice,'bob')).error,'forbidden');
+links={'Кофе:кофе':{cat:'Чай',name:'Чай'}};
+assert.equal((await send(save)).error,'locked');
+links={};
+const reset={frame:'plain',background:'ocean',title:'none',badges:[]};
+unavailable=true;assert.equal((await send({op:'save',style:reset})).error,'unavailable');
+assert.deepEqual(await send(read),{style});unavailable=false;
+assert.deepEqual(await send({op:'save',style:reset}),{style:reset});
+assert.deepEqual(await send(read),{style:reset});
+legacy=true;
+assert.deepEqual(await send(save,'bob'),{style});
+assert.deepEqual(await send(read,'bob'),{style});
+assert.deepEqual(await send(read,'alice'),{style:null});
+assert.equal((await send(alice,'bob')).error,'forbidden');
+assert.ok(validStyle(reset)&&canWear(reset,[],{}));
+assert.equal(canWear(style,['Адреналин','Adrenaline Rush'].map(name=>({...base,name,cat:'Энергетики'})),{}),false);
+console.log('PASS profile styles, server unlocks, duplicate merges, own writes, confirmed friends, isolation and offline failure');
