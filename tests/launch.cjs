@@ -178,7 +178,8 @@ async function homeScreen(browser){
   const page=await open(browser,'normal',402,height,'no-preference',874);
   const cdp=await page.context().newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom:34,left:0,right:0}});
-  const bottom=top?874:812;
+  // The screen can extend past the part of the window that receives taps.
+  const bottom=await page.evaluate(()=>visualViewport.height);
   await mounted(page);
   await page.clock.runFor(1350);
   assert.equal(await page.locator('#launch.capped').count(),top?0:1);
@@ -191,13 +192,37 @@ async function homeScreen(browser){
   const rect=selector=>page.locator(selector).evaluate(el=>{
    const {top,bottom}=el.getBoundingClientRect();return {top,bottom}
   });
-  assert.equal((await rect('body')).bottom,bottom,'background reaches the screen edge');
+  assert.equal((await rect('body')).bottom,bottom,'background fits the window');
   assert.deepEqual(await rect('#shell'),{top:0,bottom});
   assert.equal((await rect('header')).top,top);
   assert.equal((await rect('nav')).bottom,bottom-34,'only the home indicator inset remains');
+  const labels=page.locator('nav button[data-tab] span');
+  assert.equal(await labels.count(),4);
+  for(const tab of [1,2,3,0]){
+   const label=await labels.nth(tab).boundingBox();
+   assert(label.y+label.height<=bottom-34,'tab label visible above the home indicator');
+   await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
+   await page.clock.runFor(600);
+   assert.equal(await page.getAttribute('nav [aria-current=page]','data-tab'),String(tab))
+  }
   assert((await rect('#buildTag')).top>=top+(top?28:10),'version stays below the status blur');
   await page.locator('#buildTag').dispatchEvent('click');
   assert.equal(await page.locator('#buildTag button,.launch-check,#launch-info,#launch').count(),0);
+  if(height===874){
+   // The visible area can change independently of the layout viewport.
+   await page.evaluate(()=>{
+    Object.defineProperty(visualViewport,'height',{value:812,configurable:true});
+    visualViewport.dispatchEvent(new Event('resize'))
+   });
+   await page.clock.runFor(64);
+   assert.equal((await rect('nav')).bottom,812-34);
+   await page.evaluate(()=>{
+    delete visualViewport.height;
+    window.dispatchEvent(new Event('pageshow'))
+   });
+   await page.clock.runFor(64);
+   assert.equal((await rect('nav')).bottom,height-34)
+  }
   if(top&&height===812){
    await page.setViewportSize({width:874,height:402});
    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:21,left:62,right:62}});
@@ -208,6 +233,9 @@ async function homeScreen(browser){
   await page.close()
  }
  const login=await open(browser,'login',402,812,'no-preference',874);
+ const cdp=await login.context().newCDPSession(login);
+ await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34,left:0,right:0}});
+ assert.equal((await login.locator('body').boundingBox()).height,812);
  assert.equal(await login.locator('#telegram-widget').getAttribute('hidden'),null);
  assert.equal(await login.locator('.launch-check,#launch-info,#launch').count(),0);
  await login.close();
