@@ -14,6 +14,7 @@ async function check(browser,width){
  await p.addInitScript(()=>{
   window.calls=[];
   window.mockAvatar='f'.repeat(36);
+  window.failPhotoId='m'.repeat(36);
   window.mockComments=[
    {seq:7,profileId:'123456789',nick:'Старое имя друга',body:'Есть код профиля',created:12345},
    {seq:6,mine:true,nick:'Старое имя',body:'Мой ответ',created:12345,removable:true},
@@ -25,7 +26,9 @@ async function check(browser,width){
   window.people=[
    {id:'123456789',name:'Ира',status:'friend',ticket:'1'},
    {id:'234567891',name:'Олег',status:'incoming',ticket:'2'},
-   {id:'345678912',name:'Света',status:'outgoing',ticket:'3'}
+   {id:'345678912',name:'Света',status:'outgoing',ticket:'3'},
+   {id:'456789124',name:'Ника',status:'friend',ticket:'4'},
+   {id:'567891234',name:'Миша',status:'friend',ticket:'5'}
   ];
   window.socialRPC=async(op,id)=>{
    window.calls.push({op,id});
@@ -34,13 +37,39 @@ async function check(browser,width){
     if(window.slow)await new Promise(r=>setTimeout(r,480));
     return {...window.people[0],status:window.noLongerFriends?'none':'friend',photos:['b'.repeat(36),'c'.repeat(36)],avatar:'k'.repeat(36)}
    }
+   if(op==='view'&&id==='456789124')return {...window.people.find(p=>p.id===id),photos:[],avatar:null};
+   if(op==='view'&&id==='567891234')return {...window.people.find(p=>p.id===id),photos:[],avatar:'m'.repeat(36)};
    if(op==='view')return {name:'Участник',id,status:'none'};
    if(op==='decline'||op==='cancel'){window.people=window.people.filter(p=>p.id!==id);return {id,status:'none'}}
    throw Error('Unexpected mutation')
   }
  });
  await p.reload();
- await p.click('[data-cat="Чай"]');await p.click('[title="Зелёный чай"]');
+ await p.locator('#launch').waitFor({state:'detached'});
+ await tab(3);
+ const friend=id=>p.locator('[data-friend="'+id+'"]');
+ const first=friend('123456789'),empty=friend('456789124'),broken=friend('567891234');
+ await first.scrollIntoViewIfNeeded();
+ await first.locator('.friend-avatar-photo.loaded').waitFor();
+ assert.equal(await first.locator('img').getAttribute('data-photo'),'k'.repeat(36));
+ await empty.scrollIntoViewIfNeeded();
+ await broken.scrollIntoViewIfNeeded();
+ await broken.locator('img[alt="Фото недоступно"]').waitFor({state:'attached'});
+ assert.equal(await broken.locator('.friend-avatar-photo.loaded').count(),0);
+ assert.equal(await broken.locator('.person-avatar').textContent(),'М');
+ await p.waitForFunction(()=>window.calls.some(c=>c.op==='view'&&c.id==='456789124'));
+ assert.equal(await empty.locator('img').count(),0);
+ assert.equal(await empty.locator('.person-avatar').textContent(),'Н');
+ await p.click('[data-requests="1"]');
+ await p.waitForSelector('[data-person="234567891"]');
+ assert.equal(await p.locator('[data-person] img').count(),0);
+ assert.equal(await p.evaluate(()=>window.calls.some(c=>c.op==='view'&&['234567891','345678912'].includes(c.id))),false);
+ const firstLookups=await p.evaluate(()=>window.calls.filter(c=>c.op==='view'&&c.id==='123456789').length);
+ await p.click('[data-requests="0"]');
+ await first.scrollIntoViewIfNeeded();
+ await first.locator('.friend-avatar-photo.loaded').waitFor();
+ assert.equal(await p.evaluate(()=>window.calls.filter(c=>c.op==='view'&&c.id==='123456789').length),firstLookups);
+ await tab(0);await p.click('[data-cat="Чай"]');await p.click('[title="Зелёный чай"]');
  const dialog=p.locator('#member-profile');
  const closed=()=>dialog.waitFor({state:'detached'});
  const close=async()=>{await dialog.locator('.dismiss').click();await closed()};
