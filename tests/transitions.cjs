@@ -1,0 +1,89 @@
+// Playwright, test-only RPCs and the production motion code. Sample animations
+// on the same task as the action so busy runners cannot miss short transitions.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {openPage,tea,other}=require('./ratings.cjs');
+async function check(browser,width){
+ const {page:p,tab,errors}=await openPage(browser,width,[tea,other,{...other,name:'С молоком'}]);
+ // Wait for delivery of the media query change event, not just its new value.
+ const preference=async reducedMotion=>{
+  await p.emulateMedia({reducedMotion});
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+ };
+ await preference('no-preference');
+ const settle=()=>p.waitForFunction(()=>!document.querySelector('.motion-layer:not([hidden]),.moving-pill')&&
+   !document.querySelector('main').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getTiming().iterations===1));
+ const switchTo=async(selector,region)=>{
+  const state=await p.evaluate(({selector,region})=>{
+   const target=document.querySelector(selector);
+   const from=target.closest('.scope').querySelector('[aria-pressed=true]').getBoundingClientRect();
+   const top=document.querySelector('h1').getBoundingClientRect().top;
+   target.click();
+   const pressed=document.querySelector(selector),marker=pressed.querySelector('.moving-pill');
+   const span=document.querySelector(region);
+   const layer=document.querySelector('.motion-layer');
+   return [pressed.getAttribute('aria-pressed'),document.activeElement===pressed,
+    marker?.getAnimations().length,marker&&Math.abs(marker.getBoundingClientRect().left-from.left)<2,
+    span.getAnimations().length>0,!!layer?.inert&&!layer.hidden&&layer.getAttribute('aria-hidden')==='true',
+    document.querySelector('h1').getBoundingClientRect().top===top,
+    document.querySelectorAll('main').length]
+  },{selector,region});
+  assert.deepEqual(state,['true',true,1,true,true,true,true,1],selector);
+  await settle();
+  assert.ok(await p.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ };
+ await switchTo('[data-scope="1"]','.rank-stream');
+ await switchTo('[data-scope="0"]','.rank-stream');
+ await switchTo('[data-rank-view="drinks"]','.rank-stream');
+ await switchTo('[data-rank-view="recent"]','.rank-stream');
+ await switchTo('[data-rank-view="categories"]','.rank-stream');
+ // Interrupt both controls, then cancel halfway through a page drag.
+ await p.evaluate(()=>{
+  for(const s of ['1','0','1'])document.querySelector('[data-scope="'+s+'"]').click()
+ });
+ await settle();
+ assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');
+ const cdp=await p.context().newCDPSession(p);
+ // The photo labels and text inputs in the editor intentionally own their touches.
+ const box=await p.locator('main').boundingBox();
+ const y=box.y+30;
+ const touch=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,
+  touchPoints:x===undefined?[]:[{x,y,id:0}]});
+ const gesture=async(cancel,forward=true)=>{
+  const source=await p.getAttribute('nav [aria-current=page]','data-tab');
+  const x=box.x+box.width*(forward ? .82 : .18);
+  await touch('Start',x);await touch('Move',box.x+box.width*.47);
+  assert.equal(await p.locator('.motion-layer:not([hidden])').count(),1);
+  assert.equal(await p.getAttribute('nav [aria-current=page]','data-tab'),source);
+  await touch(cancel?'Cancel':'End');await settle();
+  assert.equal(+(await p.getAttribute('nav [aria-current=page]','data-tab')),+source+(cancel?0:forward?1:-1));
+  assert.equal(await p.locator('main').evaluate(el=>getComputedStyle(el).transform),'none')
+ };
+ await gesture(true);await gesture(false);
+ await p.fill('#query','чай');await p.locator('#query').blur();
+ await gesture(true,false);await gesture(false);
+ await p.fill('#name','Матча');await p.locator('#name').blur();
+ await gesture(true);await gesture(false);await gesture(false,false);
+ assert.equal(await p.inputValue('#name'),'Матча');
+ await gesture(false,false);
+ assert.equal(await p.inputValue('#query'),'чай');
+ await tab(3);await settle();
+ await p.click('[data-library=history]');await settle();
+ await switchTo('[data-journal=timeline]','.journal-stream');
+ await p.evaluate(()=>document.querySelector('[data-journal=current]').click());
+ await preference('reduce');await settle();
+ assert.equal(await p.evaluate(()=>{
+  document.querySelector('[data-journal=timeline]').click();
+  return !!document.querySelector('.moving-pill,.motion-layer:not([hidden])')||
+   document.querySelector('.journal-stream').getAnimations().length!==0
+ }),false);
+ await preference('no-preference');
+ await p.evaluate(()=>{document.querySelector('nav [data-tab="0"]').click();window.authEvent('SIGNED_OUT')});
+ assert.equal(await p.locator('.motion-layer,#shell').count(),0);
+ assert.deepEqual(errors,[]);
+ await p.close();console.log('PASS',width,'scoped motion, interruptions, inert previews, swipes, drafts, reduced motion and logout')
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{for(const width of [320,390,900])await check(browser,width)}finally{await browser.close()}
+})().catch(err=>{console.error(err.message.slice(0,480),err.stack?.split('\n').slice(-5));process.exitCode=1});

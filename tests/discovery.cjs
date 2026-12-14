@@ -30,7 +30,7 @@ async function picker(browser,width){
  await dialog.locator('[data-add="Вода"]').waitFor();
  await dialog.locator('summary').last().click();
  await p.waitForFunction(()=>document.querySelectorAll('#category-picker details[open]').length===1);
- assert.equal(await dialog.locator('[data-add="Виски"]').isVisible(),true);
+ await dialog.locator('details[open] [data-add="Виски"]').waitFor({state:'visible'});
  await search.fill('неттакойкатегории');
  await dialog.locator('[role=status]').waitFor();
  await search.press('Escape');
