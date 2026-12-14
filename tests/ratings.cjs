@@ -16,15 +16,29 @@ const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'�
 
 function mock(entries20) {
   const state = { entries20, identity:{nick:'Ира'}, archive:[] };
+  const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
+  window.photoCalls=[];window.inFlight=0;window.peak=0;
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{}}}) },
     async rpc(name, {op,args,ids,val}) {
-      if(name==='udtl_avatars'||op==='photo')return {data:null};
+      if(name==='udtl_avatars')return {data:null};
+      if(op==='photo'){
+        window.photoCalls.push(args.id);
+        window.peak=Math.max(window.peak,++window.inFlight);
+        await new Promise(resolve=>setTimeout(resolve,35));
+        window.inFlight--;
+        return {data:window.failPhoto?null:image};
+      }
+      if(op==='profile'){
+        state.identity.nick=args.name;
+        state.avatar=args.image;
+        return {data:structuredClone(state)};
+      }
       if(name==='udtl_discuss26'){
         if(op==='list'&&window.failList)return {error:Error('offline')};
-        if(op==='list')return {data:{total:1,items:[{seq:1,nick:'Ира',body:'Да',created:12345}]}};
+        if(op==='list'||op==='add')return {data:{total:1,items:[{seq:1,nick:'Ира',body:'Да',created:12345}]}};
         if(op==='stats')window.stats.push(...ids);
         const mine=op==='vote'?val:null;
         return {data:Object.fromEntries(ids.map(id=>[id,{total:1,counts:mine?{[mine]:1}:{},mine}]))};
@@ -45,7 +59,7 @@ function mock(entries20) {
   }) };
 }
 
-async function test(browser,width,rows) {
+async function openPage(browser,width,rows) {
   const page=await browser.newPage({viewport:{width,height:760},hasTouch:true,
     colorScheme:width===390?'dark':'light',reducedMotion:width===390?'no-preference':'reduce'});
   page.setDefaultTimeout(4500);
@@ -62,6 +76,11 @@ async function test(browser,width,rows) {
   await page.goto('https://udtl.test/index.html');
   await page.waitForSelector('.score');
   assert.equal(await page.textContent('#buildTag'),'Версия '+version);
+  return {page,errors,tab};
+}
+
+async function test(browser,width,rows) {
+  const {page,errors,tab}=await openPage(browser,width,rows);
   assert.equal(await page.textContent('.score'),'90');
   await page.click('[data-cat]');
   assert.equal(await page.textContent('article:has(.tile) .letter'),'S');
@@ -121,7 +140,8 @@ async function test(browser,width,rows) {
   await page.close();
 }
 
-(async()=>{
+module.exports={openPage,tea,other};
+if(require.main===module)(async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try{
     await test(browser,320,[tea,old,other,null,{...tea,name:null}]);
