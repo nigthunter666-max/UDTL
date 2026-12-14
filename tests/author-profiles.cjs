@@ -102,6 +102,14 @@ async function check(browser,width){
  await close();
  await own.locator('.chat').click();await own.locator('textarea').fill('Незаконченный текст');
  const comment=body=>own.locator('.comment').filter({hasText:body}).locator('.author-link');
+ await comment('Мой ответ').locator('.review-avatar-photo.loaded').waitFor();
+ await comment('Есть код профиля').locator('.review-avatar-photo.loaded').waitFor();
+ await comment('Ответ друга').locator('.review-avatar-photo.loaded').waitFor();
+ assert.equal(await comment('Мой ответ').locator('img').getAttribute('data-photo'),'f'.repeat(36));
+ assert.equal(await comment('Есть код профиля').locator('img').getAttribute('data-photo'),'k'.repeat(36));
+ assert.equal(await comment('Ответ друга').locator('img').getAttribute('data-photo'),'k'.repeat(36));
+ assert.equal(await comment('Нет идентификатора').locator('img').count(),0);
+ assert.equal(await comment('Не друг').locator('img').count(),0);
  await comment('Ответ друга').scrollIntoViewIfNeeded();
  const top=()=>p.locator('main').evaluate(el=>el.scrollTop);
  const prev=await top();
