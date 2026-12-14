@@ -1,0 +1,100 @@
+// node tools/build-demo.cjs [output.html] — offline sample, no credentials or storage.
+const fs = require('node:fs');
+const path = require('node:path');
+function installDemo() {
+  const state = {identity: {nick: 'Саша'}, entries20: [], archive: []};
+  const media = new Map(), threads = new Map();
+  const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
+  function label(color, accent, name) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 440;
+    const c = canvas.getContext('2d');
+    const fill = (paint, x, y, w, h) => {c.fillStyle = paint; c.fillRect(x,y,w,h)};
+    fill('#fff',0,0,400,440);
+    fill(color+'35',0,0,400,440);
+    c.fillStyle = color+'50';
+    c.beginPath(); c.ellipse(204,389,114,17,0,0,Math.PI*2); c.fill();
+    c.translate(200,218); c.rotate(.1);
+    const metal = c.createLinearGradient(-94,0,94,0);
+    ['#77858f','#fff','#acbac1','#fff','#7a8990'].forEach((value,i)=>metal.addColorStop(i/4,value));
+    c.beginPath(); c.roundRect(-81,-175,162,352,12); c.fillStyle=metal; c.fill();
+    c.beginPath(); c.roundRect(-94,-166,188,334,28); c.clip();
+    fill(color,-94,-166,188,334);
+    c.fillStyle=accent;
+    for(let i=0;i<4;i++){
+      c.beginPath(); c.arc(62-i*35,170-i*9,85-i*8,0,Math.PI*2); c.fill();
+    }
+    c.beginPath(); c.arc(0,-84,44,0,Math.PI*2); c.fill();
+    c.fillStyle=color;
+    c.beginPath(); c.arc(14,-95,30,0,Math.PI*2); c.fill();
+    c.fillStyle='white'; c.textAlign='center'; c.font='900 48px sans-serif'; c.fillText(name,0,14,160);
+    c.font='bold 14px sans-serif'; c.fillText('U D T L    /    0 1',0,48);
+    const light=c.createLinearGradient(-94,0,94,0);
+    ['#0005','#fff4','#fff0','#0001','#0004'].forEach((v,i)=>light.addColorStop(i/4,v));
+    fill(light,-94,-166,188,334);
+    return canvas.toDataURL('image/jpeg',.9).split(',')[1];
+  }
+  function seed(cat,name,grade,color,accent,brand,body='',author='other') {
+    const image=id();
+    media.set(image,label(color,accent,brand));
+    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()});
+  }
+  seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
+  seed('Лимонады','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
+  seed('Лимонады','Дикий тархун','C','#007e6b','#c1ef76','WILD');
+  seed('Чай','Зелёный чай с манго','A','#627e2b','#ffca46','LEAF','Совсем не приторный.');
+  seed('Чай','Чёрный чай с персиком','S','#923251','#ffa678','TEA');
+  seed('Кофе','Колд-брю','A','#442c2e','#ed9e63','COLD','','self');
+  seed('Кофе','Ванильный латте','D','#995c36','#ffdfa0','BEAN');
+  seed('Вода','Горная вода','B','#125eb1','#6fedf7','WAVE');
+  seed('Вода','Лимон и мята','F','#188997','#d7ec75','MINT');
+  function discussion({op,ids,val}) {
+    const stats={};
+    for (const key of ids) {
+      const t=threads.get(key)||{items:[],mine:null};
+      threads.set(key,t);
+      if(op==='vote')t.mine=val==='clear'?null:val;
+      if(op==='add')t.items.unshift({seq:Date.now(),mine:true,nick:state.identity.nick,removable:true,body:val,created:Date.now()});
+      if(op==='remove')t.items=t.items.filter(c=>String(c.seq)!==val);
+      if(op!=='vote'&&op!=='stats')return {items:t.items,total:t.items.length};
+      stats[key]={total:t.items.length,mine:t.mine,counts:t.mine?{[t.mine]:1}:{}};
+    }
+    return stats;
+  }
+  const key=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,'');
+  function handle(name,p) {
+    if(name==='udtl_discuss26')return discussion(p);
+    if(name!=='udtl_tiers21')return null;
+    const {op,args:a}=p;
+    if(op==='photo')return media.get(a.id);
+    if(op==='save') {
+      const prev=state.entries20.find(x=>x.author==='self'&&x.cat===a.cat&&key(a.name)===key(x.name));
+      const image=prev?.image||id();
+      if(a.image)media.set(image,a.image);
+      if(!media.has(image))throw Error('bad_photo');
+      if(!a.body)threads.delete(image);
+      const next={...a,image,author:'self',at:Date.now()};
+      if(prev)Object.assign(prev,next);else state.entries20.push(next);
+    }else if(op==='profile'){
+      state.identity.nick=a.name;state.avatar=a.image;
+    }else if(op!=='get')throw Error('Unknown operation');
+    return structuredClone(state);
+  }
+  window.supabase={createClient:()=>({
+    auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{}}}),signOut:async()=>({})},
+    rpc:async(name,p)=>({data:handle(name,p)})
+  })};
+}
+const input=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const html=input
+ .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
+ .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')()</script>')
+ .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
+ .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
+ .replace("startShell(appData);checkVersion()",`startShell(appData);
+  document.getElementById('buildTag').textContent='Демо 0.27 · до перезагрузки';
+  document.querySelector('nav [data-tab="1"]').click()`)
+ .replace('Выйти из аккаунта','Начать демо заново');
+if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
+fs.writeFileSync(process.argv[2]||'demo.html',html);

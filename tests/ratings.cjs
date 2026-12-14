@@ -44,7 +44,11 @@ function mock(entries20) {
         return {data:Object.fromEntries(ids.map(id=>[id,{total:1,counts:mine?{[mine]:1}:{},mine}]))};
       }
       if(name!=='udtl_tiers21')throw Error('Unexpected RPC');
-      if(op==='get')return {data:structuredClone(state)};
+      if(op==='get'){
+        const data=structuredClone(state);
+        if(window.mode==='changed')data.entries20[0].body='Отзыв изменён в другой вкладке';
+        return {data};
+      }
       if(op==='save'){
         window.writes++;
         if(window.mode==='error')return {error:Error('offline')};
