@@ -125,9 +125,11 @@ async function test(browser,width,rows) {
       assert.match(await page.textContent('#error'),/подтверд/);
     }
   }
-  await page.waitForSelector('.tile');
+  await page.waitForSelector('#to-profile');
   assert.equal(await page.evaluate(()=>window.writes),3);
-  await page.click('.tile');
+  await page.click('#to-profile');
+  assert.equal(await page.textContent('h2'),'Мои оценки · 1');
+  await page.click('main [data-item]');
   assert.equal(await page.locator('.review>p').first().textContent(),'Новое мнение');
   await page.click('#edit');
   if(width===390){

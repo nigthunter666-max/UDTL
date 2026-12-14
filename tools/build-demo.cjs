@@ -93,8 +93,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.27.1 · офлайн';
-  document.querySelector('nav [data-tab="1"]').click()`)
+  document.getElementById('buildTag').textContent='Демо 0.28.0 · офлайн'`)
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 fs.writeFileSync(process.argv[2]||'demo.html',html);

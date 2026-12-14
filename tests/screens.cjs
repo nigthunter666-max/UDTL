@@ -1,0 +1,106 @@
+// Exercise the 0.28.0 screens against local rating fixtures only.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {openPage,tea,other}=require('./ratings.cjs');
+
+const name='Очень длинное название '.repeat(4)+'<b>Чай</b>';
+const rows=[
+ {...tea,grade:'F',at:10,body:'Старая версия'},
+ {...tea,body:'Мой отзыв'},other,
+ {...other,name:'С молоком',image:'c'.repeat(36),grade:'F'},
+ {...tea,cat:'Кофе',name:'Айс-латте',image:'d'.repeat(36),grade:'B'},
+ {...other,cat:'Вода',name:'Родниковая',image:'e'.repeat(36),grade:'B'},
+ {...tea,cat:'Кисломолочные напитки',name,image:'f'.repeat(36),grade:'F'}
+];
+async function screens(browser,width){
+ const {page:p,tab,errors}=await openPage(browser,width,rows);
+ const fit=async()=>assert.ok(await p.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ const all=selector=>p.locator(selector).allTextContents();
+ const picture=async selector=>{
+  await p.locator(selector).first().scrollIntoViewIfNeeded();
+  await p.waitForFunction(s=>document.querySelector(s+' img')?.naturalWidth>0,selector);
+  const src=await p.getAttribute(selector+' img','src');
+  await p.click(selector+' .zoom');
+  await p.waitForSelector('dialog[open]');
+  assert.equal(await p.getAttribute('dialog img','src'),src);
+  if(width===390)await p.keyboard.press('Escape');
+  else await p.click('dialog button');
+  await p.waitForSelector('dialog',{state:'detached'})
+ };
+ assert.deepEqual(await all('.medal'),['1','1','3','4']);
+ assert.deepEqual(await all('.score'),['60','60','45','0']);
+ assert.equal(await p.locator('.winner').count(),0);
+ await fit();
+ await p.click('[data-scope="1"]');
+ assert.deepEqual(await all('.score'),['80','60','0']);
+ assert.equal(await p.getAttribute('.winner','data-cat'),'Чай');
+ assert.deepEqual(await p.evaluate(()=>window.photoCalls),[]);
+ await p.click('.winner');
+ assert.equal(await p.locator('.tile').count(),1);
+ assert.equal(await p.textContent('.tile small'),'80');
+ await p.click('.tile');
+ assert.equal(await p.textContent('.line b'),'90 из 100');
+ assert.equal(await p.textContent('.my-score .rank'),'A');
+ assert.deepEqual(await all('.legend b'),['1','1','0','0','0','0']);
+ assert.equal(await p.locator('.review').count(),2);
+ await picture('.cover');await picture('.review .sample');
+ await fit();
+ await p.click('#to-board');await p.click('#to-rank');
+ assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');
+ await p.click('[data-scope="0"]');
+ assert.deepEqual(await all('.score'),['60','60','45','0']);
+ await tab(3);
+ assert.deepEqual(await all('.stats b'),['3','3','1']);
+ assert.equal(await p.locator('.mine-row').count(),3);
+ assert.equal(await p.locator('[data-mine="S"]').isDisabled(),true);
+ await p.click('[data-mine="F"]');
+ assert.equal(await p.locator('.mine-row').count(),1);
+ assert.ok((await p.textContent('.mine-row .grow')).includes(name));
+ assert.equal(await p.locator('.mine-row .grow b').count(),0);
+ await fit();
+ await p.locator('.mine-row').scrollIntoViewIfNeeded();
+ const top=await p.locator('main').evaluate(e=>e.scrollTop);
+ await p.click('.mine-row');
+ assert.equal(await p.textContent('h1'),name);
+ assert.equal(await p.textContent('.line b'),'0 из 100');
+ assert.equal(await p.textContent('.no-reviews'),'Отзывов пока нет');
+ await fit();
+ await p.click('#edit');await p.click('#to-drink');
+ await p.click('#to-profile');
+ assert.equal(await p.getAttribute('[data-mine="F"]','aria-pressed'),'true');
+ assert.equal(await p.locator('main').evaluate(e=>e.scrollTop),top);
+ await p.click('#all-mine');
+ assert.equal(await p.locator('.mine-row').count(),3);
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ // Saving from a personal board returns to that board, with the new grade.
+ await tab(0);await p.click('[data-scope="1"]');await p.click('.winner');
+ await p.click('.tile');await p.click('#edit');
+ await p.locator('[data-grade=C]').press('Enter');
+ await p.click('#send');await p.waitForSelector('.tile');
+ assert.equal(await p.textContent('.tile small'),'40');
+ await p.click('#to-rank');
+ assert.equal(await p.textContent('[data-cat="Чай"] .score'),'40');
+ assert.equal(await p.evaluate(()=>window.writes),1);
+ assert.deepEqual(errors,[]);
+ await p.close();
+ console.log('PASS',width,'shared ranks, personal and overall scores, photos, profile filters and return')
+}
+async function empty(browser){
+ const {page:p,tab,errors}=await openPage(browser,320,[other]);
+ await p.click('[data-scope="1"]');
+ assert.equal(await p.locator('[data-cat]').count(),0);
+ await p.click('[data-add]');await p.waitForSelector('#scale');
+ await tab(3);
+ assert.deepEqual(await p.locator('.stats b').allTextContents(),['0','0','0']);
+ await p.click('[data-add]');await p.waitForSelector('#scale');
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS empty personal profile and ranking')
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  for(const width of [320,390,900])await screens(browser,width);
+  await empty(browser)
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
