@@ -1,0 +1,5 @@
+# Keep the minified upstream runtime byte-identical across checkouts.
+studio/v1/ort*.js binary linguist-vendored
+studio/v1/ort*.mjs binary linguist-vendored
+studio/v1/*.wasm binary linguist-vendored
+studio/v1/*.onnx binary linguist-vendored

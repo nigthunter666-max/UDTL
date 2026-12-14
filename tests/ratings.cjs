@@ -51,7 +51,7 @@ function mock(entries20) {
         return {data};
       }
       if(op==='save'){
-        window.writes++;
+        window.writes++;window.lastPhoto=args.image;
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){
@@ -75,6 +75,8 @@ async function openPage(browser,width,rows) {
     const url=new URL(r.request().url());
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
+    if(url.origin==='https://udtl.test'&&/^\/studio\/v1\/[a-z0-9.-]+$/.test(url.pathname))
+      return r.fulfill({path:path.join(root,url.pathname)});
     return r.abort();
   });
   const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();

@@ -1,26 +1,26 @@
 // Local editor and tier-board checks with intercepted RPCs.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const path=require('node:path');
+const {fixture,drawCan}=require('./drink-fixture.cjs');
 const {openPage,tea,other}=require('./ratings.cjs');
-const photo=path.join(__dirname,'..','icon-192.png');
+
 
 async function drop(page,count){
- await page.locator('.upload').evaluate(async (panel,n)=>{
-  const canvas=document.createElement('canvas');
-  canvas.width=1800;canvas.height=1200;
+ const source=await page.evaluate(drawCan,{width:1800,height:1200});
+ await page.locator('.upload').evaluate(async (panel,{n,source})=>{
   const data=new DataTransfer();
-  const blob=await new Promise(r=>canvas.toBlob(r));
+  const blob=await (await fetch(source)).blob();
   for(let i=0;i<n;i++)data.items.add(new File([blob],'drink.png',{type:'image/png'}));
   for(const name of ['dragover','drop']){
    panel.dispatchEvent(new DragEvent(name,{dataTransfer:data,bubbles:true,cancelable:true}))
   }
- },count)
+ },{n:count,source})
 }
 
 async function editor(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[tea,other]);
  const fit=async()=>assert.ok(await p.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ const photo=await fixture(p);
  await tab(2);await fit();
  await p.click('#send');
  assert.equal(await p.textContent('#error'),'Добавь фото.');
@@ -35,7 +35,8 @@ async function editor(browser,width){
   assert.equal(await dialog.element().getAttribute('id'),id);
   await dialog.setFiles(id==='file'?photo:[])
  }
- await p.waitForFunction(()=>document.querySelector('#preview img')?.naturalWidth===192);
+ await p.waitForSelector('#photo-status.complete',{timeout:40000});
+ await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===900);
  await p.click('#preview .zoom');await p.waitForSelector('dialog[open]');
  await p.keyboard.press('Escape');
  await p.click('#undo-photo');
@@ -49,8 +50,9 @@ async function editor(browser,width){
  assert.ok(prevented,'Do not navigate away if the user misses the target');
  assert.equal(await p.locator('#preview img').count(),0);
  await drop(p,1);
- await p.waitForFunction(()=>document.querySelector('#preview img')?.naturalWidth===900);
- assert.equal(await p.locator('#preview img').evaluate(el=>el.naturalHeight),600);
+ await p.waitForSelector('#photo-status.complete',{timeout:40000});
+ await p.waitForFunction(()=>document.querySelector('#preview .picture img')?.naturalWidth===900);
+ assert.equal(await p.locator('#preview img').evaluate(el=>el.naturalHeight),900);
  const src=await p.getAttribute('#preview img','src');
  await drop(p,2);
  await p.waitForSelector('#photo-status button');
@@ -75,7 +77,7 @@ async function editor(browser,width){
  await p.waitForFunction(()=>document.querySelector('#preview img')?.naturalWidth>0);
  const old=await p.getAttribute('#preview img','src');
  await p.setInputFiles('#file',photo);
- await p.waitForSelector('#undo-photo');
+ await p.waitForSelector('#undo-photo',{timeout:40000});
  await p.click('#to-drink');await p.click('#edit');
  await p.click('#undo-photo');
  await p.waitForFunction(()=>document.querySelector('#preview img')?.naturalWidth>0);

@@ -92,13 +92,20 @@ function installDemo() {
   })};
 }
 const input=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const studioFiles=['ort.wasm.min.js','processor.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm','u2netp.onnx'];
+const studio=studioFiles.map(name=>'<script type="application/octet-stream" id="studio-'+name+'">'+
+ fs.readFileSync(path.join(__dirname,'..','studio','v1',name)).toString('base64')+'</script>').join('');
+const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
+ fs.readFileSync(path.join(__dirname,'..','studio','v1',name),'utf8'));
 const html=input
+ .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
+  JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
  .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')()</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.31.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.32.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   const sample=i=>drinkKey(state.entries20[i].cat,key(state.entries20[i].name));
   library.favorites=[sample(5),sample(0)];
