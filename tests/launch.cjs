@@ -172,43 +172,46 @@ async function safeArea(browser){
  console.log('PASS full viewport, single status inset, adaptive background, keyboard and rotation')
 }
 async function homeScreen(browser){
- // Same physical screen as the recording. A locked status bar removes 62
- // points from the window. An overlaid one leaves all 874 points drawable.
- for(const [mode,height] of [['login',812],['normal',812],['login',874],['normal',874]]){
-  const page=await open(browser,mode,402,height,'no-preference',874);
-  const full=height===874;
-  const root=mode==='login'?'#box':'#shell';
-  if(full){
-   const cdp=await page.context().newCDPSession(page);
-   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34,left:0,right:0}})
-  }
-  if(mode==='normal'){
-   await mounted(page);
-   await page.clock.runFor(1350);
-   assert.equal(await page.locator('#launch.capped').count(),+!full);
-   await page.clock.runFor(900);
-   await done(page)
-  }
-  await page.locator(root+' .launch-check').dispatchEvent('click');
-  const panel=page.locator('#launch-info[open]');
-  assert.equal(await panel.locator('h2').textContent(),full?'Окно на весь экран':'Верхнюю полосу рисует iOS');
-  assert((await panel.textContent()).includes(height+' из 874'));
-  await panel.locator('.replay').dispatchEvent('click');
+ // iOS may report the same 812-point fixed layout with an opaque status
+ // bar (top=0) or with the status bar inside the window (top=62).
+ for(const [height,top] of [[812,0],[812,62],[874,62]]){
+  const page=await open(browser,'normal',402,height,'no-preference',874);
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom:34,left:0,right:0}});
+  const bottom=top?874:812;
+  await mounted(page);
   await page.clock.runFor(1350);
-  assert.equal(await page.locator('#launch.capped').count(),+!full);
-  assert.deepEqual(await edgeColors(page),full?flooded:['rgb(16, 52, 113)','#103471','#103471']);
+  assert.equal(await page.locator('#launch.capped').count(),top?0:1);
+  assert.deepEqual(await edgeColors(page),top?flooded:['rgb(16, 52, 113)','#103471','#103471']);
+  const canvas=await page.locator('#launch canvas').boundingBox();
+  assert.equal(canvas.y+canvas.height,bottom,'liquid covers the bottom edge');
   assert.equal(await coverage(page),1);
   await page.clock.runFor(900);
-  assert.deepEqual(await edgeColors(page),restored);
-  assert.equal(await page.locator('#launch, #launch-info').count(),0);
-  assert.equal(await page.locator(root).evaluate(el=>el.inert),false);
-  if(mode==='login'){
-   assert.equal(await page.locator('#shell').count(),0);
-   assert.equal(await page.locator('#telegram-widget').getAttribute('hidden'),null)
-  }else assert.equal((await page.locator('header').boundingBox()).y,full?62:0);
+  await done(page);
+  const rect=selector=>page.locator(selector).evaluate(el=>{
+   const {top,bottom}=el.getBoundingClientRect();return {top,bottom}
+  });
+  assert.equal((await rect('body')).bottom,bottom,'background reaches the screen edge');
+  assert.deepEqual(await rect('#shell'),{top:0,bottom});
+  assert.equal((await rect('header')).top,top);
+  assert.equal((await rect('nav')).bottom,bottom-34,'only the home indicator inset remains');
+  assert((await rect('#buildTag')).top>=top+(top?28:10),'version stays below the status blur');
+  await page.locator('#buildTag').dispatchEvent('click');
+  assert.equal(await page.locator('#buildTag button,.launch-check,#launch-info,#launch').count(),0);
+  if(top&&height===812){
+   await page.setViewportSize({width:874,height:402});
+   await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:21,left:62,right:62}});
+   await page.clock.runFor(80);
+   assert.equal((await rect('#shell')).bottom,402);
+   assert.equal((await rect('nav')).bottom,381)
+  }
   await page.close()
  }
- console.log('PASS 402 × 874, iOS standalone, reserved / overlay status bar, replay before and after sign-in')
+ const login=await open(browser,'login',402,812,'no-preference',874);
+ assert.equal(await login.locator('#telegram-widget').getAttribute('hidden'),null);
+ assert.equal(await login.locator('.launch-check,#launch-info,#launch').count(),0);
+ await login.close();
+ console.log('PASS iOS standalone, reserved / overlay status bar, short layout, static version, no splash controls')
 }
 async function exits(browser){
  for(const [mode,pattern] of [['missing',/загрузить вход/],['init-error',/подключиться/],['error',/загрузить рейтинг/]]){
