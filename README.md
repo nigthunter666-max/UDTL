@@ -50,6 +50,7 @@ node tests/editor.cjs
 node tests/discovery.cjs
 node tests/library.cjs
 node tests/studio.cjs
+node tests/contours.cjs
 ```
 
 Тесты используют ответы локальной имитации сервера. Они проверяют расчёт рейтинга, свайпы, положение линзы, режим уменьшенного движения, фотографии, черновики, поиск, реакции, комментарии и сохранение отзыва.

@@ -36,3 +36,54 @@ async function fixture(p,options={}){
  return {name:'sun.png',mimeType:'image/png',buffer:Buffer.from(url.split(',')[1],'base64')}
 }
 module.exports={drawCan,fixture};
+
+// A tall, reflective can held at an angle. The hand touches both sides.
+// The two rails near the edges are independent checks for accidental cuts.
+function heldCan({mirror=false,grip=true,cover=false}={}){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ canvas.width=960;canvas.height=1280;
+ if(mirror){ctx.translate(960,0);ctx.scale(-1,1)}
+ function shade(x0,x1,colors){
+  const g=ctx.createLinearGradient(x0,0,x1,0);
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+  return g
+ }
+ function round(x,y,w,h,r,fill){
+  ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()
+ }
+ ctx.fillStyle=shade(0,960,['#ccd0c4','#a48b72','#6d503c']);ctx.fillRect(0,0,960,1280);
+ ctx.fillStyle='#77522c';ctx.fillRect(0,0,960,145);
+ ctx.fillStyle='#ac7235';ctx.beginPath();ctx.moveTo(960,357);ctx.lineTo(710,540);ctx.lineTo(960,1230);ctx.fill();
+ ctx.fillStyle='#403c30';ctx.beginPath();ctx.ellipse(70,1160,337,340,-.36,0,Math.PI*2);ctx.fill();
+ ctx.translate(503,510);ctx.rotate(-.166);
+ if(grip){
+  ctx.fillStyle=shade(-405,-68,['#e7b08a','#c08465','#774633']);
+  ctx.beginPath();ctx.moveTo(-810,654);ctx.lineTo(-365,216);
+  ctx.bezierCurveTo(-360,-15,-308,-181,-204,-259);
+  ctx.quadraticCurveTo(-148,-281,-152,-156);
+  ctx.lineTo(-220,-40);ctx.lineTo(-75,-64);ctx.lineTo(70,381);
+  ctx.lineTo(-207,398);ctx.lineTo(-590,896);ctx.fill();
+  for(const [x,y,w,h] of [[125,-136,78,68],[107,-35,115,96],[109,75,95,84],[106,163,87,68]]){
+   round(x,y,w,h,h*.46,shade(141,x+w,['#824530','#c17850','#f2af79','#995333']))
+  }
+  ctx.strokeStyle='#e49b72';ctx.lineWidth=28;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(149,207);ctx.lineTo(184,272);ctx.lineTo(209,279);ctx.stroke()
+ }
+ const metal=shade(-139,139,['#4a4645','#f8ede0','#8c877f','#e7e1d4','#756451']);
+ round(-139,-474,278,949,41,metal);
+ ctx.fillStyle=metal;ctx.beginPath();ctx.ellipse(0,-441,139,54,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#262328';ctx.beginPath();ctx.ellipse(0,-437,134,48,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=metal;ctx.beginPath();ctx.ellipse(0,449,138,40,0,0,Math.PI*2);ctx.fill();
+ const ink=shade(-160,160,['#353134','#191620','#423f47','#17151d','#302f37','#161522','#494750','#222129','#292734']);
+ round(-160,-436,320,892,54,ink);
+ ctx.fillStyle='#c1a669';ctx.textAlign='center';ctx.font='bold 33px sans-serif';ctx.fillText('U D T L',0,-345);
+ ctx.fillStyle='#f4f1e7';ctx.font='italic bold 60px sans-serif';ctx.fillText('NIGHT',0,-258);
+ ctx.fillStyle='#be9b57';ctx.beginPath();ctx.moveTo(60,-169);ctx.lineTo(-92,67);ctx.lineTo(-19,48);ctx.lineTo(-68,224);ctx.lineTo(97,-42);ctx.lineTo(22,-19);ctx.fill();
+ ctx.font='bold 23px sans-serif';ctx.fillText('ENERGY',0,364);
+ for(const x of [-154,147]){
+  ctx.fillStyle='#e7c366';ctx.fillRect(x,-304,7,631)
+ }
+ if(cover)round(-221,-214,123,190,45,'#d79673');
+ return canvas.toDataURL('image/png')
+}
+module.exports.heldCan=heldCan;

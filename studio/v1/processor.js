@@ -51,7 +51,86 @@ function subject(scores){
  if(x0<2||x1>N-3||top<2)throw Error('edges');
  return {mask,left,right,x0,x1,top,bottom}
 }
-function checkOutline(box,rgba,w,h){
+// Look for two long, nearly parallel edges. A finger can be part of the same
+// connected component as the drink, even at very high model confidence.
+function canSides(box,rgba,frame,w,h){
+ const {left,right,top,bottom,mask}=box,height=bottom-top;
+ const a=Math.round(top+.15*height),b=Math.round(top+.85*height);
+ const maxDrift=Math.ceil(.48*(b-a)*h/w);
+ const width=median(Array.from({length:b-a+1},(_,i)=>right[a+i]-left[a+i]+1));
+ if(width<24||height*h/(width*w)<1.3)return;
+ function diff(data,i,j){
+  return Math.abs(data[i]-data[j])+Math.abs(data[i+1]-data[j+1])+Math.abs(data[i+2]-data[j+2])
+ }
+ // Score an entire line, so a short protrusion or dent cannot determine
+ // either endpoint. Prefer transitions close to the outside of the mask.
+ const votes=new Float32Array(area);
+ function side(edges,sign){
+  const tolerance=Math.max(2,width*.035);
+  for(let y=a;y<=b;y+=2){
+   for(let x=2;x<N-2;x++){
+    const i=y*N+x,d=sign*(x-edges[y]);
+    const edge=Math.min(1,diff(rgba,4*i-4,4*i+4)/135);
+    votes[i]=edge+.95*Math.max(0,1-Math.abs(d-.5)/tolerance)-(d>2*tolerance?1:0)
+   }
+  }
+  let best=0,start,end;
+  const from=Math.max(2,Math.floor(edges[a]-.3*width)),to=Math.min(N-3,Math.ceil(edges[a]+.3*width));
+  for(let x=from;x<=to;x++)for(let z=Math.max(2,x-maxDrift);z<=Math.min(N-3,x+maxDrift);z++){
+   const slope=(z-x)/(b-a);
+   let score=0;
+   for(let y=a;y<=b;y+=2)score+=votes[y*N+Math.round(x+slope*(y-a))];
+   if(score>best){best=score;start=x;end=z}
+  }
+  if(best<.4*(b-a))return;
+  // Refine subpixel placement against original RGB, not the 320px mask.
+  // Limit each endpoint's correction to the vicinity of the consensus.
+  const radius=clamp(Math.round(.035*width*w/N),2,18);
+  let u=0,v=0,peak=0;
+  for(let p=-radius;p<=radius;p++)for(let q=-radius;q<=radius;q++){
+   let score=0;
+   for(let y=a;y<=b;y+=2){
+    const t=(y-a)/(b-a),py=Math.floor((y+.5)*h/N);
+    const x=Math.round((start+.5+(end-start)*t)*w/N+p+(q-p)*t);
+    if(x<2||x>=w-1)continue;
+    const i=4*(py*w+x);
+    score+=Math.min(1,(diff(frame,i-4,i)+diff(frame,i-8,i+4)*.35)/110)
+   }
+   score*=1-.09*(Math.abs(p)+Math.abs(q))/radius;
+   if(score>peak){peak=score;u=p;v=q}
+  }
+  if(peak<.13*(b-a))return;
+  return y=>start+u*N/w+(end-start+(v-u)*N/w)*(y-a)/(b-a)
+ }
+ const l=side(left,-1),r=side(right,1);
+ if(!l||!r)return;
+ const span=y=>r(y)-l(y),body=span((a+b)/2),aspect=height*h/(body*w);
+ if(body<24||aspect<1.6||aspect>4.8||Math.abs(span(a)-span(b))>.13*body)return;
+ // Require both shoulders and broad support inside the silhouette. This
+ // protects necks, straws, garnishes and containers with tapered sides.
+ for(const t of [.1,.9]){
+  const y=Math.round(top+height*t);
+  if(right[y]-left[y]<body*.66||left[y]>l(y)+body*.26||right[y]<r(y)-body*.26)return
+ }
+ for(const [line,edges,sign] of [[l,left,-1],[r,right,1]]){
+  let near=0,inside=0,blocked=0;
+  for(let y=a;y<=b;y++){
+   const x=line(y),d=sign*(edges[y]-x);
+   if(Math.abs(d)<body*.055)near++;
+   if(mask[y*N+Math.round(x-sign*body*.12)]>.4)inside++;
+   // A continuous patch of the same colour crossing the expected edge
+   // means foreground covers the label. Never paint a replacement label.
+   const i=4*(Math.floor((y+.5)*h/N)*w+Math.floor((x+.5)*w/N));
+   const step=4*Math.max(2,Math.round(body*.04*w/N));
+   const covered=d>body*.08&&diff(frame,i-step,i+step)<42&&diff(frame,i,i-sign*step*2)<50;
+   blocked=covered?blocked+1:0;
+   if(blocked>height*.075)throw Error('occluded')
+  }
+  if(near<(b-a)*.22||inside<(b-a)*.82)return
+ }
+ return {l,r,a,b}
+}
+function checkOutline(box,rgba,w,h,frame){
  const {left,right,top}=box;
  let {bottom}=box;
  const width=y=>right[y]-left[y]+1;
@@ -118,11 +197,27 @@ function checkOutline(box,rgba,w,h){
    }
   }
  }
+ // Remove protrusions even when the network is certain about them.
+ // Use the original pixels across the straight body, retaining the model's
+ // curved ends. Recompute the crop and light from the corrected silhouette.
+ const sides=canSides(box,rgba,frame,w,h);
+ if(sides){
+  const {l,r,a,b}=box.sides=sides;
+  for(let y=top;y<=bottom;y++){
+   const lo=Math.ceil(l(y)),hi=Math.floor(r(y));
+   if(lo<2||hi>N-3)throw Error('edges');
+   box.mask.fill(0,y*N,y*N+lo);
+   box.mask.fill(0,y*N+hi+1,(y+1)*N);
+   if(y>=a&&y<=b)box.mask.fill(1,y*N+lo,y*N+hi+1);
+   left[y]=lo;right[y]=hi
+  }
+ }
  // Centre the light and framing on the retained subject.
  box.x0=N;box.x1=0;
  for(let y=top;y<=bottom;y++)for(let x=left[y];x<=right[y];x++){
   if(box.mask[y*N+x]>.27){box.x0=Math.min(box.x0,x);box.x1=Math.max(box.x1,x)}
  }
+ if(sides)return;
  const aspect=(bottom-top+1)*h/((box.x1-box.x0+1)*w);
  // A circular badge isolated in the centre of a close-up is not a full can.
  if(aspect<1.27&&band(width,.03,.13)<.78*middle&&band(width,.87,.97)<.78*middle)throw Error('subject');
@@ -181,6 +276,12 @@ function lightSubject(frame,w,h,alpha,small,box){
   if(ix>=0&&iy>=0&&ix<N-1&&iy<N-1){
    opacity=(1-fy)*(alpha[i]*(1-fx)+alpha[i+1]*fx)+fy*(alpha[i+N]*(1-fx)+alpha[i+N+1]*fx)
   }
+  if(box.sides){
+   const {l,r,a,b}=box.sides;
+   const edge=clamp(.5+Math.min(u-l(v),r(v)-u)*w/N,0,1);
+   const blend=clamp(1+Math.min(v-a,b-v)/((b-a)*.05),0,1);
+   opacity=Math.min(opacity,edge)*(1-blend)+edge*blend
+  }
   frame[j+3]=255*opacity;
   if(opacity<.003)continue;
   const nx=(u-x0)/(x1-x0),ny=(v-top)/(bottom-top);
@@ -190,19 +291,25 @@ function lightSubject(frame,w,h,alpha,small,box){
    frame[j+c]=255*(channel+fill*channel*(1-channel)*2)
   }
  }
- return {left,top:start,width:right-left,height:end-start}
+ const bounds={left,top:start,width:right-left,height:end-start};
+ // Anchor the shadow below the actual base, including on tilted cans.
+ if(box.sides){
+  const l=box.sides.l(bottom),r=box.sides.r(bottom);
+  bounds.foot={center:((l+r+1)/2)*w/N-left,width:(r-l)*w/N}
+ }
+ return bounds
 }
 self.onmessage=async({data})=>{
  try{
   const {model,wasm,moduleUrl,rgba,frame,w,h}=data;
   const scores=await predict(model,wasm,moduleUrl,rgba);
   const box=subject(scores);
-  checkOutline(box,rgba,w,h);
+  checkOutline(box,rgba,w,h,frame);
   postMessage({stage:'light'});
   const alpha=refine(box,rgba);
   const bounds=lightSubject(frame,w,h,alpha,rgba,box);
   postMessage({frame,bounds},[frame.buffer])
  }catch(error){
-  postMessage({error:['edges','subject'].includes(error.message)?error.message:'engine'})
+  postMessage({error:['edges','subject','occluded'].includes(error.message)?error.message:'engine'})
  }
 }
