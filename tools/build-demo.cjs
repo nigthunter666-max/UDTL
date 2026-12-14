@@ -98,7 +98,14 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.30.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.31.0 · офлайн'`)
+ .replace('rememberGrades(state.entries20);',`{
+  const sample=i=>drinkKey(state.entries20[i].cat,key(state.entries20[i].name));
+  library.favorites=[sample(5),sample(0)];
+  library.wishlist=[sample(3),sample(7),sample(1)];
+  library.history=[{id:sample(0),grade:'B',at:state.entries20[0].at-86400000}];
+ }
+ rememberGrades(state.entries20);`)
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 fs.writeFileSync(process.argv[2]||'demo.html',html);

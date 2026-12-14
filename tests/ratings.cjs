@@ -21,7 +21,7 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
-    auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{}}}) },
+    auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
     async rpc(name, {op,args,ids,val}) {
       if(name==='udtl_avatars')return {data:null};
       if(op==='photo'){
@@ -46,6 +46,7 @@ function mock(entries20) {
       if(name!=='udtl_tiers21')throw Error('Unexpected RPC');
       if(op==='get'){
         const data=structuredClone(state);
+        if(window.mockRows)data.entries20=window.mockRows;
         if(window.mode==='changed')data.entries20[0].body='Отзыв изменён в другой вкладке';
         return {data};
       }
@@ -54,7 +55,7 @@ function mock(entries20) {
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){
-          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1),image:args.image?'c'.repeat(36):'a'.repeat(36)});
+          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:args.image?'c'.repeat(36):'a'.repeat(36)});
         }
         return {data:window.mode==='lag'?before:structuredClone(state)};
       }
