@@ -64,6 +64,11 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('.cup-art canvas').count(),1);
   await p.click('.dismiss');await p.waitForSelector('.cup-dialog',{state:'detached'});
   await p.waitForSelector('#achievements [data-upgrade="1"]');
+  await p.locator('#achievements .level-cup').evaluate(el=>{
+   const icon=el.getBoundingClientRect(),screen=el.closest('main').getBoundingClientRect();
+   if(icon.top<screen.top||icon.bottom>screen.bottom)throw Error('Badge out of view')
+  });
+  assert.equal(await p.locator('.cup-return,#xp-notice').count(),0);
   await p.waitForSelector('#achievements [data-upgrade]',{state:'detached',timeout:45000});
   assert.deepEqual(await p.evaluate(()=>window.upgrades),[1,2,3,4,5,6,7,8,9,10]);
   assert.equal(await p.evaluate(()=>window.badgeNodes.size),1);

@@ -31,7 +31,14 @@ async function challenge(browser,width){
   assert(await p.locator('#xp-notice img').evaluate(el=>el.src===cupBadges.image(2)));
   await p.click('.cup-watch');
   await p.waitForSelector('.cup-art[data-level="3"][data-playback="playing"]');
-  await p.keyboard.press('Escape');await p.locator('.cup-dialog').waitFor({state:'detached'})
+  await p.waitForSelector('.cup-art[data-level="4"][data-playback="still"]',{timeout:60000});
+  await p.keyboard.press('Escape');await p.locator('.cup-dialog').waitFor({state:'detached'});
+  assert.equal(await p.locator('.cup-return,#xp-notice,[data-upgrade]').count(),0);
+  await tab(3);
+  for(const n of [3,4])await p.waitForSelector('#achievements [data-upgrade="'+n+'"]');
+  await p.locator('#achievements [data-upgrade]').waitFor({state:'detached'});
+  assert(await p.locator('#achievements .level-cup img').evaluate(el=>el.currentSrc===cupBadges.image(4)));
+  assert.equal(await p.locator('.cup-return,#xp-notice').count(),0)
  }else await p.click('.dismiss-notice');
  await tab(3);await p.click('.level-link');await p.click('#xp-open');
  assert.equal(await p.textContent('.xp-balance b'),'250 XP');

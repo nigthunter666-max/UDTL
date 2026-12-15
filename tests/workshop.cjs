@@ -13,6 +13,7 @@ async function promotion(browser){
  assert.equal(await page.locator('#achievements canvas').count(),0);
  await page.click('#achievements .cup-badge');
  assert.equal(await page.textContent('#cup-name'),'Еле живой');
+ assert.match(await page.textContent('.cup-change'),/Ну куда это годится\?/);
  assert(await page.isDisabled('.cup-view button:last-child'));
  assert.equal(await page.locator('.cup-auto').count(),0);
  const firstIcon=await page.getAttribute('#achievements .level-cup img','src');
@@ -84,10 +85,17 @@ async function promotion(browser){
  assert.equal(await history(),'seen');
  assert.notEqual(await page.getAttribute('#achievements .level-cup img','src'),firstIcon);
  assert.equal(await page.locator('#achievements .awaiting').count(),0);
+ const replayEffects=()=>page.locator('.upgrading,[data-upgrade],.cup-return,#xp-notice').count();
  await page.click('#achievements .cup-badge');
  assert.equal(await page.getAttribute('.cup-art','data-playback'),'still');
  await page.click('.cup-replay');
  assert.equal(await page.getAttribute('.cup-art','data-playback'),'playing');
+ await page.waitForSelector('.cup-art[data-playback="still"]');
+ await page.click('.dismiss');
+ await page.locator('.cup-dialog').waitFor({state:'detached'});
+ assert.equal(await replayEffects(),0);
+ assert.equal(await history(),'seen');
+ await page.click('#achievements .cup-badge');
  await page.click('.cup-auto');
  await page.waitForFunction(()=>document.querySelector('.cup-auto').getAttribute('aria-pressed')==='false');
  assert.equal(await page.textContent('#cup-name'),'Заплатки');
@@ -97,6 +105,7 @@ async function promotion(browser){
  assert.equal(await page.getAttribute('.cup-audio','aria-pressed'),'false');
  await page.keyboard.press('Escape');
  await page.locator('.cup-dialog').waitFor({state:'detached'});
+ assert.equal(await replayEffects(),0);
  await tab(3);
  assert.equal(await page.locator('#achievements canvas').count(),0);
  assert.equal(await page.getAttribute('#achievements .level-cup','data-level'),'2');
