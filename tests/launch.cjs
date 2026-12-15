@@ -159,7 +159,7 @@ async function safeArea(browser){
   return {top:rect('header').top,content:rect('main').top,height:rect('#shell').height,bottom:innerHeight-rect('nav').bottom}
  });
  assert.match(await page.getAttribute('meta[name=viewport]','content'),/viewport-fit=cover/);
- assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'black-translucent');
+ assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-status-bar-style]','content'),'default');
  const plain=await bounds();
  assert.equal(plain.top,0);
  await inset({top:59,bottom:34,left:0,right:0});
@@ -199,7 +199,7 @@ async function homeScreen(browser){
   await mounted(page);
   await page.clock.runFor(1350);
   assert.equal(await page.locator('#launch.capped').count(),top?0:1);
-  assert.deepEqual(await edgeColors(page),top?flooded:['rgb(16, 52, 113)','#103471','#103471']);
+  assert.deepEqual(await edgeColors(page),top?flooded:['rgb(239, 246, 252)','#eff6fc','#eff6fc']);
   const canvas=await page.locator('#launch canvas').boundingBox();
   assert.equal(canvas.y+canvas.height,bottom,'liquid covers the bottom edge');
   assert.equal(await coverage(page),1);
@@ -228,9 +228,8 @@ async function homeScreen(browser){
    }
   }
   await tapTabs();
-  assert((await rect('#buildTag')).top>=top+(top?28:10),'version stays below the status blur');
-  await page.locator('#buildTag').dispatchEvent('click');
-  assert.equal(await page.locator('#buildTag button,.launch-check,#launch-info,#launch').count(),0);
+  assert((await rect('main h1')).top>=top+50,'large title stays below the status area');
+  assert.equal(await page.locator('#buildTag,.launch-check,#launch-info,#launch').count(),0);
   if(height===874){
    // An overlaid status bar can be missing from the reported height even
    // though the full 874px document is visible and tappable.

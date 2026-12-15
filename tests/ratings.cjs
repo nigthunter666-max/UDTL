@@ -124,7 +124,7 @@ async function openPage(browser,width,rows) {
   await page.goto('https://udtl.test/index.html');
   await page.waitForSelector(rows.length?'[data-cat]':'[data-overview]');
   await page.locator('#launch').waitFor({state:'detached'});
-  assert.equal(await page.textContent('#buildTag'),'Версия '+version);
+  assert.equal(await page.locator('#buildTag').count(),0);
   return {page,errors,tab};
 }
 

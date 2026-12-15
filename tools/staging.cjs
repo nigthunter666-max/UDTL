@@ -47,7 +47,15 @@ function stageHTML(original,drawLabel,revision){
   .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
   .replace(/window\.onTelegramAuth = async [^]*?function mount\(appData\)\{/,
    'function widgetStart(){status.textContent="Перезагрузи тестовую страницу."} function mount(appData){')
-  .replace('id="buildTag">Версия '+version,'id="buildTag" style="background:#ffe5a0;color:#663900" title="Тестовые данные · '+revision+'">ТЕСТ · '+version)
+  .replace('<template id="design">','<template id="design"><small id="stage-mark" title="Тестовые данные · '+revision+'">ТЕСТ</small>')
+  .replace('<style id="appStyle" media="not all">',match=>match+`
+   #stage-mark{z-index:6;pointer-events:none;align-self:center;flex:none;margin-top:3px;
+    background:#ffe5a0;color:#663900;font:750 10px/16px system-ui;letter-spacing:.5px;padding:0 6px;border-radius:10px}
+   @media(min-height:501px){
+    #shell:not(.typing):has(main>.section-bar):not(:has(#app-actions button:not([hidden]))) #stage-mark{
+     position:absolute;top:calc(var(--safe-top) + 4px);right:calc(var(--gutter) + var(--side))}
+   }`)
+  .replace('id="buildTag">Версия '+version,'id="buildTag">ТЕСТ · '+version)
   .replace('Выйти из аккаунта','Сбросить тестовые данные');
  if(!html.includes('ТЕСТ · '+version)||!html.includes('X-UDTL-Test')||
    /supabase\.co|sb_publishable_|telegram\.org|telegram-auth-v2|vendor\/supabase-js|cdn\.jsdelivr|github\.io/i.test(html))

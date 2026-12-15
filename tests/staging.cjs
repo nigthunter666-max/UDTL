@@ -35,7 +35,8 @@ async function run(){
    p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,200))});
    await p.goto(url);await p.locator('#launch').waitFor({state:'detached'});
    await p.waitForSelector('[data-overview]');
-   assert.match(await p.textContent('#buildTag'),/ТЕСТ/);
+   assert.equal(await p.innerText('#stage-mark'),'ТЕСТ');
+   assert(await p.locator('#stage-mark').isVisible());
    return p
   }
   const first=await visit(375);
