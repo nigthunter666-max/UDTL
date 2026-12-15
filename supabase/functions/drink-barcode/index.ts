@@ -61,12 +61,7 @@ Deno.serve(async req=>{
     const session=await client.auth.getUser(token);
     if(!session.data.user||session.error)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
-    const result=await resolveCode(input,store,async()=>{
-      // Use the caller's own session for catalogue operations, never a service role.
-      const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
-      if(error||!Array.isArray(data?.entries20))throw Error('catalog');
-      return data.entries20;
-    });
+    const result=await resolveCode(input,store);
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

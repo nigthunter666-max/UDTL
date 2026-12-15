@@ -1,3 +1,5 @@
+import {gtin} from '../drink-barcode/registry.mjs';
+import {catalogueEntry} from '../drink-duplicates/reports.mjs';
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 
 // Only private Storage uses the elevated client. All catalogue access, including
@@ -44,8 +46,8 @@ async function digest(bytes:Uint8Array){
 // A standard JPEG comment makes even identical thumbnails distinct, without
 // exposing the account or a URL. Byte-identical retries use the same object.
 // The name of the private object is derived solely from the stored preview.
-async function mark(thumb:Uint8Array,actor:string,request:string){
-  const tag=encode('UDTL59:'+await digest(encode(actor+':'+request)));
+async function mark(thumb:Uint8Array,actor:string,request:string,off:string){
+  const tag=encode('UDTL59:'+await digest(encode(actor+':'+request))+':OFF:'+off);
   const bytes=new Uint8Array(thumb.length+4+tag.length);
   bytes.set([255,216,255,254,0,tag.length+2]);
   bytes.set(tag,6);bytes.set(thumb.subarray(2),6+tag.length);
@@ -111,42 +113,44 @@ Deno.serve(async req=>{
       return response(400,{error:'entry'});
     const jpeg=new Uint8Array(await file.arrayBuffer());
     if(!isJPEG(jpeg))return response(400,{error:'photo'});
-    let thumb=jpeg,path='',store;
-    // 0.58.3 clients do not supply a request ID and keep their original protocol.
-    if(input.request!==undefined){
-      if(input.account!==user.data.user.id)return response(403,{error:'account'});
-      if(typeof input.request!=='string'||!/^[0-9a-f]{32}$/.test(input.request))return response(400,{error:'request'});
-      const preview=form.get('preview');
-      if(!(preview instanceof Blob)||preview.size>125000||preview.type!=='image/jpeg')return response(400,{error:'preview'});
-      const small=new Uint8Array(await preview.arrayBuffer());
-      if(!isJPEG(small))return response(400,{error:'preview'});
-      if(cat==='Вода'&&name.startsWith('[UDTL2:')){
-        const label=name.match(/^\[UDTL2:([^\]]{2,32})\] /)?.[1];
-        const registry=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-community-v1');
-        const latest=await registry.list('categories',{sortBy:{column:'name',order:'desc'},limit:1});
-        if(latest.error||!latest.data.length)return response(503,{error:'registry'});
-        const file=await registry.download('categories/'+latest.data[0].name,{},{cache:'no-store'});
-        if(file.error)return response(503,{error:'registry'});
-        const categories=JSON.parse(await file.data.text()).requests;
-        if(!label||!categories.some((r:{name:string,status:string})=>r.name===label&&r.status==='approved'))
-          return response(200,{status:400,error:{code:'P0001',message:'bad_category'}})
+    const code=gtin(input.code);
+    if(!code||input.account!==user.data.user.id)return response(403,{error:'scan_required'});
+    if(typeof input.request!=='string'||!/^[0-9a-f]{32}$/.test(input.request))return response(400,{error:'request'});
+    const index=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-drink-codes-v1');
+    const lookup=await index.download('codes/'+code+'.json',{},{cache:'no-store'});
+    if(lookup.error)return response(503,{error:'registry'});
+    const product=JSON.parse(await lookup.data.text());
+    const label=catalogueEntry({cat,name});
+    if(!product.off||gtin(product.off)!==code||product.name!==label.name||product.cat!==label.cat||
+       jpeg.length>115000||await digest(jpeg)!==product.sha)return response(403,{error:'product_mismatch'});
+    if(cat==='Вода'&&name.startsWith('[UDTL2:')){
+      const label=name.match(/^\[UDTL2:([^\]]{2,32})\] /)?.[1];
+      const registry=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-community-v1');
+      const latest=await registry.list('categories',{sortBy:{column:'name',order:'desc'},limit:1});
+      if(latest.error||!latest.data.length)return response(503,{error:'registry'});
+      const file=await registry.download('categories/'+latest.data[0].name,{},{cache:'no-store'});
+      if(file.error)return response(503,{error:'registry'});
+      const categories=JSON.parse(await file.data.text()).requests;
+      if(!label||!categories.some((r:{name:string,status:string})=>r.name===label&&r.status==='approved'))
+        return response(200,{status:400,error:{code:'P0001',message:'bad_category'}})
+    }
+    // Never use a caller-supplied preview. The catalogue JPEG is already small.
+    const thumb=await mark(jpeg,user.data.user.id,input.request,product.off);
+    const rpc=input.xp===true?'udtl_xp57':'udtl_tiers21';
+    const path=await objectPath(thumb);
+    const store=await images();
+    const claim=await store.upload(path,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});
+    if(claim.error){
+      if(claim.error.status===409||['409','Duplicate','ResourceAlreadyExists','KeyAlreadyExists'].includes(String(claim.error.statusCode))){
+        // This request may still be committing. Never send another save.
+        const check=await client.rpc(rpc,{op:'get',args:{}});
+        if(!check.error&&Array.isArray(check.data?.entries20))return response(200,{data:check.data,replay:true});
+        return response(503,{error:'unconfirmed'})
       }
-      thumb=await mark(small,user.data.user.id,input.request);
-      path=await objectPath(thumb);
-      store=await images();
-      const claim=await store.upload(path,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});
-      if(claim.error){
-        if(claim.error.status===409||['409','Duplicate','ResourceAlreadyExists','KeyAlreadyExists'].includes(String(claim.error.statusCode))){
-          // This request may still be committing. Never send another save.
-          const check=await client.rpc('udtl_tiers21',{op:'get',args:{}});
-          if(!check.error&&Array.isArray(check.data?.entries20))return response(200,{data:check.data,replay:true});
-          return response(503,{error:'unconfirmed'})
-        }
-        return response(503,{error:'storage'})
-      }
+      return response(503,{error:'storage'})
     }
     const args={cat,name,grade,body,image:base64(thumb)};
-    const {data,error,status}=await client.rpc('udtl_tiers21',{op:'save',args});
+    const {data,error,status}=await client.rpc(rpc,{op:'save',args,...(input.xp===true?{catalog_photo:true}:{})});
     if(error){
       // A transport failure can follow a committed transaction. Keep its file
       // and reservation. Only a confirmed database refusal releases the key.

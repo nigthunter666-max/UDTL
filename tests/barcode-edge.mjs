@@ -13,7 +13,17 @@ globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
  if(path==='/auth/v1/user'&&token==='Bearer client')return reply({id:'person'});
- if(path==='/rest/v1/rpc/udtl_tiers21'&&token==='Bearer client')return reply({entries20:[entry]});
+ if(new URL(req.url).hostname==='world.openfoodfacts.org'){
+  assert.equal(token,null);
+  const code=path.split('/').pop().split('.')[0];
+  return reply({status:1,product:{code,product_name:'Тест',categories_tags:['en:waters'],
+   image_front_url:'https://images.openfoodfacts.org/images/products/'+code+'/front_ru.24.400.jpg'}})
+ }
+ if(new URL(req.url).hostname==='images.openfoodfacts.org'){
+  assert.equal(token,null);
+  const jpeg=Buffer.alloc(64);jpeg.set([255,216,255]);
+  return new Response(jpeg,{headers:{'content-type':'image/jpeg'}})
+ }
  if(token!=='Bearer test-service')throw Error('wrong session');
  if(path==='/storage/v1/bucket/'+bucket)return storage?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
  if(path==='/storage/v1/bucket'&&req.method==='POST'){
@@ -44,8 +54,12 @@ const send=async(op,code)=>{
 };
 assert.deepEqual(await send('lookup','96385074'),{drink:null});
 for(const code of ['96385074','4006381333931']){
- assert.deepEqual(await send('link',code),{drink:{cat:'Вода',name:'Тест'}});
- assert.deepEqual(await send('lookup',code),{drink:{cat:'Вода',name:'Тест'}});
+ assert.deepEqual(await send('link',code),{error:'scan_required'});
+ const result=await send('product',code);
+ const drink={cat:'Вода',name:'Тест',flavour:'',off:code};
+ assert.deepEqual(result.drink,drink);assert(result.image.startsWith('/9j/'));
+ assert.deepEqual(await send('lookup',code),{drink});
 }
-assert.equal(media.size,4);
-console.log('PASS real Supabase client, simulated transport, first-use private bucket, write, read and slot collision')
+assert.equal(media.size,2);
+assert.equal((await send('product','96385073')).error,'invalid_code');
+console.log('PASS real Supabase client, isolated simulated transport, first-use private bucket, catalogue registration and lookup')
