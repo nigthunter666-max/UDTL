@@ -156,7 +156,7 @@ function installDemo(reports) {
     auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'offline-demo'}}}}),signOut:async()=>{
      try{
        localStorage.removeItem('udtl-library-v1:offline-demo');
-       for(let n=1;n<=cupLevels.max;n++)localStorage.removeItem('udtl-cup-view-v1:offline-demo:'+n)
+       for(let n=1;n<=cupLevels.max;n++)localStorage.removeItem('udtl-cup-view-v2:offline-demo:'+n)
      }catch{}
      try{indexedDB.deleteDatabase('udtl-drafts-v1:offline-demo')}catch{}
      return {}
@@ -188,7 +188,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.56.2 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.56.3 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

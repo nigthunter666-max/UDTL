@@ -106,7 +106,7 @@ module.exports=function buildCupDemo(html){
  inject("localStorage.removeItem('udtl-library-v1:offline-cups-v55');","localStorage.removeItem('udtl-library-v1:offline-cups-v55');localStorage.removeItem('udtl-demo-cups-xp-v1');");
  inject("лайм.','self'","лайм.'");inject("'COLD','','self'","'COLD'");
  inject('function playerProgress(rows){','const demoCups=('+cupDemo.toString()+')();\nfunction playerProgress(rows,bonus=demoCups.bonus){');
- inject('sum+totals[k]*xpRates[k],0);','sum+totals[k]*xpRates[k],bonus);');
+ inject('sum+xpTotals[k]*xpRates[k],0);','sum+xpTotals[k]*xpRates[k],bonus);');
  html=html.replaceAll('playerProgress(ratings)','playerProgress(ratings,0)');
  inject("const ledger=xpActivities.map","const ledger=(demoCups.bonus?'<div class=\"xp-sum\"><span class=\"grow\">Опыт в демо</span><b>'+demoCups.bonus+' XP</b></div>':'')+xpActivities.map");
  // Keep the profile's own level row and its 3D button in place.

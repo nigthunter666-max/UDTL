@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {openPage,tea,other}=require('./ratings.cjs');
+const {openPage,xpTea:tea,other}=require('./ratings.cjs');
 
 async function promotion(browser){
  const {page,tab,errors}=await openPage(browser,390,[{...tea,name:'Ассам'},other]);
@@ -16,7 +16,9 @@ async function promotion(browser){
  assert(await page.isDisabled('.cup-view button:last-child'));
  assert.equal(await page.locator('.cup-auto').count(),0);
  const firstIcon=await page.getAttribute('#achievements .level-cup img','src');
- const history=()=>page.evaluate(()=>localStorage.getItem('udtl-cup-view-v1:account-1:2'));
+ const history=()=>page.evaluate(()=>localStorage.getItem('udtl-cup-view-v2:account-1:2'));
+ // Viewing a cup before the reset must not skip the new reward.
+ await page.evaluate(()=>localStorage.setItem('udtl-cup-view-v1:account-1:2','seen'));
  const view=page.locator('.cup-art>canvas');
  await page.waitForSelector('.cup-art[data-playback="still"]');
  const before=await view.screenshot();
@@ -119,7 +121,7 @@ async function firstView(browser){
   await page.click('[data-cup="2"]')
  };
  const playback=()=>page.getAttribute('.cup-art','data-playback');
- const key='udtl-cup-view-v1:account-1:2';
+ const key='udtl-cup-view-v2:account-1:2';
  await page.evaluate(k=>localStorage.setItem(k,'new'),key);
  await page.reload();await openGallery();
  assert.equal(await playback(),'playing');

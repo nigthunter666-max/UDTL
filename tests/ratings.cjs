@@ -11,6 +11,7 @@ const version = html.match(/name="udtl-version" content="([^"]+)"/)[1];
 assert.equal(manifest.start_url, './index.html?v=' + version);
 assert(html.includes('manifest.webmanifest?v=' + version));
 const tea = { cat:'Чай', name:'Зелёный чай', grade:'A', author:'self', image:'a'.repeat(36), at:20, body:null };
+const xpTea = { ...tea, at:Date.parse('2026-12-15T00:12:00Z') };
 const old = { ...tea, grade:'F', at:'10', body:'Старая запись' };
 const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'Лёгкий вкус' };
 
@@ -69,7 +70,7 @@ function mock(entries20) {
         const before=structuredClone(state);
         if(window.mode!=='stale'){
           const current=state.entries20.find(r=>r?.author==='self'&&r.cat===args.cat&&r.name===args.name);
-          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,1,1)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
+          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,11,16)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
         }
         return {data:window.mode==='lag'?before:structuredClone(state)};
       }
@@ -221,13 +222,13 @@ async function testCatalogReview(browser,width){
   await page.close();
 }
 
-module.exports={openPage,tea,other};
+module.exports={openPage,tea,other,xpTea};
 if(require.main===module)(async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try{
-    await test(browser,320,[tea,old,other,null,{...tea,name:null}]);
-    await test(browser,390,[old,tea,{...other,body:'   '}]);
-    await test(browser,900,[{...tea,at:'2026-01-02T00:00:00Z',body:''},{...old,at:'2026-01-01T00:00:00Z'},other]);
+    await test(browser,320,[xpTea,old,other,null,{...tea,name:null}]);
+    await test(browser,390,[old,xpTea,{...other,body:'   '}]);
+    await test(browser,900,[{...tea,at:'2026-12-15T01:00:00Z',body:''},{...old,at:'2026-01-01T00:00:00Z'},other]);
     await testCatalogReview(browser,320);
     await testCatalogReview(browser,390);
   } finally {await browser.close()}

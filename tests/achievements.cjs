@@ -1,7 +1,7 @@
 // Local snapshots and intercepted writes only. Optional WEBKIT_PATH for WebKit.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
-const {openPage,tea,other}=require('./ratings.cjs');
+const {openPage,xpTea:tea,other}=require('./ratings.cjs');
 async function fit(p){
  assert.deepEqual(await p.evaluate(()=>{
   return [...document.querySelectorAll('main,.level-card,.award-tile,.award-dialog,#xp-notice')]

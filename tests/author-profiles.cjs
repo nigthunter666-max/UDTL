@@ -1,7 +1,7 @@
 // Names are deliberately identical. No live accounts or server writes.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const {openPage,tea,other}=require('./ratings.cjs');
+const {openPage,tea,other,xpTea}=require('./ratings.cjs');
 const name='Ира';
 const rows=[
  {...tea,body:'Мой отзыв'}, {...other,body:'Первый отзыв друга',nick:name},
@@ -10,7 +10,8 @@ const rows=[
  {...other,image:'e'.repeat(36),author:'different',body:'',nick:name,name:'Без отзыва'}
 ];
 async function check(browser,width){
- const {page:p,errors,tab}=await openPage(browser,width,rows);
+ const beforeReset=width===390;
+ const {page:p,errors,tab}=await openPage(browser,width,beforeReset?rows:rows.map(r=>({...r,at:xpTea.at+r.at})));
  await p.addInitScript(()=>{
   window.calls=[];
   window.mockAvatar='f'.repeat(36);
@@ -120,11 +121,12 @@ async function check(browser,width){
  assert.equal(await dialog.locator('.member-post').count(),3);
  await dialog.locator('.view-account').click();await closed();
  await p.waitForSelector('#peer .mine-row');
- assert.equal(await p.locator('#peer .level-cup,#peer [data-inspect]').count(),0);
- assert.equal(await p.locator('#peer .cup-lock').count(),1);
- assert.equal(await p.textContent('#peer .level-material'),'Стакан скрыт');
- assert.equal(await p.textContent('#peer .level-line b'),'Уровень 2');
- assert.equal(await p.textContent('#peer .level-line span'),'40 XP');
+ assert.equal(await p.locator('#peer .level-cup').count(),beforeReset?1:0);
+ assert.equal(await p.locator('#peer [data-inspect]').count(),beforeReset?1:0);
+ assert.equal(await p.locator('#peer .cup-lock').count(),beforeReset?0:1);
+ assert.equal(await p.textContent('#peer .level-material'),beforeReset?'Еле живой':'Стакан скрыт');
+ assert.equal(await p.textContent('#peer .level-line b'),beforeReset?'Уровень 1':'Уровень 2');
+ assert.equal(await p.textContent('#peer .level-line span'),beforeReset?'0 XP':'40 XP');
  assert.equal(await p.textContent('#peer .level-row small'),'Достижения · 2 из 12');
  assert.equal(await p.locator('#peer #achievements').count(),0);
  assert.match(await p.textContent('#friends-back'),/К комментарию/);

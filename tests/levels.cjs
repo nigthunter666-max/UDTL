@@ -1,7 +1,7 @@
 // Local snapshots and intercepted writes only. Optional WEBKIT_PATH for WebKit.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
-const {openPage,tea,other}=require('./ratings.cjs');
+const {openPage,xpTea:tea,other}=require('./ratings.cjs');
 async function fit(p){
  assert.deepEqual(await p.evaluate(()=>{
   // The hero clips decorative waves. Check the content bounds independently.
@@ -28,6 +28,50 @@ async function profile(p,tab,level,xp,left,earned){
  assert.equal(await p.locator('main [data-award]').count(),12);
  assert.equal(await p.locator('main .award-tile.won').count(),earned);
  await fit(p)
+}
+async function reset(browser){
+ const cutoff=Date.parse('2026-12-15T00:11:57Z');
+ const before=Array.from({length:98},(_,i)=>({...tea,name:'Архивный чай '+i,body:'Мой отзыв',at:cutoff-i}));
+ before[1].at='2026-12-15T03:11:57+03:00';
+ before[2].at=String(cutoff/1000);
+ before[3].at='unknown';
+ delete before[4].at;
+ const {page:p,tab,errors}=await openPage(browser,320,[...before,other]);
+ await tab(3);
+ assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['98','1','98']);
+ assert.equal(await p.textContent('#achievements .level-line span'),'0 XP');
+ assert.equal(await p.textContent('#achievements .level-line b'),'Уровень 1');
+ assert.equal(await p.textContent('.level-link span'),'9 из 12');
+ assert.equal(await p.getAttribute('#achievements .level-cup','data-level'),'1');
+ await p.click('.level-link');
+ await p.click('#xp-open');
+ assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['0 XP','0 XP','0 XP']);
+ await p.click('.xp-all');
+ assert.equal(await p.locator('.cup-tile.locked').count(),9);
+ assert.equal(await p.locator('.cup-tile.locked img,.cup-tile.locked canvas').count(),0);
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ await tab(0);await p.click('[data-cat]');
+ await p.locator('article:has-text("Зелёный чай") .tile').click();
+ await p.click('#edit');await p.click('[data-grade=C]');await p.click('#send');
+ assert.equal(await p.textContent('#xp-notice strong'),'+20 XP');
+ await tab(3);
+ assert.equal(await p.textContent('#achievements .level-line span'),'20 XP');
+ assert.equal(await p.textContent('.level-link span'),'9 из 12');
+ const after=[{...tea,at:cutoff+1,body:'Новый отзыв'},
+  {...tea,name:'Дарджилинг',at:String(cutoff/1000+1)},
+  {...tea,name:'Ассам',at:'2026-12-15T00:11:59Z'}];
+ await p.addInitScript(rows=>{window.mockRows=rows;window.mockAccount='account-2'},[...before,...after]);
+ await p.reload();
+ await p.locator('#launch').waitFor({state:'detached'});
+ await tab(3);
+ assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['101','1','99']);
+ assert.equal(await p.textContent('#achievements .level-line span'),'45 XP');
+ assert.equal(await p.textContent('#achievements .level-line b'),'Уровень 2');
+ await p.click('.level-link');await p.click('#xp-open');
+ assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['30 XP','5 XP','10 XP']);
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS shared XP reset, retained history and medals, locked cups, exact cutoff, mixed timestamps and another account')
 }
 async function existing(browser){
  const rush={...tea,cat:'Энергетики',name:'Адреналин',body:'Вкусно'};
@@ -156,7 +200,7 @@ async function complete(browser){
  assert.deepEqual(errors,[]);await p.close();console.log('PASS all medals, previous activity, desktop')
 }
 async function allCups(browser){
- const rows=Array.from({length:98},(_,i)=>({...tea,name:'Чай '+i,at:i+1}));
+ const rows=Array.from({length:98},(_,i)=>({...tea,name:'Чай '+i,at:tea.at+i+1}));
  const {page:p,tab,errors}=await openPage(browser,320,rows);
  await tab(3);await p.click('.level-link');await p.click('#levels-open');await fit(p);
  const items=await p.locator('.cup-tile').evaluateAll(nodes=>nodes.map(el=>({
@@ -178,7 +222,7 @@ async function allCups(browser){
 async function maximum(browser){
  // One category and one 10 XP rating per drink, no reviews.
  for(const count of [98,167,9998]){
-  const rows=Array.from({length:count},(_,i)=>({...tea,name:'Напиток '+i,at:i+1}));
+  const rows=Array.from({length:count},(_,i)=>({...tea,name:'Напиток '+i,at:tea.at+i+1}));
   const {page:p,tab,errors}=await openPage(browser,320,rows);
   await tab(3);
   assert.equal(await p.textContent('#achievements .level-line b'),'Уровень 10');
@@ -201,6 +245,6 @@ async function maximum(browser){
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await existing(browser);await levelUp(browser);await complete(browser);await allCups(browser);await maximum(browser);await save(browser)}
+ try{await reset(browser);await existing(browser);await levelUp(browser);await complete(browser);await allCups(browser);await maximum(browser);await save(browser)}
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
