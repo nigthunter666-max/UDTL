@@ -225,11 +225,11 @@ const html=input
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
- .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+',(()=>{'+communityModule+';return community})())</script>')
+ .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+',(()=>{'+communityModule+';return community})())</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.59.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.59.1 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

@@ -94,9 +94,15 @@ async function photos(browser){
  await p.click('.photo-retry');
  await p.waitForFunction(()=>document.querySelector('img.big')?.naturalWidth>0);
  assert.equal(await p.locator('.photo-retry').count(),0);
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await p.click('[data-cat]');await p.locator('.tile').nth(1).click();
+ await p.waitForSelector('.photo-retry');
+ await p.evaluate(()=>{window.failPhoto=false;dispatchEvent(new Event('online'))});
+ await p.waitForFunction(()=>document.querySelector('img.big')?.naturalWidth>0);
+ assert.equal(await p.locator('.photo-retry').count(),0);
  await tab(3);await p.click('[data-library=history]');await p.waitForSelector('[data-item]');
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS bounded preload, cross-launch cache, account isolation and manual retry');
+ console.log('PASS bounded preload, cross-launch cache, account isolation, manual and automatic recovery');
 }
 async function gestures(browser,width){
  const {page:p,errors}=await openPage(browser,width,[tea,other]);

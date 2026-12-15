@@ -61,8 +61,47 @@ async function photos(browser){
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS warm during splash, bounded wait, no double fetch, JPEG preview, full image on demand, cache after reload')
 }
+async function scheduler(browser){
+ const {page:p,errors}=await openPage(browser,390,[tea]);
+ const results=await p.evaluate(async()=>{
+  const rows=Array.from({length:200},(_,i)=>({name:String(i),image:String(i).padStart(36,'0'),at:1}));
+  const first=rows[0].image,last=rows.at(-1).image;
+  let requests=0;
+  const fetch=async id=>{requests++;return '/9j/'+id};
+  const cache=udtlMedia('many',fetch);
+  await cache.update({entries20:rows});
+  const hot=[cache.memory.size,cache.memory.has(first),cache.memory.has(last)];
+  await cache.load(last);
+  cache.close();
+  const again=udtlMedia('many',fetch);
+  await again.update({entries20:rows});
+  const afterReload=[again.memory.has(first),await again.load(last)==='/9j/'+last,requests];
+  again.close(true);
+  let attempts=0,abort=false;
+  const changing=udtlMedia('offline-demo',async(id,signal)=>{
+   if(++attempts===1){
+    dispatchEvent(new Event('online'));
+    throw Error('network')
+   }
+   if(attempts===3)return new Promise(()=>signal.addEventListener('abort',()=>{abort=true}));
+   return '/9j/'+attempts
+  });
+  const update=at=>changing.update({entries20:[{...rows[0],at}]});
+  await update(1);
+  const recovered=changing.memory.get(first);
+  const old=update(2);
+  await new Promise(resolve=>setTimeout(resolve,10));
+  await Promise.all([old,update(3)]);
+  const fresh=changing.memory.get(first);
+  changing.close();
+  return {hot,afterReload,recovered,abort,fresh}
+ });
+ assert.deepEqual(results,{hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4'});
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS 200 photos, first covers retained, disk reuse, reconnect in flight and superseded revision')
+}
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await photos(browser)}finally{await browser.close()}
+ try{await scheduler(browser);await photos(browser)}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

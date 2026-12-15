@@ -124,6 +124,7 @@ async function outbox(browser){
  assert.match(await p.innerText('.error-code'),/SAVE-NET-[0-9A-F]{6}/);
  await p.click('#upload-queue button');
  assert.equal(await p.locator('#upload-queue').count(),0);
+ assert(await p.locator('#transfer-status').isHidden());
  await showError(p,/загрузку фото/);
  await p.fill('#body','Новое мнение');
  assert.equal(await p.locator('#upload-queue').count(),0);
@@ -136,11 +137,13 @@ async function outbox(browser){
  assert.match(request,/^[a-f0-9]{32}$/);
  await p.waitForFunction(()=>document.querySelector('#draft-status').textContent.includes('сохранён'));
  await reload(p);
+ assert.match(await p.innerText('#transfer-status'),/В очереди · 1/);
  await p.evaluate(()=>dispatchEvent(new Event('online')));
  await p.waitForFunction(()=>window.calls.length===1);
  assert.equal(await p.evaluate(()=>window.lastUploadId),request);
  assert.equal(await p.evaluate(()=>window.calls[0].body),'Новое мнение');
  await p.waitForSelector('[data-cat="Лимонады"]');
+ await p.locator('#transfer-status').waitFor({state:'hidden'});
  await tab(2);
  assert.equal(await p.inputValue('#name'),'');
  await p.evaluate(()=>dispatchEvent(new Event('online')));
@@ -148,6 +151,45 @@ async function outbox(browser){
  assert.equal(await p.evaluate(()=>window.calls.length),1);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS offline queue, cancel, edit, restore on reconnect, stable receipt and no duplicate')
+}
+async function transfers(browser){
+ const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус');
+ const panel=p.locator('#transfer-panel'),status=p.locator('#transfer-status');
+ await p.context().setOffline(true);
+ await showError(p,/ещё не отправлена/);
+ await tab(0);
+ assert.match(await status.innerText(),/Без сети · 1/);
+ await status.click();
+ assert.match(await panel.innerText(),/Мандарин/);
+ assert.equal(await panel.locator('.primary').count(),0);
+ await panel.locator('.ghost').click();
+ assert.match(await panel.innerText(),/Отправка отменена.*в черновиках/);
+ await panel.locator('.dismiss').click();
+ await panel.waitFor({state:'detached'});
+ await p.context().setOffline(false);
+ await status.waitFor({state:'hidden'});
+ await tab(2);
+ assert.equal(await p.inputValue('#name'),'Мандарин');
+ assert.equal(await p.inputValue('#body'),'Вкус');
+ assert.equal(await p.locator('#preview img').count(),1);
+ await p.evaluate(()=>window.dropUpload=true);
+ await showError(p,/загрузку фото/);
+ const request=await p.evaluate(()=>window.lastUploadId);
+ await tab(3);
+ await status.click();
+ await panel.locator('.transfer-drink').click();
+ await p.waitForSelector('#upload-queue');
+ assert.equal(await p.inputValue('#body'),'Вкус');
+ await tab(1);
+ await status.click();
+ await p.evaluate(()=>window.dropUpload=false);
+ await panel.locator('.primary').click();
+ await p.waitForFunction(()=>document.querySelector('#transfer-panel p')?.textContent.includes('Опубликовано'));
+ assert.equal(await p.evaluate(()=>window.calls.length),1);
+ assert.equal(await p.evaluate(()=>window.lastUploadId),request);
+ assert(await status.isHidden());
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS cross-tab transfer panel, offline cancellation keeps photo, explicit retry keeps receipt')
 }
 async function lostReply(browser){
  const {page:p,errors}=await prepare(browser,'Соджу','Соджа','Слива',false);
@@ -160,6 +202,7 @@ async function lostReply(browser){
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await transfers(browser);
   await outbox(browser);
   await failure(browser);
   await compatibility(browser,'Газированные напитки','Милкис','Молочная газировка','Лимонады','[UDTL1:G] ');

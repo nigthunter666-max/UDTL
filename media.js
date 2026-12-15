@@ -7,7 +7,7 @@ function udtlMedia(account,fetchPhoto){
  let revisions=new Map(),active=0,chars=0,closed=false,paused=false,ready=false,db;
  const budget=40*1024*1024,ram=12*1024*1024;
  const saved=new Map();
- let used=0;
+ let used=0,connection=0;
  function forget(id){
   chars-=memory.get(id)?.length||0;
   memory.delete(id)
@@ -80,29 +80,45 @@ function udtlMedia(account,fetchPhoto){
  function prune(){
   for(const [id,m] of saved)if(revisions.get(id)!==m.rev)remove(id)
  }
+ async function transfer(id,job){
+  const controller=new AbortController();
+  let timeout;
+  const cancelled=new Promise(resolve=>{
+   job.cancel=()=>{resolve(null);controller.abort()};
+   timeout=setTimeout(job.cancel,15000)
+  });
+  try{return await Promise.race([fetchPhoto(id,controller.signal),cancelled])}
+  catch{return null}
+  finally{clearTimeout(timeout);delete job.cancel}
+ }
  async function run(id,job){
   active++;
   try{
+   // Keep the first covers hot. Loading the entire disk cache into a
+   // smaller RAM cache would evict them just before the first scroll.
+   const stored=saved.get(id);
+   if(!job.visible&&stored&&(memory.size>=180||chars+stored.size>ram))return;
    let data=await disk(id,job.rev);
-   if(closed||revisions.get(id)!==job.rev)return;
+   if(closed||jobs.get(id)!==job)return;
    if(!data){
     if(navigator.onLine===false||!job.visible&&navigator.connection?.saveData)return;
-    const transfer=new AbortController(),cancel=()=>transfer.abort();
-    signal.addEventListener('abort',cancel,{once:true});
-    const timeout=setTimeout(cancel,15000);
-    try{data=await fetchPhoto(id,transfer.signal)}
-    finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
-    if(closed||revisions.get(id)!==job.rev||typeof data!=='string')return;
+    // Reserve room for visible items. A large catalogue must not trigger
+    // eviction and re-download of the same background photos every launch.
+    if(!job.visible&&(db?used>budget-1000000||saved.size>=1199:memory.size>=180||chars>=ram))return;
+    const started=connection;
+    data=await transfer(id,job);
+    if(!data&&started!==connection&&jobs.get(id)===job&&navigator.onLine!==false)data=await transfer(id,job);
+    if(closed||jobs.get(id)!==job||typeof data!=='string')return;
     data=data.replace(/\s/g,'');
     if(!data.startsWith('/9j/')||data.length>1000000)return;
     persist(id,job.rev,data)
    }
-   keep(id,data);
+   if(job.visible||memory.size<180&&chars+data.length<=ram)keep(id,data);
    job.resolve(data)
   }catch{}finally{
    job.resolve(null);
    if(jobs.get(id)===job)jobs.delete(id);
-   active--;pump()
+   active--;queueMicrotask(pump)
   }
  }
  function pump(){
@@ -143,7 +159,7 @@ function udtlMedia(account,fetchPhoto){
   }
   for(const [id,rev] of revisions)if(next.get(id)!==rev){
    forget(id);background.delete(id);urgent.delete(id);
-   jobs.get(id)?.resolve(null);jobs.delete(id)
+   const job=jobs.get(id);job?.cancel?.();job?.resolve(null);jobs.delete(id)
   }
   const previous=revisions;
   revisions=next;
@@ -158,13 +174,14 @@ function udtlMedia(account,fetchPhoto){
  }
  function close(clear=false){
   closed=true;life.abort();
-  for(const job of jobs.values())job.resolve(null);
+  for(const job of jobs.values()){job.cancel?.();job.resolve(null)}
   jobs.clear();urgent.clear();background.clear();memory.clear();
   db?.close();db=null;
   if(clear)try{indexedDB.deleteDatabase(name)}catch{}
  }
  document.addEventListener('visibilitychange',pump,{signal});
  window.addEventListener('online',()=>{
+  connection++;
   if(!navigator.connection?.saveData)for(const id of revisions.keys())
    if(!memory.has(id)&&!saved.has(id))load(id,false);
   pump()
