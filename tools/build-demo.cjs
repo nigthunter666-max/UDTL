@@ -167,7 +167,7 @@ function installDemo(reports,xpExample,postExample,community) {
     async reserve(){return true},
     async *batches(){yield [...reportFiles.keys()].filter(k=>k.startsWith('reports/')).map(k=>k.split('/')[1].split('.')[0])}
   };
-  const codes=new Map([['04006381333931',state.entries20[0]]]);
+  const codes=new Map([['04006381333931',state.entries20[0]],['00000096385074',state.entries20.find(row=>row.name==='Ванильный латте')]]);
   let profileStyle=null;
   window.supabase={createClient:()=>({
     functions:{async invoke(name,{body}){
@@ -182,11 +182,6 @@ function installDemo(reports,xpExample,postExample,community) {
       if(name==='drink-duplicates')return {data:await reports(body,reportStore,'offline-demo',async()=>state)};
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
-      if(body.op==='link'&&!codes.has(code)){
-        const row=state.entries20.find(r=>r.author==='self'&&r.image===body.photo);
-        if(!row)return {data:{error:'invalid_rating'}};
-        codes.set(code,row)
-      }
       const d=codes.get(code);
       return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
     }},
@@ -202,12 +197,8 @@ function installDemo(reports,xpExample,postExample,community) {
   })};
 }
 const input=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const studioFiles=['ort.wasm.min.js','processor.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm','u2netp.onnx'];
-const studio=studioFiles.map(name=>'<script type="application/octet-stream" id="studio-'+name+'">'+
- fs.readFileSync(path.join(__dirname,'..','studio','v1',name)).toString('base64')+'</script>').join('');
-const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
- fs.readFileSync(path.join(__dirname,'..','studio','v1',name),'utf8'));
-const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v1','reader.mjs')).toString('base64');
+const notices=[];
+const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v2','reader.mjs')).toString('base64');
 notices.push(fs.readFileSync(path.join(__dirname,'..','scanner','LICENSE-ZXing'),'utf8'));
 const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','drink-duplicates','reports.mjs'),'utf8').replace(/^export /gm,'');
 const communityModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','community','community.mjs'),'utf8').replace(/^export /gm,'');
@@ -221,15 +212,15 @@ const html=input
  .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")
  .replace(/<script (?:defer )?src="\.\/workshop\/([a-z.]+)(?:\?[^"]*)?"><\/script>/g,(_,name)=>'<script>'+workshop(name)+'</script>')
  .replace(/<script src="\.\/cup-levels\.js[^"]*"><\/script>/,()=>'<script>'+cups+'</script>')
- .replace("'./scanner/v1/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
- .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
+ .replace("'./scanner/v2/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
+ .replace('</body>',()=>'<script type="application/json" id="demo-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
  .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+',(()=>{'+communityModule+';return community})())</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.60.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.61.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

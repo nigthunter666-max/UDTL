@@ -1,8 +1,8 @@
-// Local, intercepted RPCs. Exercise the real photo processor and IndexedDB.
+// Local, intercepted RPCs. Exercise the real scanner and IndexedDB.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {openPage,tea}=require('./ratings.cjs');
-const {fixture}=require('./drink-fixture.cjs');
+const {scan,resume}=require('./scan.cjs');
 
 async function reload(p){
  await p.reload();
@@ -13,7 +13,14 @@ async function prepare(browser,cat,name,body,legacy=true){
  const context=await openPage(browser,390,[tea]);
  const {page:p,tab}=context;
  p.setDefaultTimeout(10000);
- await p.addInitScript(legacy=>{
+ await p.addInitScript(({legacy,cat,name})=>{
+  window.barcodeMock=(_,body)=>{
+   if(body.code!=='4006381333931')throw Error('wrong GTIN');
+   if(body.op==='product')sessionStorage.cached='true';
+   if(!sessionStorage.cached)return {data:{drink:null}};
+   const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
+   return {data:{drink:{cat,name,off:body.code},image:body.op==='product'?image:undefined}}
+  };
   window.legacyXP=legacy;
   window.calls=[];
   window.photoUpload=async form=>{
@@ -22,12 +29,11 @@ async function prepare(browser,cat,name,body,legacy=true){
    args.image=await new Promise(resolve=>{
     const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(file)
    });
-   const preview=form.get('preview');
-   if(!preview||preview.size>125000||preview.type!=='image/jpeg'||args.account!=='account-1')throw Error('missing preview');
+   if(file.size>115000||args.code!=='4006381333931'||args.account!=='account-1')throw Error('invalid product');
    window.lastUploadId=args.request;
    window.uploadedBytes=file.size;
    if(window.dropUpload)return {error:Error('network')};
-   return {data:await window.supabase.createClient().rpc('udtl_tiers21',{op:'save',args})}
+   return {data:await window.supabase.createClient().rpc(args.xp?'udtl_xp57':'udtl_tiers21',{op:'save',args,catalog_photo:true})}
   };
   window.onRatingSave=(args,rpc,state)=>{
    if(window.mockRows)state.entries20=window.mockRows;
@@ -41,13 +47,11 @@ async function prepare(browser,cat,name,body,legacy=true){
    sessionStorage.setItem('saved',JSON.stringify({...args,image:'c'.repeat(36),author:'self',at:Date.now()}))
   };
   if(sessionStorage.saved)window.mockRows=[JSON.parse(sessionStorage.saved),{cat:'Лимонады',name:'Милкис',image:'b'.repeat(36),grade:'F',author:'other',at:10}]
- },legacy);
+ },{legacy,cat,name});
  await reload(p);
  await tab(2);
- await p.selectOption('#cat',cat);await p.fill('#name',name);
+ await p.click('.scan-start button');await scan(p);
  await p.fill('#body',body);await p.click('[data-grade=C]');
- await p.setInputFiles('#file',await fixture(p));
- await p.waitForSelector('#photo-status.complete',{timeout:40000});
  return context
 }
 async function reject(p,cat,message,code='P0001',status=400){
@@ -59,7 +63,7 @@ async function showError(p,pattern){
  assert.match(await p.textContent('#error'),pattern);
  assert.equal(await p.locator('#xp-notice').count(),0);
  assert.equal(await p.getAttribute('[data-grade=C]','aria-pressed'),'true');
- assert.equal(await p.locator('#preview img').count(),1)
+ assert.equal(await p.locator('.product-card img').count(),1)
 }
 async function compatibility(browser,cat,name,body,base,prefix){
  const {page:p,errors}=await prepare(browser,cat,name,body);
@@ -77,15 +81,15 @@ async function compatibility(browser,cat,name,body,base,prefix){
  assert.equal((await p.textContent('main')).includes('UDTL1:'),false);
  await reload(p);
  await p.locator('[data-cat]').filter({hasText:cat}).click();
- await p.click('.tile');await p.click('#edit');
- assert.equal(await p.inputValue('#cat'),cat);
- assert.equal(await p.inputValue('#name'),name);
+ await p.click('.tile');await p.click('#edit');await scan(p);
+ assert.equal(await p.textContent('.product-cat'),cat);
+ assert.equal(await p.textContent('.product-card h2'),name);
  assert.equal(await p.inputValue('#body'),body);
  await p.fill('#body','Правка');await p.click('[data-grade=A]');await p.click('#send');
  await p.waitForSelector('.tile');
  assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[base,prefix+name,false]]);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS',name,cat,'own photo, isolated storage key, refresh, original category, edit')
+ console.log('PASS',name,cat,'scanned photo, isolated storage key, refresh, original category, edit')
 }
 async function failure(browser){
  const cat='Лимонады',body='Мандариновый вкус';
@@ -105,11 +109,11 @@ async function failure(browser){
  await p.evaluate(()=>{window.reject=null;window.lost='before'});
  await showError(p,/не подтвердил/);
  assert.equal(await p.evaluate(()=>window.calls.length),5);
- await reload(p);await tab(2);
- assert.equal(await p.inputValue('#cat'),cat);
- assert.equal(await p.inputValue('#name'),'Мандарин');
+ await reload(p);await tab(2);await resume(p);
+ assert.equal(await p.textContent('.product-cat'),cat);
+ assert.equal(await p.textContent('.product-card h2'),'Мандарин');
  assert.equal(await p.inputValue('#body'),body);
- await p.waitForSelector('#preview img');
+ await p.waitForSelector('.product-card img');
  await p.evaluate(()=>window.failReads=1);
  await p.click('#send');await p.waitForSelector('.tile');
  assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[cat,'Мандарин',true]]);
@@ -145,7 +149,7 @@ async function outbox(browser){
  await p.waitForSelector('[data-cat="Лимонады"]');
  await p.locator('#transfer-status').waitFor({state:'hidden'});
  await tab(2);
- assert.equal(await p.inputValue('#name'),'');
+ await p.waitForSelector('.scan-start');assert.equal(await p.locator('.drafts').count(),0);
  await p.evaluate(()=>dispatchEvent(new Event('online')));
  await p.waitForTimeout(600);
  assert.equal(await p.evaluate(()=>window.calls.length),1);
@@ -168,10 +172,10 @@ async function transfers(browser){
  await panel.waitFor({state:'detached'});
  await p.context().setOffline(false);
  await status.waitFor({state:'hidden'});
- await tab(2);
- assert.equal(await p.inputValue('#name'),'Мандарин');
+ await tab(2);await resume(p);
+ assert.equal(await p.textContent('.product-card h2'),'Мандарин');
  assert.equal(await p.inputValue('#body'),'Вкус');
- assert.equal(await p.locator('#preview img').count(),1);
+ assert.equal(await p.locator('.product-card img').count(),1);
  await p.evaluate(()=>window.dropUpload=true);
  await showError(p,/загрузку фото/);
  const request=await p.evaluate(()=>window.lastUploadId);

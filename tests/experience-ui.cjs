@@ -10,13 +10,12 @@ async function challenge(browser,width){
  assert.match(await p.innerText('#xp-lucky'),/Кофе/);
  assert.match(await p.locator('.xp-goal').first().innerText(),/2 \/ 3/);
  await p.click('#xp-calc summary');
- await p.click('#xp-added');assert.equal(await p.textContent('#xp-total'),'+110 XP');
- assert.equal(await p.getAttribute('#xp-photos','aria-pressed'),'true');
- await p.click('#xp-photos');assert.equal(await p.textContent('#xp-total'),'+70 XP');
- assert.equal(await p.getAttribute('#xp-added','aria-pressed'),'false');
+ await p.click('#xp-added');assert.equal(await p.textContent('#xp-total'),'+100 XP');
+ assert.equal(await p.locator('#xp-photos').count(),0);
+ await p.click('#xp-added');assert.equal(await p.textContent('#xp-total'),'+70 XP');
  assert.equal(await p.evaluate(()=>window.writes),0);
  await tab(0);await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();
- await p.click('#edit');await p.click('#attach-own');await p.waitForSelector('#file',{state:'attached'});
+ await require('./scan.cjs').edit(p);assert.equal(await p.locator('#attach-own,#file').count(),0);
  await p.click('[data-grade=F]');await p.click('#compare-tools summary');
  await p.selectOption('#compare-with',{label:'Ассам'});
  const prefix=await p.inputValue('#body');
@@ -46,11 +45,11 @@ async function challenge(browser,width){
  assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['60 XP','10 XP','40 XP','60 XP','80 XP']);
  assert.equal(await p.evaluate(()=>document.querySelector('main').scrollWidth>document.querySelector('main').clientWidth),false);
  await tab(0);await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();
- await p.click('#edit');await p.click('[data-grade=S]');await p.click('#send');await p.waitForSelector('.tile');
+ await require('./scan.cjs').edit(p);await p.click('[data-grade=S]');await p.click('#send');await p.waitForSelector('.tile');
  assert.equal(await p.locator('#xp-notice').count(),0);
  await tab(3);assert.equal(await p.textContent('.level-line span'),'250 XP');
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS',width,'photo opt-in, valid comparison, daily goal, multi-level unlock, F to S and unchanged XP')
+ console.log('PASS',width,'catalogue photo, valid comparison, daily goal, multi-level unlock, F to S and unchanged XP')
 }
 async function legacy(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[tea]);

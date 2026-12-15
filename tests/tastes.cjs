@@ -66,11 +66,11 @@ async function firstDrink(browser){
  assert.equal(await dial(),'?');await p.click('#taste-open');await fit(p);
  assert.equal(await p.locator('.taste-tabs').count(),0);
  assert.match(await p.textContent('.taste-hero'),/Общих оценок пока нет/);
- await p.click('.taste-picks .taste-row');await p.click('#edit');await p.click('[data-grade=F]');await p.click('#send');
+ await p.click('.taste-picks .taste-row');await require('./scan.cjs').edit(p);await p.click('[data-grade=F]');await p.click('#send');
  await p.waitForSelector('#to-friend');await p.click('#to-friend');await p.waitForSelector('.taste-hero');
  assert.equal(await dial(),'0%');assert.match(await p.textContent('.taste-hero small'),/Предварительный/);
  assert.ok(await p.isDisabled('[data-taste-filter=same]'));
- await p.click('.taste-rows .taste-row');await p.click('#edit');await p.click('[data-grade=S]');await p.click('#send');
+ await p.click('.taste-rows .taste-row');await require('./scan.cjs').edit(p);await p.click('[data-grade=S]');await p.click('#send');
  await p.waitForSelector('#to-friend');await p.click('#to-friend');await p.waitForSelector('.taste-hero');
  assert.equal(await dial(),'100%');assert.ok(await p.isDisabled('[data-taste-filter=different]'));
  assert.equal(await p.locator('.taste-picks').count(),0);

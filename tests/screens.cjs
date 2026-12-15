@@ -75,7 +75,7 @@ async function screens(browser,width){
  assert.equal(await p.textContent('.line b'),'0 из 100');
  assert.equal(await p.textContent('.no-reviews'),'Отзывов пока нет');
  await fit();
- await p.click('#edit');await p.click('#to-drink');
+ await require('./scan.cjs').edit(p);await p.click('#to-drink');
  await p.click('#to-library');
  assert.equal(await p.getAttribute('[data-mine="F"]','aria-pressed'),'true');
  assert.equal(await p.locator('main').evaluate(e=>e.scrollTop),top);
@@ -84,7 +84,7 @@ async function screens(browser,width){
  assert.equal(await p.evaluate(()=>window.writes),0);
  // Saving from a personal board returns to that board, with the new grade.
  await tab(0);await p.click('[data-scope="1"]');await p.click('[data-cat="Чай"]');
- await p.click('.tile');await p.click('#edit');
+ await p.click('.tile');await require('./scan.cjs').edit(p);
  await p.locator('[data-grade=C]').press('Enter');
  await p.click('#send');await p.waitForSelector('.tile');
  assert.equal(await p.textContent('.tile small'),'40');
@@ -101,11 +101,11 @@ async function empty(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[other]);
  await p.click('[data-scope="1"]');
  assert.equal(await p.locator('[data-cat]').count(),0);
- await p.click('[data-add]');await p.waitForSelector('#scale');
+ await p.click('[data-add]');await p.waitForSelector('#scanner');await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'});
  await tab(3);
  assert.deepEqual(await p.locator('.stats b').allTextContents(),['0','0','0']);
  await p.click('[data-library=history]');
- await p.click('[data-add]');await p.waitForSelector('#scale');
+ await p.click('[data-add]');await p.waitForSelector('#scanner');await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'});
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS empty personal profile and ranking')

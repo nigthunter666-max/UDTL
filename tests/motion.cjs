@@ -69,6 +69,7 @@ async function gestures(browser,width){
  await touch('End');await settle();
  assert.equal(await tabIndex(),'2');
  await aligned('nav>i','nav [data-tab="2"]');
+ await page.click('.scan-start button');await require('./scan.cjs').scan(page,tea);await settle();
  await page.locator('#scale').scrollIntoViewIfNeeded();
  const start=await center('[data-grade=F]');
  await touch('Start',start.x,start.y);

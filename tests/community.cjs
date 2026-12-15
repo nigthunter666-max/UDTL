@@ -123,7 +123,7 @@ async function run(browser){
  await admin.tab(3);await m.click('#category-queue');await m.waitForSelector('[data-approve]');await capture(m,'queue');
  m.once('dialog',d=>d.accept());await m.click('[data-approve]');await m.waitForSelector('.proposal-list .hint');
  await reload(p);await tab(1);await p.click('#open-categories');await p.fill('.picker-search input','комбу');
- await p.click('[data-add="Комбуча"]');assert.equal(await p.inputValue('#cat'),'Комбуча');
+ await p.click('[data-add="Комбуча"]');await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'});
  await tab(1);await p.click('.suggest-category');await p.waitForSelector('.proposal .approved');
  assert.deepEqual([...first.errors,...second.errors,...admin.errors],[]);
  console.log('PASS propose from empty search, approve as moderator, select a new category and see status');

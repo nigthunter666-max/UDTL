@@ -54,17 +54,10 @@ async function picker(browser,width){
  await button.click();await search.fill('ЛИ-керы');
  assert.deepEqual(await options.allTextContents(),['Ликёры']);
  await search.press('Enter');await dialog.waitFor({state:'detached'});
- assert.equal(await p.inputValue('#cat'),'Ликёры');
- assert.equal(await p.locator('#cat optgroup').count(),6);
- const all=await p.locator('#cat optgroup option').allTextContents();
- assert.deepEqual(all.sort(),[...names,'Чай'].sort());
- assert.deepEqual(await p.locator('#cat optgroup[label="Вода, соки и газировка"] option').allTextContents(),
-  ['Вода','Лимонады','Газированные напитки','Соки','Энергетики','Квас','Морсы','Компоты','Спортивные напитки']);
- assert.deepEqual(await p.locator('#cat optgroup:has(option:text-is("Цикорий")) option').allTextContents(),
-  ['Чай','Кофе','Какао','Цикорий']);
- const spirits=await p.locator('#cat optgroup[label="Крепкие напитки"] option').allTextContents();
- assert.ok(spirits.includes('Водка'));
- assert.equal(spirits[spirits.indexOf('Водка')+1],'Соджу');
+ await p.waitForSelector('#scanner');
+ assert.equal(await p.locator('#cat,#name,#file').count(),0);
+ await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'});
+ const all=[...names,'Чай'];
  await tab(1);await button.click();await dialog.locator('.dismiss').click();
  await dialog.waitFor({state:'detached'});
  assert.equal(await p.evaluate(()=>window.writes),0);
@@ -126,7 +119,7 @@ async function lastCategory(browser,names){
  await p.waitForSelector('#category-picker [role=status]');
  await p.fill('#category-picker input','');
  await p.click('#category-picker [data-add]');
- assert.equal(await p.inputValue('#cat'),names[0]);
+ await p.waitForSelector('#scanner');assert.equal(await p.locator('#cat').count(),0);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS direct selection of the last available category')
 }

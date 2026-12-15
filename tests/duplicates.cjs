@@ -2,7 +2,7 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {openPage,tea,other}=require('./ratings.cjs');
-const {fixture}=require('./drink-fixture.cjs');
+const {scan,edit,register}=require('./scan.cjs');
 const cat='Энергетики';
 const rush={...other,cat,name:'Адреналин',at:31};
 const mine={...tea,cat,name:'Adrenaline Rush',at:30};
@@ -26,7 +26,7 @@ async function ranking(browser){
   await p.fill('#query',q);
   assert.equal(await p.locator('[data-match]:has-text("90")').count(),1)
  }
- await p.locator('[data-match]:has-text("90")').click();await p.click('#edit');
+ await p.locator('[data-match]:has-text("90")').click();await edit(p);
  await p.fill('#body','Правка отзыва');await p.click('[data-grade=B]');await p.click('#send');
  await p.waitForSelector('.drink-info');assert.equal(await p.textContent('.drink-info .line b'),'80 из 100');
  assert.equal(await p.evaluate(()=>window.lastName),mine.name);
@@ -42,56 +42,31 @@ async function ranking(browser){
 }
 async function add(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[rush]);
- await tab(2);await p.selectOption('#cat',cat);
- await p.fill('#name','Adrenaline-RUSH!');
- assert.match(await p.textContent('#similar'),/Уже есть в каталоге/);
- assert.equal(await p.locator('#similar button').count(),0);
+ await tab(2);await p.click('.scan-start button');
+ await scan(p,{cat,name:'Adrenaline-RUSH!'});await fit(p);
+ assert.equal(await p.textContent('.product-card h2'),rush.name);
  await p.fill('#body','Холодным вкуснее');await p.click('[data-grade=A]');
- await p.selectOption('#cat','Лимонады');
- await p.fill('#name','Адреналин');await p.waitForSelector('[data-use-drink]');await fit(p);
- await p.click('[data-use-drink]');assert.equal(await p.inputValue('#cat'),cat);
- await p.fill('#name','Адренлаин');
- await p.waitForSelector('[data-use-drink]');await fit(p);await p.click('#send');
- assert.equal(await p.evaluate(()=>window.writes),0);
- await p.click('[data-use-drink]');
- assert.equal(await p.inputValue('#cat'),cat);assert.equal(await p.inputValue('#name'),rush.name);
- assert.equal(await p.inputValue('#body'),'Холодным вкуснее');
- assert.equal(await p.getAttribute('[data-grade=A]','aria-pressed'),'true');
- await p.fill('#name','adrenaline rush');await p.click('#send');
+ await p.click('#send');
  await p.waitForSelector('.tile');assert.equal(await p.locator('.tile').count(),1);
  assert.equal(await p.evaluate(()=>window.lastName),rush.name);
  await p.click('.tile');assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
  assert.equal(await p.locator('.review').count(),2);
  assert.equal(await p.evaluate(()=>window.writes),1);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS',width,'alias, category and typo choices, retain grade and body, no second photo required')
+ console.log('PASS',width,'one canonical drink for an alias scanned from a new package')
 }
 async function late(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[tea]);
- await tab(2);await p.selectOption('#cat',cat);
- await p.fill('#name','Адреналин Зеро');await p.fill('#body','Без сахара');await p.click('[data-grade=B]');
- await p.setInputFiles('#file',await fixture(p));
- await p.waitForSelector('#photo-status.complete',{timeout:40000});
- const photo=await p.getAttribute('#preview img','src');
- await p.evaluate(row=>window.publishRating(row),rush);
- await p.click('#send');await p.waitForSelector('#similar .separate');
- assert.equal(await p.evaluate(()=>window.writes),0);
- await p.click('#similar .separate');
- // Confirmation for classic cannot dismiss a new, closer match for Zero.
- await p.evaluate(row=>window.publishRating(row),zero);
- await p.click('#send');
- await p.waitForSelector('[data-use-drink="1"]');
- assert.equal(await p.textContent('[data-use-drink="0"] b'),zero.name);
- assert.equal(await p.evaluate(()=>window.writes),0);
- await p.fill('#name','Адреналин Лайм');
- assert.equal(await p.getAttribute('#similar .separate','aria-pressed'),'false');
- await p.click('#similar .separate');
- assert.equal(await p.getAttribute('#preview img','src'),photo);
+ await register(p,{'4006381333931':{cat,name:zero.name,off:'4006381333931'}});
+ await tab(2);await p.click('.scan-start button');await scan(p);
+ await p.fill('#body','Без сахара');await p.click('[data-grade=B]');
+ await p.evaluate(rows=>rows.forEach(window.publishRating),[rush,zero]);
  await p.click('#send');await p.waitForSelector('.tile');
- assert.equal(await p.locator('.tile').count(),3);
+ assert.equal(await p.locator('.tile').count(),2);
+ assert.equal(await p.evaluate(()=>window.lastName),zero.name);
  assert.equal(await p.evaluate(()=>window.writes),1);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS recheck a late publication even with review text, explicit distinct flavour with photo')
+ console.log('PASS concurrent first publication reuses catalogue cover while distinct flavours stay separate')
 }
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):

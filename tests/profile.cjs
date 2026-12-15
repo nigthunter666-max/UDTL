@@ -1,7 +1,7 @@
 // Account isolation, people and persistent draft checks with intercepted RPCs.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const path=require('node:path');
+const {scan,register,resume,edit}=require('./scan.cjs');
 const {openPage,tea,other}=require('./ratings.cjs');
 async function reload(p){
  await p.reload();await p.waitForSelector('[data-overview]')
@@ -60,38 +60,31 @@ async function people(browser){
 async function drafts(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[tea,other]);
  await p.addInitScript(()=>{window.mockAccount=window.name||'account-1'});
- await tab(2);
- await p.fill('#name','Чай с мятой');await p.selectOption('#cat','Чай');
+ await register(p,{'4006381333931':tea});
+ await tab(2);await p.click('.scan-start button');await scan(p);
  await p.click('[data-grade=B]');await p.fill('#body','Записка');
- await p.setInputFiles('#file',path.join(__dirname,'..','icon-512.png'));
- await p.waitForSelector('#photo-status.complete',{timeout:45000});
- const photo=await p.getAttribute('#preview img','src');
- await reload(p);await tab(2);
- assert.equal(await p.inputValue('#name'),'Чай с мятой');
- assert.equal(await p.inputValue('#cat'),'Чай');
+ await reload(p);await tab(2);await resume(p);
+ assert.equal(await p.textContent('.product-card h2'),tea.name);
+ assert.equal(await p.textContent('.product-cat'),tea.cat);
  assert.equal(await p.inputValue('#body'),'Записка');
- assert.equal(await p.getAttribute('#preview img','src'),photo);
  assert.equal(await p.getAttribute('[data-grade=B]','aria-pressed'),'true');
  await p.fill('#body','После выхода');
  await account(p,'account-2');await tab(2);
- assert.equal(await p.inputValue('#body'),'');
- assert.equal(await p.locator('#preview img').count(),0);
- await p.fill('#name','Второй аккаунт');
- await account(p,'account-1');await tab(2);
+ assert.equal(await p.locator('.drafts').count(),0);
+ await p.click('.scan-start button');await scan(p);
+ await p.fill('#body','Второй аккаунт');
+ await account(p,'account-1');await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'После выхода');
  p.once('dialog',d=>d.dismiss());await p.click('#clear-form');
- assert.equal(await p.getAttribute('#preview img','src'),photo);
+ assert.equal(await p.inputValue('#body'),'После выхода');
  p.once('dialog',d=>d.accept());await p.click('#clear-form');
- assert.equal(await p.inputValue('#cat'),'');
- assert.equal(await p.inputValue('#name'),'');
- assert.equal(await p.inputValue('#body'),'');
- assert.equal(await p.locator('[data-grade][aria-pressed=true],#preview img').count(),0);
+ assert.equal(await p.locator('.drafts,#body').count(),0);
  await reload(p);await tab(2);
- assert.equal(await p.inputValue('#name'),'');
- await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await p.click('#edit');
- await p.fill('#body','Моя правка');await reload(p);await tab(2);
+ assert.equal(await p.locator('.drafts').count(),0);
+ await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await edit(p);
+ await p.fill('#body','Моя правка');await reload(p);await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Моя правка');
- assert.equal(await p.isDisabled('#cat'),true);
+ assert.equal(await p.locator('#cat').count(),0);
  p.once('dialog',d=>d.accept());await p.click('#clear-form');
  assert.equal(await p.evaluate(()=>window.writes),0);
  await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');
@@ -104,19 +97,20 @@ async function drafts(browser){
  await p.waitForSelector('.comment');assert.equal(await p.inputValue('.thread textarea'),'Сохранить ответ');
  await p.click('.thread form button');
  await p.waitForFunction(()=>document.querySelector('.thread textarea').value==='');
- await p.click('#edit');await p.fill('#body','Новый отзыв');
+ await edit(p);await p.fill('#body','Новый отзыв');
  await p.evaluate(()=>window.mode='error');await p.click('#send');
  await p.waitForSelector('#error .error-code');
  assert.match(await p.textContent('#error'),/не подтвердил сохранение.*SAVE-NET/);
- await reload(p);await tab(2);
+ await reload(p);await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Новый отзыв');
  await p.click('#send');await p.waitForSelector('.tile');
  await reload(p);await tab(2);
- assert.equal(await p.inputValue('#body'),'');
- await account(p,'account-2');await tab(2);assert.equal(await p.inputValue('#name'),'Второй аккаунт');
+ assert.equal(await p.locator('.drafts').count(),0);
+ await account(p,'account-2');await tab(2);await resume(p);assert.equal(await p.inputValue('#body'),'Второй аккаунт');
  await p.addInitScript(()=>Object.defineProperty(window,'indexedDB',{get(){throw Error('disabled')}}));
  await reload(p);await tab(2);
- await p.fill('#body','Только временно');await tab(1);await tab(2);
+ await p.click('.scan-start button');await scan(p);
+ await p.fill('#body','Только временно');await tab(1);await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Только временно');
  assert.match(await p.textContent('#draft-status'),/До перезагрузки/);
  assert.deepEqual(errors,[]);await p.close();
@@ -124,10 +118,10 @@ async function drafts(browser){
 }
 async function conflicts(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[tea]);
- await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await p.click('#edit');
- await p.fill('#body','Черновик отзыва');
+ await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await edit(p);
+ await register(p,{'4006381333931':tea});await p.fill('#body','Черновик отзыва');
  await p.addInitScript(row=>window.mockRows=[row],{...tea,at:400,grade:'S',body:'С другого телефона'});
- await reload(p);await tab(2);
+ await reload(p);await tab(2);await resume(p);
  assert.match(await p.textContent('main'),/После создания черновика/);
  p.once('dialog',d=>d.dismiss());await p.click('#send');
  assert.equal(await p.evaluate(()=>window.writes),0);

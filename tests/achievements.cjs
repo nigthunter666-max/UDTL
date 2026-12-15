@@ -44,7 +44,7 @@ async function existing(browser){
 async function save(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[other]);
  await profile(p,tab,0);
- await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
+ await tab(0);await p.click('[data-cat]');await p.click('.tile');await require('./scan.cjs').edit(p);
  await p.fill('#body','Чай с лимоном');await p.click('[data-grade=B]');
  await p.evaluate(()=>window.mode='stale');await p.click('#send');
  await p.waitForSelector('#error:not(:empty)');
@@ -60,7 +60,7 @@ async function save(browser){
  assert.ok(await p.locator('.award-dialog .award-spark').count()>0);
  await p.click('.award-dialog .dismiss');await p.locator('.award-dialog').waitFor({state:'detached'});
  assert.equal(await p.locator('#xp-notice').count(),0);
- await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
+ await tab(0);await p.click('[data-cat]');await p.click('.tile');await require('./scan.cjs').edit(p);
  await p.fill('#body','Отредактированный отзыв');await p.click('[data-grade=A]');await p.click('#send');
  await p.waitForSelector('.tile');
  assert.equal(await p.locator('#xp-notice').count(),0);
@@ -74,7 +74,7 @@ async function save(browser){
 }
 async function noNewAward(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[{...tea,name:'Ассам'},other]);
- await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();await p.click('#edit');
+ await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();await require('./scan.cjs').edit(p);
  await p.click('[data-grade=C]');await p.click('#send');
  await p.waitForSelector('.tile');
  assert.equal(await p.locator('#xp-notice .award-art').count(),0);
