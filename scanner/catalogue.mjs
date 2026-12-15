@@ -1,4 +1,4 @@
-// The optional text browser uses a public OFF snapshot. No query leaves
+// The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
 const latin=['a','b','v','g','d','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya'];
 function spelling(s){
@@ -9,6 +9,8 @@ function spelling(s){
   .replace(/драйв(?:[ -]?ми)?/g,m=>m.length>5?'driveme':'drive')
   .replace(/(?<![а-я])берн(?=$|[^а-я])/g,'burn').replace(/рокстар/g,'rockstar')
   .replace(/джастер/g,'juster').replace(/грин(?=$|[^а-я])/g,'green').replace(/буст/g,'boost')
+  .replace(/джин[ -]?ро/g,'jinro').replace(/чамисуль?/g,'chamisul')
+  .replace(/(?<![а-я])леру(?=$|[^а-я])/g,'leroux').replace(/чикоре[ -]?латте/g,'chicoreelatte')
   .replace(/[а-я]/g,c=>latin[c.charCodeAt(0)-1072]).replace(/[^\p{L}\p{N}]+/gu,'')
   .replace(/adrenaline?(?:rash|rush)?/g,'adrenalin').replace(/redbull?/g,'redbull')
   .replace(/dobr(?:iy|yi|yy|y)/g,'dobry').replace(/koka|coca/g,'coca')
@@ -30,7 +32,7 @@ export async function buildIndex({blocks,categories}){
   }
  }
  // Prefer manually verified labels and products sold in Russia.
- rows.sort((a,b)=>(b.flags&5)-(a.flags&5)||a.name.length-b.name.length||a.code.localeCompare(b.code));
+ rows.sort((a,b)=>(b.flags&5)-(a.flags&5)||(a.flags&16)-(b.flags&16)||a.name.length-b.name.length||a.code.localeCompare(b.code));
  return rows
 }
 export function search(rows,{query='',cat='',ru=false,offset=0}){
@@ -66,7 +68,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.69.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.71.0',import.meta.url))
     .then(res=>res.json()).then(buildIndex);
    const rows=await snapshot;
    self.postMessage({...search(rows,data),id:data.id})

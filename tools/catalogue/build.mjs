@@ -1,14 +1,30 @@
 // Rebuild offline from extract.py output. The review overrides are exact GTINs only.
 import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
-import {gzipSync} from 'node:zlib';
-import {gtin,identify,frontURL,drinkableYogurt} from '../../supabase/functions/drink-barcode/product.mjs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {gtin,identify,frontURL,archiveURL,drinkableYogurt} from '../../supabase/functions/drink-barcode/product.mjs';
 import {energyLine} from '../../supabase/functions/drink-barcode/energy.mjs';
 import {catalogueText,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import reviewed from './reviewed.json' with {type:'json'};
 import markets from './markets.json' with {type:'json'};
 
+import {retail,byCategory} from './retail.mjs';
+import {supplement} from './supplement.mjs';
+
 const items=new Map(),conflicts=new Set();
+const proposals=new Map(),rejected=new Set();
+function propose(p){
+ const id=gtin(p.code);
+ if(!id||items.has(id)||retail.has(id)||rejected.has(id))return;
+ const row=supplement(p);
+ if(!row)return;
+ const prev=proposals.get(id);
+ if(prev&&(prev[1]!==row[1]||prev[2]!==row[2])){
+  proposals.delete(id);rejected.add(id);return
+ }
+ if(!prev||!prev[3]&&row[3])proposals.set(id,row)
+}
 const verified=new Set(reviewed.map(([code])=>code)),reviewedInRussia=new Set();
 const word=/[a-zа-яё]{2}/iu;
 const exclude=/^(?:syrups?|tea-bags|dried-teas|coffee-beans|ground-coffees|instant-coffees|powdered-drinks|drink-mixes|yogurts|desserts|cheeses|soups|sauces|ice-creams|biscuits|food-supplements|chocolates|candies|baby-foods|fruit-purees|jams|whey-proteins|condensed-milks|milk-powders|coffee-capsules|alcohol-free-wines)$/;
@@ -55,7 +71,11 @@ function add(p){
 
 for(const file of process.argv.slice(2)){
  const source=createInterface({input:createReadStream(file),crlfDelay:Infinity});
- for await(const line of source)if(line)add(JSON.parse(line))
+ for await(const line of source)if(line){
+  const p=JSON.parse(line);
+  if(!p.supplementOnly)add(p);
+  propose(p)
+ }
 }
 // Many unrelated bottles can be labelled simply 'dry white wine'. Do not
 // pre-group repeated, unbranded labels unless verified against a package.
@@ -75,10 +95,10 @@ for(const group of unbranded.values()){
 const photos={},orientation={},reviewedIds=new Set();
 for(const [code,cat,name,file,raw,rotation] of reviewed){
  const id=gtin(code);
- if(!id||!frontURL(code,file)||reviewedIds.has(id))throw Error('Invalid review '+code);
+ if(!id||!(file==='archive'?archiveURL(code,raw):frontURL(code,file))||reviewedIds.has(id))throw Error('Invalid review '+code);
  reviewedIds.add(id);
- const ru=reviewedInRussia.has(code)||!!markets[code]?.source;
- if(raw!==undefined&&(!ru||!Number.isSafeInteger(raw)||raw<1))throw Error('Check photo and market '+code);
+ const ru=reviewedInRussia.has(code)||!!markets[code]?.source||retail.has(id);
+ if(raw!==undefined&&(!Number.isSafeInteger(raw)||raw<1))throw Error('Check archive photo '+code);
  if(rotation!==undefined){
   if(!raw||![3,6,8].includes(rotation))throw Error('Check orientation '+code);
   orientation[code]=rotation
@@ -95,17 +115,49 @@ for(const [code,{label}] of Object.entries(markets)){
  // Share the exact verified JPEG across these codes, even on a CDN outage.
  photos[label]=readFileSync(new URL('../../tests/fixtures/catalogue/'+label+'.jpg',import.meta.url)).toString('base64')
 }
+// Apply supplemental data after the original deduplication pass. New
+// guesses cannot displace an existing label or change its rating key.
+const illustrated=new Set(),existingKeys=new Set();
+for(const [id,{code,cat,name,art}] of retail){
+ const current=items.get(id);
+ if(current){
+  if(current[1]!==cat||current[2]!==name)throw Error('Retail conflict '+code);
+  current[4]=true;continue
+ }
+ if(conflicts.has(id))throw Error('Ambiguous code '+code);
+ illustrated.add(id);
+ items.set(id,[code,cat,name,art,true,false,true])
+}
+for(const [,cat,name] of items.values())existingKeys.add(ref({cat,name}));
+const ambiguous=new Set(),singleton=new Set();
+for(const [id,[,cat,name,,,,branded]] of proposals){
+ if(items.has(id)||conflicts.has(id)||branded)continue;
+ const key=ref({cat,name});
+ if(singleton.has(key)||existingKeys.has(key))ambiguous.add(key);
+ singleton.add(key)
+}
+for(const [id,row] of proposals){
+ const [code,cat,name,file,,,branded]=row;
+ if(items.has(id)||conflicts.has(id)||file&&!frontURL(code,file)||
+    !branded&&ambiguous.has(ref({cat,name})))continue;
+ if(!file){
+  if(!byCategory.has(cat)||!branded)throw Error('Missing category image '+code);
+  row[3]=byCategory.get(cat);
+  illustrated.add(id)
+ }
+ items.set(id,row)
+}
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
 // Adjacent GTINs often share the brand, barcode prefix and label language.
 // Group neighbours so gzip can reuse them without decompressing the whole file.
-const blocks=[],upperBounds=[],blockSize=512;
-const unique=new Set(),counts={},stats={codes:0,products:0,russia:0,ean46:0,inferred:0,reviewed:reviewed.length,alternate:0};
+const blocks=[],upperBounds=[],blockSize=2048;
+const unique=new Set(),counts={},stats={codes:0,products:0,russia:0,ean46:0,inferred:0,reviewed:reviewed.length,alternate:0,illustrated:illustrated.size};
 for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  unique.add(ref({cat,name}));
  stats.codes++;if(code.startsWith('46'))stats.ean46++;if(ru)stats.russia++;if(inferred)stats.inferred++;
  counts[cat]=(counts[cat]||0)+1;
- const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label);
+ const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label)+16*Number(illustrated.has(id));
  if(label)stats.alternate++;
  if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
  const row=[code,categories.indexOf(cat),name,file,flags];
@@ -115,8 +167,14 @@ for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  upperBounds[blocks.length-1]=id
 }
 stats.products=unique.size;
-const encoded=blocks.map(rows=>gzipSync(JSON.stringify(rows),{level:9}).toString('base64'));
-const text=JSON.stringify({source:'Open Food Facts',license:'ODbL-1.0',stats,categories,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
+// Keep standard gzip and the existing row layout for older workers.
+const pack=spawnSync(process.env.PYTHON||'python3',[fileURLToPath(new URL('compress.py',import.meta.url)),String(blocks.length)],{
+ input:blocks.map(rows=>JSON.stringify(rows)).join('\n')+'\n',encoding:'utf8',maxBuffer:12_000_000
+});
+if(pack.status!==0)throw pack.error||Error(pack.stderr||'Compression failed');
+const encoded=pack.stdout.trim().split('\n');
+if(encoded.length!==blocks.length)throw Error('Incomplete catalogue');
+const text=JSON.stringify({source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
 console.log(stats,counts,'bytes',Buffer.byteLength(text),'conflicts',conflicts.size);
 if(stats.products<1000)throw Error('Missing or incomplete source dataset');
 // Leave space for function sources and API encoding under the 5 MB limit.

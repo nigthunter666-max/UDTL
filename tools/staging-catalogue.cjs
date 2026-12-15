@@ -41,6 +41,7 @@ module.exports=async function stageCatalogue(){
    if(!entry&&args.op==='product'){
     entry=await seededProduct(code);
     if(!entry)return {data:{error:await files.read('pending/'+code+'.json')?'pending':'not_found'}};
+    if(entry.art)return {data:await resolveCode(args,store,context)};
     const photo=samples.get(entry.label?gtin(entry.label):code);
     if(photo){
      await files.insert('photos/'+photo.sha+'.json',photo);

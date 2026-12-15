@@ -89,6 +89,11 @@ assert.equal(media.get(bucket+'/codes/0'+silver+'.json').sha,media.get(bucket+'/
 assert.deepEqual(await send('product',silver),alternate);
 console.log('PASS both Zero barcodes, separate scan permissions and one pinned image');
 
+const small=await send('product','4600494666681');
+assert.deepEqual(small.drink,{cat:'Энергетики',name:'Adrenaline Rush Zero Sugar',udtl:'04600494666681'});
+assert.equal(Buffer.from(small.image,'base64').subarray(6,29).toString(),'UDTL-ART:04600494666681');
+assert.notEqual(small.image,white.image);
+assert.deepEqual(await send('product','4600494666681'),small);
 const missing='4690363226269';
 const sample=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 assert.deepEqual(await send('status',missing),{status:'missing'});

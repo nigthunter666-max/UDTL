@@ -137,7 +137,30 @@ async function run(){
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4650243874201');await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),'Gorilla Energy Green Boost');
-  console.log('PASS new energy drink, Russian search, mismatched package, first rating and offline rescan');
+  console.log('PASS new energy drink, Russian search, mismatched package, first rating and offline rescan')
+  for(const [code,name,cat] of [['3067140044971','Leroux Chicorée Latte','Цикорий'],['4607160292328','Башспирт Белебеевская Перцовая','Настойки']]){
+   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+   await scan(code);
+   assert.equal(await p.textContent('.product-card h2'),name);
+   assert.equal(await p.textContent('.product-cat'),cat);
+   assert((await p.getAttribute('.product-card a','href')).endsWith('/'+code))
+  }
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4600494521218');
+  assert.equal(await p.textContent('.product-card h2'),'Adrenaline Rush Джуси орандж');
+  await p.getByText('Иллюстрация UDTL').waitFor();
+  await p.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth===192);
+  assert.equal(await p.locator('.product-card img.pack-cut').count(),0);
+  await shot('market');
+  await require('./scan.cjs').taste(p);
+  await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4600494521218');await p.waitForSelector('.drink-info');
+  assert.equal(await p.textContent('h1'),'Adrenaline Rush Джуси орандж');
+  await p.click('#edit');
+  assert.equal(await p.locator('.taste-fields input:checked').count(),4);
+  await p.getByText('Иллюстрация UDTL').waitFor();
+  console.log('PASS rare categories, artwork attribution, first rating, rescan, taste and edit');;
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await p.click('nav [data-tab="2"]');await p.click('#browse-drinks');
   await search.getByText('Рынок РФ').click();
@@ -152,7 +175,7 @@ async function run(){
   await shot('zero');
   await require('./scan.cjs').taste(p);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
-  for(const [code,name] of [['4600494666612','Adrenaline Rush Zero Sugar'],['4600494694202','Adrenaline Rush']]){
+  for(const [code,name] of [['4600494666612','Adrenaline Rush Zero Sugar'],['4600494666681','Adrenaline Rush Zero Sugar'],['4600494694202','Adrenaline Rush']]){
    await p.reload();await p.locator('#launch').waitFor({state:'detached'});
    await scan(code);await p.waitForSelector('.drink-info');
    assert.equal(await p.textContent('h1'),name);

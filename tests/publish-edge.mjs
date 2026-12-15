@@ -1,4 +1,6 @@
 // The real Edge handler and Supabase client, with local-only Auth and RPC.
+import {runInNewContext} from 'node:vm';
+import {seededProduct,illustrationJPEG} from '../supabase/functions/drink-barcode/seed.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {stripTypeScriptTypes,createRequire} from 'node:module';
@@ -166,3 +168,22 @@ assert.equal((await send(zero,white)).status,200);
 assert.equal(Buffer.from(writes.at(-1).args.image,'base64').subarray(77,97).toString(),':UDTL:'+record.udtl);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS Zero alternative GTIN, verified white can, rejection of a classic rating and a different photo')
+
+// Exercise the actual browser reader against the JPEG returned by the
+// publisher. The local demo normally stores the original, unmarked image.
+const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const readArt=runInNewContext(page.slice(page.indexOf('function isIllustration('),page.indexOf('async function publishPhoto('))+';isIllustration',{atob});
+assert.equal(readArt(writes.at(-1).args.image),false);
+const small=await seededProduct('04600494666681');
+const illustration=illustrationJPEG(small);
+delete record.label;
+Object.assign(record,small,{sha:createHash('sha256').update(illustration).digest('hex')});
+const code='4600494666681';
+assert.equal((await send({...zero,code},white)).status,403);
+const another=illustrationJPEG(await seededProduct('04600494521218'));
+assert.equal((await send({...zero,code},another)).status,403);
+assert.equal((await send({...zero,code},illustration)).status,200);
+assert.equal(readArt(Buffer.from(illustration).toString('base64')),true);
+assert.equal(readArt(writes.at(-1).args.image),true);
+assert.equal(writes.at(-1).catalog_photo,true);
+console.log('PASS distinct illustrated GTIN, publisher pin, attribution before and after the JPEG signature')

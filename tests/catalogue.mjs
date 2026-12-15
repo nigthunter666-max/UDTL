@@ -6,11 +6,13 @@ import {partition,partitionIndex,seededProduct} from '../supabase/functions/drin
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
+import {retail,byCategory} from '../tools/catalogue/retail.mjs';
+import {supplement} from '../tools/catalogue/supplement.mjs';
 import {buildIndex,search} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
-const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','seed.mjs','requests.mjs','photos.mjs','catalogue.json','../drink-duplicates/reports.mjs'];
+const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','seed.mjs','requests.mjs','photos.mjs','illustrations.json','catalogue.json','../drink-duplicates/reports.mjs'];
 const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
 assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
 assert.equal(data.upperBounds.length,data.blocks.length);
@@ -23,9 +25,17 @@ assert.equal(searchResults('Милкис').total,searchResults('milkis').total);
 assert(searchResults('milkis').total>0);
 for(const [query,code] of [['Адреналин','4600494694202'],['Adrenaline Rush','4600494694202'],
  ['добрый мультифрукт','4607042434891'],['dobry multifrukt','4607042434891'],
- ['черноголовка мандарин','4602441021116'],['04602441021116','4602441021116']]){
+ ['04602441021116','4602441021116']]){
  assert.equal(searchResults(query).items[0].code,code,query)
 }
+for(const [query,code] of [['Джинро Чамисуль','8801048951406'],['Леру Чикоре латте','3067140044971']]){
+ assert(searchResults(query).items.some(item=>item.code===code),query)
+}
+const mandarins=searchResults('черноголовка мандарин',{ru:true}).items;
+for(const code of ['4602441021031','4602441021093','4602441021116','4602441022533','4602441022540']){
+ assert(mandarins.some(x=>x.code===code),code)
+}
+assert.equal(new Set(mandarins.map(ref)).size,1);
 assert.equal(searchResults('4602441021116',{cat:'Соки'}).total,0);
 assert.equal(searchResults('4690363226269').total,0);
 assert.equal(searchResults('4602441021117').total,0);
@@ -37,7 +47,7 @@ const zero='4600494666612',silver='4600494699481',original='4600494694202';
 assert(searchResults('Адреналин').items.some(r=>r.code==='4600494223013'));
 for(const query of ['адреналин зеро','Адреналин без сахара','Adrenaline Rush Zero Sugar','адреналин сильвер','Adrenaline Silver Energy']){
  const found=searchResults(query,{...energy,ru:true}).items;
- assert.deepEqual(found.slice(0,2).map(r=>r.code),[zero,silver],query);
+ assert.deepEqual(found.slice(0,3).map(r=>r.code),[zero,silver,'4600494666681'],query);
  assert(!found.some(r=>r.code===original))
 }
 assert(searchResults('',energy).total>=7416);
@@ -59,12 +69,13 @@ for(const code of ['0815154026093','0815154022705','4800611000293','018085400080
 }
 console.log('PASS energy expansion, Cyrillic search, verified exclusions and retained barcode links');
 const codes=new Set(),products=new Set();
+const illustrated=new Map();
 let russia=0,inferred=0,reviewed=0,alternate=0,previous='';
 assert.equal(partitionIndex('00000000000000'),0);
 assert.equal(partitionIndex('99999999999999'),data.blocks.length);
 for(let i=0;i<data.blocks.length;i++){
  const block=await partition(i);
- assert(block.length>0&&block.length<=512);
+ assert(block.length>0&&block.length<=2048);
  assert.equal(gtin(block.at(-1)[0]),data.upperBounds[i]);
  for(const [code,index,name,file,flags,raw,label] of block){
   const id=gtin(code),cat=data.categories[index];
@@ -75,9 +86,20 @@ for(let i=0;i<data.blocks.length;i++){
   if(flags&1)russia++;if(flags&2)inferred++;if(flags&4)reviewed++;
   assert(categories.has(cat)&&name.trim()===name&&name.length>0&&name.length<=100);
   assert(!/[<>]|\[UDTL|&(#?\w+);/i.test(name));
-  assert(photoURL(frontURL(label||code,file)));
+  if(flags&16){
+   assert([16,17,18].includes(flags));
+   assert.equal(file,byCategory.get(cat));
+   assert.equal(!!(flags&1),retail.has(id));
+   if(flags&1){
+    const item=retail.get(id);
+    assert.deepEqual([code,cat,name,file],[item.code,item.cat,item.name,item.art])
+   }
+   assert(!raw&&!label);
+   illustrated.set(id,{code,name,cat,art:file})
+  }else if(file==='archive')assert(raw&&flags&4);
+  else assert(photoURL(frontURL(label||code,file)));
   assert.equal(!!label,!!(flags&8));
-  if(raw!==undefined)assert(archiveURL(label||code,raw)&&flags&1);
+  if(raw!==undefined)assert(archiveURL(label||code,raw)&&flags&12);
   if(label){
    assert(gtin(label)!==id&&data.photos[label]&&raw);
    alternate++
@@ -90,7 +112,53 @@ assert.equal(products.size,data.stats.products);
 assert.equal(alternate,data.stats.alternate);
 assert.equal(reviewed,data.stats.reviewed);
 assert.deepEqual([russia,inferred,reviewed],[data.stats.russia,data.stats.inferred,samples.length]);
-assert(products.size>=1000);
+assert(products.size>=105892);
+assert(codes.size>122383&&russia>1862);
+assert.deepEqual(new Set(data.categories),categories);
+assert.equal(illustrated.size,data.stats.illustrated);
+assert(illustrated.size>0);
+for(const [id,item] of retail){
+ const product=await seededProduct(id);
+ assert.deepEqual([product?.name,product?.cat],[item.name,item.cat],item.code)
+}
+for(const [code,cat] of [['3067140044971','Цикорий'],['4056489271925','Какао'],['4607160292328','Настойки'],
+ ['4640238104956','Безалкогольное пиво'],['4600721018061','Безалкогольное пиво'],
+ ['4610093626160','Безалкогольное пиво'],['8801048178308','Соджу'],['6523413840130','Текила'],['3257150700763','Бренди']]){
+ assert.equal((await seededProduct(gtin(code)))?.cat,cat,code)
+}
+for(const code of ['6002058004089','4607003767822','6921168599592','4860009311509']){
+ assert.equal(await seededProduct(gtin(code)),null,code)
+}
+const candidate=(title,quantity='330 ml',categories_tags=[])=>supplement({code:'4006381333931',title,quantity,categories_tags,brands:'Demo',photo:'front_en.5.400'});
+assert.equal(candidate('Kombucha Green Tea')?.[1],'Чай');
+assert.equal(candidate('Cold Brew Original')?.[1],'Кофе');
+assert.equal(candidate('Jinro Plum')?.[1],'Соджу');
+assert.equal(candidate('Rich Red Wine')?.[1],'Вино');
+for(const title of ['Hot chocolate powder','Iced tea drink mix','Cola syrup','Kombucha starter kit','Lemonade hand wash',
+ 'Champagne Weinessig','Paulaner Beer Glasses','Sodasirup Eistee','Chardonnay Alcoholvrij 0%',
+ 'Organic Coconut Oil','Coconut Water Shampoo','Gin & Tonic Mix','Vodka Sauce','Instant cocoa drink','Apple cider vinegar',
+ 'Tea bags','Tuna in apple juice','Kombucha tablets','Fruit juice drink powder','Probiotic yogurt smoothie bars']){
+ assert.equal(candidate(title),undefined,title)
+}
+assert.equal(candidate('Amstel Oro 0,0 Tostada')?.[1],'Безалкогольное пиво');
+assert.equal(candidate('Carlsberg 5.0%')?.[1],'Пиво');
+for(const title of ['Budweiser Zero','Stella Artois Non alcohol','Clausthaler Pale Lager','Kronenbourg 1664 Blanc Alk.Fri']){
+ assert.equal(candidate(title)?.[1],'Безалкогольное пиво',title)
+}
+assert.equal(candidate('Surfside Iced Tea + Vodka'),undefined);
+const plain={code:'4006381333931',title:'Ice Tea Mango',brands:'Demo',categories_tags:[],quantity:'330 ml',photo:null,supplementOnly:true};
+assert.equal(supplement(plain)?.[1],'Чай');
+const soda={...plain,title:'Diet Soda, Grapefruit',categories_tags:['en:beverages','en:sodas'],quantity:''};
+assert.equal(supplement(soda)?.[1],'Газированные напитки');
+assert.equal(supplement({...soda,title:'Baking Soda'}),undefined);
+assert.equal(supplement({...soda,title:'Grapefruit'}),undefined);
+assert.equal(supplement({...soda,title:'Milk Chocolate',categories_tags:['en:beverages','en:milks']}),undefined);
+for(const change of [{brands:''},{quantity:''},{title:'Tea Powder'},{ru:true},{supplementOnly:false}]){
+ assert.equal(supplement({...plain,...change}),undefined)
+}
+assert.equal(candidate('Matcha Latte','100 g'),undefined);
+assert.equal(candidate('Coca-Cola','355 ml',['en:candies']),undefined);
+console.log('PASS all categories, source records, blocked GTINs and dry or non-drink lookalikes');
 console.log('PASS distinct valid GTINs, normalized names, categories and front image pointers',data.stats);
 const memory=new Map();
 const files={
@@ -149,6 +217,28 @@ assert.deepEqual(await resolveCode({op:'product',code:original},{read:async()=>n
 assert.deepEqual(attempts,[archiveURL(original,classic.raw),classic.url]);
 console.log('PASS Zero and Silver share a verified white label without a network call, classic stays separate, archive fallback');
 console.log('PASS',samples.length,'specific labels, zero metadata calls, offline cached rescan and leading zeros');
+// Each illustrated package is resolvable without requesting a retailer
+// or a remote photograph. A scan authorizes exactly one GTIN.
+globalThis.fetch=async()=>assert.fail('Unnecessary external request');
+const digests=new Set();
+for(const [id,{name,cat,code}] of illustrated){
+ assert.deepEqual(await call(code,'link'),{error:'scan_required'});
+ const result=await call(code),pinned=memory.get('codes/'+id+'.json');
+ assert.deepEqual(result.drink,{name,cat,udtl:id});
+ const buffer=Buffer.from(result.image,'base64');
+ assert.equal(buffer.subarray(6,29).toString(),'UDTL-ART:'+id);
+ assert.equal(buffer.readUInt16BE(buffer.length-2),0xffd9);
+ assert(!digests.has(pinned.sha));digests.add(pinned.sha)
+}
+const smallZero='4600494666681';
+const saved=await call(smallZero);
+assert.equal(ref(saved.drink),ref(white.drink));
+const pinned=memory.get('codes/'+gtin(smallZero)+'.json');
+memory.set('photos/'+pinned.sha+'.json',{image:black.image});
+assert.deepEqual(await call(smallZero),saved);
+assert.equal(ref((await call('4600494509582')).drink),ref(black.drink));
+assert.notEqual(ref((await call('4600494521218')).drink),ref(black.drink));
+console.log('PASS',digests.size,'illustrated packages, unique SHA-256 per scan, repair and rating identity');
 const code='4690363226269',image=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 const send=(op,params={},mod=false)=>resolveCode({op,code,...params},store,{actor:'a',isModerator:async()=>mod});
 assert.deepEqual(await send('status'),{status:'missing'});
@@ -187,7 +277,7 @@ assert.deepEqual(await send('suggest',submit),{status:'exists'});
 const key='photos/'+memory.get('codes/'+gtin(code)+'.json').sha+'.json';
 memory.set(key,{image:'not-the-right-bytes'});
 assert.deepEqual(await call(code),{error:'no_photo'});
-for(const other of ['4600494509582','4600494600418','4600682000334']){
+for(const other of ['2000000000015','2000000000022','2000000000039']){
  assert.deepEqual(await send('suggest',{...submit,code:other}),{status:'sent'})
 }
 assert.deepEqual(await send('suggest',{...submit,code:'96385074'}),{error:'limit'});

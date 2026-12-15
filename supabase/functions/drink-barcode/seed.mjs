@@ -1,6 +1,7 @@
 // A barcode lookup decompresses one small range on the server.
+import illustrations from './illustrations.json' with {type:'json'};
 import data from './catalogue.json' with {type:'json'};
-import {frontURL,gtin} from './product.mjs';
+import {frontURL,gtin,archiveURL} from './product.mjs';
 
 export const catalogueStats=data.stats;
 export const packagedPhoto=label=>gtin(label)?data.photos?.[label]:undefined;
@@ -36,14 +37,39 @@ export function partitionIndex(code){
   return lo
 }
 
+// The packaged snapshot is immutable for the life of this worker. Keep
+// at most one range, shared by concurrent reads of neighbouring barcodes.
+let latest;
 export async function seededProduct(code){
   if(!code||gtin(code)!==code)return null;
-  const entries=await partition(partitionIndex(code));
+  const index=partitionIndex(code);
+  if(latest?.index!==index)latest={index,rows:partition(index)};
+  const range=latest;
+  let entries;
+  try{entries=await range.rows}
+  catch(error){if(latest===range)latest=null;throw error}
   const item=entries.find(([off])=>off.padStart(14,'0')===code);
   if(!item)return null;
-  const [off,category,name,file,,raw,label]=item;
+  const [off,category,name,file,flags,raw,label]=item;
+  if(flags&16){
+    const cat=data.categories[category];
+    if(!cat||!Object.hasOwn(illustrations,file)||gtin(off)!==code)throw Error('catalogue');
+    return {name,cat,udtl:code,art:file}
+  }
   const cat=data.categories[category],url=frontURL(label||off,file);
-  if(!url||!cat||gtin(off)!==code)throw Error('catalogue');
+  if(!cat||gtin(off)!==code||(!url&&!(file==='archive'&&archiveURL(off,raw))))throw Error('catalogue');
   // Keep the scanned package ID for publish-rating and the OFF credit separate.
   return {cat,name,url,...(label?{udtl:code,label}:{off,flavour:''}),...(raw?{raw}:{})}
+}
+
+// A category illustration is not a photograph of the brand. Bind its exact
+// bytes to the scanned code, so two cans cannot authorize each other's JPEG.
+export function illustrationJPEG({art,udtl}){
+  if(!Object.hasOwn(illustrations,art)||!udtl||gtin(udtl)!==udtl)throw Error('illustration');
+  const bytes=Uint8Array.from(atob(illustrations[art]),c=>c.charCodeAt(0));
+  const tag=new TextEncoder().encode('UDTL-ART:'+udtl);
+  const jpeg=new Uint8Array(bytes.length+tag.length+4);
+  jpeg.set([255,216,255,254,0,tag.length+2]);
+  jpeg.set(tag,6);jpeg.set(bytes.subarray(2),6+tag.length);
+  return jpeg
 }

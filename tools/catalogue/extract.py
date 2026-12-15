@@ -21,6 +21,23 @@ energy = re.compile(
     r'cel[sc]ius|тонизирующ|エナジー|能量饮料|能量飲料', re.I)
 
 
+# Search titles as well as tags, including missing/mis-localized categories.
+# This intentionally over-selects. Only validated candidates can be appended.
+extra = re.compile(
+    r'\d\s*(?:[mcм]?[lл]|fl\.?\s*oz|litres?|литр)|beverage|drink|drank|boisson|bebida|getränk|'
+    r'cola|pepsi|fanta|sprite|schweppes|mirinda|7[ -]?up|orangina|dr pepper|limon|lemonade|soda|'
+    r'ice[ -]?tea|tea|thé|thee|tee|kombuch|kambuch|t[eèé] (?:fre|hel)|bubble[ -]?tea|coffee|café|'
+    r'caffe|kaffee|latte|cold brew|chicor|cicor|cocoa|cacao|kakao|kefir|ayran|milk|yogurt|lait|leche|'
+    r'milch|latte|melk|juice|jus |zumo|jugo|suco|mosto|smoothie|nectar|néctar|saft|sok |water|eau |'
+    r'agua|aqua|wasser|acqua|isoton|isotó|gatorade|powerade|drink|limonade|tonic|cocktail|mocktail|'
+    r'beer|bier|bière|lager|pilsner|pivo|cerveza|cerveja|\bipa\b|cider|cidre|sidra|kvass|'
+    r'vodka|tequila|cognac|wine|whisk|brandy|champagne|gin |gin$|liqueur|liquor|rum |rhum|vermouth|'
+    r'jinro|soju|sake|sodju|chamisul|suntory|mead|alcohol|spirit|vin |vino|wein|prosecco|'
+    r'газиров|кола|чай|квас|кефир|айран|ряженк|молоко|молочн|вода|водка|сок|смузи|морс|компот|пиво|сидр|'
+    r'коньяк|вино|лик[её]р|цикор|какао|настойк|бренди|вермут|соджу|саке|медовух|текила|джин|коктейл|'
+    r'напит|лимонад|кофе|茶|飲料|饮料|咖啡|소주|맥주|日本酒', re.I)
+
+
 def extract(file, groups, output):
     for batch in file.iter_batches(batch_size=4096, row_groups=groups, columns=columns):
         # Decode the nested photo metadata only for potential drinks.
@@ -40,12 +57,16 @@ def extract(file, groups, output):
                 continue
             generic = {p['lang']: p['text'] for p in (data['generic_name'][i] or []) if p['text']}
             description = generic.get('main') or generic.get(lang) or generic.get('en') or ''
-            if not ordinary and not energy.search(' '.join([data['brands'][i] or '', *names.values(), description, *tags])):
-                continue
+            supplement = False
+            if not ordinary:
+                label = ' '.join([data['brands'][i] or '', *names.values(), description, *tags])
+                if not energy.search(label):
+                    if not extra.search((data['quantity'][i] or '') + ' ' + label):
+                        continue
+                    supplement = True
             photos = {p['key']: p for p in (images[i].as_py() or []) if p['rev'] and front.fullmatch(p['key'] or '')}
-            if not photos:
-                continue
             order = ['front_ru', 'front_' + (lang or ''), 'front', 'front_en', *sorted(photos)]
+            photo = None
             for key in order:
                 if key not in photos:
                     continue
@@ -53,14 +74,21 @@ def extract(file, groups, output):
                 sizes = image.get('sizes') or {}
                 size = next((s for s in ('400', '200') if (sizes.get(s) or {}).get('h')), None)
                 if size:
+                    photo = f"{key}.{image['rev']}.{size}"
                     break
-            else:
-                continue
+            # A second pass in build.mjs admits only branded, specific
+            # drink records. Russian text-only additions are reviewed separately.
+            if not photo:
+                if ru or not data['brands'][i] or not (tags or data['quantity'][i]):
+                    continue
+                supplement = True
             record = dict(code=code, brands=data['brands'][i], categories_tags=tags,
                           title=names.get('ru') or names.get('main') or names.get('en') or names.get(lang),
                           quantity=data['quantity'][i], ru=ru,
-                          photo=f"{key}.{image['rev']}.{size}")
-            if not ordinary:
+                          photo=photo)
+            if supplement:
+                record['supplementOnly'] = True
+            elif not ordinary:
                 record['energyOnly'] = True
             if description:
                 record['generic_name'] = description
