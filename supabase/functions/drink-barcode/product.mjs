@@ -1,4 +1,5 @@
 import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
+import {energyHint} from './energy.mjs';
 
 // Canonical GTIN, keeping EAN-8, UPC-A and their zero-padded representations identical.
 export function gtin(value) {
@@ -91,7 +92,9 @@ export function identify(p,code) {
   const brand=catalogueText(p.brands).split(',')[0].trim();
   const tags=Array.isArray(p.categories_tags)?p.categories_tags.slice(0,100).map(t=>clean(t).toLowerCase().replace(/^[a-z]{2}:/,'')):[];
   const tagged=category(tags);
-  const cat=tagged||infer(title,tags,brand,p.quantity);
+  const previous=tagged||infer(title,tags,brand,p.quantity);
+  const energy=previous?null:energyHint(title,brand,tags,clean(p.quantity),clean(p.generic_name));
+  const cat=previous||(energy?'Энергетики':null);
   if(!cat)return {error:'category'};
   if(!tagged&&!brand&&/^(?:смузи|кефир|ряженка|тан|айран|вода|морс|компот|пиво|сидр|водка|молоко|сок|нектар|кисломолочный напиток)(?:[ .,0-9%лм-]*)$/iu.test(title))return {error:'incomplete'};
   const flavour=catalogueText(p.flavors)||(Array.isArray(p.flavors_tags)?p.flavors_tags.slice(0,3)
@@ -104,7 +107,7 @@ export function identify(p,code) {
   if(name.length>(['Соджу','Цикорий'].includes(cat)?90:100))return {error:'incomplete'};
   const url=[p.image_front_url,p.image_front_small_url].find(photoURL);
   if(!url)return {error:'no_photo'};
-  return {name,cat,flavour,off:p.code,url,...(tagged?{}:{inferred:true})}
+  return {name,cat,flavour,off:p.code,url,...(tagged||energy==='tag'?{}:{inferred:true})}
 }
 
 export function frontURL(code, file) {

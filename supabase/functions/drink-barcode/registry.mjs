@@ -5,7 +5,7 @@ import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
 import {gtin,identify,photoURL} from './product.mjs';
 export {gtin, identify} from './product.mjs';
-const fields='code,product_name_ru,product_name,product_name_en,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
+const fields='code,product_name_ru,product_name,product_name_en,generic_name,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
 const headers={'User-Agent':'UDTL/0.65 (https://github.com/nigthunter666-max/UDTL)'};
 async function request(url,limit,photo=false){
   const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(6500)});

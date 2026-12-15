@@ -31,6 +31,23 @@ for(const [name,cat] of [['Лидский квас зимняя серия','К�
 for(const title of ['Сок лимона концентрат','Сироп со вкусом кваса','Сухое молоко','Конфеты Милкис','Лимонад сироп']){
  assert.equal(fromTitle(title).error,'category',title)
 }
+const classify=(title,extra={})=>identify({code,image_front_url:url,product_name:title,...extra},canonical);
+for(const [title,extra] of [
+ ['Mystic Energy',{brands:'Adrenaline Rush'}],['Bad Apple',{brands:'Monster Energy'}],
+ ['Aurum Energy Drink',{}],['Fresa',{generic_name:'Bebida energética'}],
+ ['Boisson énergisante citron',{}],['Green Apple',{categories_tags:['ru:Энергетик']}],
+ ['Лит Энерджи',{quantity:'250 мл'}],['Енергетичний напій Воля',{}]
+])assert.equal(classify(title,extra).cat,'Энергетики',title);
+for(const [title,extra] of [
+ ['Energy Bar',{}],['Energy Drink Mix',{}],['Drink',{categories_tags:['en:Energy drink mix']}],
+ ['ENERGY DRINK',{quantity:'350 g'}],['Monster Energy Gummies',{}],['Gorilla Energy чипсы',{}],
+ ['Red Bull Organics Ginger Ale',{}],['Celsius Hydration',{brands:'Celsius'}],
+ ['Gang энергетик с земляникой',{}],['лит энерджи',{}],['Juicy Energy',{}],
+ ['Rockstar',{brands:'Rockstar',categories_tags:['it:Console Gaming']}],
+ ['Mystic Energy',{brands:'Adrenaline Rush',categories_tags:['en:energy-bars']}]
+])assert.equal(classify(title,extra).error,'category',title);
+assert.equal(classify('Monster Energy',{categories_tags:['en:beverages','en:iced-teas']}).cat,'Чай');
+console.log('PASS multilingual energy labels, non-drinks and conflicting categories');
 const tags=['en:beverages','en:desserts','en:yogurts'];
 assert.equal(fromTitle('Персик',tags).error,'category');
 assert.equal(fromTitle('Кефир фруктовый',tags).error,'category');

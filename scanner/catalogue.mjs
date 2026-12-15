@@ -3,6 +3,12 @@
 const latin=['a','b','v','g','d','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya'];
 function spelling(s){
  return s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
+  // Common Cyrillic spellings of Latin names. Never rewrite a saved name.
+  .replace(/энерджи|енерджи/g,'energy').replace(/монстр(?=$|[^а-я])/g,'monster')
+  .replace(/фл[еэ]ш(?:[ -]?ап)?/g,m=>m.length>4?'flashup':'flash')
+  .replace(/драйв(?:[ -]?ми)?/g,m=>m.length>5?'driveme':'drive')
+  .replace(/(?<![а-я])берн(?=$|[^а-я])/g,'burn').replace(/рокстар/g,'rockstar')
+  .replace(/джастер/g,'juster').replace(/грин(?=$|[^а-я])/g,'green').replace(/буст/g,'boost')
   .replace(/[а-я]/g,c=>latin[c.charCodeAt(0)-1072]).replace(/[^\p{L}\p{N}]+/gu,'')
   .replace(/adrenaline?(?:rash|rush)?/g,'adrenalin').replace(/redbull?/g,'redbull')
   .replace(/dobr(?:iy|yi|yy|y)/g,'dobry').replace(/koka|coca/g,'coca')
@@ -59,7 +65,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.65.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.68.0',import.meta.url))
     .then(res=>res.json()).then(buildIndex);
    const rows=await snapshot;
    self.postMessage({...search(rows,data),id:data.id})

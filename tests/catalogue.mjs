@@ -10,7 +10,7 @@ import {buildIndex,search} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
-const assets=['index.ts','product.mjs','registry.mjs','seed.mjs','requests.mjs','photos.mjs','catalogue.json','../drink-duplicates/reports.mjs'];
+const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','seed.mjs','requests.mjs','photos.mjs','catalogue.json','../drink-duplicates/reports.mjs'];
 const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
 assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
 assert.equal(data.upperBounds.length,data.blocks.length);
@@ -32,6 +32,22 @@ assert.equal(searchResults('4602441021117').total,0);
 assert.equal(searchResults('!!!!!').total,0);
 assert.equal(searchResults('',{offset:20}).items[0].name,rows[20].name);
 console.log('PASS local catalogue search, transliteration, flags, paging, category and exact GTIN');
+const energy={cat:'Энергетики'};
+assert(searchResults('',energy).total>=7416);
+assert(searchResults('',{...energy,ru:true}).total>=98);
+for(const [query,code] of [
+ ['лит энерджи','4680232930564'],['горилла грин буст','4650243874201'],
+ ['монстр энерджи bad apple','0070847901464'],['флэш mango','4600682036425'],
+ ['драйв ми max','4600494600449'],['бёрн apple','5060466510982'],['джастер','4630300710680']
+])assert(searchResults(query,energy).items.some(row=>row.code===code),query);
+for(const code of ['4680232930816','4600135101564','4600508729630','8906133402655']){
+ assert.equal(searchResults(code).total,0,code);
+ assert.equal(await seededProduct(gtin(code)),null)
+}
+for(const code of ['0815154026093','0815154022705','4800611000293','0180854000804','5900552078241']){
+ assert.equal((await seededProduct(gtin(code)))?.cat,energy.cat,code)
+}
+console.log('PASS energy expansion, Cyrillic search, verified exclusions and retained barcode links');
 const codes=new Set(),products=new Set();
 let russia=0,inferred=0,reviewed=0,previous='';
 assert.equal(partitionIndex('00000000000000'),0);
@@ -83,7 +99,7 @@ for(const [code,cat,name,photo] of samples){
  assert.deepEqual((await call(code,'lookup')).drink,result.drink)
 }
 assert.equal(hits,samples.length);
-console.log('PASS seven specific labels, zero metadata calls, offline cached rescan and leading zeros');
+console.log('PASS',samples.length,'specific labels, zero metadata calls, offline cached rescan and leading zeros');
 const code='4690363226269',image=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 const send=(op,params={},mod=false)=>resolveCode({op,code,...params},store,{actor:'a',isModerator:async()=>mod});
 assert.deepEqual(await send('status'),{status:'missing'});

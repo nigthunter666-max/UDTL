@@ -121,6 +121,23 @@ async function run(){
   assert.equal(await p.textContent('h1'),'Тестовый лимонад');
   await p.click('#edit');
   assert.equal(await p.locator('.taste-fields input:checked').count(),4);
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await p.click('nav [data-tab="2"]');await p.click('#browse-drinks');
+  await search.locator('select').selectOption({label:'Энергетики'});
+  await search.getByText('Рынок РФ').click();
+  await search.locator('input').fill('горилла грин буст');
+  await search.locator('[data-code="4650243874201"]').click();
+  await p.setInputFiles('#scan-photo','tests/fixtures/4680232930564.png');
+  await p.getByText(/Это другой код/).waitFor();
+  await p.setInputFiles('#scan-photo','tests/fixtures/4650243874201.png');
+  assert.equal(await p.textContent('.product-card h2'),'Gorilla Energy Green Boost');
+  assert.equal(await p.textContent('.product-cat'),'Энергетики');
+  await require('./scan.cjs').taste(p);
+  await p.click('[data-grade=A]');await p.click('#send');await p.waitForSelector('.tile');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4650243874201');await p.waitForSelector('.drink-info');
+  assert.equal(await p.textContent('h1'),'Gorilla Energy Green Boost');
+  console.log('PASS new energy drink, Russian search, mismatched package, first rating and offline rescan');
   assert.deepEqual(errors,[]);
   console.log('PASS isolated mobile search, required scan, cutout and original, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}

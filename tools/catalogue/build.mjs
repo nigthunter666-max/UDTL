@@ -3,10 +3,12 @@ import {createReadStream,writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {gzipSync} from 'node:zlib';
 import {gtin,identify,frontURL,drinkableYogurt} from '../../supabase/functions/drink-barcode/product.mjs';
+import {energyLine} from '../../supabase/functions/drink-barcode/energy.mjs';
 import {catalogueText,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import reviewed from './reviewed.json' with {type:'json'};
 
 const items=new Map(),conflicts=new Set();
+const verified=new Set(reviewed.map(([code])=>code)),reviewedInRussia=new Set();
 const word=/[a-zа-яё]{2}/iu;
 const exclude=/^(?:syrups?|tea-bags|dried-teas|coffee-beans|ground-coffees|instant-coffees|powdered-drinks|drink-mixes|yogurts|desserts|cheeses|soups|sauces|ice-creams|biscuits|food-supplements|chocolates|candies|baby-foods|fruit-purees|jams|whey-proteins|condensed-milks|milk-powders|coffee-capsules|alcohol-free-wines)$/;
 const generic=/^(?:vin(?: rouge| blanc| ros[eé])?|vino(?: tinto| blanco)?|champagne|red wine|white wine|wein|bier|bi[eè]re|lait(?: entier| demi[- ]écrémé)?|whole milk|eau(?: minérale| de source)?|cola|jus (?:de pomme|d.orange)|orange juice|apple juice|water|juice|soda|tea|milk|coffee|beer|wine|drink|energy drink|вода|сок|молоко|чай|кофе|пиво|вино|энергетик|напиток|газированный напиток|кефир|квас|неизвестно|test|тест)$/iu;
@@ -15,6 +17,7 @@ const dry=/\b(?:bags?|leaves|powder|beans?|capsules?|sachets?|instant|ground|loo
 const volume=/\s+\d+(?:[.,]\d+)?\s*(?:л|мл|cl|ml|l|литр(?:а|ов)?)\.?$/iu;
 function add(p){
  const id=gtin(p.code);
+ if(p.ru&&verified.has(p.code))reviewedInRussia.add(p.code);
  if(!id||conflicts.has(id)||!p.title||!p.photo)return;
  const tags=p.categories_tags.map(t=>t.replace(/^[a-z]{2}:/,''));
  const title=catalogueText(p.title);
@@ -26,7 +29,7 @@ function add(p){
  const product={...p,product_name:title,brands,image_front_url};
  const drink=identify(product,id);
  const inferred=!!drink.inferred;
- if(drink.error)return;
+ if(drink.error||p.energyOnly&&drink.cat!=='Энергетики')return;
  if(['Чай','Кофе','Какао','Цикорий'].includes(drink.cat)&&
     (dry.test(title)||(!liquid.test(p.quantity||'')&&!/iced|cold brew|ice tea|холодный чай|frappuccino|eistee|thé glacé/i.test(title)&&
      !tags.some(t=>['iced-teas','iced-coffees','coffee-drinks'].includes(t)))))return;
@@ -39,7 +42,9 @@ function add(p){
  if(short.length>=4&&word.test(short)&&!generic.test(short))drink.name=short;
  if(!brands&&generic.test(short))return;
  if(inferred&&!brands&&!/[а-яёa-z]{3}/i.test(short.replace(/молоко|кефир|напиток|айран|йогурт|ряженка|смузи|вода|пиво|сидр|водка|молочный|коктейль|светлое|питьевое|пастеризованное|классический|классическое/gi,'')))return;
- const row=[p.code,drink.cat,drink.name,p.photo,p.ru,inferred,!!brands];
+ // Unbranded exports often still contain the full brand and line in the name.
+ const branded=!!brands||drink.cat==='Энергетики'&&energyLine(drink.name);
+ const row=[p.code,drink.cat,drink.name,p.photo,p.ru,inferred,branded];
  const previous=items.get(id);
  if(previous&&(previous[1]!==drink.cat||previous[2]!==drink.name)){
   conflicts.add(id);items.delete(id);return
@@ -53,21 +58,23 @@ for(const file of process.argv.slice(2)){
 }
 // Many unrelated bottles can be labelled simply 'dry white wine'. Do not
 // pre-group repeated, unbranded labels unless verified against a package.
-const ambiguous=new Set(),seen=new Set();
-for(const [,cat,name,,,,branded] of items.values()){
+const unbranded=new Map();
+for(const [id,[,cat,name,,,inferred,branded]] of items){
  if(branded)continue;
- const id=ref({name,cat});
- if(seen.has(id))ambiguous.add(id);
- seen.add(id)
+ const key=ref({name,cat});
+ if(!unbranded.has(key))unbranded.set(key,[]);
+ unbranded.get(key).push({id,tagged:cat==='Энергетики'&&!inferred})
 }
-for(const [id,[,cat,name,,,,branded]] of items){
- if(!branded&&ambiguous.has(ref({name,cat})))items.delete(id)
+for(const group of unbranded.values()){
+ if(group.length<2)continue;
+ // A guessed category must not displace a unique, explicitly tagged product.
+ const tagged=group.filter(row=>row.tagged);
+ for(const row of group)if(tagged.length!==1||!row.tagged)items.delete(row.id)
 }
 for(const row of reviewed){
  if(!gtin(row[0])||!frontURL(row[0],row[3]))throw Error('Invalid review');
- items.set(gtin(row[0]),[...row,items.get(gtin(row[0]))?.[4]||false,false])
+ items.set(gtin(row[0]),[...row,reviewedInRussia.has(row[0]),false])
 }
-const verified=new Set(reviewed.map(([code])=>code));
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
 // Adjacent GTINs often share the brand, barcode prefix and label language.
