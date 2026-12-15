@@ -2,7 +2,7 @@
 // A fractional level redraws the same curves in between their two poses.
 const cupBadges=(()=>{
  'use strict';
- const cache=new Map(),pi=Math.PI,size=512;
+ const cache=new Map(),silhouettes=new Map(),pi=Math.PI,size=512;
 
  function progress(x,a,b){
   const u=Math.max(0,Math.min(1,(x-a)/(b-a)));
@@ -310,8 +310,7 @@ const cupBadges=(()=>{
   c.drawImage(material(u>=1?n:from),0,0,256,256);
   if(n>1&&u>0&&u<1)reveal(c,n,u);
   c.save();c.clip(shape(u<.5?from:n,6));
-  c.translate(128,128);c.scale(.845,.845);c.translate(-128,-128);
-  illustrate(c,n===1?1:n-1+u,n,u);
+  illustrate(c,n,u);
   c.restore();
   if(u>0&&u<1)accents(c,n,u);
   c.restore()
@@ -320,17 +319,19 @@ const cupBadges=(()=>{
   const n=Math.ceil(level);
   paint(canvas,n,level+1-n)
  }
- function illustrate(c,level,n,t){
+ function illustrate(c,n,t,silhouette=false){
+  const level=n===1?1:n-1+t;
   const phase=(n,a=.1,b=.81)=>progress(level,n-1+a,n-1+b);
   const ruined=1-phase(2,.05,.52),clean=phase(3,.1,.76);
   const lid=phase(4,.06,.55),tube=phase(5,.07,.68),base=phase(6,.03,.43),logo=phase(6,.26,.61);
   const paint=phase(7),big=phase(8),metal=phase(9),glass=phase(10,.04,.89);
   const ink='#342438',cream='#fff4d5',dark='#073860';
   c.save();
+  c.translate(128,128);c.scale(.845,.845);c.translate(-128,-128);
   c.lineCap=c.lineJoin='round';
   function fill(shape,color,line=0,edge=ink){
-   if(color){c.fillStyle=color;c.fill(shape)}
-   if(line){c.lineWidth=line;c.strokeStyle=edge;c.stroke(shape)}
+   if(color){c.fillStyle=silhouette?'#000':color;c.fill(shape)}
+   if(line){c.lineWidth=line;c.strokeStyle=silhouette?'#000':edge;c.stroke(shape)}
    return shape
   }
   const path=(d,...style)=>fill(new Path2D(d),...style);
@@ -342,7 +343,7 @@ const cupBadges=(()=>{
    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
   }
   const across=(x,w,...colors)=>grad(x,0,x+w,0,...colors);
-  const over=(amount,fn)=>{if(amount<=0)return;c.save();c.globalAlpha*=amount;fn();c.restore()};
+  const over=(amount,fn)=>{if(silhouette||amount<=0)return;c.save();c.globalAlpha*=amount;fn();c.restore()};
   function gem(x,y,r){
    c.save();c.translate(x,y);c.scale(r,r);
    path('M0 -1Q.1 -.13 .83 0Q.1 .12 0 1Q-.1 .12 -.83 0Q-.09 -.12 0 -1','#fff');c.restore()
@@ -468,7 +469,7 @@ const cupBadges=(()=>{
    c.restore()
   }
   c.restore();
-  if(logo){
+  if(logo&&!silhouette){
    c.save();c.translate(192*(1-logo),14-51*Math.sin(logo*pi));c.rotate(-2.87*(1-logo));
    const grow=1+.101*big+(n===6?.21*hit(.61,.78):0);c.scale(grow,grow);
    over(1-glass,()=>oval(0,0,44,44,'#082c66',5,metal>.5?chrome:cream));
@@ -484,6 +485,19 @@ const cupBadges=(()=>{
   over(glass,()=>{gem(58,45,14);gem(-23,70,7)});
   c.restore()
  }
+ // Never put a full badge behind a filter. The profile only receives the
+ // cup's opaque outline, with no frame, lettering, glints or colour data.
+ function silhouette(level){
+  if(!silhouettes.has(level)){
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+   const c=canvas.getContext('2d');c.scale(size/256,size/256);
+   // Centre the taller cups and their coasters in the plain badge.
+   if(level>=8)c.translate(0,-10);
+   illustrate(c,level,1,true);
+   silhouettes.set(level,canvas.toDataURL())
+  }
+  return silhouettes.get(level)
+ }
  function image(level){
   if(!cache.has(level)){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
@@ -491,5 +505,5 @@ const cupBadges=(()=>{
   }
   return cache.get(level)
  }
- return {image,draw,paint,duration,size}
+ return {image,silhouette,draw,paint,duration,size}
 })();

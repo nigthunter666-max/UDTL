@@ -9,6 +9,30 @@ const rows=[
  {...other,image:'d'.repeat(36),author:'different',body:'Совсем другой человек',nick:name},
  {...other,image:'e'.repeat(36),author:'different',body:'',nick:name,name:'Без отзыва'}
 ];
+async function silhouettes(browser){
+ const page=await browser.newPage();
+ await page.addScriptTag({path:require.resolve('../workshop/badges.js')});
+ const masks=await page.evaluate(async()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=96;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const outlines=new Set();
+  for(let n=2;n<=10;n++){
+   const img=new Image();
+   img.src=cupBadges.silhouette(n);await img.decode();
+   ctx.clearRect(0,0,96,96);ctx.drawImage(img,0,0,96,96);
+   const pixels=ctx.getImageData(0,0,96,96).data;
+   if(pixels.some((v,i)=>i%4!==3&&v))throw Error('Colour in silhouette '+n);
+   const alpha=(x,y)=>pixels[4*(96*y+x)+3];
+   if(alpha(48,48)!==255||alpha(5,48)||alpha(90,48))throw Error('Missing cup or exposed frame '+n);
+   outlines.add(canvas.toDataURL())
+  }
+  return outlines.size
+ });
+ // Colour-only upgrades share an outline. Lids, straws, bases and size changes do not.
+ assert(masks>=5);
+ await page.close()
+}
 async function check(browser,width){
  const beforeReset=width===390;
  const {page:p,errors,tab}=await openPage(browser,width,beforeReset?rows:rows.map(r=>({...r,at:xpTea.at+r.at})));
@@ -123,8 +147,20 @@ async function check(browser,width){
  await p.waitForSelector('#peer .mine-row');
  assert.equal(await p.locator('#peer .level-cup').count(),beforeReset?1:0);
  assert.equal(await p.locator('#peer [data-inspect]').count(),beforeReset?1:0);
- assert.equal(await p.locator('#peer .cup-lock').count(),beforeReset?0:1);
- assert.equal(await p.textContent('#peer .level-material'),beforeReset?'Еле живой':'Стакан скрыт');
+ assert.equal(await p.locator('#peer .cup-lock').count(),0);
+ assert.equal(await p.locator('#peer .cup-silhouette').count(),beforeReset?0:1);
+ if(beforeReset){
+  assert.equal(await p.textContent('#peer .level-material'),'Еле живой');
+ }else{
+  const shadow=p.locator('#peer .cup-badge.sealed');
+  assert.equal(await shadow.getAttribute('role'),'img');
+  assert.equal(await p.locator('#peer .level-material,#peer .cup-badge :is(img,canvas,.cup-chip)').count(),0);
+  assert.doesNotMatch(await p.innerText('#peer .level-card'),/Стакан скрыт|Снова целый/);
+  assert(await shadow.locator('.cup-silhouette').evaluate(el=>
+   getComputedStyle(el).maskImage.includes(cupBadges.silhouette(3))));
+  await shadow.click();
+  assert.equal(await p.locator('.cup-dialog').count(),0)
+ }
  assert.equal(await p.textContent('#peer .level-line b'),beforeReset?'Уровень 1':'Уровень 3');
  assert.equal(await p.textContent('#peer .level-line span'),beforeReset?'0 XP':'100 XP');
  assert.equal(await p.textContent('#peer .level-row small'),'Достижения · 2 из 12');
@@ -183,5 +219,5 @@ async function check(browser,width){
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{for(const width of [320,390,900])await check(browser,width)}finally{await browser.close()}
+ try{await silhouettes(browser);for(const width of [320,390,900])await check(browser,width)}finally{await browser.close()}
 })().catch(err=>{console.error(err.message.slice(0,600),err.stack?.split('\n').slice(-5));process.exitCode=1});
