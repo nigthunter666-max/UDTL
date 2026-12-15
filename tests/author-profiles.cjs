@@ -17,7 +17,7 @@ async function silhouettes(browser){
   canvas.width=canvas.height=96;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const outlines=new Set();
-  for(let n=2;n<=10;n++){
+  for(let n=2;n<=15;n++){
    const img=new Image();
    img.src=cupBadges.silhouette(n);await img.decode();
    ctx.clearRect(0,0,96,96);ctx.drawImage(img,0,0,96,96);
