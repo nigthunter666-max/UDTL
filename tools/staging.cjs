@@ -37,6 +37,7 @@ function browserClient(drawLabel){
     body={entry:JSON.parse(body.get('entry')),image:btoa(raw)}
    }
    const result=await request('fn',name,body,options.signal);
+   if(result.data?.image?.label)result.data.image=drawLabel(...result.data.image.label);
    if(result.data?.sample)result.data.image=drawLabel('#136fb6','#98cfee','ТЕСТ');
    return result
   }},
@@ -86,6 +87,7 @@ async function createStage(){
  // Immutable snapshot. A partial edit on disk cannot mix two builds.
  const html=stageHTML(read('index.html').toString(),fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
+ assets.set('/_stage/mango.png',read('tests/fixtures/ean13.png'));
  const manifest=JSON.parse(read('manifest.webmanifest'));
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));

@@ -68,7 +68,7 @@ async function save(browser){
  await tab(0);await p.click('[data-cat]');await p.click('.tile');
  p.once('dialog',d=>d.accept());await p.click('#delete-review');
  await p.waitForSelector('#delete-review',{state:'detached'});
- await profile(p,tab,1);
+ await profile(p,tab,0);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS confirmed writes, stale response, multiple rewards, edits and removal')
 }

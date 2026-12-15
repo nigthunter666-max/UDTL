@@ -97,5 +97,6 @@ async function run(db){
  assert((await call('get')).entries20.every(r=>!r.xpMeta));
  assert.equal((await save('Мята','/9j/green2')).own,false);
  console.log('PASS SQL migration twice, access rules, legacy edits, first save, new and copied photos, friend bonus and privacy')
+ await require('./delete-review-db.cjs')({db,sql,as,one,call,sync,a,b,c});
 }
 const db=new PGlite();run(db).catch(e=>{console.error(e.message,e.where);process.exitCode=1}).finally(()=>db.close());

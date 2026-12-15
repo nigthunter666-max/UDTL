@@ -36,6 +36,19 @@ function mock(entries20) {
         return {data:{id:window.mockAccount==='account-2'?'216547984':'345678912',items:[]}}
       }
       if(name==='udtl_avatars')return {data:null};
+      if(name==='udtl_delete_review'){
+        window.writes++;
+        if(window.mode==='error')return {error:Error('offline')};
+        if(window.mode==='unsupported')return {error:{message:'unavailable',code:'PGRST202'}};
+        if(window.mode==='stale')return {data:structuredClone({...state,deleted:args.image})};
+        if(window.mode==='conflict')return {error:{message:'changed_review',code:'P0001'},status:409};
+        const row=state.entries20.find(r=>r?.image===args.image&&r.author==='self'&&
+          r.cat===args.cat&&r.name===args.name&&r.grade===args.grade&&(r.body||'').trim()===args.body&&(r.at??null)===args.at);
+        if(!row)return {error:{message:'changed_review'}};
+        state.entries20=state.entries20.filter(r=>r?.author!=='self'||r.cat!==row.cat||r.name!==row.name);
+        if(window.mode==='lost')return {error:Error('offline')};
+        return {data:structuredClone({...state,deleted:args.image})}
+      }
       if(op==='photo'){
         window.photoCalls.push(args.id);
         window.peak=Math.max(window.peak,++window.inFlight);

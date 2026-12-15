@@ -25,7 +25,8 @@ module.exports=async function stageCatalogue(){
    if(name==='publish-rating'&&args.entry){
     const {entry,image}=args;
     const product=await store.read('codes/'+gtin(entry.code)+'.json');
-    if(!product||product.name!==entry.name||product.cat!==entry.cat||
+    if(!product)return client.functions.invoke(name,{body:args});
+    if(product.name!==entry.name||product.cat!==entry.cat||
        (product.sha&&(await files.read('photos/'+product.sha+'.json'))?.image!==image))return {error:'mismatch'};
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image},catalog_photo:true})}
    }

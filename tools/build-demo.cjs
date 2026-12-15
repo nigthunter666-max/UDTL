@@ -5,7 +5,8 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   const actor=sandbox?'staging-user':'offline-demo';
   const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
-  const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
+  let serial=0;
+  const id = () => '00000000-0000-4000-8000-' + String(++serial).padStart(12, '0');
   function label(color, accent, name) {
     const canvas = document.createElement('canvas');
     canvas.width = 400;
@@ -66,6 +67,18 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
         nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:sandbox&&body?Date.now():row.at-1000*(i+1)})
     }
   }
+  if(sandbox){
+    // A shared card for testing deletion of the original author's review.
+    // The four other B ratings remain, changing the score from 64 to 60.
+    const [post,...others]=state.entries20.filter(r=>r.name==='Колд-брю');
+    post.body='Люблю этот кофе со льдом. Даже без сахара чувствуется карамель.';
+    post.xpMeta={added:true,first:null,own:true};
+    for(const r of others)r.grade='B';
+    others[0].body='А мне больше нравится с молоком.';
+    threads.set(post.image,{mine:'heart',items:[
+      {seq:1,author:'demo-1',nick:'Алиса',body:'А где ты его нашёл?',created:post.at+60000}
+    ]})
+  }
   if(postExample){
     const first=state.entries20[0];
     first.xpMeta={first:first.at,own:true,added:true};
@@ -95,6 +108,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   function discussion({op,ids,val}) {
     const stats={};
     for (const key of ids) {
+      if(!state.entries20.some(r=>r.image===key&&r.body)){
+        if(op==='list')return {items:[],total:0};
+        continue
+      }
       const t=threads.get(key)||{items:[],mine:null};
       threads.set(key,t);
       if(op==='vote')t.mine=val==='clear'?null:val;
@@ -137,6 +154,16 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   function handle(name,p) {
     if(name==='udtl_social35')return friends(p);
     if(name==='udtl_discuss26')return discussion(p);
+    if(name==='udtl_delete_review'){
+      const {image,cat,name:title,grade,body,at}=p.args;
+      const matches=state.entries20.filter(r=>r.image===image);
+      const row=matches[0];
+      if(matches.length!==1||row.author!=='self'||row.cat!==cat||row.name!==title||
+         row.grade!==grade||(row.body||'').trim()!==body||(row.at??null)!==at)throw Error('changed_review');
+      state.entries20.splice(state.entries20.indexOf(row),1);
+      threads.delete(image);media.delete(image);
+      return structuredClone({...state,xpNow:Date.now(),deleted:image})
+    }
     if(name!=='udtl_tiers21'&&name!=='udtl_xp57')return null;
     const {op,args:a}=p;
     if(op==='photo')return media.get(a.id);
@@ -175,7 +202,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     async reserve(){return true},
     async *batches(){yield [...reportFiles.keys()].filter(k=>k.startsWith('reports/')).map(k=>k.split('/')[1].split('.')[0])}
   };
-  const codes=new Map([['04006381333931',state.entries20[0]],['00000096385074',state.entries20.find(row=>row.name==='Ванильный латте')]]);
+  // The GTIN registry owns a product and its photo independently of reviews.
+  const product=({name,cat,image})=>({name,cat,photo:media.get(image)});
+  const codes=new Map([['04006381333931',product(state.entries20[0])],
+    ['00000096385074',product(state.entries20.find(row=>row.name==='Ванильный латте'))]]);
   let profileStyle=null;
   if(sandbox)sandbox.drawLabel=label;
   (sandbox||window).supabase={createClient:()=>({
@@ -189,11 +219,19 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
         return {data:{style:structuredClone(style)}}
       }
       if(name==='drink-duplicates')return {data:await reports(body,reportStore,actor,async()=>state)};
+      if(name==='publish-rating'){
+        const entry=sandbox?body.entry:JSON.parse(body.get('entry'));
+        const item=codes.get(entry.code.padStart(14,'0'));
+        if(!item||item.name!==entry.name||item.cat!==entry.cat)return {error:'mismatch'};
+        const args={name:item.name,cat:item.cat,image:item.photo,body:entry.body,grade:entry.grade};
+        return {data:{data:handle('udtl_xp57',{op:'save',args,catalog_photo:true})}}
+      }
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
       const d=codes.get(code);
       if(!d&&body.op==='product')return {data:{error:'demo_only'}};
-      return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
+      return {data:{drink:d?{name:d.name,cat:d.cat,udtl:code}:null,
+        image:d&&body.op==='product'?d.photo:undefined}}
     }},
     auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:actor}}}}),signOut:async()=>{
      try{
@@ -203,7 +241,12 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
      try{indexedDB.deleteDatabase('udtl-drafts-v1:offline-demo')}catch{}
      return {}
     }},
-    rpc:async(name,p)=>({data:handle(name,p)})
+    rpc:async(name,p)=>{
+      try{return {data:handle(name,p)}}catch(e){
+        if(e.message==='changed_review')return {error:{message:e.message,code:'P0001'},status:409};
+        throw e
+      }
+    }
   })};
 }
 if(require.main!==module){module.exports=installDemo;return}
