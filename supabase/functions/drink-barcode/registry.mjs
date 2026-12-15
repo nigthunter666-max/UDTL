@@ -1,3 +1,5 @@
+import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
+
 // Canonical GTIN, keeping EAN-8, UPC-A and their zero-padded representations identical.
 export function gtin(value) {
   if (typeof value !== 'string' || !/^(?:\d{8}|\d{12,14})$/.test(value) || /^0+$/.test(value)) return null;
@@ -8,7 +10,7 @@ export function gtin(value) {
 }
 
 const fields='code,product_name_ru,product_name,product_name_en,brands,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
-const headers={'User-Agent':'UDTL/0.61 (https://github.com/nigthunter666-max/UDTL)'};
+const headers={'User-Agent':'UDTL/0.61.1 (https://github.com/nigthunter666-max/UDTL)'};
 const clean=value=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim():'';
 const key=s=>s.toLowerCase().replace(/[^a-zа-яё0-9]/gu,'');
 const categories=[
@@ -30,13 +32,13 @@ const categories=[
  ['Растительные напитки',/plant-based-milks?|plant-milks?|milk-substitutes?|(?:oat|soy|almond|rice)-drinks?/],
  ['Кисломолочные напитки',/yogurt-drinks?|drinkable-yogurts?|kefirs?|fermented-milks?|кефир/],
  ['Молоко',/milks?|молоко/],['Соки',/juices?|fruit-nectars?|соки/],
- ['Лимонады',/lemonades?|лимонады/],['Вода',/waters?|вода/],
+ ['Газированные напитки',/lemonades?|лимонады?/],['Вода',/waters?|вода/],
  ['Газированные напитки',/sodas?|colas?|carbonated-drinks?|газированные-напитки/]
 ];
 function category(tags) {
   if(!Array.isArray(tags))return;
   const list=tags.slice(0,100).map(t=>clean(t).toLowerCase().replace(/^[a-z]{2}:/,''));
-  if(!list.some(t=>/^(?:beverages|drinks|напитки|milks|milk|drinkable-yogurts|kefirs|alcoholic-beverages|waters|sodas|energy-drinks|iced-teas|fruit-juices)$/.test(t)))return;
+  if(!list.some(t=>/^(?:beverages|drinks|напитки|milks|milk|drinkable-yogurts|kefirs|alcoholic-beverages|waters|sodas|lemonades?|лимонады?|energy-drinks|iced-teas|fruit-juices)$/.test(t)))return;
   if(list.some(t=>/^(?:syrups|coffee-beans|ground-coffees|tea-bags|dried-teas|powdered-drinks|drink-mixes)$/.test(t)))return;
   return categories.find(([,pattern])=>{
     const re=new RegExp('(?:^|-)(?:'+pattern.source+')$','u');
@@ -51,15 +53,16 @@ export function identify(p,code) {
   if(!p||gtin(p.code)!==code)return {error:'not_found'};
   const cat=category(p.categories_tags);
   if(!cat)return {error:'category'};
-  const title=clean(p.product_name_ru)||clean(p.product_name)||clean(p.product_name_en);
-  const brand=clean(p.brands).split(',')[0].trim();
-  const flavour=clean(p.flavors)||(Array.isArray(p.flavors_tags)?p.flavors_tags.slice(0,3)
-    .map(v=>clean(v).replace(/^[a-z]{2}:/,'').replaceAll('-',' ')).filter(Boolean).join(', '):'');
+  const title=catalogueText(p.product_name_ru)||catalogueText(p.product_name)||catalogueText(p.product_name_en);
+  const brand=catalogueText(p.brands).split(',')[0].trim();
+  const flavour=catalogueText(p.flavors)||(Array.isArray(p.flavors_tags)?p.flavors_tags.slice(0,3)
+    .map(v=>catalogueText(v).replace(/^[a-z]{2}:/,'').replaceAll('-',' ')).filter(Boolean).join(', '):'');
   if(!key(title)||title.startsWith('[UDTL')||flavour.length>60)return {error:'incomplete'};
   const shortBrand=brand.length<=30&&key(brand)&&!key(title).includes(key(brand))&&!key(brand).includes(key(title));
   let name=shortBrand?brand+' '+title:title;
   if(flavour&&!key(name).includes(key(flavour)))name+=' · '+flavour;
-  if(name.length>(['Газированные напитки','Соджу','Цикорий'].includes(cat)?90:100))return {error:'incomplete'};
+  name=catalogueEntry({cat,name}).name;
+  if(name.length>(['Соджу','Цикорий'].includes(cat)?90:100))return {error:'incomplete'};
   const url=[p.image_front_url,p.image_front_small_url].find(photoURL);
   if(!url)return {error:'no_photo'};
   return {name,cat,flavour,off:p.code,url}
@@ -91,8 +94,8 @@ async function photo(url){
 }
 function visible(drink){
   if(!drink)return null;
-  const {name,cat,flavour,off}=drink;
-  return off?{name,cat,flavour,off}:{name,cat}
+  const {name,cat,flavour,off}=catalogueEntry(drink);
+  return off?{name,cat,flavour:catalogueText(flavour),off}:{name,cat}
 }
 // Existing UDTL links have priority. Only catalogue data can create a new link.
 // The upload service checks the pinned SHA-256 of the exact catalogue JPEG.

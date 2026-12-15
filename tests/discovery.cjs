@@ -14,7 +14,7 @@ async function picker(browser,width){
  await tab(1);
  const button=p.locator('#open-categories'),dialog=p.locator('#category-picker');
  const search=dialog.locator('input'),options=dialog.locator('[data-add]');
- assert.equal(await button.locator('.total').textContent(),'37');
+ assert.equal(await button.locator('.total').textContent(),'36');
  assert.equal(await p.locator('main [data-add]').count(),0);
  assert.equal(await p.locator('.collection').count(),1);
  assert.ok((await button.boundingBox()).height<=48);
@@ -23,8 +23,8 @@ async function picker(browser,width){
  assert.equal(await dialog.locator('details').count(),6);
  assert.equal(await dialog.locator('[data-add]:visible').count(),0);
  const names=await options.allTextContents();
- assert.equal(names.length,37);assert.equal(new Set(names).size,names.length);
- assert.ok(!names.includes('Чай'));
+ assert.equal(names.length,36);assert.equal(new Set(names).size,names.length);
+ assert.ok(!names.includes('Чай'));assert.ok(!names.includes('Лимонады'));
  await fit(p);
  await dialog.locator('summary').first().click();
  await dialog.locator('[data-add="Вода"]').waitFor();
@@ -40,7 +40,7 @@ async function picker(browser,width){
  }
  await search.fill('цИКОр');
  assert.deepEqual(await options.allTextContents(),['Цикорий']);
- for(const query of ['газированные нап','ГАЗИРОВКА']){
+ for(const query of ['газированные нап','ГАЗИРОВКА','Лимонад','лимонады']){
   await search.fill(query);
   assert.deepEqual(await options.allTextContents(),['Газированные напитки'])
  }
@@ -133,7 +133,7 @@ async function boundary(browser){
  await tab(1);
  await p.fill('#query','цитрус');
  const matches=await p.locator('[data-match]').evaluateAll(list=>list.map(x=>x.dataset.group));
- assert.deepEqual(matches,[...Array(26).fill('Лимонады'),'Чай']);
+ assert.deepEqual(matches,[...Array(26).fill('Газированные напитки'),'Чай']);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS ties across pagination, independent following category, grouped search even with a higher score in another category')
 }
@@ -155,7 +155,7 @@ async function extremes(browser,names){
     }),1)
    }
    await p.setViewportSize({width:320,height:760});
-   for(const category of ['Цикорий','Газированные напитки','Лимонады','Соджу','Водка','Саке']){
+   for(const category of ['Цикорий','Газированные напитки','Соджу','Водка','Саке']){
     await p.selectOption('#category',category);
     assert.equal(await p.locator('[data-match]').count(),1);
     assert.equal(await p.getAttribute('[data-match]','data-group'),category)

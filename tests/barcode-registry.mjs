@@ -12,7 +12,7 @@ const code='4006381333931',canonical=gtin(code);
 const url='https://images.openfoodfacts.org/images/products/400/638/133/3931/front_ru.7.400.jpg';
 const p={code,brands:'Лето',product_name_ru:'Лимонад',product_name:'Lemonade',flavors:'Лайм',
  categories_tags:['en:beverages','en:carbonated-drinks','en:lemonades'],image_front_url:url};
-const drink={name:'Лето Лимонад · Лайм',cat:'Лимонады',flavour:'Лайм',off:code};
+const drink={name:'Лето Лимонад · Лайм',cat:'Газированные напитки',flavour:'Лайм',off:code};
 assert.deepEqual(identify(p,canonical),{...drink,url});
 for(const [fields,error] of [
  [{code:'96385074'},'not_found'],[{categories_tags:['en:food']},'category'],
@@ -50,3 +50,25 @@ map.set('codes/'+canonical+'.json',{cat:'Соки',name:'Яблоко'});
 assert.deepEqual(await ask('product'),{drink:{cat:'Соки',name:'Яблоко'}});
 assert.equal(photos,6);
 console.log('PASS GTIN, verified product, trusted image origin, category, flavour, fallback, concurrent imports, pinned image and legacy links')
+
+// The public catalogue and already-pinned 0.61.0 metadata must agree.
+const mandarin={...p,code:'4602441021116',brands:'Черноголовка',
+ product_name_ru:'Газированный напиток &quot;Мандарин&quot;',flavors:'',
+ categories_tags:['en:beverages','en:carbonated-drinks','en:sodas']};
+const title='Черноголовка «Мандарин»';
+for(const variety of ['&quot;Мандарин&quot;','&#34;Мандарин&#34;','&#x22;Мандарин&#x22;',
+ '&amp;quot;Мандарин&amp;quot;','«Мандарин»','“Мандарин”']){
+ const item=identify({...mandarin,product_name_ru:'Газированный напиток '+variety},gtin(mandarin.code));
+ assert.equal(item.name,title);
+ assert.equal(item.cat,'Газированные напитки')
+}
+const exotic=identify({...p,brands:'A&amp;B',flavors:'Лайм&nbsp;&amp; мята',product_name_ru:'Лимонад'},canonical);
+assert.equal(exotic.name,'A&B Лимонад · Лайм & мята');
+assert.equal(exotic.flavour,'Лайм & мята');
+const stored={name:'Черноголовка Газированный напиток &quot;Мандарин&quot;',cat:'Лимонады',flavour:'',off:mandarin.code};
+map.set('codes/'+gtin(mandarin.code)+'.json',stored);
+assert.deepEqual((await resolveCode({op:'lookup',code:stored.off},store)).drink,
+ {...stored,name:title,cat:'Газированные напитки'});
+assert.equal(stored.cat,'Лимонады');
+assert.equal(identify({...p,categories_tags:['en:lemonades']},canonical).cat,'Газированные напитки');
+console.log('PASS provider entities, cached barcodes and a single category for sodas and lemonades')

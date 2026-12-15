@@ -40,9 +40,9 @@ function installDemo(reports,xpExample,postExample,community) {
     media.set(image,label(color,accent,brand));
     state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()-Math.max(0,Math.floor((8-state.entries20.length)/3))*86400000});
   }
-  seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
-  seed('Лимонады','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
-  seed('Лимонады','Дикий тархун','C','#007e6b','#c1ef76','WILD');
+  seed('Газированные напитки','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
+  seed('Газированные напитки','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
+  seed('Газированные напитки','Дикий тархун','C','#007e6b','#c1ef76','WILD');
   seed('Чай','Зелёный чай с манго','A','#627e2b','#ffca46','LEAF','Совсем не приторный.');
   seed('Чай','Чёрный чай с персиком','S','#923251','#ffa678','TEA');
   seed('Кофе','Колд-брю','A','#442c2e','#ed9e63','COLD','','self');
@@ -220,7 +220,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.61.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.61.1 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
@@ -237,6 +237,6 @@ const html=input
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 const result=args.includes('--cups')?require('./cup-demo.cjs')(html):
- postExample?html.replace('else rank();\nrefreshDirectory(true);',"else detail('Лимонады',drinkId('Лимонады','Манго и лайм'));\nrefreshDirectory(true);"):
+ postExample?html.replace('else rank();\nrefreshDirectory(true);',"else detail('Газированные напитки',drinkId('Газированные напитки','Манго и лайм'));\nrefreshDirectory(true);"):
  xpExample?html.replace('else rank();\nrefreshDirectory(true);','else xpGuide(myProgress(),()=>showAchievements(0));\nrefreshDirectory(true);'):html;
 fs.writeFileSync(args.find(arg=>!arg.startsWith('--'))||'demo.html',result);

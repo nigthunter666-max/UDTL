@@ -119,7 +119,7 @@ Deno.serve(async req=>{
     const index=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-drink-codes-v1');
     const lookup=await index.download('codes/'+code+'.json',{},{cache:'no-store'});
     if(lookup.error)return response(503,{error:'registry'});
-    const product=JSON.parse(await lookup.data.text());
+    const product=catalogueEntry(JSON.parse(await lookup.data.text()));
     const label=catalogueEntry({cat,name});
     if(!product.off||gtin(product.off)!==code||product.name!==label.name||product.cat!==label.cat||
        jpeg.length>115000||await digest(jpeg)!==product.sha)return response(403,{error:'product_mismatch'});

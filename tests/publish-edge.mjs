@@ -130,3 +130,9 @@ console.log('PASS required GTIN, names, categories, catalogue image digest, stor
 assert.equal((await send({...fields,cat:record.cat,name:record.name,xp:true})).status,200);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS imported images keep their source and do not award personal photo XP')
+Object.assign(record,{cat:'Лимонады',name:'Черноголовка Газированный напиток &quot;Мандарин&quot;'});
+const corrected={...fields,cat:'Лимонады',name:'[UDTL1:G] Черноголовка «Мандарин»'};
+assert.equal((await send({...corrected,name:'[UDTL1:G] Черноголовка «Вишня»'})).status,403);
+assert.equal((await send(corrected)).status,200);
+assert.equal(writes.at(-1).args.name,corrected.name);
+console.log('PASS publishing a corrected label against the original pinned product without relaxing flavour validation')

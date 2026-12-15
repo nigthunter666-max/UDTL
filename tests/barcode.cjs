@@ -87,7 +87,7 @@ async function external(browser){
  await p.evaluate(()=>window.fromOff=true);
  await tab(1);await p.click('.scan-button');await scan(p);
  assert.equal(await p.innerText('.product-card h2'),'Манго · Лайм');
- assert.equal(await p.innerText('.product-cat'),'Лимонады');
+ assert.equal(await p.innerText('.product-cat'),'Газированные напитки');
  assert(await p.locator('.product-card img').evaluate(img=>img.src.endsWith(window.jpeg)));
  await p.fill('#body','Освежает');await p.click('[data-grade=S]');
  await p.evaluate(()=>window.otherProduct=true);await p.click('#send');await p.getByText(/Код больше не соответствует/).waitFor();

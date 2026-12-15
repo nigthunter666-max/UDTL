@@ -182,3 +182,19 @@ for(const [cat,base,prefix,name,image] of [
  assert.equal(pinned.posts[ref(row)],undefined)
 }
 console.log('PASS pins on extended categories use the public category and name')
+
+{
+ const normalization=src=>src.slice(src.indexOf('const sodaCategory='),src.indexOf('\n}',src.indexOf('function catalogueEntry(row)'))+2).replaceAll('export function','function');
+ assert.equal(normalization(web),normalization(edge));
+ const {reports,catalogueEntry}=await import('../supabase/functions/drink-duplicates/reports.mjs');
+ const oldFanta={...first,cat:'Лимонады',name:'Фанта',author:'self'};
+ const equivalent={...oldFanta,name:'[UDTL1:G] Fanta',author:'friend',image:'n'.repeat(36)};
+ assert.equal(ref(catalogueEntry(oldFanta)),ref(catalogueEntry(equivalent)));
+ const saved={version:3,links:{'Лимонады:фантаапельсин':{cat:'Лимонады',name:'Фанта'}},
+  owners:{'Лимонады:fanta':{photo:oldFanta.image,account:null}},resolved:{}};
+ const previous=await reports({op:'links',posts:true},{latest:async()=>structuredClone(saved)},'owner',
+  async()=>({entries20:[oldFanta,equivalent]}));
+ assert.equal(previous.posts['Газированные напитки:fanta'],oldFanta.image);
+ assert.equal(previous.links['Газированные напитки:фантаапельсин'].cat,'Газированные напитки');
+ console.log('PASS old category aliases, moderator links, creator pins and identical catalogue normalization')
+}

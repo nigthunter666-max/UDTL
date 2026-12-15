@@ -92,7 +92,7 @@ async function compatibility(browser,cat,name,body,base,prefix){
  console.log('PASS',name,cat,'scanned photo, isolated storage key, refresh, original category, edit')
 }
 async function failure(browser){
- const cat='Лимонады',body='Мандариновый вкус';
+ const cat='Газированные напитки',body='Мандариновый вкус';
  const {page:p,tab,errors}=await prepare(browser,cat,'Мандарин',body);
  await p.evaluate(()=>window.failReads=2);
  await showError(p,/ещё не отправлена/);
@@ -104,7 +104,7 @@ async function failure(browser){
   ['bad_photo','P0001',400,/фото/],['bad_category','42501',403,/аккаунт/],
   ['not public','23514',400,/23514/],['bad_category','P0001',429,/много попыток/]
  ]){
-  await reject(p,cat,msg,code,status);await showError(p,pattern)
+  await reject(p,'Лимонады',msg,code,status);await showError(p,pattern)
  }
  await p.evaluate(()=>{window.reject=null;window.lost='before'});
  await showError(p,/не подтвердил/);
@@ -116,7 +116,7 @@ async function failure(browser){
  await p.waitForSelector('.product-card img');
  await p.evaluate(()=>window.failReads=1);
  await p.click('#send');await p.waitForSelector('.tile');
- assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[cat,'Мандарин',true]]);
+ assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[['Лимонады','[UDTL1:G] Мандарин',true]]);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS no second write on permission, rate limit, unrelated validation or lost request, restore draft with photo')
 }
@@ -146,7 +146,7 @@ async function outbox(browser){
  await p.waitForFunction(()=>window.calls.length===1);
  assert.equal(await p.evaluate(()=>window.lastUploadId),request);
  assert.equal(await p.evaluate(()=>window.calls[0].body),'Новое мнение');
- await p.waitForSelector('[data-cat="Лимонады"]');
+ await p.waitForSelector('[data-cat="Газированные напитки"]');
  await p.locator('#transfer-status').waitFor({state:'hidden'});
  await tab(2);
  await p.waitForSelector('.scan-start');assert.equal(await p.locator('.drafts').count(),0);
