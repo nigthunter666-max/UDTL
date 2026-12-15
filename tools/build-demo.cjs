@@ -1,7 +1,7 @@
 // node tools/build-demo.cjs [output.html] — offline sample, isolated demo data, no credentials.
 const fs = require('node:fs');
 const path = require('node:path');
-function installDemo(reports,xpExample) {
+function installDemo(reports,xpExample,postExample) {
   const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
@@ -56,6 +56,14 @@ function installDemo(reports,xpExample) {
       const image=id();media.set(image,media.get(row.image));
       state.entries20.push({...row,image,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
     }
+  }
+  if(postExample){
+    const first=state.entries20[0];
+    first.xpMeta={first:first.at,own:true,added:true};
+    seed(first.cat,first.name,'B','#f99620','#f9dc38','MANGO','Мне больше нравится со льдом. Так меньше чувствуется сладость.');
+    threads.set(first.image,{mine:null,items:[
+      {seq:1,author:'demo-1',nick:'Алиса',body:'А лайм сильно кислит?',created:Date.now()-190000}
+    ]})
   }
   if(xpExample){
     // Leave one rating until the daily goal. Every rotating category has
@@ -193,7 +201,7 @@ const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','function
 const cups=fs.readFileSync(path.join(__dirname,'..','cup-levels.js'),'utf8');
 const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
 notices.push(workshop('LICENSE-three').toString());
-const args=process.argv.slice(2),xpExample=args.includes('--xp');
+const args=process.argv.slice(2),xpExample=args.includes('--xp'),postExample=args.includes('--post');
 const html=input
  .replace(/<script src="\.\/experience\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','experience.js'),'utf8')+'</script>')
  .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")
@@ -203,11 +211,11 @@ const html=input
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
- .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+')</script>')
+ .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+')</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.57.6 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.57.7 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
@@ -224,5 +232,6 @@ const html=input
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 const result=args.includes('--cups')?require('./cup-demo.cjs')(html):
+ postExample?html.replace('else rank();\nrefreshDirectory(true);',"else detail('Лимонады',drinkId('Лимонады','Манго и лайм'));\nrefreshDirectory(true);"):
  xpExample?html.replace('else rank();\nrefreshDirectory(true);','else xpGuide(myProgress(),()=>showAchievements(0));\nrefreshDirectory(true);'):html;
 fs.writeFileSync(args.find(arg=>!arg.startsWith('--'))||'demo.html',result);

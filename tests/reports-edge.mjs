@@ -9,7 +9,7 @@ const aliases=src=>src.match(/for\(const \[cat,\.\.\.names\] of \[[\s\S]*?\]\)\{
 assert.equal(aliases(readFileSync(new URL('../index.html',import.meta.url),'utf8')),
  aliases(readFileSync(new URL('../supabase/functions/drink-duplicates/reports.mjs',import.meta.url),'utf8')));
 const credentials={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'server'};
-let serve,storage=false,quota=false;
+let serve,storage=false,quota=false,xp=false;
 globalThis.Deno={env:{get:k=>credentials[k]},serve:callback=>{serve=callback}};
 const media=new Map(),entries20=['Адреналин','Адреналин Раш','Раш','Rush','Раш Zero'].map((name,i)=>({
  name,cat:i===2?'Лимонады':'Энергетики',grade:'A',author:String(i),image:String(i).repeat(36)
@@ -23,7 +23,10 @@ globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
  if(path==='/auth/v1/user')return token==='Bearer invalid'?reply({message:'expired'},401):reply({id:token.slice(7)});
- if(path==='/rest/v1/rpc/udtl_tiers21'&&token!=='Bearer server')return reply({entries20,mod:token==='Bearer mod'});
+ if(path==='/rest/v1/rpc/udtl_xp57'&&token!=='Bearer server'&&!xp)return reply({code:'PGRST202',message:'Not deployed'},404);
+ if(['/rest/v1/rpc/udtl_tiers21','/rest/v1/rpc/udtl_xp57'].includes(path)&&token!=='Bearer server'){
+  return reply({entries20:entries20.map(r=>({...r,author:'Bearer '+r.author===token?'self':r.author})),mod:token==='Bearer mod'})
+ }
  if(token!=='Bearer server')throw Error('wrong session');
  if(path==='/storage/v1/bucket/'+bucket)return storage?reply({public:false}):missing();
  if(path==='/storage/v1/bucket'&&req.method==='POST'){
@@ -93,3 +96,63 @@ assert.equal((await send('report',{a:d,b:c})).status,'reviewed');
 assert.deepEqual((await send('links')).links,result.links);
 assert.equal(media.size>0,true);
 console.log('PASS auth, role, valid pair, reversed duplicates, rate limit, concurrent moderators, transitive links, rejection and public response')
+
+// An owner is derived from the caller's catalogue. Neither supplied role nor
+// the most recent (or oldest visible) review can confer post ownership.
+const web=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const edge=readFileSync(new URL('../supabase/functions/drink-duplicates/reports.mjs',import.meta.url),'utf8');
+const cats=[...web.split('const categoryGroups=[')[1].split('const categories=')[0].matchAll(/^  \[([^\]]+)\]/gm)].map(x=>x[1]);
+assert.equal(cats.length,6);
+assert.equal(edge.split('const categories=new Set([')[1].split(']);')[0].replace(/\s/g,''),cats.join(',').replace(/\s/g,''));
+const first={name:'Молочный',cat:'Кофе',author:'writer',grade:'A',at:10,image:'e'.repeat(36)};
+entries20.push(first);
+const original=ref(first),edit={source:original,cat:'Цикорий',name:'Цикорий с молоком',posts:true};
+const dest=ref(edit);
+const owner=(op,params)=>send(op,params,'writer');
+const pinned=await owner('pin',{source:original,posts:true});
+assert.equal(pinned.status,'pinned');
+assert.equal(pinned.posts[original],first.image);
+assert.equal((await owner('pin',{source:original})).version,pinned.version);
+const secondReview={...first,at:15,author:'mod',image:'f'.repeat(36)};
+entries20.push(secondReview);
+first.at=35;first.image='9'.repeat(36);
+assert.equal((await mod('correct',{...edit,version:pinned.version,author:'self',photo:first.image,account:'writer',mod:true})).error,'forbidden');
+assert.equal((await mod('pin',{source:original})).error,'forbidden');
+assert.equal((await owner('correct',{...edit,version:pinned.version-1})).error,'stale');
+for(const change of [{name:'   '},{name:'a'.repeat(101)},{cat:'Еда'},{name:'Привет\nмир'}])
+ assert.equal((await owner('correct',{...edit,version:pinned.version,...change})).error,'invalid');
+assert.equal((await owner('correct',{...edit,version:pinned.version,cat:'Энергетики',name:'Adrenalin'})).error,'occupied');
+const race2=await Promise.all([edit,{...edit,name:'Цикорий с какао'}].map(body=>owner('correct',{...body,version:pinned.version})));
+assert.equal(race2.filter(x=>x.status==='corrected').length,1);
+assert.equal(race2.filter(x=>x.error==='stale').length,1);
+const saved=race2.find(x=>x.status==='corrected'),target=ref(saved.links[original]);
+assert.equal(saved.posts[target],first.image);
+assert.equal((await mod('links',{posts:true})).posts[target],first.image);
+assert.deepEqual(Object.keys(saved).sort(),['links','posts','status','version']);
+assert.equal((await mod('correct',{...edit,source:target,version:saved.version})).error,'forbidden');
+const rename=await owner('correct',{...edit,source:target,version:saved.version,name:'ЦИКОРИЙ С МОЛОКОМ'});
+assert.equal(rename.status,'corrected');
+assert.equal(ref(rename.links[original]),dest);
+assert.equal(rename.links[target].name,'ЦИКОРИЙ С МОЛОКОМ');
+entries20.splice(entries20.indexOf(first),1);
+assert.equal((await mod('links',{posts:true})).posts[dest],null);
+assert.equal((await mod('correct',{...edit,source:dest,version:rename.version})).error,'forbidden');
+const legacy={...first,name:'Старый пост',image:'g'.repeat(36)};
+entries20.push(legacy,{...legacy,author:'reader',image:'h'.repeat(36),at:50});
+assert.equal((await owner('correct',{...edit,source:ref(legacy),version:rename.version})).error,'forbidden');
+xp=true;legacy.xpMeta={added:true};
+assert.equal((await owner('pin',{source:ref(legacy)})).status,'pinned');
+console.log('PASS post ownership, stale/invalid input, spoofed moderator, photo replacement, hidden author, XP creator, collisions and race')
+
+// A second participant may preserve the original photo before reviewing.
+// They cannot claim ownership, even if they write the next review first.
+const unclaimed={name:'Колокольчик',cat:'Газированные напитки',author:'writer',grade:'A',at:10,image:'i'.repeat(36)};
+entries20.push(unclaimed);
+const key2=ref(unclaimed);
+const anchor=await send('pin',{source:key2,author:'self',photo:secondReview.image,posts:true});
+assert.equal(anchor.posts[key2],unclaimed.image);
+entries20.push({...unclaimed,author:'reader',image:'j'.repeat(36),at:25});
+const proposal={source:key2,cat:unclaimed.cat,name:'Колокольчик Лимон',version:anchor.version};
+assert.equal((await send('correct',proposal)).error,'forbidden');
+assert.equal((await owner('correct',proposal)).status,'corrected');
+console.log('PASS the first guest review never takes ownership, including in Газированные напитки')

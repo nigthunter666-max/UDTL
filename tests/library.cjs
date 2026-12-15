@@ -63,10 +63,14 @@ async function lists(browser,width){
  await p.evaluate(()=>window.mode='stale');await p.click('#send');
  await p.waitForFunction(()=>document.querySelector('#error').textContent.includes('подтвердил'));
  assert.deepEqual(await saved(p),data);
- await p.evaluate(()=>window.mode='lag');await p.click('#send');await p.click('#to-library');
+ await p.evaluate(()=>window.mode='lag');await p.click('#send');await p.waitForSelector('#to-library');
+ if(await p.locator('#xp-notice .dismiss-notice').isVisible())await p.click('#xp-notice .dismiss-notice');
+ await p.click('#to-library');
  assert.deepEqual(await badgeText(p),['AB','FA','F','S']);
  await items.first().click();await p.click('#edit');
- await p.fill('#body','Новое описание');await p.click('#send');await p.click('#to-library');
+ await p.fill('#body','Новое описание');await p.click('#send');await p.waitForSelector('#to-library');
+ if(await p.locator('#xp-notice .dismiss-notice').isVisible())await p.click('#xp-notice .dismiss-notice');
+ await p.click('#to-library');
  assert.deepEqual(await badgeText(p),['AB','FA','F','S']);
  // Only the current rating survives in some server snapshots.
  await p.addInitScript(row=>window.mockRows=[row],{...tea,at:day(40),grade:'B'});

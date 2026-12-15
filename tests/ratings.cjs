@@ -165,7 +165,7 @@ async function test(browser,width,rows) {
   await page.click('#to-library');
   assert.equal(await page.textContent('h2'),'Все оценки · 1');
   await page.click('main [data-item]');
-  assert.equal(await page.locator('.review>p').first().textContent(),'Новое мнение');
+  assert.equal(await page.locator('.review:has(#delete-review)>p').textContent(),'Новое мнение');
   await page.click('#edit');
   if(width===390){
     const face=page.locator('#mood-face');
@@ -214,7 +214,8 @@ async function testCatalogReview(browser,width){
   assert.equal(await page.textContent('.line b'),'70 из 100');
   assert.equal(await page.locator('.review').count(),2);
   assert.deepEqual((await page.locator('.votes').evaluateAll(rows=>rows.map(r=>r.dataset.review))).sort(),[other.image,'c'.repeat(36)].sort());
-  assert.equal(await page.locator('.review>p').first().textContent(),'Мой отзыв без нового фото');
+  assert.equal(await page.locator('.drink .post-body>p').textContent(),other.body);
+  assert.equal(await page.locator('.card.review>p').textContent(),'Мой отзыв без нового фото');
   assert.match(await page.evaluate(()=>window.lastPhoto),/^\/9j\//);
   assert.equal(await page.evaluate(()=>window.writes),1);
   await page.click('#edit');await page.click('[data-grade=A]');await page.click('#send');

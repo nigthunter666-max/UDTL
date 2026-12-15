@@ -80,6 +80,7 @@ async function screens(browser,width){
  await p.locator('[data-grade=C]').press('Enter');
  await p.click('#send');await p.waitForSelector('.tile');
  assert.equal(await p.textContent('.tile small'),'40');
+ if(await p.locator('#xp-notice .dismiss-notice').isVisible())await p.click('#xp-notice .dismiss-notice');
  await p.click('#to-rank');
  assert.equal(await p.textContent('[data-cat="Чай"] .score'),'40');
  assert.equal(await p.evaluate(()=>window.writes),1);

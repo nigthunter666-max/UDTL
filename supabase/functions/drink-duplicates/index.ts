@@ -88,6 +88,13 @@ Deno.serve(async req=>{
     const input=await req.json().catch(()=>null);
     const result=await reports(input,store,session.data.user.id,async()=>{
       // Use the caller's own session for catalogue operations, never a service role.
+      // The optional XP wrapper supplies a server-recorded creation flag for
+      // some older shared posts. The legacy catalogue cannot infer that flag.
+      if(input?.op==='pin'||input?.op==='correct'){
+        const snapshot=await client.rpc('udtl_xp57',{op:'get',args:{},catalog_photo:false});
+        if(!snapshot.error)return snapshot.data;
+        if(snapshot.error.code!=='PGRST202')throw snapshot.error;
+      }
       const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
       if(error||!Array.isArray(data?.entries20))throw Error('catalog');
       return data;
