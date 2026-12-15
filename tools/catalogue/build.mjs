@@ -1,11 +1,12 @@
 // Rebuild offline from extract.py output. The review overrides are exact GTINs only.
-import {createReadStream,writeFileSync} from 'node:fs';
+import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {gzipSync} from 'node:zlib';
 import {gtin,identify,frontURL,drinkableYogurt} from '../../supabase/functions/drink-barcode/product.mjs';
 import {energyLine} from '../../supabase/functions/drink-barcode/energy.mjs';
 import {catalogueText,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import reviewed from './reviewed.json' with {type:'json'};
+import markets from './markets.json' with {type:'json'};
 
 const items=new Map(),conflicts=new Set();
 const verified=new Set(reviewed.map(([code])=>code)),reviewedInRussia=new Set();
@@ -71,28 +72,51 @@ for(const group of unbranded.values()){
  const tagged=group.filter(row=>row.tagged);
  for(const row of group)if(tagged.length!==1||!row.tagged)items.delete(row.id)
 }
-for(const row of reviewed){
- if(!gtin(row[0])||!frontURL(row[0],row[3]))throw Error('Invalid review');
- items.set(gtin(row[0]),[...row,reviewedInRussia.has(row[0]),false])
+const photos={},orientation={},reviewedIds=new Set();
+for(const [code,cat,name,file,raw,rotation] of reviewed){
+ const id=gtin(code);
+ if(!id||!frontURL(code,file)||reviewedIds.has(id))throw Error('Invalid review '+code);
+ reviewedIds.add(id);
+ const ru=reviewedInRussia.has(code)||!!markets[code]?.source;
+ if(raw!==undefined&&(!ru||!Number.isSafeInteger(raw)||raw<1))throw Error('Check photo and market '+code);
+ if(rotation!==undefined){
+  if(!raw||![3,6,8].includes(rotation))throw Error('Check orientation '+code);
+  orientation[code]=rotation
+ }
+ items.set(id,[code,cat,name,file,ru,false,true,raw])
+}
+// A retailer may sell the same drink under another GTIN. Only use explicit
+// pairs. Never borrow a barcode, country or rating from a similar name.
+for(const [code,{label}] of Object.entries(markets)){
+ if(!label)continue;
+ const source=items.get(gtin(label)),id=gtin(code);
+ if(!id||items.has(id)||conflicts.has(id)||!verified.has(label)||!source?.[7])throw Error('Check package '+code);
+ items.set(id,[code,...source.slice(1),label]);
+ // Share the exact verified JPEG across these codes, even on a CDN outage.
+ photos[label]=readFileSync(new URL('../../tests/fixtures/catalogue/'+label+'.jpg',import.meta.url)).toString('base64')
 }
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
 // Adjacent GTINs often share the brand, barcode prefix and label language.
 // Group neighbours so gzip can reuse them without decompressing the whole file.
 const blocks=[],upperBounds=[],blockSize=512;
-const unique=new Set(),counts={},stats={codes:0,products:0,russia:0,ean46:0,inferred:0,reviewed:reviewed.length};
-for(const [id,[code,cat,name,file,ru,inferred]] of entries){
+const unique=new Set(),counts={},stats={codes:0,products:0,russia:0,ean46:0,inferred:0,reviewed:reviewed.length,alternate:0};
+for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  unique.add(ref({cat,name}));
  stats.codes++;if(code.startsWith('46'))stats.ean46++;if(ru)stats.russia++;if(inferred)stats.inferred++;
  counts[cat]=(counts[cat]||0)+1;
- const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code));
+ const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label);
+ if(label)stats.alternate++;
  if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
- blocks.at(-1).push([code,categories.indexOf(cat),name,file,flags]);
+ const row=[code,categories.indexOf(cat),name,file,flags];
+ if(raw)row.push(raw);
+ if(label)row.push(label);
+ blocks.at(-1).push(row);
  upperBounds[blocks.length-1]=id
 }
 stats.products=unique.size;
 const encoded=blocks.map(rows=>gzipSync(JSON.stringify(rows),{level:9}).toString('base64'));
-const text=JSON.stringify({source:'Open Food Facts',license:'ODbL-1.0',stats,categories,upperBounds,blocks:encoded},null,1)+'\n';
+const text=JSON.stringify({source:'Open Food Facts',license:'ODbL-1.0',stats,categories,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
 console.log(stats,counts,'bytes',Buffer.byteLength(text),'conflicts',conflicts.size);
 if(stats.products<1000)throw Error('Missing or incomplete source dataset');
 // Leave space for function sources and API encoding under the 5 MB limit.

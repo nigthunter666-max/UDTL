@@ -34,7 +34,9 @@ def extract(file, groups, output):
             ru = 'en:russia' in (data['countries_tags'][i] or [])
             ordinary = ru or lang == 'ru' or code.startswith('46') or drink.search(' '.join(tags))
             names = {p['lang']: p['text'].strip() for p in (data['product_name'][i] or []) if p['text'] and p['text'].strip()}
-            if not names:
+            # Keep unnamed Russian labels for exact manual matches. The
+            # builder never classifies an entry without a title automatically.
+            if not names and not ru:
                 continue
             generic = {p['lang']: p['text'] for p in (data['generic_name'][i] or []) if p['text']}
             description = generic.get('main') or generic.get(lang) or generic.get('en') or ''

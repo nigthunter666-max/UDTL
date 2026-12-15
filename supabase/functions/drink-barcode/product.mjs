@@ -115,3 +115,10 @@ export function frontURL(code, file) {
   const path=code.length===8?code:code.replace(/^(\d{3})(\d{3})(\d{3})(\d+)$/,'$1/$2/$3/$4');
   return 'https://images.openfoodfacts.org/images/products/'+path+'/'+file+'.jpg'
 }
+
+// Only selected, visually checked image IDs from the public OFF archive.
+export function archiveURL(code,raw){
+  if(!gtin(code)||!Number.isSafeInteger(raw)||raw<1)return null;
+  const path=code.length===8?code:code.replace(/^(\d{3})(\d{3})(\d{3})(\d+)$/,'$1/$2/$3/$4');
+  return 'https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/'+path+'/'+raw+'.400.jpg'
+}

@@ -138,6 +138,27 @@ async function run(){
   await scan('4650243874201');await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),'Gorilla Energy Green Boost');
   console.log('PASS new energy drink, Russian search, mismatched package, first rating and offline rescan');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await p.click('nav [data-tab="2"]');await p.click('#browse-drinks');
+  await search.getByText('Рынок РФ').click();
+  await search.locator('input').fill('адреналин зеро');
+  await search.locator('[data-code="4600494699481"]').click();
+  await p.setInputFiles('#scan-photo','tests/fixtures/4600494694202.png');
+  await p.getByText(/Это другой код/).waitFor();
+  await p.setInputFiles('#scan-photo','tests/fixtures/4600494699481.png');
+  assert.equal(await p.textContent('.product-card h2'),'Adrenaline Rush Zero Sugar');
+  assert.match(await p.getAttribute('.product-card a','href'),/4600494666612$/);
+  await p.waitForSelector('.product-card img.pack-cut',{timeout:35000});
+  await shot('zero');
+  await require('./scan.cjs').taste(p);
+  await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
+  for(const [code,name] of [['4600494666612','Adrenaline Rush Zero Sugar'],['4600494694202','Adrenaline Rush']]){
+   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+   await scan(code);await p.waitForSelector('.drink-info');
+   assert.equal(await p.textContent('h1'),name);
+   assert(await p.locator('#edit').isVisible())
+  }
+  console.log('PASS Russian Zero search, classic mismatch, white alias credit, saved rating and both variants after reload');
   assert.deepEqual(errors,[]);
   console.log('PASS isolated mobile search, required scan, cutout and original, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}

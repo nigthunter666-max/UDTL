@@ -1,12 +1,12 @@
 import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 
-import {seededProduct} from './seed.mjs';
+import {seededProduct,packagedPhoto,archiveJPEG} from './seed.mjs';
 import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
-import {gtin,identify,photoURL} from './product.mjs';
+import {gtin,identify,photoURL,archiveURL} from './product.mjs';
 export {gtin, identify} from './product.mjs';
 const fields='code,product_name_ru,product_name,product_name_en,generic_name,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
-const headers={'User-Agent':'UDTL/0.65 (https://github.com/nigthunter666-max/UDTL)'};
+const headers={'User-Agent':'UDTL/0.69 (https://github.com/nigthunter666-max/UDTL)'};
 async function request(url,limit,photo=false){
   const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(6500)});
   if(res.status===404)return null;
@@ -27,6 +27,19 @@ async function photo(url){
   return encodePhoto(await request(url,115000,true))
 }
 async function download(drink){
+  const label=drink.label||drink.off;
+  const bundled=packagedPhoto(label);
+  if(bundled){
+    const image=await encodePhoto(Uint8Array.from(atob(bundled),c=>c.charCodeAt(0)));
+    if(image&&(!drink.sha||drink.sha===image.sha))return image
+  }
+  const archive=archiveURL(label,drink.raw);
+  if(archive){
+    // Both endpoints are controlled by OFF. Never use a caller-provided URL.
+    const bytes=await request(archive,115000,true).catch(()=>null);
+    const image=await encodePhoto(archiveJPEG(label,bytes));
+    if(image&&(!drink.sha||drink.sha===image.sha))return image
+  }
   let image;
   try{image=await photo(drink.url)}
   catch(e){if(drink.sha||!drink.url.endsWith('.400.jpg'))throw e}
@@ -39,7 +52,7 @@ async function download(drink){
 function visible(drink){
   if(!drink)return null;
   const {name,cat,flavour,off,udtl}=catalogueEntry(drink);
-  if(udtl)return {name,cat,udtl};
+  if(udtl)return {name,cat,udtl,...(drink.label?{label:drink.label}:{})};
   return off?{name,cat,flavour:catalogueText(flavour),off}:{name,cat}
 }
 // Existing UDTL links have priority. Only catalogue data can create a new link.
@@ -58,7 +71,7 @@ export async function resolveCode(input,store,context) {
     if(cached)image=await storedPhoto(cached.image,drink.sha);
     if(image)return {drink:visible(drink),image:image.image}
   }
-  if(drink?.udtl||context?.offline)return {error:'no_photo'};
+  if((drink?.udtl&&!drink.label)||context?.offline)return {error:'no_photo'};
   if(!drink){
     drink=await seededProduct(code);
     if(drink){

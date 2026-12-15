@@ -33,12 +33,14 @@ for(const title of ['Сок лимона концентрат','Сироп со 
 }
 const classify=(title,extra={})=>identify({code,image_front_url:url,product_name:title,...extra},canonical);
 for(const [title,extra] of [
+ ['Адреналин Зеро',{}],['Adrenaline Zero Sugar',{}],['Silver Energy',{brands:'Adrenaline'}],
  ['Mystic Energy',{brands:'Adrenaline Rush'}],['Bad Apple',{brands:'Monster Energy'}],
  ['Aurum Energy Drink',{}],['Fresa',{generic_name:'Bebida energética'}],
  ['Boisson énergisante citron',{}],['Green Apple',{categories_tags:['ru:Энергетик']}],
  ['Лит Энерджи',{quantity:'250 мл'}],['Енергетичний напій Воля',{}]
 ])assert.equal(classify(title,extra).cat,'Энергетики',title);
 for(const [title,extra] of [
+ ['Адреналин Зеро конфеты',{}],['Adrenaline Zero Sugar gummies',{}],
  ['Energy Bar',{}],['Energy Drink Mix',{}],['Drink',{categories_tags:['en:Energy drink mix']}],
  ['ENERGY DRINK',{quantity:'350 g'}],['Monster Energy Gummies',{}],['Gorilla Energy чипсы',{}],
  ['Red Bull Organics Ginger Ale',{}],['Celsius Hydration',{brands:'Celsius'}],

@@ -79,6 +79,16 @@ assert.equal([...media.keys()].filter(p=>p.startsWith(catalogue+'/photos/')).len
 assert.equal((await send('product','96385073')).error,'invalid_code');
 console.log('PASS real Supabase client, isolated simulated transport, first-use private bucket, catalogue registration and lookup')
 
+const zero='4600494666612',silver='4600494699481';
+const white=await send('product',zero);
+const alternate=await send('product',silver);
+assert.deepEqual(alternate.drink,{cat:'Энергетики',name:'Adrenaline Rush Zero Sugar',udtl:'0'+silver,label:zero});
+assert.equal(white.drink.off,zero);
+assert.equal(white.image,alternate.image);
+assert.equal(media.get(bucket+'/codes/0'+silver+'.json').sha,media.get(bucket+'/codes/0'+zero+'.json').sha);
+assert.deepEqual(await send('product',silver),alternate);
+console.log('PASS both Zero barcodes, separate scan permissions and one pinned image');
+
 const missing='4690363226269';
 const sample=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 assert.deepEqual(await send('status',missing),{status:'missing'});

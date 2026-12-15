@@ -1,7 +1,8 @@
 import {createWriteStream} from 'node:fs';
 import {once} from 'node:events';
 import {partition} from '../../supabase/functions/drink-barcode/seed.mjs';
-import {frontURL,gtin} from '../../supabase/functions/drink-barcode/product.mjs';
+import {frontURL,archiveURL,gtin} from '../../supabase/functions/drink-barcode/product.mjs';
+import markets from './markets.json' with {type:'json'};
 import {ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
 
@@ -10,12 +11,12 @@ for(let i=0;i<data.blocks.length;i++)rows.push(...await partition(i));
 rows.sort((a,b)=>(b[4]&1)-(a[4]&1)||a[0].localeCompare(b[0]));
 const csv=createWriteStream(process.argv[2]||'UDTL.csv');
 const escape=value=>'"'+String(value).replace(/^(?=[=+@-])/,"'").replaceAll('"','""')+'"';
-csv.write('\uFEFFШтрихкод;GTIN-14;Категория;Напиток;Ключ UDTL;Россия указана в источнике;Основание;Open Food Facts (ODbL);Фото (CC BY-SA 3.0)\r\n');
-for(const [code,index,name,file,flags] of rows){
+csv.write('\uFEFFШтрихкод;GTIN-14;Категория;Напиток;Ключ UDTL;Россия указана в источнике;Основание;Open Food Facts (ODbL);Фото (CC BY-SA 3.0);Дополнительный источник\r\n');
+for(const [code,index,name,file,flags,raw,label=code] of rows){
  const cat=data.categories[index];
  const fields=[code,gtin(code),cat,name,ref({name,cat}),flags&1?'Да':'',
-  flags&4?'Сверка с этикеткой':flags&2?'Категория по названию':'Категория по тегам',
-  'https://world.openfoodfacts.org/product/'+code,frontURL(code,file)];
+  flags&8?'Дополнительная упаковка':flags&4?'Сверка с этикеткой':flags&2?'Категория по названию':'Категория по тегам',
+  'https://world.openfoodfacts.org/product/'+label,archiveURL(label,raw)||frontURL(label,file),markets[code]?.source||''];
  if(!csv.write(fields.map(escape).join(';')+'\r\n'))await once(csv,'drain')
 }
 csv.end()

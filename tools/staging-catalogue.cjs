@@ -3,13 +3,13 @@ const fs=require('node:fs');
 const path=require('node:path');
 module.exports=async function stageCatalogue(){
  const {gtin}=await import('../supabase/functions/drink-barcode/product.mjs');
- const {seededProduct,catalogueStats}=await import('../supabase/functions/drink-barcode/seed.mjs');
+ const {seededProduct,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
  const {resolveCode}=await import('../supabase/functions/drink-barcode/registry.mjs');
  const {encodePhoto}=await import('../supabase/functions/drink-barcode/photos.mjs');
  const samples=new Map();
  for(const [code] of require('./catalogue/reviewed.json')){
   const bytes=fs.readFileSync(path.join(__dirname,'../tests/fixtures/catalogue',code+'.jpg'));
-  samples.set(gtin(code),await encodePhoto(bytes))
+  samples.set(gtin(code),await encodePhoto(archiveJPEG(code,bytes)))
  }
  function session(client){
   const mem=new Map();
@@ -41,7 +41,7 @@ module.exports=async function stageCatalogue(){
    if(!entry&&args.op==='product'){
     entry=await seededProduct(code);
     if(!entry)return {data:{error:await files.read('pending/'+code+'.json')?'pending':'not_found'}};
-    const photo=samples.get(code);
+    const photo=samples.get(entry.label?gtin(entry.label):code);
     if(photo){
      await files.insert('photos/'+photo.sha+'.json',photo);
      entry.sha=photo.sha

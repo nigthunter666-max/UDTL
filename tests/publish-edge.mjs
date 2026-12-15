@@ -16,7 +16,7 @@ globalThis.fetch=async (url,options)=>{
  if(path==='/auth/v1/user')return who==='Bearer reader'?reply({id:'reader'}):reply({message:'expired'},401);
  if(path.startsWith('/storage/v1/')){
   assert.equal(who,'Bearer server');
-  if(path.endsWith('/udtl-drink-codes-v1/codes/04006381333931.json'))return reply(record);
+  if(path.endsWith('/udtl-drink-codes-v1/codes/'+(record.udtl||'04006381333931')+'.json'))return reply(record);
   if(path==='/storage/v1/object/list/udtl-community-v1')return reply([{name:'3.json'}]);
   if(path.endsWith('/udtl-community-v1/categories/3.json'))return reply({requests:[{name:'Ласси',status:'approved'},{name:'Фреш',status:'pending'}]});
   if(path==='/storage/v1/bucket/udtl-rating-photos-v1')return bucket?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
@@ -155,3 +155,14 @@ assert.equal((await send(legacy)).status,200);
 assert.deepEqual(Object.keys(writes.at(-1).args).sort(),['body','cat','grade','image','name']);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS previous client keeps the original catalogue arguments during rollout')
+
+const white=readFileSync(new URL('./fixtures/catalogue/4600494666612.jpg',import.meta.url));
+Object.assign(record,{name:'Adrenaline Rush Zero Sugar',cat:'Энергетики',udtl:'04600494699481',label:'4600494666612',
+ sha:createHash('sha256').update(white).digest('hex')});
+const zero={...fields,cat:record.cat,name:record.name,code:'4600494699481',xp:true};
+assert.equal((await send({...zero,name:'Adrenaline Rush'},white)).status,403);
+assert.equal((await send(zero,jpeg)).status,403);
+assert.equal((await send(zero,white)).status,200);
+assert.equal(Buffer.from(writes.at(-1).args.image,'base64').subarray(77,97).toString(),':UDTL:'+record.udtl);
+assert.equal(writes.at(-1).catalog_photo,true);
+console.log('PASS Zero alternative GTIN, verified white can, rejection of a classic rating and a different photo')

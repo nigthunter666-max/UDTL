@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolveCode,gtin} from '../supabase/functions/drink-barcode/registry.mjs';
-import {frontURL,photoURL} from '../supabase/functions/drink-barcode/product.mjs';
+import {frontURL,photoURL,archiveURL} from '../supabase/functions/drink-barcode/product.mjs';
 import {partition,partitionIndex,seededProduct} from '../supabase/functions/drink-barcode/seed.mjs';
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
@@ -21,7 +21,7 @@ const searchResults=(query,filters={})=>search(rows,{query,...filters});
 assert.equal(searchResults('',{ru:true}).total,data.stats.russia);
 assert.equal(searchResults('Милкис').total,searchResults('milkis').total);
 assert(searchResults('milkis').total>0);
-for(const [query,code] of [['Адреналин','4600494223013'],['Adrenaline Rush','4600494223013'],
+for(const [query,code] of [['Адреналин','4600494694202'],['Adrenaline Rush','4600494694202'],
  ['добрый мультифрукт','4607042434891'],['dobry multifrukt','4607042434891'],
  ['черноголовка мандарин','4602441021116'],['04602441021116','4602441021116']]){
  assert.equal(searchResults(query).items[0].code,code,query)
@@ -33,6 +33,13 @@ assert.equal(searchResults('!!!!!').total,0);
 assert.equal(searchResults('',{offset:20}).items[0].name,rows[20].name);
 console.log('PASS local catalogue search, transliteration, flags, paging, category and exact GTIN');
 const energy={cat:'Энергетики'};
+const zero='4600494666612',silver='4600494699481',original='4600494694202';
+assert(searchResults('Адреналин').items.some(r=>r.code==='4600494223013'));
+for(const query of ['адреналин зеро','Адреналин без сахара','Adrenaline Rush Zero Sugar','адреналин сильвер','Adrenaline Silver Energy']){
+ const found=searchResults(query,{...energy,ru:true}).items;
+ assert.deepEqual(found.slice(0,2).map(r=>r.code),[zero,silver],query);
+ assert(!found.some(r=>r.code===original))
+}
 assert(searchResults('',energy).total>=7416);
 assert(searchResults('',{...energy,ru:true}).total>=98);
 for(const [query,code] of [
@@ -40,7 +47,10 @@ for(const [query,code] of [
  ['монстр энерджи bad apple','0070847901464'],['флэш mango','4600682036425'],
  ['драйв ми max','4600494600449'],['бёрн apple','5060466510982'],['джастер','4630300710680']
 ])assert(searchResults(query,energy).items.some(row=>row.code===code),query);
-for(const code of ['4680232930816','4600135101564','4600508729630','8906133402655']){
+// Russian listings that look like beverages by name include tea bags,
+// vapes, confectionery, capsules and seafood.
+for(const code of ['8720608011797','6975069245188','6975069245065','5000159428330','4603671002258','4640057671073',
+ '4680232930816','4600135101564','4600508729630','8906133402655']){
  assert.equal(searchResults(code).total,0,code);
  assert.equal(await seededProduct(gtin(code)),null)
 }
@@ -49,14 +59,14 @@ for(const code of ['0815154026093','0815154022705','4800611000293','018085400080
 }
 console.log('PASS energy expansion, Cyrillic search, verified exclusions and retained barcode links');
 const codes=new Set(),products=new Set();
-let russia=0,inferred=0,reviewed=0,previous='';
+let russia=0,inferred=0,reviewed=0,alternate=0,previous='';
 assert.equal(partitionIndex('00000000000000'),0);
 assert.equal(partitionIndex('99999999999999'),data.blocks.length);
 for(let i=0;i<data.blocks.length;i++){
  const block=await partition(i);
  assert(block.length>0&&block.length<=512);
  assert.equal(gtin(block.at(-1)[0]),data.upperBounds[i]);
- for(const [code,index,name,file,flags] of block){
+ for(const [code,index,name,file,flags,raw,label] of block){
   const id=gtin(code),cat=data.categories[index];
   assert(id&&!codes.has(id),code);
   assert(previous<id);
@@ -65,12 +75,20 @@ for(let i=0;i<data.blocks.length;i++){
   if(flags&1)russia++;if(flags&2)inferred++;if(flags&4)reviewed++;
   assert(categories.has(cat)&&name.trim()===name&&name.length>0&&name.length<=100);
   assert(!/[<>]|\[UDTL|&(#?\w+);/i.test(name));
-  assert(photoURL(frontURL(code,file)));
+  assert(photoURL(frontURL(label||code,file)));
+  assert.equal(!!label,!!(flags&8));
+  if(raw!==undefined)assert(archiveURL(label||code,raw)&&flags&1);
+  if(label){
+   assert(gtin(label)!==id&&data.photos[label]&&raw);
+   alternate++
+  }
   codes.add(id);products.add(ref({name,cat}))
  }
 }
 assert.equal(codes.size,data.stats.codes);
 assert.equal(products.size,data.stats.products);
+assert.equal(alternate,data.stats.alternate);
+assert.equal(reviewed,data.stats.reviewed);
 assert.deepEqual([russia,inferred,reviewed],[data.stats.russia,data.stats.inferred,samples.length]);
 assert(products.size>=1000);
 console.log('PASS distinct valid GTINs, normalized names, categories and front image pointers',data.stats);
@@ -84,21 +102,52 @@ const files={
 const store={...files,files};
 const call=(code,op='product')=>resolveCode({op,code},store);
 let hits=0;
-for(const [code,cat,name,photo] of samples){
+for(const [code,cat,name,photo,raw,orientation] of samples){
  const jpeg=readFileSync(new URL('./fixtures/catalogue/'+code+'.jpg',import.meta.url));
  globalThis.fetch=async target=>{
-  assert.equal(target,frontURL(code,photo));
+  assert.equal(target,archiveURL(code,raw)||frontURL(code,photo));
   hits++;return new Response(jpeg,{headers:{'content-type':'image/jpeg'}})
  };
  assert.deepEqual(await call(code,'lookup'),{drink:null});
  assert.deepEqual(await call(code,'link'),{error:'scan_required'});
  const result=await call(code);
- assert.deepEqual(result,{drink:{cat,name,off:code,flavour:''},image:jpeg.toString('base64')});
+ assert.deepEqual(result.drink,{cat,name,off:code,flavour:''});
+ const actual=Buffer.from(result.image,'base64');
+ if(orientation){
+  assert.equal(actual.readUInt16BE(30),orientation);
+  assert.equal(actual.readUInt16BE(4),34);
+  assert.deepEqual(actual.subarray(38),jpeg.subarray(2))
+ }else assert.deepEqual(actual,jpeg);
  globalThis.fetch=async()=>assert.fail('Cached product must be self-contained');
  assert.deepEqual(await call(gtin(code)),result);
  assert.deepEqual((await call(code,'lookup')).drink,result.drink)
 }
-assert.equal(hits,samples.length);
+assert.equal(hits,samples.length-Object.keys(data.photos).length);
+// Each EAN authorizes its own scan, with one photo and rating key for both white cans.
+const white=await call(zero),black=await call(original);
+assert.equal(white.drink.name,'Adrenaline Rush Zero Sugar');
+assert.notEqual(ref(white.drink),ref(black.drink));
+assert.notEqual(white.image,black.image);
+assert.deepEqual(await call(silver,'link'),{error:'scan_required'});
+const other=await call(silver);
+assert.deepEqual(other,{drink:{name:white.drink.name,...energy,udtl:gtin(silver),label:zero},image:white.image});
+assert.equal(ref(other.drink),ref(white.drink));
+assert.deepEqual(await call(gtin(silver)),other);
+const savedWhite=memory.get('codes/'+gtin(zero)+'.json');
+memory.delete('photos/'+savedWhite.sha+'.json');
+assert.deepEqual(await call(silver),other);
+assert.equal(archiveURL(zero,'../1'),null);
+assert.equal(archiveURL(zero+'/',2),null);
+const classic=await seededProduct(gtin(original));
+const attempts=[];
+globalThis.fetch=async target=>{
+ attempts.push(target);
+ if(target===archiveURL(original,classic.raw))return new Response(null,{status:503});
+ return new Response(Buffer.from(black.image,'base64'),{headers:{'content-type':'image/jpeg'}})
+};
+assert.deepEqual(await resolveCode({op:'product',code:original},{read:async()=>null,insert:async(p,v)=>v}),black);
+assert.deepEqual(attempts,[archiveURL(original,classic.raw),classic.url]);
+console.log('PASS Zero and Silver share a verified white label without a network call, classic stays separate, archive fallback');
 console.log('PASS',samples.length,'specific labels, zero metadata calls, offline cached rescan and leading zeros');
 const code='4690363226269',image=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 const send=(op,params={},mod=false)=>resolveCode({op,code,...params},store,{actor:'a',isModerator:async()=>mod});

@@ -12,7 +12,8 @@ function spelling(s){
   .replace(/[а-я]/g,c=>latin[c.charCodeAt(0)-1072]).replace(/[^\p{L}\p{N}]+/gu,'')
   .replace(/adrenaline?(?:rash|rush)?/g,'adrenalin').replace(/redbull?/g,'redbull')
   .replace(/dobr(?:iy|yi|yy|y)/g,'dobry').replace(/koka|coca/g,'coca')
-  .replace(/sodzh[au]/g,'soju').replace(/kola/g,'cola').replace(/sprait|sprayt/g,'sprite').replace(/zero|bezsahara/g,'zero')
+  .replace(/sodzh[au]/g,'soju').replace(/kola/g,'cola').replace(/sprait|sprayt/g,'sprite').replace(/bezsahara/g,'zero')
+  .replace(/adrenalinsilver(?:energy)?/g,'adrenalinzero')
 }
 async function unpack(block){
  const bytes=Uint8Array.from(atob(block),c=>c.charCodeAt(0));
@@ -65,7 +66,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.68.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.69.0',import.meta.url))
     .then(res=>res.json()).then(buildIndex);
    const rows=await snapshot;
    self.postMessage({...search(rows,data),id:data.id})
