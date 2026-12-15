@@ -81,7 +81,10 @@ console.log('PASS real Supabase client, isolated simulated transport, first-use 
 
 const missing='4690363226269';
 const sample=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
+assert.deepEqual(await send('status',missing),{status:'missing'});
 assert.deepEqual(await send('suggest',missing,{consent:true,image:sample}),{status:'sent'});
+assert.deepEqual(await send('status',missing),{status:'pending'});
+assert.deepEqual(await send('product',missing),{error:'pending'});
 assert.deepEqual(await send('queue',null,{mod:true}),{error:'forbidden'});
 moderator=true;
 const [row]=(await send('queue')).items;
@@ -90,6 +93,7 @@ const label={name:'Тестовый образец',cat:'Энергетики'};
 assert.deepEqual(await send('approve',missing,{...label,id:row.id}),{status:'approved'});
 assert.deepEqual(await send('queue'),{items:[]});
 moderator=false;
+assert.deepEqual(await send('status',missing),{status:'available',...label});
 const approved=await send('product',missing);
 assert.deepEqual(approved.drink,{udtl:'0'+missing,...label});
 assert(approved.image.startsWith('/9j/'));

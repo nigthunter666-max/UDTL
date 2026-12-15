@@ -30,7 +30,7 @@ module.exports=async function stageCatalogue(){
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image},catalog_photo:true})}
    }
    if(name!=='drink-barcode')return client.functions.invoke(name,{body:args});
-   if(['suggest','queue','approve','reject'].includes(args.op))return {data:await resolveCode(args,store,context)};
+   if(['status','suggest','queue','approve','reject'].includes(args.op))return {data:await resolveCode(args,store,context)};
    const code=gtin(args.code);
    if(!code)return {data:{error:'invalid_code'}};
    const existing=await client.functions.invoke(name,{body:args});
@@ -39,7 +39,7 @@ module.exports=async function stageCatalogue(){
    let entry=await store.read(key);
    if(!entry&&args.op==='product'){
     entry=await seededProduct(code);
-    if(!entry)return {data:{error:'not_found'}};
+    if(!entry)return {data:{error:await files.read('pending/'+code+'.json')?'pending':'not_found'}};
     const photo=samples.get(code);
     if(photo){
      await files.insert('photos/'+photo.sha+'.json',photo);

@@ -1,0 +1,68 @@
+// The optional text browser uses a public OFF snapshot. No query leaves
+// the worker. Search spelling must never define the identity of a rating.
+const latin=['a','b','v','g','d','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya'];
+function spelling(s){
+ return s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
+  .replace(/[а-я]/g,c=>latin[c.charCodeAt(0)-1072]).replace(/[^\p{L}\p{N}]+/gu,'')
+  .replace(/adrenaline?(?:rash|rush)?/g,'adrenalin').replace(/redbull?/g,'redbull')
+  .replace(/dobr(?:iy|yi|yy|y)/g,'dobry').replace(/koka|coca/g,'coca')
+  .replace(/sodzh[au]/g,'soju').replace(/kola/g,'cola').replace(/sprait|sprayt/g,'sprite').replace(/zero|bezsahara/g,'zero')
+}
+async function unpack(block){
+ const bytes=Uint8Array.from(atob(block),c=>c.charCodeAt(0));
+ const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+ return new Response(stream).json()
+}
+export async function buildIndex({blocks,categories}){
+ const rows=[];
+ for(let i=0;i<blocks.length;i+=8){
+  for(const part of await Promise.all(blocks.slice(i,i+8).map(unpack))){
+   for(const [code,index,name,,flags] of part){
+    rows.push({code,cat:categories[index],name,flags,key:spelling(name)})
+   }
+  }
+ }
+ // Prefer manually verified labels and products sold in Russia.
+ rows.sort((a,b)=>(b.flags&5)-(a.flags&5)||a.name.length-b.name.length||a.code.localeCompare(b.code));
+ return rows
+}
+export function search(rows,{query='',cat='',ru=false,offset=0}){
+ const term=query.trim(),q=spelling(term),number=/^[0-9\s-]+$/.test(term);
+ const code=number?q.padStart(14,'0'):'';
+ const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
+ const groups=[[],[],[],[]],limit=20;
+ let total=0;
+ for(const row of rows){
+  if(ru&&!(row.flags&1)||cat&&cat!==row.cat)continue;
+  let rank=0;
+  if(term){
+   if(!q)continue;
+   if(number){
+    if(row.code.padStart(14,'0')!==code){
+     if(q.length>=12||!row.code.startsWith(q))continue;
+     rank=1
+    }
+   }else if(row.key!==q){
+    if(row.key.startsWith(q))rank=1;
+    else if(row.key.includes(q))rank=row.flags&1?1:2;
+    else if(words.length>1&&words.every(word=>row.key.includes(word)))rank=3;
+    else continue
+   }
+  }
+  total++;
+  if(groups[rank].length<offset+limit)groups[rank].push(row)
+ }
+ const items=groups.flat().slice(offset,offset+limit).map(({code,name,cat})=>({code,name,cat}));
+ return {items,total,offset}
+}
+if(typeof self!=='undefined'&&typeof document==='undefined'){
+ let snapshot;
+ self.onmessage=async({data})=>{
+  try{
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.65.0',import.meta.url))
+    .then(res=>res.json()).then(buildIndex);
+   const rows=await snapshot;
+   self.postMessage({...search(rows,data),id:data.id})
+  }catch{snapshot=null;self.postMessage({id:data.id,error:true})}
+ }
+}

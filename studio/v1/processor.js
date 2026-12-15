@@ -6,6 +6,9 @@ async function predict(model,wasm,moduleUrl,rgba){
  ort.env.wasm.wasmPaths={mjs:moduleUrl,wasm:URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}))};
  ort.env.logLevel='error';
  const session=await ort.InferenceSession.create(new Uint8Array(model),{executionProviders:['wasm']});
+ return runSession(session,rgba)
+}
+async function runSession(session,rgba){
  const pixels=new Float32Array(area*3);
  for(let i=0;i<area;i++){
   pixels[i]=(rgba[4*i]/255-.485)/.229;
@@ -291,8 +294,84 @@ function enhance(scores,rgba,frame,w,h){
  }
  return frame
 }
+// Display-only segmentation, separate from the legacy JPEG enhancement above.
+// Use a single local session while the worker is alive. Never send image bytes
+// over the network or include a mask in a rating upload.
+let packageSession;
+async function packageMask({rgba,width,height,offsetX,offsetY}){
+ if(!packageSession){
+  importScripts('./ort.wasm.min.js');
+  ort.env.wasm.numThreads=1;
+  ort.env.wasm.wasmPaths=new URL('./',self.location.href).href;
+  ort.env.logLevel='error';
+  packageSession=ort.InferenceSession.create(new URL('./u2netp.onnx',self.location.href).href,{executionProviders:['wasm']})
+ }
+ const scores=await runSession(await packageSession,rgba);
+ const box=subject(scores);
+ if(!box)return null;
+ const {x0,x1,top,bottom,mask,left,right}=box;
+ // A logo, a cropped insignia or a nearly full-frame mask is not a silhouette.
+ if(bottom-top<height*.64||x1-x0<width*.19||top>offsetY+.29*height||bottom<offsetY+.71*height)return null;
+ // Estimate each straight side from the middle of the pack. Remove small
+ // protrusions (e.g. fingertips). Keep both tapered bottles and rounded ends.
+ const span=bottom-top;
+ const ends=[left,right].map(edge=>{
+  const sample=f=>median(Array.from({length:11},(_,i)=>edge[Math.round(top+span*f)+i-5]));
+  const start=sample(.38),delta=(sample(.79)-start)/.41;
+  return f=>start+(f-.38)*delta
+ });
+ const body=ends[1](.5)-ends[0](.5);
+ if(body<width*.19)return null;
+ let aligned=0;
+ for(let y=top;y<=bottom;y++){
+  const f=(y-top)/span;
+  if(Math.abs(left[y]-ends[0](f))<.035*body&&Math.abs(right[y]-ends[1](f))<.035*body)aligned++
+ }
+ const straight=aligned>.54*span&&Math.abs(ends[1](1)-ends[0](1)-body)<body*.11;
+ // Compare with the lower body, below the neck of a bottle. If the upper
+ // part is much wider, the mask may include a hand or an adjacent drink.
+ const widths=[];
+ for(let y=top+Math.floor(.48*span);y<top+.88*span;y++)widths.push(right[y]-left[y]);
+ const lowerWidth=median(widths);
+ let irregular=0;
+ for(let y=top;y<=bottom;y++){
+  const f=(y-top)/span;
+  if(f>.1&&f<.87&&right[y]-left[y]>1.2*lowerWidth)irregular++;
+  if(!straight||f<.25)continue;
+  const margin=Math.max(2,.021*body);
+  left[y]=Math.max(left[y],Math.floor(ends[0](f)-margin));
+  right[y]=Math.min(right[y],Math.ceil(ends[1](f)+margin))
+ }
+ if(irregular>.05*span)return null;
+ const alpha=new Uint8ClampedArray(width*height);
+ let visible=0,solid=0,rows=0;
+ for(let y=0;y<height;y++){
+  const row=offsetY+y;
+  if(right[row]-left[row]>.2*width)rows++;
+  for(let x=0;x<width;x++){
+   const k=row*N+offsetX+x;
+   if(offsetX+x<left[row]||offsetX+x>right[row])continue;
+   let confidence=mask[k];
+   // A reflection or transparent window in the middle of the label should
+   // not punch a hole through the pack. Preserve narrow necks and curved rims.
+   if(confidence<.45&&offsetX+x>left[row]+3&&offsetX+x<right[row]-3&&
+      row>top+5&&row<bottom-5)confidence=1;
+   const a=smooth((confidence-.2)/.58);
+   alpha[y*width+x]=Math.round(255*a);
+   visible+=a;if(confidence>.9)solid++
+  }
+ }
+ const count=width*height;
+ if(visible<count*.18||visible>count*.955||solid<visible*.48||rows<height*.57)return null;
+ return alpha
+}
 self.onmessage=async({data})=>{
  try{
+  if(data.pack){
+   const alpha=await packageMask(data);
+   postMessage({alpha},alpha?[alpha.buffer]:[]);
+   return
+  }
   const {model,wasm,moduleUrl,rgba,frame,w,h}=data;
   const scores=await predict(model,wasm,moduleUrl,rgba);
   postMessage({stage:'light'});

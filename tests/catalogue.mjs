@@ -6,6 +6,24 @@ import {partition,seededProduct} from '../supabase/functions/drink-barcode/seed.
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
+import {buildIndex,search} from '../scanner/catalogue.mjs';
+const rows=await buildIndex(data);
+assert.equal(rows.length,data.stats.codes);
+const searchResults=(query,filters={})=>search(rows,{query,...filters});
+assert.equal(searchResults('',{ru:true}).total,data.stats.russia);
+assert.equal(searchResults('Милкис').total,searchResults('milkis').total);
+assert(searchResults('milkis').total>0);
+for(const [query,code] of [['Адреналин','4600494223013'],['Adrenaline Rush','4600494223013'],
+ ['добрый мультифрукт','4607042434891'],['dobry multifrukt','4607042434891'],
+ ['черноголовка мандарин','4602441021116'],['04602441021116','4602441021116']]){
+ assert.equal(searchResults(query).items[0].code,code,query)
+}
+assert.equal(searchResults('4602441021116',{cat:'Соки'}).total,0);
+assert.equal(searchResults('4690363226269').total,0);
+assert.equal(searchResults('4602441021117').total,0);
+assert.equal(searchResults('!!!!!').total,0);
+assert.equal(searchResults('',{offset:20}).items[0].name,rows[20].name);
+console.log('PASS local catalogue search, transliteration, flags, paging, category and exact GTIN');
 const codes=new Set(),products=new Set();
 let russia=0,inferred=0,reviewed=0;
 for(let i=0;i<data.blocks.length;i++){
@@ -53,11 +71,15 @@ assert.equal(hits,samples.length);
 console.log('PASS seven specific labels, zero metadata calls, offline cached rescan and leading zeros');
 const code='4690363226269',image=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 const send=(op,params={},mod=false)=>resolveCode({op,code,...params},store,{actor:'a',isModerator:async()=>mod});
+assert.deepEqual(await send('status'),{status:'missing'});
+assert.deepEqual(await send('status',{code:'../x'}),{error:'invalid_code'});
 assert.deepEqual(await send('suggest',{image}),{error:'invalid'});
 assert.deepEqual(await send('suggest',{image:'not-a-photo',consent:true}),{error:'photo'});
 const submit={image,consent:true};
 assert.deepEqual(await send('suggest',submit),{status:'sent'});
 assert.deepEqual(await send('suggest',submit),{status:'pending'});
+assert.deepEqual(await send('status'),{status:'pending'});
+assert.deepEqual(await send('product'),{error:'pending'});
 assert.deepEqual(await send('lookup'),{drink:null});
 assert.deepEqual(await send('queue'),{error:'forbidden'});
 const queue=async()=>(await send('queue',{},true)).items;
@@ -69,6 +91,7 @@ assert.deepEqual(await send('approve',label),{error:'forbidden'});
 assert.deepEqual(await send('approve',{...label,name:'[UDTL2:Квас] Подмена'},true),{error:'invalid'});
 assert.deepEqual(await send('approve',{...label,cat:'Другое'},true),{error:'invalid'});
 assert.deepEqual(await send('reject',label,true),{status:'rejected'});
+assert.deepEqual(await send('status'),{status:'missing'});
 assert.deepEqual(await queue(),[]);
 assert.deepEqual(await send('suggest',submit),{status:'sent'});
 assert.deepEqual(await send('approve',label,true),{error:'changed'});
@@ -76,6 +99,7 @@ label.id=(await queue())[0].id;
 const results=await Promise.all([send('approve',label,true),send('reject',label,true)]);
 assert.deepEqual(results,[{status:'approved'},{status:'approved'}]);
 assert.deepEqual(await queue(),[]);
+assert.deepEqual(await send('status'),{status:'available',name:label.name,cat:label.cat});
 const result=await call(code);
 assert.deepEqual(result.drink,{name:label.name,cat:label.cat,udtl:gtin(code)});
 assert(result.image.startsWith('/9j/'));

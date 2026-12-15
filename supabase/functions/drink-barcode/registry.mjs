@@ -5,8 +5,8 @@ import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
 import {gtin,identify,photoURL} from './product.mjs';
 export {gtin, identify} from './product.mjs';
-const fields='code,product_name_ru,product_name,product_name_en,brands,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
-const headers={'User-Agent':'UDTL/0.64 (https://github.com/nigthunter666-max/UDTL)'};
+const fields='code,product_name_ru,product_name,product_name_en,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
+const headers={'User-Agent':'UDTL/0.65 (https://github.com/nigthunter666-max/UDTL)'};
 async function request(url,limit,photo=false){
   const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(6500)});
   if(res.status===404)return null;
@@ -45,7 +45,7 @@ function visible(drink){
 // Existing UDTL links have priority. Only catalogue data can create a new link.
 // The upload service checks the pinned SHA-256 of the exact catalogue JPEG.
 export async function resolveCode(input,store,context) {
-  if(context&&['suggest','queue','approve','reject'].includes(input?.op))return catalogueRequest(input,store,context);
+  if(context&&['status','suggest','queue','approve','reject'].includes(input?.op))return catalogueRequest(input,store,context);
   const code=gtin(input?.code);
   if(!code||!['lookup','product','link'].includes(input.op))return {error:'invalid_code'};
   const path='codes/'+code+'.json';
@@ -68,6 +68,8 @@ export async function resolveCode(input,store,context) {
     }
   }
   if(!drink){
+    // A temporary outage in the proposals bucket must not block live lookups.
+    if(context&&store.files&&await store.files.read('pending/'+code+'.json').catch(()=>null))return {error:'pending'};
     const number=code.startsWith('000000')?code.slice(-8):code.startsWith('0')?code.slice(1):code;
     const raw=await request('https://world.openfoodfacts.org/api/v2/product/'+number+'.json?fields='+fields,250000);
     if(!raw)return {error:'not_found'};

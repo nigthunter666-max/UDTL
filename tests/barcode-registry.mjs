@@ -23,6 +23,19 @@ assert.equal(identify({...p,product_name_ru:'Лето Лайм'},canonical).name
 for(const [tag,cat] of [['energy-drinks','Энергетики'],['colas','Газированные напитки'],['soju','Соджу'],
  ['fruit-juices','Соки'],['iced-teas','Чай'],['mineral-waters','Вода'],['non-alcoholic-beers','Безалкогольное пиво']])
  assert.equal(identify({...p,categories_tags:['en:beverages','en:'+tag]},canonical).cat,cat);
+const fromTitle=(product_name_ru,categories_tags=[])=>identify({...p,product_name_ru,categories_tags,flavors:''},canonical);
+for(const [name,cat] of [['Лидский квас зимняя серия','Квас'],['Молоко 3,2%','Молоко'],
+ ['Сидр яблочный','Сидр'],['Милкис','Газированные напитки'],['Энергетик манго','Энергетики']]){
+ const drink=fromTitle(name);assert.equal(drink.cat,cat,name);assert.equal(drink.inferred,true)
+}
+for(const title of ['Сок лимона концентрат','Сироп со вкусом кваса','Сухое молоко','Конфеты Милкис','Лимонад сироп']){
+ assert.equal(fromTitle(title).error,'category',title)
+}
+const tags=['en:beverages','en:desserts','en:yogurts'];
+assert.equal(fromTitle('Персик',tags).error,'category');
+assert.equal(fromTitle('Кефир фруктовый',tags).error,'category');
+assert.equal(fromTitle('Персик',[...tags,'en:drinkable-yogurts']).cat,'Кисломолочные напитки');
+assert.equal(fromTitle('Вино белое сухое',['en:beverages','en:wines']).cat,'Вино');
 let photos=0,metadata=0;
 const jpeg=Buffer.alloc(500,7);jpeg.set([255,216,255]);
 globalThis.fetch=async (target,options)=>{

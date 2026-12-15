@@ -8,6 +8,16 @@ export async function catalogueRequest(input,store,{actor,isModerator}){
   const files=store.files;
   const code=gtin(input.code);
   const path='pending/'+code+'.json',link='codes/'+code+'.json';
+  // A status response never includes unapproved content or a decision ID.
+  if(input.op==='status'){
+    if(!code)return {error:'invalid_code'};
+    const entry=await store.read(link);
+    if(entry){
+      const {cat,name}=catalogueEntry(entry);
+      return {status:'available',cat,name}
+    }
+    return {status:await files.read(path)?'pending':'missing'}
+  }
   if(input.op==='suggest'){
     if(!code||input.consent!==true)return {error:'invalid'};
     if(await store.read(link))return {status:'exists'};
