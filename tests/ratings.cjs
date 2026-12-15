@@ -23,7 +23,7 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
-    functions:{invoke:(name,options)=>name==='community'?
+    functions:{invoke:(name,options)=>name==='publish-rating'?window.photoUpload(options.body):name==='community'?
       (window.communityMock?window.communityMock(options.body):{error:Error('offline')}):name==='profile-style'?
       (window.styleMock?window.styleMock(options.body):{data:{style:null}}):name==='drink-duplicates'?
       (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
@@ -58,6 +58,7 @@ function mock(entries20) {
       }
       if(name!=='udtl_tiers21'&&name!=='udtl_xp57')throw Error('Unexpected RPC');
       if(op==='get'){
+        if(window.failReads>0){window.failReads--;return {status:0,error:Error('offline')}}
         const data=structuredClone(state);
         if(name==='udtl_tiers21')delete data.xpNow;
         if(window.mockMod)data.mod=true;
@@ -109,10 +110,11 @@ async function openPage(browser,width,rows) {
     if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
     return r.fulfill({path:path.join(__dirname,'..',url.pathname)});
     if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return r.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return r.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
-    if(url.origin==='https://udtl.test'&&url.pathname==='/scanner/v1/reader.mjs')
+    if(url.origin==='https://udtl.test'&&url.pathname==='/scanner/v2/reader.mjs')
       return r.fulfill({path:path.join(root,url.pathname),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&/^\/studio\/v1\/[a-z0-9.-]+$/.test(url.pathname))
       return r.fulfill({path:path.join(root,url.pathname)});
@@ -120,7 +122,7 @@ async function openPage(browser,width,rows) {
   });
   const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();
   await page.goto('https://udtl.test/index.html');
-  await page.waitForSelector(rows.length?'.score':'[data-overview]');
+  await page.waitForSelector(rows.length?'[data-cat]':'[data-overview]');
   await page.locator('#launch').waitFor({state:'detached'});
   assert.equal(await page.textContent('#buildTag'),'Версия '+version);
   return {page,errors,tab};
@@ -128,8 +130,9 @@ async function openPage(browser,width,rows) {
 
 async function test(browser,width,rows) {
   const {page,errors,tab}=await openPage(browser,width,rows);
-  assert.equal(await page.textContent('.score'),'90');
+  assert.equal(await page.locator('[data-cat] .score').count(),0);
   await page.click('[data-cat]');
+  assert.equal(await page.textContent('.tile small'),'90');
   assert.equal(await page.textContent('article:has(.tile) .letter'),'S');
   await tab(3);
   await page.click('[data-library=history]');
@@ -156,7 +159,7 @@ async function test(browser,width,rows) {
     assert.equal(await page.locator('.votes,.review').count(),0);
     assert.deepEqual(await page.evaluate(()=>window.stats),[]);
   }
-  await page.click('#edit');
+  await require('./scan.cjs').edit(page);
   assert.equal(await page.inputValue('#body'),'');
   assert.equal(await page.getAttribute('[data-grade=A]','aria-pressed'),'true');
   await page.fill('#body','Новое мнение');
@@ -178,11 +181,11 @@ async function test(browser,width,rows) {
   assert.equal(await page.textContent('h2'),'Все оценки · 1');
   await page.click('main [data-item]');
   assert.equal(await page.locator('.review:has(#delete-review)>p').textContent(),'Новое мнение');
-  await page.click('#edit');
+  await require('./scan.cjs').edit(page);
   if(width===390){
     const face=page.locator('#mood-face');
     await face.waitFor();
-    await page.setViewportSize({width,height:490});
+    await page.setViewportSize({width,height:335});
     const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
     await frames();
     assert.ok(await face.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('main').getBoundingClientRect().bottom));
@@ -210,14 +213,14 @@ async function test(browser,width,rows) {
 
 async function testCatalogReview(browser,width){
   const {page,errors}=await openPage(browser,width,[other]);
-  await page.click('[data-cat]');await page.click('.tile');await page.click('#edit');
+  await page.click('[data-cat]');await page.click('.tile');await require('./scan.cjs').edit(page);
   assert.equal(await page.locator('#file,#camera').count(),0);
-  assert.equal(await page.textContent('h1'),'Оставить отзыв');
+  assert.equal(await page.textContent('h1'),'Оценить напиток');
   await page.fill('#body','Мой отзыв без нового фото');
   await page.click('#send');
   assert.equal(await page.textContent('#error'),'Выбери оценку.');
   await page.click('[data-grade=C]');
-  await page.click('#to-drink');await page.click('#edit');
+  await page.click('#to-drink');await require('./scan.cjs').edit(page);
   assert.equal(await page.inputValue('#body'),'Мой отзыв без нового фото');
   assert.equal(await page.getAttribute('[data-grade=C]','aria-pressed'),'true');
   await page.click('#send');
@@ -230,7 +233,7 @@ async function testCatalogReview(browser,width){
   assert.equal(await page.locator('.card.review>p').textContent(),'Мой отзыв без нового фото');
   assert.match(await page.evaluate(()=>window.lastPhoto),/^\/9j\//);
   assert.equal(await page.evaluate(()=>window.writes),1);
-  await page.click('#edit');await page.click('[data-grade=A]');await page.click('#send');
+  await require('./scan.cjs').edit(page);await page.click('[data-grade=A]');await page.click('#send');
   await page.locator('.tile').waitFor();await page.click('.tile');
   assert.equal(await page.textContent('.line b'),'90 из 100');
   assert.equal(await page.locator('.review').count(),2);

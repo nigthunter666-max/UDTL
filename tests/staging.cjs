@@ -90,7 +90,7 @@ async function run(){
   const medals=await first.textContent('#achievements .level-link span');
   await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).click();
-  await first.click('#edit');
+  await first.click('#edit');await require('./scan.cjs').scan(first);
   assert.equal(await first.locator('#tier-reward span,#review-reward:visible').count(),0);
   let saves=0;
   first.on('request',req=>{
@@ -99,7 +99,7 @@ async function run(){
   await first.click('#send');await first.waitForSelector('#edit');
   assert.equal(await first.textContent('#toast'),'Изменений нет');
   assert.equal(saves,0);
-  await first.click('#edit');await first.click('[data-grade=B]');
+  await first.click('#edit');await require('./scan.cjs').scan(first);await first.click('[data-grade=B]');
   await first.fill('#body','Попробовал ещё раз. Стало меньше сахара.');
   await first.click('#send');await first.waitForSelector('#edit');
   assert.equal(saves,1);
@@ -111,7 +111,7 @@ async function run(){
   assert.equal(await first.textContent('#achievements .level-link span'),medals);
   await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).first().click();
-  await first.click('#edit');
+  await first.click('#edit');await require('./scan.cjs').scan(first);
   assert.equal(await first.inputValue('#body'),'Попробовал ещё раз. Стало меньше сахара.');
   assert.equal(await first.getAttribute('[data-grade=B]','aria-pressed'),'true');
   console.log('PASS unchanged repost skipped, actual edit retained, no XP after reload without local history');

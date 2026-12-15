@@ -47,7 +47,7 @@ async function reset(browser){
  assert.equal(await p.evaluate(()=>window.writes),0);
  await tab(0);await p.click('[data-cat]');
  await p.locator('article:has-text("Зелёный чай") .tile').click();
- await p.click('#edit');await p.click('[data-grade=C]');await p.click('#send');
+ await require('./scan.cjs').edit(p);await p.click('[data-grade=C]');await p.click('#send');
  assert.equal(await p.textContent('#xp-notice strong'),'+60 XP');
  await tab(3);
  assert.equal(await p.textContent('#achievements .level-line span'),'60 XP');
@@ -78,7 +78,7 @@ async function existing(browser){
  assert.equal(await p.textContent('.level-material'),'Снова целый');
  await p.click('#xp-open');
  assert.equal(await p.textContent('main h1'),'Как получить опыт?');
- assert.equal(await p.locator('.xp-task').count(),5);
+ assert.equal(await p.locator('.xp-task').count(),4);
  assert.equal(await p.textContent('#xp-total'),'+70 XP');
  assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['40 XP','10 XP','80 XP']);
  assert.equal(await p.textContent('.xp-balance b'),'130 XP');
@@ -140,7 +140,7 @@ async function save(browser){
  await p.click('.cup-audio');assert.equal(await p.getAttribute('.cup-audio','aria-pressed'),'false');
  await p.click('.dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});
  await p.click('#levels-back');
- await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
+ await tab(0);await p.click('[data-cat]');await p.click('.tile');await require('./scan.cjs').edit(p);
  await p.fill('#body','Чай с лимоном');await p.click('[data-grade=B]');
  await p.evaluate(()=>window.mode='stale');await p.click('#send');
  await p.waitForSelector('#error:not(:empty)');
@@ -155,7 +155,7 @@ async function save(browser){
  assert.ok(await p.locator('.award-dialog .award-spark').count()>0);
  await p.click('.award-dialog .dismiss');await p.locator('.award-dialog').waitFor({state:'detached'});
  assert.equal(await p.locator('#xp-notice').count(),0);
- await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
+ await tab(0);await p.click('[data-cat]');await p.click('.tile');await require('./scan.cjs').edit(p);
  await p.fill('#body','Отредактированный отзыв');await p.click('[data-grade=A]');await p.click('#send');
  await p.waitForSelector('.tile');
  assert.equal(await p.locator('#xp-notice').count(),0);
@@ -169,7 +169,7 @@ async function save(browser){
 }
 async function levelUp(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[{...tea,name:'Ассам'},{...tea,name:'Улун'},other]);
- await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();await p.click('#edit');
+ await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();await require('./scan.cjs').edit(p);
  await p.click('[data-grade=C]');await p.click('#send');
  await p.waitForSelector('#xp-notice');
  assert.equal(await p.textContent('#xp-notice b'),'Новый уровень 3');

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {gtin,resolveCode} from '../supabase/functions/drink-barcode/registry.mjs';
+import {gtin,identify,resolveCode} from '../supabase/functions/drink-barcode/registry.mjs';
 assert.equal(gtin('036000291452'),gtin('0036000291452'));
 assert.equal(gtin('96385074'),'00000096385074');
 for(const code of [1,null,'00000000','460-21','96385073','4006381333932','../12345670','123456789'])assert.equal(gtin(code),null);
@@ -8,22 +8,67 @@ const store={
  read:async p=>map.get(p)??null,
  async insert(p,o){if(!map.has(p))map.set(p,o);return map.get(p)}
 };
-const cat='Энергетики',code='4006381333931',photo='a'.repeat(36);
-const user={author:'self',name:'Адреналин',cat,image:photo};
-const lookup=()=>resolveCode({op:'lookup',code},store);
-const link=(row,number=code)=>resolveCode({op:'link',code:number,photo:row.image,name:'подмена'},store,async()=>[row]);
-assert.deepEqual(await lookup(),{drink:null});
-assert.deepEqual(await link({...user,author:'other'}),{error:'invalid_rating'});
+const code='4006381333931',canonical=gtin(code);
+const url='https://images.openfoodfacts.org/images/products/400/638/133/3931/front_ru.7.400.jpg';
+const p={code,brands:'Лето',product_name_ru:'Лимонад',product_name:'Lemonade',flavors:'Лайм',
+ categories_tags:['en:beverages','en:carbonated-drinks','en:lemonades'],image_front_url:url};
+const drink={name:'Лето Лимонад · Лайм',cat:'Газированные напитки',flavour:'Лайм',off:code};
+assert.deepEqual(identify(p,canonical),{...drink,url});
+for(const [fields,error] of [
+ [{code:'96385074'},'not_found'],[{categories_tags:['en:food']},'category'],
+ [{categories_tags:['en:beverages','en:coffee-beans','en:coffees']},'category'],
+ [{product_name_ru:'',product_name:''},'incomplete'],[{image_front_url:'https://example.org/x.jpg'},'no_photo']
+])assert.equal(identify({...p,...fields},canonical).error,error);
+assert.equal(identify({...p,product_name_ru:'Лето Лайм'},canonical).name,'Лето Лайм');
+for(const [tag,cat] of [['energy-drinks','Энергетики'],['colas','Газированные напитки'],['soju','Соджу'],
+ ['fruit-juices','Соки'],['iced-teas','Чай'],['mineral-waters','Вода'],['non-alcoholic-beers','Безалкогольное пиво']])
+ assert.equal(identify({...p,categories_tags:['en:beverages','en:'+tag]},canonical).cat,cat);
+let photos=0,metadata=0;
+const jpeg=Buffer.alloc(500,7);jpeg.set([255,216,255]);
+globalThis.fetch=async (target,options)=>{
+ assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,undefined);
+ if(target.startsWith('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?')){
+  ++metadata;return Response.json({status:1,product:p})
+ }
+ ++photos;
+ if(target===url)return new Response('unavailable',{status:503});
+ assert.equal(target,url.replace('.400.jpg','.200.jpg'));
+ return new Response(jpeg,{headers:{'Content-Type':'image/jpeg'}})
+};
+const ask=op=>resolveCode({op,code,name:'подмена'},store);
+assert.deepEqual(await ask('lookup'),{drink:null});
+assert.deepEqual(await ask('link'),{error:'scan_required'});
 assert.equal(map.size,0);
-const both=await Promise.all([link(user),link({...user,image:'b'.repeat(36),name:'Другой'})]);
-assert.deepEqual(both[0],both[1]);
-assert.deepEqual(await lookup(),{drink:{cat,name:user.name}});
-assert.deepEqual(await link(user),both[0]);
-for(const [i,n] of ['96385074','036000291452','12345670','5901234123457','5012345678900','9780306406157'].entries()){
- const result=await link(user,n);assert.ok(i<5?result.drink?.name===user.name:result.error==='limit')
+const both=await Promise.all([ask('product'),ask('product')]);
+assert.deepEqual(both[0],{drink,image:jpeg.toString('base64')});assert.deepEqual(both[1],both[0]);
+assert.equal(map.size,1);assert.equal(metadata,2);assert.equal(photos,4);
+assert.deepEqual(await ask('lookup'),{drink});
+assert.deepEqual(await ask('product'),both[0]);assert.equal(metadata,2);assert.equal(photos,5);
+jpeg[40]=0;
+assert.deepEqual(await ask('product'),{error:'changed'});
+map.set('codes/'+canonical+'.json',{cat:'Соки',name:'Яблоко'});
+assert.deepEqual(await ask('product'),{drink:{cat:'Соки',name:'Яблоко'}});
+assert.equal(photos,6);
+console.log('PASS GTIN, verified product, trusted image origin, category, flavour, fallback, concurrent imports, pinned image and legacy links')
+
+// The public catalogue and already-pinned 0.61.0 metadata must agree.
+const mandarin={...p,code:'4602441021116',brands:'Черноголовка',
+ product_name_ru:'Газированный напиток &quot;Мандарин&quot;',flavors:'',
+ categories_tags:['en:beverages','en:carbonated-drinks','en:sodas']};
+const title='Черноголовка «Мандарин»';
+for(const variety of ['&quot;Мандарин&quot;','&#34;Мандарин&#34;','&#x22;Мандарин&#x22;',
+ '&amp;quot;Мандарин&amp;quot;','«Мандарин»','“Мандарин”']){
+ const item=identify({...mandarin,product_name_ru:'Газированный напиток '+variety},gtin(mandarin.code));
+ assert.equal(item.name,title);
+ assert.equal(item.cat,'Газированные напитки')
 }
-assert.equal(await resolveCode({op:'link',code:'12345'},store).then(r=>r.error),'invalid_code');
-console.log('PASS GTIN checksums and padding, claim ownership, concurrent inserts, retry, limits');
-const soda=await link({...user,cat:'Лимонады',name:'[UDTL1:G] Милкис',image:'d'.repeat(36)},'9780306406157');
-assert.deepEqual(soda.drink,{cat:'Газированные напитки',name:'Милкис'});
-console.log('PASS barcode registration preserves public drink category')
+const exotic=identify({...p,brands:'A&amp;B',flavors:'Лайм&nbsp;&amp; мята',product_name_ru:'Лимонад'},canonical);
+assert.equal(exotic.name,'A&B Лимонад · Лайм & мята');
+assert.equal(exotic.flavour,'Лайм & мята');
+const stored={name:'Черноголовка Газированный напиток &quot;Мандарин&quot;',cat:'Лимонады',flavour:'',off:mandarin.code};
+map.set('codes/'+gtin(mandarin.code)+'.json',stored);
+assert.deepEqual((await resolveCode({op:'lookup',code:stored.off},store)).drink,
+ {...stored,name:title,cat:'Газированные напитки'});
+assert.equal(stored.cat,'Лимонады');
+assert.equal(identify({...p,categories_tags:['en:lemonades']},canonical).cat,'Газированные напитки');
+console.log('PASS provider entities, cached barcodes and a single category for sodas and lemonades')

@@ -32,7 +32,7 @@ async function promotion(browser){
  assert(!rotated.equals(await view.screenshot()));
  await page.click('.dismiss');await page.locator('.cup-dialog').waitFor({state:'detached'});
  await tab(0);await page.click('[data-cat]');await page.locator('article:has-text("Зелёный чай") .tile').click();
- await page.click('#edit');await page.click('[data-grade=C]');await page.click('#send');
+ await require('./scan.cjs').edit(page);await page.click('[data-grade=C]');await page.click('#send');
  await page.waitForSelector('#xp-notice.promoted');
  assert.equal(await page.textContent('.watch-label'),'Смотреть анимацию');
  assert.equal(await page.locator('#xp-notice canvas,.cup-dialog').count(),0);
@@ -124,7 +124,7 @@ async function firstView(browser){
  const {page,tab,errors}=await openPage(browser,390,[tea,{...tea,name:'Ассам'}]);
  page.setDefaultTimeout(23000);
  const openGallery=async()=>{
-  await page.waitForSelector('.score');
+  await page.waitForSelector('[data-overview]');
   await page.locator('#launch').waitFor({state:'detached'});
   await tab(3);await page.click('.level-link');await page.click('#levels-open');
   await page.click('[data-cup="2"]')

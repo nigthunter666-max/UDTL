@@ -1,116 +1,102 @@
 // Intercept UDTL and the camera. The shipped ZXing reader processes actual pixels.
 const {chromium,webkit}=require('playwright');
 const {openPage,tea,other}=require('./ratings.cjs');
-const {fixture}=require('./drink-fixture.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const png=name=>path.join(__dirname,'fixtures',name+'.png');
 const code='4006381333931',cat='Энергетики',name='Адреналин';
 const rush={...other,cat,name};
-let resolveCode;
-const links=new Map(),calls=[];
-const store={
- read:async p=>links.get(p)??null,
- async insert(p,o){if(!links.has(p))links.set(p,o);return links.get(p)}
-};
-const manual=async(p,value)=>{
- await p.fill('#scan-number',value);await p.click('#scanner [type=submit]')
-};
-const pageFor=async(browser,width,rows)=>{
- const context=await openPage(browser,width,rows);
- const p=context.page;
- await p.exposeFunction('barcodeMock',async(fn,body)=>{
-  assert.equal(fn,'drink-barcode');
-  calls.push(body);
-  if(body.code==='12345670')return {error:true};
-  if(body.code==='5012345678900'&&body.op==='link')return {error:true};
-  const data=await resolveCode(body,store,async()=>[...rows,{...rush,image:'c'.repeat(36),author:'self'}]);
-  return {data}
- });
- await p.evaluate(()=>Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{
-  getUserMedia:()=>Promise.reject(Error('denied'))}}));
+async function pageFor(browser,width,rows){
+ const context=await openPage(browser,width,rows),p=context.page;
+ await p.evaluate(({cat,name,code})=>{
+  window.seen=[];
+  window.photoUpload=async form=>{
+   const args=JSON.parse(form.get('entry'));
+   if(!args.xp||args.code!==code||form.get('photo').size!==atob(window.jpeg).length)throw Error('wrong product');
+   return {data:await window.supabase.createClient().rpc('udtl_xp57',{op:'save',args:{...args,image:window.jpeg},catalog_photo:true})}
+  };
+  window.barcodeMock=(fn,body)=>{
+   if(fn!=='drink-barcode')throw Error('wrong service');
+   seen.push(body);
+   if(body.code.padStart(14,'0')!==code.padStart(14,'0'))return {data:{error:'not_found'}};
+   if(window.failScan)return {error:true};
+   if(window.otherProduct)return {data:{drink:{cat:'Чай',name:'Зелёный чай'}}};
+   const drink={cat,name};
+   if(window.fromOff){
+    const c=document.createElement('canvas');c.width=150;c.height=200;
+    c.getContext('2d').fillRect(0,0,150,200);
+    window.jpeg=c.toDataURL('image/jpeg').split(',')[1];
+    if(body.op==='product')window.cached=true;
+    if(!window.cached)return {data:{drink:null}};
+    return {data:{drink:{cat:'Лимонады',name:'Манго · Лайм',flavour:'Лайм',off:code},
+     image:body.op==='product'?jpeg:undefined}}
+   }
+   return {data:{drink}}
+  };
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:()=>Promise.reject(Error('denied'))}})
+ },{cat,name,code});
  return context
-};
-async function assertWidth(p){
- assert.ok(await p.evaluate(()=>[...document.querySelectorAll('main,#scanner,.scan-content,.scan-heading,.attached-code')].every(el=>el.scrollWidth<=el.clientWidth+1)))
 }
-async function owner(browser){
- const {page:p,tab,errors}=await pageFor(browser,320,[rush]);
- await tab(1);await assertWidth(p);
- await p.click('.scan-button');
- await p.getByText(/Нет доступа к камере/).waitFor();
- await manual(p,'4006381333932');assert.equal(calls.length,0);
- assert.match(await p.textContent('#scan-status'),/контрольной/);
- await manual(p,'12345670');
- await p.getByText(/Не удалось проверить/).waitFor();
- assert.equal(await p.isVisible('#scan-action'),false);
+async function scan(p,fixture='ean13'){
+ await p.setInputFiles('#scan-photo',png(fixture));
+ await p.waitForSelector('#scanner',{state:'detached'});
+ await p.waitForSelector('.product-card')
+}
+async function snap(p,name){
+ if(process.env.CAPTURE)await p.screenshot({path:process.env.CAPTURE+'/'+name+'.png'})
+}
+async function formats(browser,width){
+ const {page:p,tab,errors}=await pageFor(browser,width,[rush,tea]);
+ await tab(2);
+ await snap(p,'scan-'+width);
+ assert.equal(await p.locator('#name,#cat,#file,#scale,#body,#send').count(),0);
+ await p.click('.scan-start button');await p.getByText(/Нет доступа к камере/).waitFor();
+ assert.equal(await p.locator('#scan-number').count(),0);
+ await p.setInputFiles('#scan-photo',png('qrurl'));await p.getByText(/Товарный код не найден/).waitFor();
+ assert.equal(await p.evaluate(()=>seen.length),0);
+ await p.setInputFiles('#scan-photo',png('ean8'));await p.getByText(/Товара пока нет/).waitFor();
+ assert.equal(await p.evaluate(()=>seen.at(-1).code),'96385074');
+ await p.setInputFiles('#scan-photo',png('upca'));await p.waitForFunction(()=>seen.at(-1)?.code==='036000291452');
+ await p.evaluate(()=>window.failScan=true);
+ await p.setInputFiles('#scan-photo',png('ean13'));await p.getByText(/Каталог временно/).waitFor();
+ await p.evaluate(()=>window.failScan=false);await p.click('#scan-action');await p.waitForSelector('.product-card');
+ for(const fixture of ['qr','gs1qr','matrix']){
+  await p.click('#rescan');await scan(p,fixture);
+  assert.equal(await p.innerText('.product-card h2'),name)
+ }
+ const calls=await p.evaluate(()=>seen);
+ assert(calls.every(b=>Object.keys(b).length===2&&/^\d+$/.test(b.code)&&['lookup','product'].includes(b.op)));
+ assert.equal(await p.locator('#name,#cat,#file,#camera,#attach-own,#form-code').count(),0);
+ await p.fill('#body','Очень бодрит');await p.click('[data-grade=B]');
+ await snap(p,'product-'+width);
+ await tab(0);await p.click('[data-cat="Энергетики"]');await p.click('.tile');await p.click('#edit');
+ await p.evaluate(()=>window.otherProduct=true);
  await p.setInputFiles('#scan-photo',png('ean13'));
- await p.waitForSelector('#scan-action');
- assert.equal(await p.inputValue('#scan-number'),code);
- await assertWidth(p);
- await p.click('#scan-action');await p.waitForSelector('.attached-code');await assertWidth(p);
- await p.fill('#name','Adrenaline Rush');await p.selectOption('#cat',cat);await p.click('[data-grade=A]');
- await tab(1);await tab(2);
- assert.equal(await p.textContent('.attached-code b'),code);
+ await p.getByText(/Для отзыва о/).waitFor();
+ assert.equal(await p.locator('#send').count(),0);
+ await p.evaluate(()=>window.otherProduct=false);await scan(p);
+ assert.equal(await p.inputValue('#body'),'Очень бодрит');
  await p.click('#send');await p.waitForSelector('.tile');
- assert.equal(await p.evaluate(()=>window.writes),1);
- assert.deepEqual(calls.at(-1),{op:'link',code,photo:'c'.repeat(36)});
- await p.click('.tile');assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
- await p.click('#link-code button');await p.setInputFiles('#scan-photo',png('ean8'));
- await p.waitForSelector('#scan-action');
- assert.equal(await p.inputValue('#scan-number'),'96385074');
- await p.click('#scan-action');await p.waitForSelector('#scanner',{state:'detached'});
- assert.equal(await p.evaluate(()=>window.writes),1);
+ assert.equal(await p.evaluate(()=>writes),1);
+ assert.equal(await p.evaluate(()=>lastName),name);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS denied camera, checksum, offline lookup, two real images, save, draft, second package')
+ console.log('PASS',width,'mandatory scan, EAN/UPC, QR, GS1, Data Matrix, privacy, mismatch, retry, catalogue cover and drafts')
 }
-async function otherUser(browser){
+async function external(browser){
  const {page:p,tab,errors}=await pageFor(browser,390,[tea]);
- await p.evaluate(row=>window.publishRating(row),{...rush,name:'Adrenaline Rush'});
- await tab(2);await p.fill('#body','Черновик');await p.click('#form-code button');
- await manual(p,'4 006381 333931');await p.waitForSelector('.drink-info');
- assert.equal(await p.textContent('main h1'),'Adrenaline Rush');
- await p.click('#to-editor');assert.equal(await p.inputValue('#body'),'Черновик');
- await p.click('#form-code button');await p.setInputFiles('#scan-photo',png('upca'));
- await p.waitForSelector('#scan-action');
- assert.equal(await p.inputValue('#scan-number'),'036000291452');
- await p.click('#scan-action');await p.waitForSelector('.attached-code');
- await p.click('.attached-code button');assert.equal(await p.locator('.attached-code').count(),0);
- await tab(1);await p.click('.scan-button');await manual(p,'96385074');
- await p.waitForSelector('.drink-info');assert.equal(await p.textContent('main h1'),'Adrenaline Rush');
- assert.equal(await p.evaluate(()=>window.writes),0);
+ await p.evaluate(()=>window.fromOff=true);
+ await tab(1);await p.click('.scan-button');await scan(p);
+ assert.equal(await p.innerText('.product-card h2'),'Манго · Лайм');
+ assert.equal(await p.innerText('.product-cat'),'Газированные напитки');
+ assert(await p.locator('.product-card img').evaluate(img=>img.src.endsWith(window.jpeg)));
+ await p.fill('#body','Освежает');await p.click('[data-grade=S]');
+ await p.evaluate(()=>window.otherProduct=true);await p.click('#send');await p.getByText(/Код больше не соответствует/).waitFor();
+ assert.equal(await p.evaluate(()=>writes),0);
+ await p.evaluate(()=>window.otherProduct=false);await p.click('#send');
+ await p.waitForSelector('.tile');
+ assert.equal(await p.evaluate(()=>writes),1);assert(await p.evaluate(()=>lastPhoto===jpeg));
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS second browser, late catalogue entry, alias lookup, manual entry, UPC-A, retained draft')
-}
-async function failedLink(browser){
- const {page:p,tab,errors}=await pageFor(browser,320,[rush]);
- await tab(2);await p.click('#form-code button');await manual(p,'5012345678900');
- await p.click('#scan-action');await p.fill('#name',name);await p.selectOption('#cat',cat);
- await p.click('[data-grade=A]');await p.click('#send');await p.waitForSelector('.drink-info');
- assert.match(await p.textContent('#error'),/Оценка сохранена.*Не удалось привязать/);
- assert.equal(await p.evaluate(()=>window.writes),1);
- assert.deepEqual(errors,[]);await p.close();
- console.log('PASS failed registration never replays the rating')
-}
-async function newDrink(browser){
- const {page:p,tab,errors}=await pageFor(browser,390,[tea]);
- await tab(1);await p.click('.scan-button');await manual(p,'5901234123457');
- await p.click('#scan-action');await p.fill('#name',name);await p.selectOption('#cat',cat);
- await p.click('[data-grade=B]');await p.setInputFiles('#file',await fixture(p));
- await p.waitForSelector('#photo-status.complete',{timeout:60000});
- // Another person registered a different drink before this form was saved.
- links.set('codes/05901234123457.json',{cat:tea.cat,name:tea.name});
- await p.click('#send');await p.getByText(/Код уже связан/).waitFor();
- assert.equal(await p.evaluate(()=>window.writes),0);
- await p.click('.attached-code button');await p.click('#form-code button');
- await manual(p,'036000291452');await p.click('#scan-action');
- await p.click('#send');await p.waitForSelector('.tile');
- assert.equal(await p.evaluate(()=>window.writes),1);
- await tab(1);await p.click('.scan-button');await manual(p,'0036000291452');
- await p.waitForSelector('.drink-info');assert.equal(await p.textContent('main h1'),name);
- assert.equal(await p.textContent('.drink-info .line b'),'60 из 100');
- assert.deepEqual(errors,[]);await p.close();
- console.log('PASS concurrent registration warning, new drink with photo, equivalent UPC and EAN')
+ console.log('PASS product imported with flavour and photo, recheck before saving')
 }
 async function camera(browser){
  const {page:p,tab,errors}=await pageFor(browser,390,[rush]);
@@ -126,10 +112,10 @@ async function camera(browser){
    return stream
   }
  },'data:image/png;base64,'+fs.readFileSync(png('ean13')).toString('base64'));
- await tab(1);await p.click('.scan-button');await p.waitForSelector('.drink-info');
+ await tab(1);await p.click('.scan-button');await p.waitForSelector('.product-card');
  await p.evaluate(()=>clearInterval(window.paint));
  assert.equal(await p.evaluate(()=>window.track.readyState),'ended');
- await p.click('#to-results');
+ await tab(1);
  await p.evaluate(()=>navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>window.grant=()=>{
   const stream=document.createElement('canvas').captureStream(5);
   window.late=stream.getVideoTracks()[0];resolve(stream)
@@ -141,11 +127,11 @@ async function camera(browser){
  console.log('PASS live video frame decoding and track shutdown including late permission')
 }
 (async()=>{
- ({resolveCode}=await import('../supabase/functions/drink-barcode/registry.mjs'));
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
-  await owner(browser);await otherUser(browser);await failedLink(browser);await newDrink(browser);
+  for(const width of [320,390])await formats(browser,width);
+  await external(browser);
   if(!process.env.WEBKIT_PATH)await camera(browser)
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

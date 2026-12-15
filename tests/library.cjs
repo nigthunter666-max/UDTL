@@ -42,7 +42,7 @@ async function lists(browser,width){
  assert.deepEqual(await items.evaluateAll(els=>els.map(e=>e.dataset.group)),['Кофе','Чай']);
  await items.first().click();
  assert.equal(await p.getAttribute('nav [aria-current=page]','data-tab'),'3');
- await p.click('#edit');await p.click('#to-drink');await p.click('#to-library');
+ await require('./scan.cjs').edit(p);await p.click('#to-drink');await p.click('#to-library');
  await p.locator('[data-remove]').first().click();
  assert.equal(await items.count(),1);
  await refetch(p);await tab(3);assert.deepEqual(await counts(p),['1','1','2']);
@@ -59,7 +59,7 @@ async function lists(browser,width){
  assert.deepEqual(data.favorites,['Чай:зеленыйчай']);
  assert.deepEqual(Object.keys(data.history[0]).sort(),['at','grade','id']);
  assert.doesNotMatch(JSON.stringify(data),/Только отзыв|Капучино|image|author|body|nick/);
- await items.first().click();await p.click('#edit');await p.click('[data-grade=B]');
+ await items.first().click();await require('./scan.cjs').edit(p);await p.click('[data-grade=B]');
  await p.evaluate(()=>window.mode='stale');await p.click('#send');
  await p.waitForFunction(()=>document.querySelector('#error').textContent.includes('подтвердил'));
  assert.deepEqual(await saved(p),data);
@@ -67,7 +67,7 @@ async function lists(browser,width){
  if(await p.locator('#xp-notice .dismiss-notice').isVisible())await p.click('#xp-notice .dismiss-notice');
  await p.click('#to-library');
  assert.deepEqual(await badgeText(p),['AB','FA','F','S']);
- await items.first().click();await p.click('#edit');
+ await items.first().click();await require('./scan.cjs').edit(p);
  await p.fill('#body','Новое описание');await p.click('#send');await p.waitForSelector('#to-library');
  if(await p.locator('#xp-notice .dismiss-notice').isVisible())await p.click('#xp-notice .dismiss-notice');
  await p.click('#to-library');

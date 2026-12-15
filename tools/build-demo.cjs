@@ -43,9 +43,9 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     const at=Date.now()-age-(sandbox?(state.entries20.length+1)*60000:0);
     state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at});
   }
-  seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
-  seed('Лимонады','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
-  seed('Лимонады','Дикий тархун','C','#007e6b','#c1ef76','WILD');
+  seed('Газированные напитки','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
+  seed('Газированные напитки','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
+  seed('Газированные напитки','Дикий тархун','C','#007e6b','#c1ef76','WILD');
   seed('Чай','Зелёный чай с манго','A','#627e2b','#ffca46','LEAF','Совсем не приторный.');
   seed('Чай','Чёрный чай с персиком','S','#923251','#ffa678','TEA');
   seed('Кофе','Колд-брю','A','#442c2e','#ed9e63','COLD','','self');
@@ -175,7 +175,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     async reserve(){return true},
     async *batches(){yield [...reportFiles.keys()].filter(k=>k.startsWith('reports/')).map(k=>k.split('/')[1].split('.')[0])}
   };
-  const codes=new Map([['04006381333931',state.entries20[0]]]);
+  const codes=new Map([['04006381333931',state.entries20[0]],['00000096385074',state.entries20.find(row=>row.name==='Ванильный латте')]]);
   let profileStyle=null;
   if(sandbox)sandbox.drawLabel=label;
   (sandbox||window).supabase={createClient:()=>({
@@ -191,11 +191,6 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       if(name==='drink-duplicates')return {data:await reports(body,reportStore,actor,async()=>state)};
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
-      if(body.op==='link'&&!codes.has(code)){
-        const row=state.entries20.find(r=>r.author==='self'&&r.image===body.photo);
-        if(!row)return {data:{error:'invalid_rating'}};
-        codes.set(code,row)
-      }
       const d=codes.get(code);
       return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
     }},
@@ -212,12 +207,8 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
 }
 if(require.main!==module){module.exports=installDemo;return}
 const input=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const studioFiles=['ort.wasm.min.js','processor.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm','u2netp.onnx'];
-const studio=studioFiles.map(name=>'<script type="application/octet-stream" id="studio-'+name+'">'+
- fs.readFileSync(path.join(__dirname,'..','studio','v1',name)).toString('base64')+'</script>').join('');
-const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
- fs.readFileSync(path.join(__dirname,'..','studio','v1',name),'utf8'));
-const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v1','reader.mjs')).toString('base64');
+const notices=[];
+const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v2','reader.mjs')).toString('base64');
 notices.push(fs.readFileSync(path.join(__dirname,'..','scanner','LICENSE-ZXing'),'utf8'));
 const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','drink-duplicates','reports.mjs'),'utf8').replace(/^export /gm,'');
 const communityModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','community','community.mjs'),'utf8').replace(/^export /gm,'');
@@ -226,19 +217,20 @@ const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
 notices.push(workshop('LICENSE-three').toString());
 const args=process.argv.slice(2),xpExample=args.includes('--xp'),postExample=args.includes('--post');
 const html=input
+ .replace(/<script src="\.\/media\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','media.js'),'utf8')+'</script>')
  .replace(/<script src="\.\/experience\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','experience.js'),'utf8')+'</script>')
  .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")
  .replace(/<script (?:defer )?src="\.\/workshop\/([a-z.]+)(?:\?[^"]*)?"><\/script>/g,(_,name)=>'<script>'+workshop(name)+'</script>')
  .replace(/<script src="\.\/cup-levels\.js[^"]*"><\/script>/,()=>'<script>'+cups+'</script>')
- .replace("'./scanner/v1/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
- .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
+ .replace("'./scanner/v2/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
+ .replace('</body>',()=>'<script type="application/json" id="demo-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
- .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+',(()=>{'+communityModule+';return community})())</script>')
+ .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+',(()=>{'+communityModule+';return community})())</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.59.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.62.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
@@ -255,6 +247,6 @@ const html=input
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
 const result=args.includes('--cups')?require('./cup-demo.cjs')(html):
- postExample?html.replace('else rank();\nrefreshDirectory(true);',"else detail('Лимонады',drinkId('Лимонады','Манго и лайм'));\nrefreshDirectory(true);"):
+ postExample?html.replace('else rank();\nrefreshDirectory(true);',"else detail('Газированные напитки',drinkId('Газированные напитки','Манго и лайм'));\nrefreshDirectory(true);"):
  xpExample?html.replace('else rank();\nrefreshDirectory(true);','else xpGuide(myProgress(),()=>showAchievements(0));\nrefreshDirectory(true);'):html;
 fs.writeFileSync(args.find(arg=>!arg.startsWith('--'))||'demo.html',result);

@@ -1,0 +1,138 @@
+// The real Edge handler and Supabase client, with local-only Auth and RPC.
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {stripTypeScriptTypes,createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
+const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server'};
+const origin='https://nigthunter666-max.github.io',endpoint='https://mock.test/functions/v1/publish-rating';
+let handler,answer;
+const writes=[],files=new Map(),id='1'.repeat(36);
+let bucket=false,visible=false;
+globalThis.Deno={env:{get:k=>config[k]},serve:callback=>handler=callback};
+const reply=(data,status=200)=>Response.json(data,{status});
+globalThis.fetch=async (url,options)=>{
+ const req=new Request(url,options),path=new URL(req.url).pathname,who=req.headers.get('authorization');
+ if(path==='/auth/v1/user')return who==='Bearer reader'?reply({id:'reader'}):reply({message:'expired'},401);
+ if(path.startsWith('/storage/v1/')){
+  assert.equal(who,'Bearer server');
+  if(path.endsWith('/udtl-drink-codes-v1/codes/04006381333931.json'))return reply(record);
+  if(path==='/storage/v1/object/list/udtl-community-v1')return reply([{name:'3.json'}]);
+  if(path.endsWith('/udtl-community-v1/categories/3.json'))return reply({requests:[{name:'Ласси',status:'approved'},{name:'Фреш',status:'pending'}]});
+  if(path==='/storage/v1/bucket/udtl-rating-photos-v1')return bucket?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
+  if(path==='/storage/v1/bucket'){assert.equal((await req.json()).public,false);bucket=true;return reply({})}
+  if(path==='/storage/v1/object/udtl-rating-photos-v1'&&req.method==='DELETE'){
+   for(const key of (await req.json()).prefixes)files.delete(key);
+   return reply([])
+  }
+  const key=path.split('udtl-rating-photos-v1/')[1];
+  if(req.method==='GET')return files.has(key)?new Response(files.get(key)):reply({},404);
+  assert.equal(req.headers.get('x-upsert'),'false');
+  const bytes=Buffer.from(await req.arrayBuffer());
+  if(files.has(key))return reply({error:'Already exists'},409);
+  files.set(key,bytes);return reply({Key:key})
+ }
+ assert.equal(who,'Bearer reader');
+ const call=await req.json();
+ if(path==='/rest/v1/rpc/udtl_xp57')assert.equal(call.catalog_photo,true);
+ else assert.equal(path,'/rest/v1/rpc/udtl_tiers21');
+ if(call.op==='get')return reply({entries20:visible?[{image:id,author:'self'}]:[]});
+ if(call.op==='photo')return reply(writes.at(-1).args.image);
+ writes.push(call);
+ return answer?.()||reply({entries20:[{author:'self'}]})
+};
+const moduleUrl=new URL('../supabase/functions/publish-rating/index.ts',import.meta.url);
+const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
+const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2.120.0',sdk)
+ .replace('../drink-barcode/registry.mjs',new URL('../drink-barcode/registry.mjs',moduleUrl).href)
+ .replace('../drink-duplicates/reports.mjs',new URL('../drink-duplicates/reports.mjs',moduleUrl).href);
+await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
+const fields={name:'Мандарин',cat:'Лимонады',grade:'C',body:'Очень быстро приедается.\nВторую не возьму.'};
+const jpeg=Buffer.alloc(4567,39);
+jpeg.set([255,216,255]);
+const record={cat:fields.cat,name:fields.name,off:'4006381333931',sha:createHash('sha256').update(jpeg).digest('hex')};
+let serial=100;
+async function send(entry=fields,file=jpeg,who='reader',site=origin){
+ const form=new FormData();
+ form.append('photo',new Blob([file],{type:'image/jpeg'}),'drink.jpg');
+ if(entry.request)form.append('preview',new Blob([jpeg.subarray(0,4567)],{type:'image/jpeg'}),'preview.jpg');
+ form.append('entry',JSON.stringify({code:record.off,request:String(serial++).padStart(32,'0'),account:'reader',...entry}));
+ return handler(new Request(endpoint,{method:'POST',headers:{origin:site,authorization:'Bearer '+who},body:form}))
+}
+assert.equal((await handler(new Request(endpoint,{method:'OPTIONS',headers:{origin}}))).status,204);
+assert.equal((await send(fields,jpeg,'expired')).status,401);
+assert.equal((await send(fields,jpeg,'reader','https://other.test')).status,403);
+assert.equal((await send({...fields,grade:'E'})).status,400);
+assert.equal((await send(fields,Buffer.alloc(16))).status,400);
+assert.equal((await send(fields,Buffer.alloc(517501))).status,413);
+assert.equal((await send(fields,Buffer.alloc(665001))).status,413);
+assert.equal(writes.length,0);
+for(const change of [{code:''},{name:'Подмена'},{cat:'Энергетики'},{account:'other'}])
+ assert.equal((await send({...fields,...change})).status,403);
+const edited=Buffer.from(jpeg);edited[100]=42;
+assert.equal((await send(fields,edited)).status,403);
+assert.equal(writes.length,0);
+const ok=await send({...fields,op:'hide',author:'other'});
+assert.equal(ok.status,200);
+assert.deepEqual(await ok.json(),{data:{entries20:[{author:'self'}]}});
+const marked=Buffer.from(writes[0].args.image,'base64');
+assert.equal(marked.subarray(6,13).toString(),'UDTL59:');
+assert.equal(marked.subarray(77,95).toString(),':OFF:'+record.off);
+assert.deepEqual(marked.subarray(-(jpeg.length-2)),jpeg.subarray(2));
+assert.deepEqual(writes,[{op:'save',args:{...fields,image:marked.toString('base64')}}]);
+for(const [message,label] of [['bad_entry','bad_entry'],['invalid_category','invalid_category'],['private data in exception','rejected']]){
+ answer=()=>reply({message,code:'P0001',details:'private row'},400);
+ assert.deepEqual(await (await send()).json(),{status:400,error:{code:'P0001',message:label}})
+}
+answer=()=>{throw Error('offline')};
+const failed=await (await send()).json();
+assert.equal(failed.status,0);
+assert.equal(writes.length,5);
+console.log('PASS publish-rating auth, size, JPEG byte identity, caller permissions, redaction and no write retries');
+
+answer=null;files.clear();
+const pending={...fields,account:'reader',request:'1'.repeat(32)};
+assert.equal((await send({...pending,account:'outsider'})).status,403);
+const concurrent=await Promise.all([send(pending),send(pending)]);
+assert(concurrent.every(r=>r.status===200));
+assert.equal(files.size,1);assert.equal(writes.length,6);
+assert(writes.at(-1).args.image.length<10000);
+assert.equal(Buffer.from(writes.at(-1).args.image,'base64').subarray(6,13).toString(),'UDTL59:');
+const view=()=>handler(new Request(endpoint,{method:'POST',headers:{origin,authorization:'Bearer reader','Content-Type':'application/json'},body:JSON.stringify({id,op:'original',path:'forged'})}));
+assert.equal((await view()).status,404);
+visible=true;
+assert.deepEqual(Buffer.from(await (await view()).arrayBuffer()),jpeg);
+assert.equal((await (await send(pending)).json()).replay,true);
+assert.equal(writes.length,6);
+answer=()=>reply({message:'bad_category',code:'P0001'},400);
+await send({...pending,request:'2'.repeat(32)});
+assert.equal(files.size,1);
+answer=()=>{throw Error('offline')};
+const lost={...pending,request:'3'.repeat(32)};
+await send(lost);await send(lost);
+assert.equal(writes.length,8);
+assert.equal(files.size,2);
+console.log('PASS private originals, thumbnails, concurrent submissions, lost replies, refusals and hidden photos')
+
+answer=null;
+const extra={...pending,cat:'Вода',name:'[UDTL2:Фреш] Апельсин',request:'4'.repeat(32)};
+Object.assign(record,{cat:'Фреш',name:'Апельсин'});
+assert.equal((await (await send(extra)).json()).error.message,'bad_category');
+assert.equal(writes.length,8);
+Object.assign(record,{cat:'Ласси',name:'Манго'});
+assert.equal((await send({...extra,name:'[UDTL2:Ласси] Манго'})).status,200);
+assert.equal(writes.length,9);
+console.log('PASS approved dynamic category and rejection before upload for unapproved category')
+Object.assign(record,{cat:'Газированные напитки',name:'Милкис'});
+assert.equal((await send({...fields,name:'[UDTL1:G] Милкис'})).status,200);
+assert.equal(writes.at(-1).args.name,'[UDTL1:G] Милкис');
+console.log('PASS required GTIN, names, categories, catalogue image digest, storage category aliases')
+assert.equal((await send({...fields,cat:record.cat,name:record.name,xp:true})).status,200);
+assert.equal(writes.at(-1).catalog_photo,true);
+console.log('PASS imported images keep their source and do not award personal photo XP')
+Object.assign(record,{cat:'Лимонады',name:'Черноголовка Газированный напиток &quot;Мандарин&quot;'});
+const corrected={...fields,cat:'Лимонады',name:'[UDTL1:G] Черноголовка «Мандарин»'};
+assert.equal((await send({...corrected,name:'[UDTL1:G] Черноголовка «Вишня»'})).status,403);
+assert.equal((await send(corrected)).status,200);
+assert.equal(writes.at(-1).args.name,corrected.name);
+console.log('PASS publishing a corrected label against the original pinned product without relaxing flavour validation')

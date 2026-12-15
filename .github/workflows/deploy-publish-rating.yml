@@ -1,0 +1,46 @@
+name: Deploy UDTL photo publishing
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_sha:
+        description: 'Полный SHA проверенного выпуска UDTL'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: udtl-publish-rating-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_sha == github.sha && github.repository == 'nigthunter666-max/UDTL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Verify the approved revision before using production secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/verify-deploy.cjs
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: 3.6.0
+      - name: Deploy only publish-rating
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_ACCESS_TOKEN" || "$SUPABASE_PROJECT_ID" != vrfhuwssmcwadduwbxpf ]]; then
+            echo "Set SUPABASE_ACCESS_TOKEN (secret) and SUPABASE_PROJECT_ID (variable)."
+            exit 1
+          fi
+          supabase functions deploy publish-rating --remote="$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api --yes

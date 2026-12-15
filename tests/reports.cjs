@@ -32,7 +32,7 @@ async function session(browser,width,mod){
   return {data:await reports(input,store,mod?'admin':'user',async()=>({mod,entries20:rows}))}
  });
  await p.addInitScript(flag=>window.mockMod=flag,mod);
- await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
  return result
 }
 async function run(browser){
@@ -69,8 +69,9 @@ async function run(browser){
  m.once('dialog',d=>d.accept());await m.click('[data-merge]');
  await m.getByText('Сейчас нет жалоб на дубли.').waitFor();
  assert.equal(await m.evaluate(()=>window.writes),0);
- await p.reload();await p.waitForSelector('.score');
- assert.equal(await p.textContent('.score'),'75');
+ await p.reload();await p.waitForSelector('[data-overview]');
+ assert.equal(await p.locator('[data-cat]').count(),1);
+ assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
  await user.tab(3);assert.equal(await p.textContent('[data-library=favorites] b'),'1');
  assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['1','1','1'],'Merged cards count once, including across categories');
  await p.click('[data-library=favorites]');await p.click('[data-library-item]');
@@ -79,7 +80,7 @@ async function run(browser){
  assert.equal(await p.locator('.review').count(),3);
  assert.equal(await p.locator('#delete-review').count(),1);
  await p.getByText('Первая банка',{exact:true}).waitFor();await p.getByText('Вторая банка',{exact:true}).waitFor();
- await p.click('#edit');assert.equal(await p.inputValue('#body'),'Вторая банка');
+ await require('./scan.cjs').edit(p);assert.equal(await p.inputValue('#body'),'Вторая банка');
  await p.fill('#body','Обновил отзыв');await p.click('[data-grade=B]');await p.click('#send');
  await p.waitForSelector('.drink-info');
  assert.equal(await p.evaluate(()=>window.lastName),alt);
@@ -93,9 +94,8 @@ async function run(browser){
  await m.getByText('Сейчас нет жалоб на дубли.').waitFor();
  await p.click('#submit-report');await user.tab(1);await p.fill('#query','Зеро');
  assert.equal(await p.locator('[data-match]').count(),1);
- await p.exposeFunction('barcodeMock',()=>({data:{drink:{cat:'Лимонады',name:alt}}}));
- await p.click('.scan-button');await p.fill('#scan-number','96385074');await p.click('#scanner [type=submit]');
- await p.waitForSelector('.drink-info');assert.equal(await p.textContent('main h1'),title);
+ await p.click('.scan-button');await require('./scan.cjs').scan(p,{cat:'Лимонады',name:alt});
+ assert.equal(await p.textContent('.product-card h2'),title);
  assert.deepEqual(user.errors,[]);assert.deepEqual(moderator.errors,[]);
  console.log('PASS two roles, reversed pair, failure/retry, merge across categories, reviews, rank, favorites, edit, old names and codes, rejection')
 }

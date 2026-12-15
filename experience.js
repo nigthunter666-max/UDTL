@@ -4,7 +4,7 @@ const udtlXP=(()=>{
  const thresholds=[0,40,100,180,270,370,480,600,740,900];
  const rates={drinks:20,reviews:10,categories:40,photos:10,added:30,comparisons:60,shared:30,lucky:20,daily:80,weekly:100,streaks:60};
  const goals={daily:3,weekly:10,streaks:3};
- const rotation=['Лимонады','Чай','Соки','Кофе','Смузи','Вода','Молочные коктейли','Какао','Морсы','Квас'];
+ const rotation=['Газированные напитки','Чай','Соки','Кофе','Смузи','Вода','Молочные коктейли','Какао','Морсы','Квас'];
  const day=ms=>Math.floor((ms+3*3600000)/86400000); // Midnight in Moscow
  const week=d=>Math.floor((d+3)/7); // 1970-01-01 was a Thursday
  const lucky=d=>rotation[((d%rotation.length)+rotation.length)%rotation.length];

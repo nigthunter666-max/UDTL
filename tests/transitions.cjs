@@ -64,9 +64,11 @@ async function check(browser,width){
  await gesture(true);await gesture(false);
  await p.fill('#query','чай');await p.locator('#query').blur();
  await gesture(true,false);await gesture(false);
- await p.fill('#name','Матча');await p.locator('#name').blur();
+ await p.click('.scan-start button');await require('./scan.cjs').scan(p,tea);
+ await p.fill('#body','Матча');await p.locator('#body').blur();await settle();
  await gesture(true);await gesture(false);await gesture(false,false);
- assert.equal(await p.inputValue('#name'),'Матча');
+ await require('./scan.cjs').resume(p);await settle();
+ assert.equal(await p.inputValue('#body'),'Матча');
  await gesture(false,false);
  assert.equal(await p.inputValue('#query'),'чай');
  await tab(3);await settle();

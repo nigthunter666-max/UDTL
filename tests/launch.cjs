@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const errors=[];
 
 function mock(mode){
- if(mode==='missing')return;
+ if(mode==='missing'||mode==='sdk')return;
  const session={user:{id:'demo'}};
  window.supabase={createClient(){
   if(mode==='init-error')throw Error('offline');
@@ -17,9 +17,18 @@ function mock(mode){
     setSession:async()=>({data:{session}})
    },
    async rpc(name,{op}){
-    if(name==='udtl_avatars')return {data:null};
+    if(name==='udtl_avatars'){
+     if(mode==='avatar'){
+      await new Promise(resolve=>window.releaseAvatar=resolve);
+      return {data:{self:document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]}}
+     }
+     return {data:null}
+    }
     if(name==='udtl_social35')return {data:{id:'123456789',items:[]}};
     if(op==='get'){
+     window.reads=(window.reads||0)+1;
+     if(mode==='recover'&&window.reads===1)return {error:{message:'unavailable'}};
+     if(mode==='timeout'&&window.reads===1)await new Promise(resolve=>window.release=resolve);
      if(mode==='slow')await new Promise(resolve=>window.release=resolve);
      if(mode==='error')return {error:{message:'unavailable'}};
      return {data:{entries20:[],identity:{nick:'Ира'},archive:[]}}
@@ -39,9 +48,12 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
  let tries=0;
  await page.route('**/*',route=>{
   const url=new URL(route.request().url());
+  if(mode==='sdk'&&url.origin==='https://udtl.test'&&url.pathname==='/vendor/supabase-js/2.120.0/supabase.js')
+   return route.fulfill({path:path.join(__dirname,'..',url.pathname),contentType:'text/javascript'});
   if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
     return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
   if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return route.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
+  if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return route.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
   if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return route.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
   if(url.href==='https://udtl.test/index.html')return route.fulfill({body:html,contentType:'text/html'});
   if(url.hostname==='telegram.org')return route.fulfill({body:'',contentType:'application/javascript'});
@@ -275,10 +287,45 @@ async function homeScreen(browser){
  await login.close();
  console.log('PASS iOS standalone, reserved / overlay status bar, short layout, static version, no splash controls')
 }
+async function recovery(browser){
+ const sdkPage=await open(browser,'sdk');
+ await sdkPage.waitForSelector('#telegram-widget script',{state:'attached'});
+ assert.equal(await sdkPage.evaluate(()=>typeof window.supabase?.createClient),'function');
+ assert.equal(await sdkPage.locator('#retry-start').isHidden(),true);
+ await sdkPage.close();
+ const profile=await open(browser,'avatar',390,844,'reduce');
+ await mounted(profile);
+ await profile.locator('nav [data-tab="3"]').dispatchEvent('click');
+ assert.equal(await profile.locator('.account .identity span.avatar').count(),1);
+ await profile.evaluate(()=>window.releaseAvatar());
+ await profile.locator('.account .identity img.avatar').waitFor({state:'attached'});
+ await profile.close();
+ for(const mode of ['recover','timeout']){
+  const page=await open(browser,mode);
+  if(mode==='timeout')await page.clock.fastForward(18100);
+  await page.waitForSelector('#retry-start');
+  if(mode==='timeout')await page.locator('#retry-start').dispatchEvent('click');
+  else await page.evaluate(()=>{for(let i=0;i<3;i++)window.dispatchEvent(new Event('online'))});
+  await mounted(page);
+  if(mode==='timeout')await page.evaluate(()=>window.release());
+  assert.equal(await page.evaluate(()=>window.reads),2);
+  assert.equal(await page.locator('#shell').count(),1);
+  await done(page);await page.close()
+ }
+ const p=await open(browser,'slow');
+ await p.evaluate(()=>{window.authEvent('SIGNED_OUT');window.release();window.dispatchEvent(new Event('online'))});
+ await p.clock.runFor(200);
+ assert.equal(await p.locator('#shell').count(),0);
+ assert(await p.locator('#retry-start').isHidden());
+ assert.match(await p.textContent('#status'),/Сеанс завершён/);
+ await p.close();
+ console.log('PASS reconnect, single retry, timed out read, stale response after sign-out')
+}
 async function exits(browser){
  for(const [mode,pattern] of [['missing',/загрузить вход/],['init-error',/подключиться/],['error',/загрузить рейтинг/]]){
   const page=await open(browser,mode);
   assert.match(await page.textContent('#status'),pattern);
+  assert(await page.locator('#retry-start').isVisible());
   assert.deepEqual(await edgeColors(page),restored);
   assert.equal(await page.locator('#launch').count(),0);
   assert.equal(await page.locator('#box').evaluate(el=>el.inert),false);
@@ -330,6 +377,7 @@ async function exits(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await recovery(browser);
   await safeArea(browser);
   await homeScreen(browser);
   for(const [w,h] of [[320,568],[390,844],[402,874],[900,480]])await timeline(browser,w,h);

@@ -111,14 +111,14 @@ async function hints(browser){
  const coffee={...other,cat:'Кофе',name:'Латте'};
  const {page:p,tab,errors}=await openPage(browser,320,[{...tea,body:'Мой отзыв'},coffee]);
  await tab(3);await p.click('#xp-profile');await p.click('#xp-lucky');
- await p.click('.tile');await p.click('#edit');
+ await p.click('.tile');await require('./scan.cjs').edit(p);
  assert.deepEqual(await p.locator('#tier-reward span').allTextContents(),['Оценка ×2','Новая категория +40 XP']);
  await p.click('[data-grade=B]');await p.fill('#body','С корицей.');
  assert.equal(await p.textContent('#review-reward.ready'),'+10 XP');
  await p.fill('#body','  ');
  assert.equal(await p.locator('#review-reward.ready').count(),0);
  await tab(0);await p.click('[data-cat=Чай]');
- await p.click('.tile');await p.click('#edit');
+ await p.click('.tile');await require('./scan.cjs').edit(p);
  assert.equal(await p.textContent('#tier-reward'),'');
  assert(await p.isHidden('#review-reward'));
  assert.equal(await p.evaluate(()=>window.writes),0);

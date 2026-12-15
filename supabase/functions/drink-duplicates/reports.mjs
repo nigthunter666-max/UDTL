@@ -1,7 +1,7 @@
 // Canonical names must match the browser before applying moderator decisions.
 const key=x=>x.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,'');
 const categories=new Set([
- 'Вода','Лимонады','Газированные напитки','Соки','Энергетики','Квас','Морсы','Компоты','Спортивные напитки',
+ 'Вода','Газированные напитки','Соки','Энергетики','Квас','Морсы','Компоты','Спортивные напитки',
  'Чай','Кофе','Какао','Цикорий',
  'Молоко','Кисломолочные напитки','Растительные напитки',
  'Смузи','Молочные коктейли','Безалкогольные коктейли','Алкогольные коктейли',
@@ -14,10 +14,10 @@ for(const [cat,...names] of [
  ['Энергетики','Red Bull','Ред Булл','Ред Бул'],
  ['Энергетики','Burn','Бёрн'],
  ['Энергетики','Monster Energy','Монстр Энерджи'],
- ['Лимонады','Coca-Cola','Кока-Кола'],
- ['Лимонады','Pepsi','Пепси'],
- ['Лимонады','Sprite','Спрайт'],
- ['Лимонады','Fanta','Фанта']
+ ['Газированные напитки','Coca-Cola','Кока-Кола'],
+ ['Газированные напитки','Pepsi','Пепси'],
+ ['Газированные напитки','Sprite','Спрайт'],
+ ['Газированные напитки','Fanta','Фанта']
 ]){
  const forms=names.map(key);
  for(const form of forms){
@@ -36,16 +36,75 @@ const legacyCategories=new Map([
  ['Соджу',['Саке','[UDTL1:S] ']],
  ['Цикорий',['Кофе','[UDTL1:C] ']]
 ]);
-export function catalogueEntry(row){
- if(typeof row?.name!=='string'||!row.name.startsWith('[UDTL1:'))return row;
+function storageLabel(row){
+ if(typeof row?.name!=='string'||!row.name.startsWith('[UDTL'))return row;
+ if(row.cat==='Вода'){
+  const group=row.name.match(/^\[UDTL2:([а-яёa-z0-9 -]{2,32})\] (.+)$/iu);
+  if(group)return {...row,cat:group[1],name:group[2]}
+ }
  for(const [cat,[base,prefix]] of legacyCategories){
   if(row.cat===base&&row.name.startsWith(prefix)&&row.name.length>prefix.length)
    return {...row,cat,name:row.name.slice(prefix.length)}
  }
  return row
 }
+const sodaCategory='Газированные напитки';
+const publicCategory=cat=>cat==='Лимонады'?sodaCategory:cat;
+// The provider sometimes returns HTML entities, even in JSON. Decode text only.
+// The browser must still escape the result when rendering it.
+const catalogueEntities=new Map(Object.entries({
+ quot:'"',apos:"'",amp:'&',lt:'<',gt:'>',nbsp:' ',laquo:'«',raquo:'»',
+ ldquo:'“',rdquo:'”',bdquo:'„',rsquo:'’',lsquo:'‘',ndash:'–',mdash:'—',hellip:'…'
+}));
+export function catalogueText(value){
+ if(typeof value!=='string')return '';
+ let text=value;
+ for(let i=0;i<3&&text.includes('&');i++){
+  const next=text.replace(/&(#[0-9]{1,7}|#x[\da-f]{1,6}|[a-z]{2,8});/gi,(match,entity)=>{
+   if(entity[0]!=='#')return catalogueEntities.get(entity.toLowerCase())??match;
+   const n=Number('0'+entity.slice(1));
+   return n>0&&n<=0x10ffff&&(n<0xd800||n>0xdfff)?String.fromCodePoint(n):match
+  });
+  if(next===text)break;
+  text=next
+ }
+ return text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ')
+  .replace(/\s+/gu,' ').trim().replace(/["“„]([^"“”„]+)["”“]/gu,'«$1»')
+}
+function catalogueName(cat,value){
+ const name=catalogueText(value);
+ // Omit the repeated category only between a brand and a quoted variety.
+ return cat===sodaCategory?name.replace(/^(.+?) газированный напиток (?=«[^»]+»)/iu,'$1 '):name
+}
+export function catalogueEntry(row){
+ if(typeof row?.name!=='string')return row;
+ const label=storageLabel(row),cat=publicCategory(label.cat),name=catalogueName(cat,label.name);
+ if(cat===row.cat&&name===row.name)return row;
+ return {...row,cat,name}
+}
+// Old bookmarks and moderation records store punctuation-free IDs. Only
+// recover an encoded ID from the actual old label, never by guessing substrings.
+export function catalogueRefs(rows){
+ const old=new Map();
+ for(const raw of rows){
+  if(typeof raw?.name!=='string')continue;
+  const label=storageLabel(raw.storage||raw),cat=publicCategory(label.cat);
+  const name=catalogueName(cat,label.name);
+  if(name!==label.name)old.set(cat+':'+drinkId(cat,label.name),cat+':'+drinkId(cat,name))
+ }
+ return source=>{
+  if(typeof source!=='string')return source;
+  const i=source.indexOf(':');
+  if(i<1)return source;
+  const cat=publicCategory(source.slice(0,i)),id=cat+':'+drinkId(cat,source.slice(i+1));
+  return old.get(id)||id
+ }
+}
 
-export const ref=drink=>drink.cat+':'+drinkId(drink.cat,drink.name);
+export function ref(drink){
+ const cat=publicCategory(drink.cat);
+ return cat+':'+drinkId(cat,catalogueName(cat,drink.name))
+}
 const publicView=s=>({version:s.version,links:s.links});
 const snapshot=()=>({version:0,links:{},resolved:{}});
 async function hash(text){
@@ -112,12 +171,16 @@ export async function reports(input,store,actor,getCatalogue){
  const op=input?.op;
  if(!['links','report','queue','merge','reject','pin','correct'].includes(op))return {error:'invalid'};
  const state=await store.latest()||snapshot();
- if(op==='links'&&(!input.posts||!state.owners))return input.posts?{...publicView(state),posts:{}}:publicView(state);
- const catalogue=await getCatalogue();
+ const linksOnly=op==='links'&&(!input.posts||!state.owners);
+ const catalogue=linksOnly?{entries20:[]}:await getCatalogue();
  if(['queue','merge','reject'].includes(op)&&catalogue.mod!==true)return {error:'forbidden'};
  if(!Array.isArray(catalogue.entries20))throw Error('catalogue');
+ const currentRef=catalogueRefs(catalogue.entries20);
+ state.links=Object.fromEntries(Object.entries(state.links).map(([k,v])=>[currentRef(k),catalogueEntry(v)]));
+ if(linksOnly)return input.posts?{...publicView(state),posts:{}}:publicView(state);
+ if(state.owners)state.owners=Object.fromEntries(Object.entries(state.owners).map(([k,v])=>[currentRef(k),v]));
  const {drinks,groups}=indexOfDrinks(catalogue.entries20,state.links);
- const canonical=id=>state.links[id]?ref(state.links[id]):id;
+ const canonical=key=>{const id=currentRef(key);return state.links[id]?ref(state.links[id]):id};
  const account=await hash('post:'+actor);
  function view(){
   const data=publicView(state);
@@ -133,7 +196,7 @@ export async function reports(input,store,actor,getCatalogue){
  }
  if(op==='links')return view();
  if(op==='pin'||op==='correct'){
-  const source=input.source;
+  const source=currentRef(input.source);
   if(!validRef(source)||!groups.has(source))return {error:'stale'};
   const rows=groups.get(source),pin=state.owners?.[source];
   const author=creator(rows,pin,account);
@@ -166,7 +229,7 @@ export async function reports(input,store,actor,getCatalogue){
   return {...view(),status:op==='pin'?'pinned':'corrected'}
  }
  if(op==='report'){
-  const {a,b,note=''}=input;
+  const a=currentRef(input.a),b=currentRef(input.b),note=input.note??'';
   if(!validRef(a)||!validRef(b)||a===b||typeof note!=='string'||note.length>180)return {error:'invalid'};
   if(!drinks.has(a)||!drinks.has(b))return {error:'stale'};
   const id=await hash(JSON.stringify([a,b].sort()));
@@ -206,10 +269,11 @@ export async function reports(input,store,actor,getCatalogue){
  if(a===b)return {error:'stale'};
  if(!drinks.has(a)||!drinks.has(b))return {error:'stale'};
  if(op==='merge'){
-  if(input.keep!==a&&input.keep!==b)return {error:'invalid'};
-  const keep=drinks.get(input.keep);
+  const idToKeep=currentRef(input.keep);
+  if(idToKeep!==a&&idToKeep!==b)return {error:'invalid'};
+  const keep=drinks.get(idToKeep);
   redirect(state,[a,b],keep);
-  if(state.owners)delete state.owners[input.keep===a?b:a]
+  if(state.owners)delete state.owners[idToKeep===a?b:a]
  }
  state.resolved[input.id]=op;
  if(!await publish(store,state))return {error:'stale'};

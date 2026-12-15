@@ -16,7 +16,7 @@ const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
 async function check(browser,width){
  const {page:p,errors,tab}=await openPage(browser,width,rows);
  const reload=async()=>{
-  await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+  await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
   await tab(3);await p.waitForSelector('#style-open')
  };
  const pick=key=>p.click('[data-choice="'+key+'"]');

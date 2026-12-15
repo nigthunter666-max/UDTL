@@ -42,14 +42,15 @@ function stageHTML(original,drawLabel,revision){
  const html=original
   .replace('<title>UDTL</title>','<title>Тестовый UDTL</title>')
   .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
-  .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+browserClient.toString()+')('+drawLabel.toString()+')</script>')
+  .replace(/<link rel="preload"[^>]+vendor\/supabase-js\/[^>]+>/,'')
+  .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>'<script>('+browserClient.toString()+')('+drawLabel.toString()+')</script>')
   .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
   .replace(/window\.onTelegramAuth = async [^]*?function mount\(appData\)\{/,
    'function widgetStart(){status.textContent="Перезагрузи тестовую страницу."} function mount(appData){')
   .replace('id="buildTag">Версия '+version,'id="buildTag" style="background:#ffe5a0;color:#663900" title="Тестовые данные · '+revision+'">ТЕСТ · '+version)
   .replace('Выйти из аккаунта','Сбросить тестовые данные');
  if(!html.includes('ТЕСТ · '+version)||!html.includes('X-UDTL-Test')||
-   /supabase\.co|sb_publishable_|telegram\.org|telegram-auth-v2|cdn\.jsdelivr|github\.io/i.test(html))
+   /supabase\.co|sb_publishable_|telegram\.org|telegram-auth-v2|vendor\/supabase-js|cdn\.jsdelivr|github\.io/i.test(html))
   throw Error('Refusing to serve a page with unverified connections');
  return html
 }
@@ -68,9 +69,9 @@ async function createStage(){
  const manifest=JSON.parse(read('manifest.webmanifest'));
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
- for(const name of ['experience.js','cup-levels.js','icon-192.png','icon-512.png','apple-touch-icon.png',
+ for(const name of ['media.js','experience.js','cup-levels.js','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/groove.mp3','scanner/v1/reader.mjs','studio/v1/processor.js','studio/v1/ort.wasm.min.js',
+   'workshop/groove.mp3','scanner/v2/reader.mjs','studio/v1/processor.js','studio/v1/ort.wasm.min.js',
    'studio/v1/ort-wasm-simd-threaded.mjs','studio/v1/ort-wasm-simd-threaded.wasm','studio/v1/u2netp.onnx']){
   assets.set('/'+name,read(name))
  }
