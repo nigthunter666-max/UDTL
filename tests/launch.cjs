@@ -252,8 +252,14 @@ async function homeScreen(browser){
    assert.equal((await rect('nav')).bottom,height-34)
   }
   if(top&&height===812){
+   // Chromium sends the native resize asynchronously. A paused page clock
+   // can otherwise run every frame before the application sees this event.
+   await page.evaluate(()=>{
+    window.addEventListener('resize',()=>{window.rotated=true},{once:true})
+   });
    await page.setViewportSize({width:874,height:402});
    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:21,left:62,right:62}});
+   await page.waitForFunction(()=>window.rotated&&visualViewport.height===402,null,{polling:25});
    await page.clock.runFor(80);
    assert.equal((await rect('#shell')).bottom,402);
    assert.equal((await rect('nav')).bottom,381)

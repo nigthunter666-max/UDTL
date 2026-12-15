@@ -2,9 +2,15 @@ name: Deploy UDTL profile customization
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_sha:
+        description: 'Полный SHA проверенного выпуска UDTL'
+        type: string
+        required: true
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: udtl-profile-style-deploy
@@ -12,13 +18,17 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.repository == 'nigthunter666-max/UDTL'
+    if: github.ref == 'refs/heads/main' && inputs.confirm_sha == github.sha && github.repository == 'nigthunter666-max/UDTL'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Verify the approved revision before using production secrets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/verify-deploy.cjs
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.6.0

@@ -2,10 +2,10 @@
 set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
-  app) tests=(staging.cjs launch.cjs ratings.cjs) ;;
+  app) tests=(staging.cjs launch.cjs ratings.cjs publishing.cjs) ;;
   community) tests=(community.cjs friend-activity.cjs library.cjs author-profiles.cjs) ;;
   levels) tests=(experience-db.cjs experience-ui.cjs levels.cjs) ;;
-  services) tests=(community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs) ;;
+  services) tests=(release.cjs community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs barcode-registry.mjs) ;;
   database)
     # Private Unix socket, no TCP listener or remote database credentials.
     pgtools=${PG_BINDIR:-$(pg_config --bindir)}

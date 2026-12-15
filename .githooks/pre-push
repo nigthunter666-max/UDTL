@@ -1,10 +1,10 @@
 #!/bin/sh
-# A normal development push must never change either live ref.
+# A normal development push must never change either release branch.
 set -eu
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$remote_ref" in
     refs/heads/main|refs/heads/production)
-      if [ "${UDTL_APPROVED_RELEASE:-}" != "$local_sha:$remote_sha:$remote_ref" ] ||
+      if ! printf '%s\n' "${UDTL_APPROVED_RELEASE:-}" | grep -Fxq "$local_sha:$remote_sha:$remote_ref" ||
          ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
         echo 'UDTL: release branch blocked. Push to staging, then use the verified release command.' >&2
         exit 1
