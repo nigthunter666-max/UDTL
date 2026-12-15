@@ -34,7 +34,7 @@ async function screens(browser,width){
  await p.click('[data-scope="1"]');
  assert.deepEqual(await all('.score'),['80','60','0']);
  assert.equal(await p.getAttribute('.winner','data-cat'),'Чай');
- assert.deepEqual(await p.evaluate(()=>window.photoCalls),[]);
+ assert.deepEqual((await p.evaluate(()=>window.photoCalls)).sort(),[...new Set(rows.map(r=>r.image))].sort());
  await p.click('.winner');
  assert.equal(await p.locator('.tile').count(),1);
  assert.equal(await p.textContent('.tile small'),'80');

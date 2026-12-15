@@ -22,6 +22,9 @@ async function prepare(browser,cat,name,body,legacy=true){
    args.image=await new Promise(resolve=>{
     const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(file)
    });
+   const preview=form.get('preview');
+   if(!preview||preview.size>125000||preview.type!=='image/jpeg'||args.account!=='account-1')throw Error('missing preview');
+   window.lastUploadId=args.request;
    window.uploadedBytes=file.size;
    if(window.dropUpload)return {error:Error('network')};
    return {data:await window.supabase.createClient().rpc('udtl_tiers21',{op:'save',args})}
@@ -113,6 +116,39 @@ async function failure(browser){
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS no second write on permission, rate limit, unrelated validation or lost request, restore draft with photo')
 }
+async function outbox(browser){
+ const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус');
+ await p.evaluate(()=>{window.dropUpload=true});
+ await showError(p,/загрузку фото/);
+ await p.waitForSelector('#upload-queue');
+ assert.match(await p.innerText('.error-code'),/SAVE-NET-[0-9A-F]{6}/);
+ await p.click('#upload-queue button');
+ assert.equal(await p.locator('#upload-queue').count(),0);
+ await showError(p,/загрузку фото/);
+ await p.fill('#body','Новое мнение');
+ assert.equal(await p.locator('#upload-queue').count(),0);
+ await p.evaluate(()=>{window.dropUpload=false;window.dispatchEvent(new Event('online'))});
+ await p.waitForTimeout(600);
+ assert.equal(await p.evaluate(()=>window.calls.length),0);
+ await p.evaluate(()=>{window.dropUpload=true});
+ await showError(p,/загрузку фото/);
+ const request=await p.evaluate(()=>window.lastUploadId);
+ assert.match(request,/^[a-f0-9]{32}$/);
+ await p.waitForFunction(()=>document.querySelector('#draft-status').textContent.includes('сохранён'));
+ await reload(p);
+ await p.evaluate(()=>dispatchEvent(new Event('online')));
+ await p.waitForFunction(()=>window.calls.length===1);
+ assert.equal(await p.evaluate(()=>window.lastUploadId),request);
+ assert.equal(await p.evaluate(()=>window.calls[0].body),'Новое мнение');
+ await p.waitForSelector('[data-cat="Лимонады"]');
+ await tab(2);
+ assert.equal(await p.inputValue('#name'),'');
+ await p.evaluate(()=>dispatchEvent(new Event('online')));
+ await p.waitForTimeout(600);
+ assert.equal(await p.evaluate(()=>window.calls.length),1);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS offline queue, cancel, edit, restore on reconnect, stable receipt and no duplicate')
+}
 async function lostReply(browser){
  const {page:p,errors}=await prepare(browser,'Соджу','Соджа','Слива',false);
  await p.evaluate(()=>window.lost='after');await p.click('#send');await p.waitForSelector('.tile');
@@ -124,6 +160,7 @@ async function lostReply(browser){
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await outbox(browser);
   await failure(browser);
   await compatibility(browser,'Газированные напитки','Милкис','Молочная газировка','Лимонады','[UDTL1:G] ');
   await compatibility(browser,'Соджу','Соджа','','Саке','[UDTL1:S] ');

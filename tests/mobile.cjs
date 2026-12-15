@@ -82,6 +82,13 @@ async function photos(browser){
  assert(peak>1&&peak<=4);
  await p.evaluate(()=>window.failPhoto=true);
  await p.locator('.tile').first().click();
+ await p.waitForFunction(()=>document.querySelector('img.big')?.naturalWidth>0);
+ assert.equal(await p.evaluate(()=>window.photoCalls.length),36);
+ await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ assert.deepEqual(await p.evaluate(()=>window.photoCalls),[]);
+ await p.addInitScript(()=>{window.mockAccount='other-account';window.failPhoto=true});
+ await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ await p.click('[data-cat]');await p.locator('.tile').first().click();
  await p.waitForSelector('.photo-retry');
  await p.evaluate(()=>window.failPhoto=false);
  await p.click('.photo-retry');
@@ -89,7 +96,7 @@ async function photos(browser){
  assert.equal(await p.locator('.photo-retry').count(),0);
  await tab(3);await p.click('[data-library=history]');await p.waitForSelector('[data-item]');
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS bounded photo requests, cache eviction and manual retry');
+ console.log('PASS bounded preload, cross-launch cache, account isolation and manual retry');
 }
 async function gestures(browser,width){
  const {page:p,errors}=await openPage(browser,width,[tea,other]);

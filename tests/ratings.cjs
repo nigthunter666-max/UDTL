@@ -103,6 +103,7 @@ async function openPage(browser,width,rows) {
     if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
     return r.fulfill({path:path.join(__dirname,'..',url.pathname)});
     if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return r.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return r.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});

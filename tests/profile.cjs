@@ -106,7 +106,8 @@ async function drafts(browser){
  await p.waitForFunction(()=>document.querySelector('.thread textarea').value==='');
  await p.click('#edit');await p.fill('#body','Новый отзыв');
  await p.evaluate(()=>window.mode='error');await p.click('#send');
- await p.waitForFunction(()=>document.querySelector('#error').textContent.includes('подтвердить'));
+ await p.waitForSelector('#error .error-code');
+ assert.match(await p.textContent('#error'),/не подтвердил сохранение.*SAVE-NET/);
  await reload(p);await tab(2);
  assert.equal(await p.inputValue('#body'),'Новый отзыв');
  await p.click('#send');await p.waitForSelector('.tile');
