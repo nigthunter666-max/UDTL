@@ -32,7 +32,7 @@ async function session(browser,width,mod){
   return {data:await reports(input,store,mod?'admin':'user',async()=>({mod,entries20:rows}))}
  });
  await p.addInitScript(flag=>window.mockMod=flag,mod);
- await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
  return result
 }
 async function run(browser){
@@ -69,8 +69,9 @@ async function run(browser){
  m.once('dialog',d=>d.accept());await m.click('[data-merge]');
  await m.getByText('Сейчас нет жалоб на дубли.').waitFor();
  assert.equal(await m.evaluate(()=>window.writes),0);
- await p.reload();await p.waitForSelector('.score');
- assert.equal(await p.textContent('.score'),'75');
+ await p.reload();await p.waitForSelector('[data-overview]');
+ assert.equal(await p.locator('[data-cat]').count(),1);
+ assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
  await user.tab(3);assert.equal(await p.textContent('[data-library=favorites] b'),'1');
  assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['1','1','1'],'Merged cards count once, including across categories');
  await p.click('[data-library=favorites]');await p.click('[data-library-item]');

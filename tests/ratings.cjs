@@ -115,7 +115,7 @@ async function openPage(browser,width,rows) {
   });
   const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();
   await page.goto('https://udtl.test/index.html');
-  await page.waitForSelector(rows.length?'.score':'[data-overview]');
+  await page.waitForSelector(rows.length?'[data-cat]':'[data-overview]');
   await page.locator('#launch').waitFor({state:'detached'});
   assert.equal(await page.textContent('#buildTag'),'Версия '+version);
   return {page,errors,tab};
@@ -123,8 +123,9 @@ async function openPage(browser,width,rows) {
 
 async function test(browser,width,rows) {
   const {page,errors,tab}=await openPage(browser,width,rows);
-  assert.equal(await page.textContent('.score'),'90');
+  assert.equal(await page.locator('[data-cat] .score').count(),0);
   await page.click('[data-cat]');
+  assert.equal(await page.textContent('.tile small'),'90');
   assert.equal(await page.textContent('article:has(.tile) .letter'),'S');
   await tab(3);
   await page.click('[data-library=history]');

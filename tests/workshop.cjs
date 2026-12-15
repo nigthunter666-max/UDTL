@@ -124,7 +124,7 @@ async function firstView(browser){
  const {page,tab,errors}=await openPage(browser,390,[tea,{...tea,name:'Ассам'}]);
  page.setDefaultTimeout(23000);
  const openGallery=async()=>{
-  await page.waitForSelector('.score');
+  await page.waitForSelector('[data-overview]');
   await page.locator('#launch').waitFor({state:'detached'});
   await tab(3);await page.click('.level-link');await page.click('#levels-open');
   await page.click('[data-cup="2"]')

@@ -20,7 +20,7 @@ execFileSync(process.execPath,[path.join(root,'tools/build-demo.cjs'),demo]);
   await page.setContent(fs.readFileSync(demo,'utf8'),{timeout:30000});
   const q=page.locator('#query'),cat=page.locator('#category'),matches=page.locator('[data-match]');
   const checkFit=async()=>assert.ok(await page.evaluate(()=>[...document.querySelectorAll('main,header,nav')].every(e=>e.scrollWidth<=e.clientWidth+1)));
-  await page.waitForSelector('.winner');
+  await page.waitForSelector('[data-cat]');
   await page.locator('#launch').waitFor({state:'detached'});
   await checkFit();
   if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/ranking-'+width+'.png'});

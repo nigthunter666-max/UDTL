@@ -17,7 +17,7 @@ async function session(browser,width,rows,links={}){
     {id:'987654321',items:window.revoked?[]:[friend]};
   window.duplicatesMock=()=>({data:{version:2,links}});
  },{photos:rows.filter(r=>r.author==='peer').map(r=>r.image),links,nickname});
- await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
  await tab(3);await p.click('[data-friend]');await p.waitForSelector('#taste-open');
  return {p,tab,finish:async()=>{assert.deepEqual(errors,[]);await p.close()}}
 }

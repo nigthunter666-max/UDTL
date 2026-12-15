@@ -56,10 +56,12 @@ async function check(browser,width,height){
  await p.setViewportSize({width,height});
  const open=p.getByRole('button',{name:'Как считаются баллы?'}),guide=p.locator('#score-guide');
  const closed=()=>guide.waitFor({state:'detached'});
- assert.equal(await p.textContent('.winner .score'),'75');
+ assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
  await open.click();
  assert.equal(await guide.getAttribute('aria-labelledby'),'guide-title');
- assert.equal(await guide.locator('.example-ring b').textContent(),'75');
+ assert.equal(await guide.locator('.example-total strong').textContent(),'«Апельсин» на 1-м месте');
+ assert.equal(await guide.locator('.calculation').textContent(),'Отрыв в 30 баллов');
+ assert.doesNotMatch(await guide.innerText(),/Балл категории|категории делят место/);
  assert.deepEqual(await guide.locator('.guide-drink small b').allTextContents(),['S','B']);
  assert.deepEqual(await guide.locator('.mix-inputs b').allTextContents(),['A','S']);
  if(width===390)await checkBlender(guide);
@@ -86,8 +88,7 @@ async function check(browser,width,height){
    assert.match(rule,/твои баллы/);
    assert.doesNotMatch(rule,/3 оценки/);
   }else{
-   assert.match(rule,/3 оценки на 2 лимонада/);
-   assert.match(rule,/один раз/);
+   assert.match(rule,/напитков одной категории/);
   }
   // Exercise rapid changes too. Read the actual text before any motion finishes.
   const values=await guide.evaluate(el=>[...el.querySelectorAll('[data-example-grade]')].map(button=>{
@@ -96,17 +97,17 @@ async function check(browser,width,height){
     el.querySelector('.example-math').textContent,
     ...[...el.querySelectorAll('.guide-drink small,.flavour-points')].map(n=>n.textContent),
     el.querySelector('.calculation').textContent,
-    el.querySelector('.example-ring b').textContent,
-    el.querySelector('.example-ring circle+circle').getAttribute('stroke-dashoffset'),
+    el.querySelector('.example-total strong').textContent,
     el.querySelectorAll('[data-example-grade][aria-pressed=true]').length
    ]
   }));
   for(const [i,grade] of [...'SABCDF'].entries()){
-   const mine=mode==='mine',own=100-20*i,drink=mine?own:(own+100)/2,total=(drink+60)/2;
+   const mine=mode==='mine',own=100-20*i,drink=mine?own:(own+100)/2,gap=Math.abs(drink-60);
    assert.deepEqual(values[i],[
     (mine?grade:'('+own+' + 100) ÷ 2')+' = '+drink,
     mine?grade:'SSAABB'[i],String(drink),'B','60',
-    '('+drink+' + 60) ÷ 2',String(total),String(100-total),1
+    gap?'Отрыв в '+gap+' баллов':'По 60 баллов',
+    drink===60?'Оба на 1-м месте':drink>60?'«Апельсин» на 1-м месте':'«Вишня» на 1-м месте',1
    ])
   }
  }
@@ -116,16 +117,16 @@ async function check(browser,width,height){
   el.querySelector('.guide-note').getBoundingClientRect().bottom<=innerHeight+1),true);
  await p.keyboard.press('Escape');await closed();
  assert.equal(await open.evaluate(el=>document.activeElement===el),true);
- assert.equal(await p.textContent('.winner .score'),'75');
+ assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
  await p.click('[data-scope="1"]');
- assert.equal(await p.textContent('.winner .score'),'70');
+ assert.equal(await p.locator('[data-cat] .score,[data-cat] .medal').count(),0);
  await open.click();
  assert.equal(await guide.locator('[data-example-mode="mine"]').getAttribute('aria-pressed'),'true');
- assert.equal(await guide.locator('.example-ring b').textContent(),'70');
+ assert.equal(await guide.locator('.calculation').textContent(),'Отрыв в 20 баллов');
  await guide.locator('[data-example-mode="all"]').click();
  await guide.locator('.dismiss').click();await closed();
  assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');
- assert.equal(await p.textContent('.winner .score'),'70');
+ assert.equal(await p.locator('[data-cat] .score,[data-cat] .medal').count(),0);
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);
  await p.close();console.log('PASS',width,'all grades, both modes, guide layout, focus, isolated scores')
@@ -137,10 +138,10 @@ async function check(browser,width,height){
   const {page:p,errors}=await openPage(browser,375,[]);
   await p.click('#open-scoring');
   await p.click('[data-example-grade="D"]');
-  assert.equal(await p.textContent('.example-ring b'),'60');
+  assert.equal(await p.textContent('.example-total strong'),'Оба на 1-м месте');
   await p.mouse.click(2,2);
   await p.locator('#score-guide').waitFor({state:'detached'});
-  assert.equal(await p.locator('.winner,.standing').count(),0);
+  assert.equal(await p.locator('[data-cat]').count(),0);
   assert.equal(await p.evaluate(()=>window.writes),0);
   assert.deepEqual(errors,[]);
   console.log('PASS empty catalogue and backdrop dismissal')

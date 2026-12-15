@@ -29,7 +29,7 @@ const openPost=async({page:p,tab},query)=>{
     return {data:await reports(input,store,actor,get)}
    });
    await page.addInitScript(flag=>window.mockMod=flag,actor==='guest');
-   await page.reload();await page.waitForSelector('.score');await page.locator('#launch').waitFor({state:'detached'})
+   await page.reload();await page.waitForSelector('[data-overview]');await page.locator('#launch').waitFor({state:'detached'})
   }
   await connect(p,'owner');
   await openPost(owner,'Цикорй');await p.click('[data-save-list=favorites]');await p.click('#edit');
@@ -49,7 +49,7 @@ const openPost=async({page:p,tab},query)=>{
   assert.equal(await p.getAttribute('.post-body .votes','data-review'),original.image);
   assert.equal(await p.getAttribute('[data-save-list=favorites]','aria-pressed'),'true');
   await p.addInitScript(row=>window.publishRating(row),review);
-  await p.reload();await p.waitForSelector('.score');await openPost(owner,'Цикорй');
+  await p.reload();await p.waitForSelector('[data-overview]');await openPost(owner,'Цикорй');
   assert.equal(await p.textContent('main h1'),title);
   assert.equal(await p.textContent('.post-body>p'),original.body);
   assert.equal(await p.textContent('.card.review>p'),review.body);

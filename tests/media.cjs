@@ -44,7 +44,7 @@ async function photos(browser){
   Object.defineProperty(window,'supabase',{get:()=>sdk,set:value=>sdk=wrap(value),configurable:true})
  });
  await p.reload();
- await p.waitForSelector('.score');
+ await p.waitForSelector('[data-overview]');
  await p.locator('#launch').waitFor({state:'detached'});
  assert.equal(await p.evaluate(()=>window.startedWhileLoading),true);
  await p.click('[data-cat]');await p.click('.tile');

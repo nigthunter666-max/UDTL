@@ -6,7 +6,7 @@ const {fixture}=require('./drink-fixture.cjs');
 
 async function reload(p){
  await p.reload();
- await p.waitForSelector('.score');
+ await p.waitForSelector('[data-overview]');
  await p.locator('#launch').waitFor({state:'detached'})
 }
 async function prepare(browser,cat,name,body,legacy=true){

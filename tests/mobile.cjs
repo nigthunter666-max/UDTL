@@ -84,10 +84,10 @@ async function photos(browser){
  await p.locator('.tile').first().click();
  await p.waitForFunction(()=>document.querySelector('img.big')?.naturalWidth>0);
  assert.equal(await p.evaluate(()=>window.photoCalls.length),36);
- await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
  assert.deepEqual(await p.evaluate(()=>window.photoCalls),[]);
  await p.addInitScript(()=>{window.mockAccount='other-account';window.failPhoto=true});
- await p.reload();await p.waitForSelector('.score');await p.locator('#launch').waitFor({state:'detached'});
+ await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
  await p.click('[data-cat]');await p.locator('.tile').first().click();
  await p.waitForSelector('.photo-retry');
  await p.evaluate(()=>window.failPhoto=false);

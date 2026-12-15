@@ -27,15 +27,23 @@ async function screens(browser,width){
   else await p.click('dialog button');
   await p.waitForSelector('dialog',{state:'detached'})
  };
- assert.deepEqual(await all('.medal'),['1','1','3','4']);
- assert.deepEqual(await all('.score'),['60','60','45','0']);
- assert.equal(await p.locator('.winner').count(),0);
+ const categories=()=>p.locator('[data-cat]').evaluateAll(rows=>rows.map(r=>r.dataset.cat));
+ const names=['Вода','Кисломолочные напитки','Кофе','Чай'];
+ assert.deepEqual(await categories(),names);
+ assert.deepEqual(await all('[data-cat] small'),['1 напиток','1 напиток','1 напиток','2 напитка']);
+ assert.equal(await p.locator('.winner,.medal,.score,[data-cat] .meter').count(),0);
+ await p.click('[data-cat="Чай"]');
+ assert.equal(await p.textContent('.board-head'),'2 напитка');
+ assert.deepEqual(await all('.tile .medal'),['1','2']);
+ assert.deepEqual(await all('.tile small'),['90','0']);
+ await p.click('#to-rank');
  await fit();
  await p.click('[data-scope="1"]');
- assert.deepEqual(await all('.score'),['80','60','0']);
- assert.equal(await p.getAttribute('.winner','data-cat'),'Чай');
+ assert.deepEqual(await categories(),names.slice(1));
+ assert.equal(await p.locator('[data-cat] .medal,[data-cat] .score').count(),0);
+ assert.equal(await p.textContent('[data-cat="Чай"] small'),'1 напиток');
  assert.deepEqual((await p.evaluate(()=>window.photoCalls)).sort(),[...new Set(rows.map(r=>r.image))].sort());
- await p.click('.winner');
+ await p.click('[data-cat="Чай"]');
  assert.equal(await p.locator('.tile').count(),1);
  assert.equal(await p.textContent('.tile small'),'80');
  await p.click('.tile');
@@ -48,7 +56,7 @@ async function screens(browser,width){
  await p.click('#to-board');await p.click('#to-rank');
  assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');
  await p.click('[data-scope="0"]');
- assert.deepEqual(await all('.score'),['60','60','45','0']);
+ assert.deepEqual(await categories(),names);
  await tab(3);
  assert.deepEqual(await all('.stats b'),['3','3','1']);
  assert.equal(await p.locator('.mine-row').count(),0);
@@ -75,18 +83,19 @@ async function screens(browser,width){
  assert.equal(await p.locator('.mine-row').count(),3);
  assert.equal(await p.evaluate(()=>window.writes),0);
  // Saving from a personal board returns to that board, with the new grade.
- await tab(0);await p.click('[data-scope="1"]');await p.click('.winner');
+ await tab(0);await p.click('[data-scope="1"]');await p.click('[data-cat="Чай"]');
  await p.click('.tile');await p.click('#edit');
  await p.locator('[data-grade=C]').press('Enter');
  await p.click('#send');await p.waitForSelector('.tile');
  assert.equal(await p.textContent('.tile small'),'40');
  if(await p.locator('#xp-notice .dismiss-notice').isVisible())await p.click('#xp-notice .dismiss-notice');
  await p.click('#to-rank');
- assert.equal(await p.textContent('[data-cat="Чай"] .score'),'40');
+ assert.deepEqual(await categories(),names.slice(1));
+ assert.equal(await p.locator('[data-cat] .score').count(),0);
  assert.equal(await p.evaluate(()=>window.writes),1);
  assert.deepEqual(errors,[]);
  await p.close();
- console.log('PASS',width,'shared ranks, personal and overall scores, photos, profile filters and return')
+ console.log('PASS',width,'alphabetical categories, places inside each category, personal and overall scores, photos, profile filters and return')
 }
 async function empty(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[other]);

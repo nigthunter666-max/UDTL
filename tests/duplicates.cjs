@@ -12,8 +12,8 @@ const fit=async p=>assert.ok(await p.locator('main').evaluate(el=>el.scrollWidth
 async function ranking(browser){
  const old={...mine,name:'Адре-наЛИн  Раш',grade:'F',at:10};
  const {page:p,tab,errors}=await openPage(browser,320,[old,rush,mine,zero]);
- assert.equal(await p.textContent('.score'),'65'); // (90 + 40) / 2
- await p.click('[data-scope="1"]');assert.equal(await p.textContent('.score'),'80');
+ assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
+ await p.click('[data-scope="1"]');assert.equal(await p.textContent('[data-cat] small'),'1 напиток');
  await p.click('[data-scope="0"]');await p.click('[data-rank-view=drinks]');
  const rows=p.locator('[data-leader]');
  assert.equal(await rows.count(),2);
@@ -33,7 +33,7 @@ async function ranking(browser){
  await p.evaluate(()=>localStorage.setItem('udtl-library-v1:account-1',JSON.stringify({
   favorites:['Энергетики:адреналин','Энергетики:adrenalinerush'],wishlist:['Энергетики:адреналинраш'],
   history:[{id:'Энергетики:адреналин',grade:'F',at:10}]})));
- await p.reload();await p.waitForSelector('.score');await tab(3);
+ await p.reload();await p.waitForSelector('[data-overview]');await tab(3);
  assert.deepEqual(await p.locator('.shortcuts b').allTextContents(),['1','1','1']);
  await p.click('[data-library=history]');await p.click('[data-journal=timeline]');
  assert.deepEqual(await p.locator('.library-score').allTextContents(),['FA','F']);
