@@ -111,8 +111,10 @@ Deno.serve(async req=>{
     if(typeof cat!=='string'||!cat.trim()||cat.length>100||typeof name!=='string'||!name.trim()||name.length>100||
        typeof grade!=='string'||!/^[SABCDF]$/.test(grade)||typeof body!=='string'||body.length>1200)
       return response(400,{error:'entry'});
-    if(!taste||typeof taste!=='object'||Array.isArray(taste)||Object.keys(taste).length!==4||
-       !['sweetness','acidity','intensity','finish'].every(k=>Number.isInteger(taste[k])&&taste[k]>=1&&taste[k]<=5))
+    // During the staged rollout, only the previous catalogue API can accept an
+    // unscored request. The upgraded RPC enforces all four scores on every save.
+    if(taste!==undefined&&(!taste||typeof taste!=='object'||Array.isArray(taste)||Object.keys(taste).length!==4||
+       !['sweetness','acidity','intensity','finish'].every(k=>Number.isInteger(taste[k])&&taste[k]>=1&&taste[k]<=5)))
       return response(400,{error:'invalid_taste'});
     const jpeg=new Uint8Array(await file.arrayBuffer());
     if(!isJPEG(jpeg))return response(400,{error:'photo'});
@@ -152,7 +154,7 @@ Deno.serve(async req=>{
       }
       return response(503,{error:'storage'})
     }
-    const args={cat,name,grade,body,taste,code,image:base64(thumb)};
+    const args={cat,name,grade,body,...(taste===undefined?{}:{taste,code}),image:base64(thumb)};
     const {data,error,status}=await client.rpc(rpc,{op:'save',args,...(input.xp===true?{catalog_photo:true}:{})});
     if(error){
       // A transport failure can follow a committed transaction. Keep its file

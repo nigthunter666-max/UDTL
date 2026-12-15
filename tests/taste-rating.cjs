@@ -5,6 +5,46 @@ const {openPage,other}=require('./ratings.cjs');
 const {taste,register}=require('./scan.cjs');
 const sample={sweetness:2,acidity:1,intensity:3,finish:4};
 const code='4006381333931',file='tests/fixtures/ean13.png';
+async function rollout(browser,legacyXP){
+ const {page:p,tab,errors}=await openPage(browser,375,[other]);
+ await p.addInitScript(flag=>{
+  window.noTaste=true;window.legacyXP=flag;window.submissions=[];
+  window.onRatingSave=(args,rpc)=>{window.submissions.push({args,rpc})}
+ },legacyXP);
+ await register(p,{[code]:{cat:other.cat,name:other.name},'96385074':{cat:'Чай',name:'Матча',off:'96385074'}});
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
+ await p.setInputFiles('#scan-photo','tests/fixtures/ean8.png');
+ await p.getByText(/Для отзыва о/).waitFor();
+ await p.setInputFiles('#scan-photo',file);await p.waitForSelector('.product-card');
+ assert.equal(await p.locator('.taste-panel').count(),0);
+ await p.click('[data-grade=B]');await p.fill('#body','Очень лёгкий вкус.');
+ await p.click('#send');await p.click('.tile');
+ assert.equal(await p.locator('#delete-review').count(),0);
+ await p.click('#edit');await p.waitForSelector('.product-card');
+ assert.equal(await p.locator('.taste-panel,#scanner').count(),0);
+ await p.fill('#body','');await p.click('#send');
+ assert.match(await p.textContent('#error'),/Удаление пока недоступно/);
+ await p.fill('#body','После обеда');await p.click('#send');await p.waitForSelector('.tile');
+ const direct=await p.evaluate(()=>window.submissions);
+ assert.equal(direct.length,2);
+ for(const {args,rpc} of direct){
+  assert.equal(rpc,legacyXP?'udtl_tiers21':'udtl_xp57');
+  assert.deepEqual(Object.keys(args).sort(),['body','cat','grade','image','name'])
+ }
+ await tab(2);await p.click('.scan-start button');await p.setInputFiles('#scan-photo','tests/fixtures/ean8.png');
+ await p.waitForSelector('.product-card');await p.click('[data-grade=A]');
+ await p.click('#send');await p.waitForSelector('.tile[title="Матча"]');
+ assert.equal(await p.evaluate(()=>window.writes),3);
+ assert.equal(await p.evaluate(()=>window.submissions[2].args.taste),undefined);
+ await p.click('.tile[title="Матча"]');await p.click('#edit');await p.fill('#body','Зелёный');
+ await p.evaluate(()=>window.noTaste=false);await p.click('#send');
+ await p.getByText(/Теперь нужно оценить вкус/).first().waitFor();
+ assert.equal(await p.evaluate(()=>window.writes),3);
+ assert.equal(await p.inputValue('#body'),'Зелёный');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS legacy server',legacyXP?'without XP':'with XP','scan, mismatch, save, edit, upload and safe switchover')
+}
 async function run(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[{...other,taste:sample}]);
  p.setDefaultTimeout(11000);
@@ -57,5 +97,8 @@ async function run(browser,width){
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{for(const width of [320,390,900])await run(browser,width)}finally{await browser.close()}
+ try{
+  for(const old of [true,false])await rollout(browser,old);
+  for(const width of [320,390,900])await run(browser,width)
+ }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

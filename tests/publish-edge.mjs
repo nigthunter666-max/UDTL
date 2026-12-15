@@ -149,3 +149,9 @@ const comment=Buffer.from(writes.at(-1).args.image,'base64').subarray(77,97).toS
 assert.equal(comment,':UDTL:'+record.udtl);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS approved UDTL JPEG pin and correct attribution')
+const legacy={...corrected,code:record.udtl,xp:true};
+delete legacy.taste;
+assert.equal((await send(legacy)).status,200);
+assert.deepEqual(Object.keys(writes.at(-1).args).sort(),['body','cat','grade','image','name']);
+assert.equal(writes.at(-1).catalog_photo,true);
+console.log('PASS previous client keeps the original catalogue arguments during rollout')

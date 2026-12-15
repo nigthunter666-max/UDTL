@@ -110,7 +110,12 @@ begin
     left join udtl_xp.ratings x on x.photo_id=r->>'image' and x.category=r->>'cat'
       and x.drink=udtl_xp.drink_id(r->>'cat',r->>'name')
       and (x.account=actor)=(r->>'author'='self');
-  return snapshot||jsonb_build_object('entries20',enriched,'tasteVersion',1,'xpNow',floor(extract(epoch from clock_timestamp())*1000)::bigint);
+  return snapshot||jsonb_build_object('entries20',enriched,'tasteVersion',1,
+    'canDeleteReview',to_regprocedure('public.udtl_delete_review(jsonb)') is not null
+      and to_regclass('udtl_removal.ratings') is not null
+      and to_regclass('udtl_removal.comments') is not null
+      and to_regclass('udtl_removal.reactions') is not null,
+    'xpNow',floor(extract(epoch from clock_timestamp())*1000)::bigint);
 end $$;
 revoke all on function public.udtl_xp57(text,jsonb,boolean) from public,anon,authenticated;
 grant execute on function public.udtl_xp57(text,jsonb,boolean) to authenticated;

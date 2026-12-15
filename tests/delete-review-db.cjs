@@ -12,6 +12,7 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  await as(a);await sync();const target=await mine();
  await db.exec('reset role');await db.exec(migration);
  await as(a);await assert.rejects(remove(target),/review_storage_unavailable/);
+ assert.equal((await call('get')).canDeleteReview,false);
  await db.exec(`reset role;
   alter table public.mock add column rating_id bigint generated always as identity unique;
   create table public.test_comments(rid bigint references public.mock(rating_id),author uuid);
@@ -49,6 +50,7 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  await as(a);
  const others=(await call('get')).entries20.filter(r=>r.image!==target.image);
  const out=await remove(target);
+ assert.equal(out.canDeleteReview,true);
  assert.equal(out.deleted,target.image);assert.equal(mint(out).length,2);
  assert.deepEqual(out.entries20,others);
  await assert.rejects(remove(target),/changed_review/);

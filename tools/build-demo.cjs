@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 function installDemo(reports,xpExample,postExample,community,sandbox) {
   const actor=sandbox?'staging-user':'offline-demo';
-  const state = {tasteVersion:1,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
+  const state = {tasteVersion:1,canDeleteReview:true,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   let serial=0;
   const id = () => '00000000-0000-4000-8000-' + String(++serial).padStart(12, '0');

@@ -63,6 +63,7 @@ async function run(db){
  await as(a);
  const initial=await call('get');
  assert.equal(initial.tasteVersion,1);
+ assert.equal(initial.canDeleteReview,false);
  assert.equal(initial.entries20[0].taste,undefined);
  const updateTea={cat:'Чай',name:'Улун',grade:'A',body:'Вкусный чай',taste};
  for(const bad of [undefined,null,[],{},4,{...taste,other:1},{...taste,sweetness:0},{...taste,acidity:'3'},
