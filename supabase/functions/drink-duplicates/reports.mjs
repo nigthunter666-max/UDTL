@@ -29,6 +29,22 @@ function drinkId(cat,name){
  return aliases.get(cat+':'+id)?.[0]??id
 }
 
+// Legacy catalogue partitions. The tag is part of the storage key, never of
+// the public name. Decode only on the designated partition, before redirects.
+const legacyCategories=new Map([
+ ['Газированные напитки',['Лимонады','[UDTL1:G] ']],
+ ['Соджу',['Саке','[UDTL1:S] ']],
+ ['Цикорий',['Кофе','[UDTL1:C] ']]
+]);
+export function catalogueEntry(row){
+ if(typeof row?.name!=='string'||!row.name.startsWith('[UDTL1:'))return row;
+ for(const [cat,[base,prefix]] of legacyCategories){
+  if(row.cat===base&&row.name.startsWith(prefix)&&row.name.length>prefix.length)
+   return {...row,cat,name:row.name.slice(prefix.length)}
+ }
+ return row
+}
+
 export const ref=drink=>drink.cat+':'+drinkId(drink.cat,drink.name);
 const publicView=s=>({version:s.version,links:s.links});
 const snapshot=()=>({version:0,links:{},resolved:{}});
@@ -38,7 +54,8 @@ async function hash(text){
 }
 function indexOfDrinks(rows,links){
  const drinks=new Map(),groups=new Map();
- for(const row of rows){
+ for(const raw of rows){
+  const row=catalogueEntry(raw);
   if(typeof row?.cat!=='string'||!row.cat||row.cat.length>100||typeof row.name!=='string'||
      !key(row.name)||row.name.length>100||!row.image||row.author==null||!/^[SABCDF]$/.test(row.grade))continue;
   const drink=links[ref(row)]||{cat:row.cat,name:row.name};
@@ -133,7 +150,7 @@ export async function reports(input,store,actor,getCatalogue){
   }else{
    if(input.version!==state.version)return {error:'stale'};
    const {cat,name}=input;
-   if(typeof cat!=='string'||(!categories.has(cat)&&!await store.approvedCategory?.(cat))||
+   if(catalogueEntry(input)!==input||typeof cat!=='string'||(!categories.has(cat)&&!await store.approvedCategory?.(cat))||
       typeof name!=='string'||!key(name)||name.length>100||
       /[\u0000-\u001f\u007f]/u.test(name))return {error:'invalid'};
    const target={cat,name:name.trim()},dest=ref(target);

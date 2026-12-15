@@ -164,3 +164,21 @@ const moved=await owner('correct',correction);
 assert.equal(moved.status,'corrected');
 assert.equal(moved.links[ref(soju)].cat,'Соджу');
 console.log('PASS author can move an existing post to Соджу')
+
+// Browser and Edge must classify an older catalogue's keys identically.
+const partitions=src=>src.match(/const legacyCategories=new Map\([\s\S]*?\n\}/)[0].replace('export function','function');
+assert.equal(partitions(web),partitions(edge));
+for(const [cat,base,prefix,name,image] of [
+ ['Газированные напитки','Лимонады','[UDTL1:G] ','Милкис','l'],
+ ['Соджу','Саке','[UDTL1:S] ','Соджа','m'],
+ ['Цикорий','Кофе','[UDTL1:C] ','Классика','n']
+]){
+ const row={...first,cat:base,name:prefix+name,image:image.repeat(36)};
+ entries20.push(row);
+ const source=ref({cat,name});
+ const pinned=await owner('pin',{source,posts:true});
+ assert.equal(pinned.status,'pinned');
+ assert.equal(pinned.posts[source],row.image);
+ assert.equal(pinned.posts[ref(row)],undefined)
+}
+console.log('PASS pins on extended categories use the public category and name')

@@ -24,3 +24,6 @@ for(const [i,n] of ['96385074','036000291452','12345670','5901234123457','501234
 }
 assert.equal(await resolveCode({op:'link',code:'12345'},store).then(r=>r.error),'invalid_code');
 console.log('PASS GTIN checksums and padding, claim ownership, concurrent inserts, retry, limits');
+const soda=await link({...user,cat:'Лимонады',name:'[UDTL1:G] Милкис',image:'d'.repeat(36)},'9780306406157');
+assert.deepEqual(soda.drink,{cat:'Газированные напитки',name:'Милкис'});
+console.log('PASS barcode registration preserves public drink category')
