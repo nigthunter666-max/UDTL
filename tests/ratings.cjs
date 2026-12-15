@@ -88,6 +88,9 @@ async function openPage(browser,width,rows) {
   // WebKit also intercepts local blob: URLs used to decode a selected photo.
   await page.route(/^https?:/,r=>{
     const url=new URL(r.request().url());
+    if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
+    return r.fulfill({path:path.join(__dirname,'..',url.pathname)});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
     if(url.origin==='https://udtl.test'&&url.pathname==='/scanner/v1/reader.mjs')
@@ -145,12 +148,12 @@ async function test(browser,width,rows) {
       await page.waitForFunction(()=>!document.querySelector('main').inert);
       assert.equal(await page.inputValue('#body'),'Новое мнение');
       assert.match(await page.textContent('#error'),/подтверд/);
-      assert.equal(await page.locator('#award-notice').count(),0);
+      assert.equal(await page.locator('#xp-notice').count(),0);
     }
   }
   await page.waitForSelector('#to-library');
-  assert.equal(await page.textContent('#award-notice b'),'Новое достижение');
-  assert.equal(await page.textContent('#award-notice small'),'Первое слово');
+  assert.equal(await page.textContent('#xp-notice strong'),'+5 XP');
+  assert.equal(await page.textContent('#xp-notice small'),'Первое слово');
   assert.equal(await page.evaluate(()=>window.writes),3);
   await page.click('#to-library');
   assert.equal(await page.textContent('h2'),'Все оценки · 1');

@@ -4,18 +4,18 @@ const assert=require('node:assert/strict');
 const {openPage,tea,other}=require('./ratings.cjs');
 async function fit(p){
  assert.deepEqual(await p.evaluate(()=>{
-  return [...document.querySelectorAll('main,.award-summary,.award-tile,.award-dialog,#award-notice')]
+  return [...document.querySelectorAll('main,.level-card,.award-tile,.award-dialog,#xp-notice')]
    .filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className)
  }),[]);
 }
 async function profile(p,tab,earned){
  await tab(3);
- assert.equal(await p.textContent('#achievements span'),earned+' из 12');
- assert.doesNotMatch(await p.innerText('main'),/уровень|опыт|\bXP\b/i);
+ assert.equal(await p.textContent('#achievements .level-link span'),earned+' из 12');
+ assert.equal(await p.locator('main .level-cup').count(),1);
  await fit(p);
- await p.click('#achievements');
+ await p.click('#achievements .level-link');
  assert.equal(await p.textContent('.award-heading span'),earned+' из 12');
- assert.doesNotMatch(await p.innerText('main'),/уровень|опыт|\bXP\b/i);
+ assert.equal(await p.locator('main .level-cup').count(),1);
  assert.equal(await p.locator('main [data-award]').count(),12);
  assert.equal(await p.locator('main .award-tile.won').count(),earned);
  await fit(p)
@@ -25,7 +25,7 @@ async function existing(browser){
  const alias={...rush,name:'Adrenaline Rush',at:10,body:'Старый отзыв'};
  const {page:p,tab,errors}=await openPage(browser,320,[tea,other,rush,alias,{...tea,at:1,body:'Был текст'}]);
  await profile(p,tab,3);
- assert.equal(await p.locator('#award-notice').count(),0);
+ assert.equal(await p.locator('#xp-notice').count(),0);
  assert.equal(await p.textContent('[data-award=star] small'),'2 / 5');
  assert.equal(await p.evaluate(()=>window.writes),0);
  await p.click('[data-award=cup]');
@@ -48,22 +48,22 @@ async function save(browser){
  await p.fill('#body','Чай с лимоном');await p.click('[data-grade=B]');
  await p.evaluate(()=>window.mode='stale');await p.click('#send');
  await p.waitForSelector('#error:not(:empty)');
- assert.equal(await p.locator('#award-notice').count(),0);
+ assert.equal(await p.locator('#xp-notice').count(),0);
  await p.evaluate(()=>window.mode='lag');await p.click('#send');
- await p.waitForSelector('#award-notice');
- assert.equal(await p.textContent('#award-notice b'),'Новые достижения');
- assert.doesNotMatch(await p.innerText('#award-notice'),/уровень|опыт|XP/i);
- assert.equal(await p.textContent('#award-notice small'),'Дебют · Первое слово');
+ await p.waitForSelector('#xp-notice');
+ assert.equal(await p.textContent('#xp-notice b'),'Новые достижения');
+ assert.equal(await p.textContent('#xp-notice strong'),'+25 XP');
+ assert.equal(await p.textContent('#xp-notice small'),'Дебют · Первое слово');
  await fit(p);
  await profile(p,tab,2);
  await p.click('[data-award=chat]');
  assert.ok(await p.locator('.award-dialog .award-spark').count()>0);
  await p.click('.award-dialog .dismiss');await p.locator('.award-dialog').waitFor({state:'detached'});
- await p.locator('#award-notice').waitFor({state:'detached',timeout:6500});
+ await p.locator('#xp-notice').waitFor({state:'detached',timeout:6500});
  await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
  await p.fill('#body','Отредактированный отзыв');await p.click('[data-grade=A]');await p.click('#send');
  await p.waitForSelector('.tile');
- assert.equal(await p.locator('#award-notice').count(),0);
+ assert.equal(await p.locator('#xp-notice').count(),0);
  await profile(p,tab,2);
  await tab(0);await p.click('[data-cat]');await p.click('.tile');
  p.once('dialog',d=>d.accept());await p.click('#delete-review');
@@ -77,17 +77,18 @@ async function noNewAward(browser){
  await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();await p.click('#edit');
  await p.click('[data-grade=C]');await p.click('#send');
  await p.waitForSelector('.tile');
- assert.equal(await p.locator('#award-notice').count(),0);
+ assert.equal(await p.locator('#xp-notice .award-art').count(),0);
+ assert.equal(await p.textContent('#xp-notice b'),'Новый уровень 2');
  await profile(p,tab,1);
  assert.equal(await p.textContent('[data-award=star] small'),'2 / 5');
- assert.deepEqual(errors,[]);await p.close();console.log('PASS rating without a new medal shows no notice')
+ assert.deepEqual(errors,[]);await p.close();console.log('PASS rating without a new medal shows no medal')
 }
 async function complete(browser){
  const rows=Array.from({length:30},(_,i)=>({...tea,name:'Чай '+i,body:'Отзыв '+i}));
  for(const cat of ['Кофе','Какао','Лимонады','Молоко','Смузи','Энергетики','Молочные коктейли'])rows.push({...tea,cat});
  const {page:p,tab,errors}=await openPage(browser,900,rows);
  await profile(p,tab,12);
- assert.equal(await p.locator('#award-notice').count(),0);
+ assert.equal(await p.locator('#xp-notice').count(),0);
  assert.deepEqual(errors,[]);await p.close();console.log('PASS all medals, previous activity, desktop')
 }
 (async()=>{

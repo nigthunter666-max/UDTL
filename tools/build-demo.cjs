@@ -154,7 +154,10 @@ function installDemo(reports) {
       return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
     }},
     auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'offline-demo'}}}}),signOut:async()=>{
-     try{localStorage.removeItem('udtl-library-v1:offline-demo')}catch{}
+     try{
+       localStorage.removeItem('udtl-library-v1:offline-demo');
+       for(let n=1;n<=cupLevels.max;n++)localStorage.removeItem('udtl-cup-view-v1:offline-demo:'+n)
+     }catch{}
      try{indexedDB.deleteDatabase('udtl-drafts-v1:offline-demo')}catch{}
      return {}
     }},
@@ -170,7 +173,13 @@ const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
 const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v1','reader.mjs')).toString('base64');
 notices.push(fs.readFileSync(path.join(__dirname,'..','scanner','LICENSE-ZXing'),'utf8'));
 const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','drink-duplicates','reports.mjs'),'utf8').replace(/^export /gm,'');
+const cups=fs.readFileSync(path.join(__dirname,'..','cup-levels.js'),'utf8');
+const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
+notices.push(workshop('LICENSE-three').toString());
 const html=input
+ .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")
+ .replace(/<script (?:defer )?src="\.\/workshop\/([a-z.]+)(?:\?[^"]*)?"><\/script>/g,(_,name)=>'<script>'+workshop(name)+'</script>')
+ .replace(/<script src="\.\/cup-levels\.js[^"]*"><\/script>/,()=>'<script>'+cups+'</script>')
  .replace("'./scanner/v1/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
@@ -179,7 +188,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.48.0 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.56.2 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
@@ -195,4 +204,6 @@ const html=input
  .replace('Попроси друга скопировать 9 цифр под именем в его профиле.','В демо введи 123 456 789. У этого участника пока нет оценок.')
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
-fs.writeFileSync(process.argv[2]||'demo.html',html);
+const args=process.argv.slice(2);
+const result=args.includes('--cups')?require('./cup-demo.cjs')(html):html;
+fs.writeFileSync(args.find(arg=>arg!=='--cups')||'demo.html',result);
