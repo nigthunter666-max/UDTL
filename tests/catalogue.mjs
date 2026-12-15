@@ -2,11 +2,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolveCode,gtin} from '../supabase/functions/drink-barcode/registry.mjs';
 import {frontURL,photoURL} from '../supabase/functions/drink-barcode/product.mjs';
-import {partition,seededProduct} from '../supabase/functions/drink-barcode/seed.mjs';
+import {partition,partitionIndex,seededProduct} from '../supabase/functions/drink-barcode/seed.mjs';
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
 import {buildIndex,search} from '../scanner/catalogue.mjs';
+// Allow for base64 transport of sources plus multipart overhead. Supabase
+// rejects oversized functions even when all individual files fit the limit.
+const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
+const assets=['index.ts','product.mjs','registry.mjs','seed.mjs','requests.mjs','photos.mjs','catalogue.json','../drink-duplicates/reports.mjs'];
+const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
+assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
+assert.equal(data.upperBounds.length,data.blocks.length);
+console.log('PASS drink-barcode source size budget',bytes);
 const rows=await buildIndex(data);
 assert.equal(rows.length,data.stats.codes);
 const searchResults=(query,filters={})=>search(rows,{query,...filters});
@@ -25,12 +33,19 @@ assert.equal(searchResults('!!!!!').total,0);
 assert.equal(searchResults('',{offset:20}).items[0].name,rows[20].name);
 console.log('PASS local catalogue search, transliteration, flags, paging, category and exact GTIN');
 const codes=new Set(),products=new Set();
-let russia=0,inferred=0,reviewed=0;
+let russia=0,inferred=0,reviewed=0,previous='';
+assert.equal(partitionIndex('00000000000000'),0);
+assert.equal(partitionIndex('99999999999999'),data.blocks.length);
 for(let i=0;i<data.blocks.length;i++){
- for(const [code,index,name,file,flags] of await partition(i)){
+ const block=await partition(i);
+ assert(block.length>0&&block.length<=512);
+ assert.equal(gtin(block.at(-1)[0]),data.upperBounds[i]);
+ for(const [code,index,name,file,flags] of block){
   const id=gtin(code),cat=data.categories[index];
   assert(id&&!codes.has(id),code);
-  assert.equal(Number(id)%data.blocks.length,i);
+  assert(previous<id);
+  previous=id;
+  assert.equal(partitionIndex(id),i);
   if(flags&1)russia++;if(flags&2)inferred++;if(flags&4)reviewed++;
   assert(categories.has(cat)&&name.trim()===name&&name.length>0&&name.length<=100);
   assert(!/[<>]|\[UDTL|&(#?\w+);/i.test(name));

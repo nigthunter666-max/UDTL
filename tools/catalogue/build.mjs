@@ -70,19 +70,24 @@ for(const row of reviewed){
 const verified=new Set(reviewed.map(([code])=>code));
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
-const blocks=Array.from({length:512},()=>[]);
+// Adjacent GTINs often share the brand, barcode prefix and label language.
+// Group neighbours so gzip can reuse them without decompressing the whole file.
+const blocks=[],upperBounds=[],blockSize=512;
 const unique=new Set(),counts={},stats={codes:0,products:0,russia:0,ean46:0,inferred:0,reviewed:reviewed.length};
 for(const [id,[code,cat,name,file,ru,inferred]] of entries){
  unique.add(ref({cat,name}));
  stats.codes++;if(code.startsWith('46'))stats.ean46++;if(ru)stats.russia++;if(inferred)stats.inferred++;
  counts[cat]=(counts[cat]||0)+1;
  const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code));
- blocks[Number(id)%blocks.length].push([code,categories.indexOf(cat),name,file,flags])
+ if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
+ blocks.at(-1).push([code,categories.indexOf(cat),name,file,flags]);
+ upperBounds[blocks.length-1]=id
 }
 stats.products=unique.size;
 const encoded=blocks.map(rows=>gzipSync(JSON.stringify(rows),{level:9}).toString('base64'));
-const text=JSON.stringify({source:'Open Food Facts',license:'ODbL-1.0',stats,categories,blocks:encoded},null,1)+'\n';
-console.log(stats,counts,'bytes',text.length,'conflicts',conflicts.size);
+const text=JSON.stringify({source:'Open Food Facts',license:'ODbL-1.0',stats,categories,upperBounds,blocks:encoded},null,1)+'\n';
+console.log(stats,counts,'bytes',Buffer.byteLength(text),'conflicts',conflicts.size);
 if(stats.products<1000)throw Error('Missing or incomplete source dataset');
-if(text.length>16*1024*1024)throw Error('Check Edge bundle size before publishing');
+// Leave space for function sources and API encoding under the 5 MB limit.
+if(Buffer.byteLength(text)>3_400_000)throw Error('Repack the catalogue before deploying drink-barcode');
 writeFileSync(new URL('../../supabase/functions/drink-barcode/catalogue.json',import.meta.url),text);
