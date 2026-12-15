@@ -14,7 +14,7 @@ async function picker(browser,width){
  await tab(1);
  const button=p.locator('#open-categories'),dialog=p.locator('#category-picker');
  const search=dialog.locator('input'),options=dialog.locator('[data-add]');
- assert.equal(await button.locator('.total').textContent(),'34');
+ assert.equal(await button.locator('.total').textContent(),'35');
  assert.equal(await p.locator('main [data-add]').count(),0);
  assert.equal(await p.locator('.collection').count(),1);
  assert.ok((await button.boundingBox()).height<=48);
@@ -23,7 +23,7 @@ async function picker(browser,width){
  assert.equal(await dialog.locator('details').count(),6);
  assert.equal(await dialog.locator('[data-add]:visible').count(),0);
  const names=await options.allTextContents();
- assert.equal(names.length,34);assert.equal(new Set(names).size,34);
+ assert.equal(names.length,35);assert.equal(new Set(names).size,names.length);
  assert.ok(!names.includes('Чай'));
  await fit(p);
  await dialog.locator('summary').first().click();
@@ -31,6 +31,8 @@ async function picker(browser,width){
  await dialog.locator('summary').last().click();
  await p.waitForFunction(()=>document.querySelectorAll('#category-picker details[open]').length===1);
  await dialog.locator('details[open] [data-add="Виски"]').waitFor({state:'visible'});
+ await search.fill('цИКОр');
+ assert.deepEqual(await options.allTextContents(),['Цикорий']);
  await search.fill('неттакойкатегории');
  await dialog.locator('[role=status]').waitFor();
  await search.press('Escape');
@@ -45,6 +47,8 @@ async function picker(browser,width){
  assert.equal(await p.locator('#cat optgroup').count(),6);
  const all=await p.locator('#cat optgroup option').allTextContents();
  assert.deepEqual(all.sort(),[...names,'Чай'].sort());
+ assert.deepEqual(await p.locator('#cat optgroup:has(option:text-is("Цикорий")) option').allTextContents(),
+  ['Чай','Кофе','Какао','Цикорий']);
  await tab(1);await button.click();await dialog.locator('.dismiss').click();
  await dialog.waitFor({state:'detached'});
  assert.equal(await p.evaluate(()=>window.writes),0);
@@ -109,9 +113,12 @@ async function extremes(browser,names){
   await tab(1);await fit(p);
   if(filled){
    assert.equal(await p.locator('#open-categories').count(),0);
-   assert.equal(await p.locator('.collection').count(),35)
+   assert.equal(await p.locator('.collection').count(),names.length);
+   await p.selectOption('#category','Цикорий');
+   assert.equal(await p.locator('[data-match]').count(),1);
+   assert.equal(await p.getAttribute('[data-match]','data-group'),'Цикорий')
   }else{
-   await p.click('#open-categories');assert.equal(await p.locator('#category-picker [data-add]').count(),35);
+   await p.click('#open-categories');assert.equal(await p.locator('#category-picker [data-add]').count(),names.length);
    await p.click('.dismiss')
   }
   await tab(0);
@@ -120,14 +127,14 @@ async function extremes(browser,names){
    if(filled){
     assert.equal(await p.locator('[data-leader]').count(),24);
     await p.click('#more-drinks');
-    assert.equal(await p.locator('[data-leader]').count(),35);
+    assert.equal(await p.locator('[data-leader]').count(),names.length);
     await fit(p);
     const last=p.locator('[data-leader]').last();
     await last.scrollIntoViewIfNeeded();
     const top=await p.locator('main').evaluate(el=>el.scrollTop);
     await last.click();await p.click('#to-leaders');
     assert.equal(await p.locator('main').evaluate(el=>el.scrollTop),top);
-    assert.equal(await p.locator('[data-leader]').count(),35)
+    assert.equal(await p.locator('[data-leader]').count(),names.length)
    }else await p.getByText('Напитков пока нет').waitFor();
   }
   assert.deepEqual(errors,[]);await p.close()
