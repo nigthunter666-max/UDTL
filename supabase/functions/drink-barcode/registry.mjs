@@ -1,3 +1,5 @@
+import {catalogueEntry} from '../drink-duplicates/reports.mjs';
+
 // Canonical GTIN, keeping EAN-8, UPC-A and their zero-padded representations identical.
 export function gtin(value) {
   if (typeof value !== 'string' || !/^(?:\d{8}|\d{12,14})$/.test(value) || /^0+$/.test(value)) return null;
@@ -17,7 +19,7 @@ export async function resolveCode(input, store, ratings) {
   if (found || input.op==='lookup') return {drink:found};
 
   if (typeof input.photo !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.photo)) return {error:'invalid_rating'};
-  const entry = (await ratings()).find(r=>r?.author==='self' && r.image===input.photo);
+  const entry = catalogueEntry((await ratings()).find(r=>r?.author==='self' && r.image===input.photo));
   if (!entry || typeof entry.name!=='string' || !entry.name.trim() || entry.name.length>100 ||
       typeof entry.cat!=='string' || !entry.cat.trim() || entry.cat.length>100) return {error:'invalid_rating'};
 

@@ -1,4 +1,4 @@
-import {ref} from '../drink-duplicates/reports.mjs';
+import {catalogueEntry,ref} from '../drink-duplicates/reports.mjs';
 
 export const styleOptions={
  background:['ocean','sunset','grove','citrus','peaks','space'],
@@ -23,7 +23,8 @@ function time(r){
 }
 export function canWear(value,rows,links){
  const current=new Map(),categories=new Map();
- for(const r of rows){
+ for(const raw of rows){
+  const r=catalogueEntry(raw);
   if(r?.author!=='self'||typeof r.cat!=='string'||typeof r.name!=='string'||!r.name.trim()||
      typeof r.image!=='string'||!r.image.trim()||!/^[SABCDF]$/.test(r.grade))continue;
   const drink=links[ref(r)]||r,key=ref(drink);

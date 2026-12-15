@@ -69,6 +69,10 @@ function mock(entries20) {
       }
       if(op==='save'){
         window.writes++;window.lastPhoto=args.image;window.lastName=args.name;
+        if(window.onRatingSave){
+          const response=window.onRatingSave(args,name,state);
+          if(response)return response;
+        }
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){

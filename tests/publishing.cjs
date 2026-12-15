@@ -1,0 +1,113 @@
+// Local, intercepted RPCs. Exercise the real photo processor and IndexedDB.
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const {openPage,tea}=require('./ratings.cjs');
+const {fixture}=require('./drink-fixture.cjs');
+
+async function reload(p){
+ await p.reload();
+ await p.waitForSelector('.score');
+ await p.locator('#launch').waitFor({state:'detached'})
+}
+async function prepare(browser,cat,name,body,legacy=true){
+ const context=await openPage(browser,390,[tea]);
+ const {page:p,tab}=context;
+ p.setDefaultTimeout(10000);
+ await p.addInitScript(legacy=>{
+  window.legacyXP=legacy;
+  window.calls=[];
+  window.onRatingSave=(args,rpc,state)=>{
+   if(window.mockRows)state.entries20=window.mockRows;
+   const {cat,name,image,body,grade}=args;
+   calls.push({cat,name,body,grade,rpc,jpeg:image?.startsWith('/9j/')??false});
+   if(window.reject&&cat===reject.cat)return reject.response;
+   if(window.lost){
+    if(window.lost==='after')state.entries20.unshift({...args,author:'self',image:'d'.repeat(36),at:Date.now()});
+    return {status:0,error:{message:'TypeError: Failed to fetch',code:''}}
+   }
+   sessionStorage.setItem('saved',JSON.stringify({...args,image:'c'.repeat(36),author:'self',at:Date.now()}))
+  };
+  if(sessionStorage.saved)window.mockRows=[JSON.parse(sessionStorage.saved),{cat:'Лимонады',name:'Милкис',image:'b'.repeat(36),grade:'F',author:'other',at:10}]
+ },legacy);
+ await reload(p);
+ await tab(2);
+ await p.selectOption('#cat',cat);await p.fill('#name',name);
+ await p.fill('#body',body);await p.click('[data-grade=B]');
+ await p.setInputFiles('#file',await fixture(p));
+ await p.waitForSelector('#photo-status.complete',{timeout:40000});
+ return context
+}
+async function reject(p,cat,message,code='P0001',status=400){
+ await p.evaluate(({cat,message,code,status})=>window.reject={cat,response:{status,error:{message,code}}},{cat,message,code,status})
+}
+async function showError(p,pattern){
+ await p.click('#send');
+ await p.waitForFunction(()=>!document.querySelector('main').inert);
+ assert.match(await p.textContent('#error'),pattern);
+ assert.equal(await p.locator('#xp-notice').count(),0);
+ assert.equal(await p.getAttribute('[data-grade=B]','aria-pressed'),'true');
+ assert.equal(await p.locator('#preview img').count(),1)
+}
+async function compatibility(browser,cat,name,body,base,prefix){
+ const {page:p,errors}=await prepare(browser,cat,name,body);
+ if(body){
+  await reject(p,cat,'invalid_category')
+ }else{
+  await reject(p,cat,'new row violates check constraint "ratings_cat_check"','23514')
+ }
+ await p.click('#send');await p.waitForSelector('.tile');
+ const calls=await p.evaluate(()=>window.calls);
+ assert.deepEqual(calls.map(r=>[r.cat,r.name]),[[cat,name],[base,prefix+name]]);
+ assert(calls.every(r=>r.body===body&&r.grade==='B'&&r.jpeg&&r.rpc==='udtl_tiers21'));
+ assert.equal(await p.locator('.tile').count(),1);
+ assert.equal((await p.textContent('main')).includes('UDTL1:'),false);
+ await reload(p);
+ await p.locator('[data-cat]').filter({hasText:cat}).click();
+ await p.click('.tile');await p.click('#edit');
+ assert.equal(await p.inputValue('#cat'),cat);
+ assert.equal(await p.inputValue('#name'),name);
+ assert.equal(await p.inputValue('#body'),body);
+ await p.fill('#body','Правка');await p.click('[data-grade=A]');await p.click('#send');
+ await p.waitForSelector('.tile');
+ assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[base,prefix+name,false]]);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS',name,cat,'own photo, isolated storage key, refresh, original category, edit')
+}
+async function failure(browser){
+ const cat='Газированные напитки',body='Ваниль и молоко';
+ const {page:p,tab,errors}=await prepare(browser,cat,'Милкис',body);
+ for(const [msg,code,status,pattern] of [
+  ['bad_photo','P0001',400,/фото/],['bad_category','42501',403,/аккаунт/],
+  ['not public','23514',400,/23514/],['bad_category','P0001',429,/много попыток/]
+ ]){
+  await reject(p,cat,msg,code,status);await showError(p,pattern)
+ }
+ await p.evaluate(()=>{window.reject=null;window.lost='before'});
+ await showError(p,/не подтвердил/);
+ assert.equal(await p.evaluate(()=>window.calls.length),5);
+ await reload(p);await tab(2);
+ assert.equal(await p.inputValue('#cat'),cat);
+ assert.equal(await p.inputValue('#name'),'Милкис');
+ assert.equal(await p.inputValue('#body'),body);
+ await p.waitForSelector('#preview img');
+ await p.click('#send');await p.waitForSelector('.tile');
+ assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[cat,'Милкис',true]]);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS no second write on permission, rate limit, unrelated validation or lost request, restore draft with photo')
+}
+async function lostReply(browser){
+ const {page:p,errors}=await prepare(browser,'Соджу','Соджа','Слива',false);
+ await p.evaluate(()=>window.lost='after');await p.click('#send');await p.waitForSelector('.tile');
+ assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.rpc,r.cat,r.name])),[['udtl_xp57','Соджу','Соджа']]);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS missing save response resolved with read only')
+}
+(async()=>{
+ const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
+  await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  await compatibility(browser,'Газированные напитки','Милкис','Молочная газировка','Лимонады','[UDTL1:G] ');
+  await compatibility(browser,'Соджу','Соджа','','Саке','[UDTL1:S] ');
+  await failure(browser);await lostReply(browser)
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

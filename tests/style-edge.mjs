@@ -87,3 +87,7 @@ assert.equal((await send(alice,'bob')).error,'forbidden');
 assert.ok(validStyle(reset)&&canWear(reset,[],{}));
 assert.equal(canWear(style,['Адреналин','Adrenaline Rush'].map(name=>({...base,name,cat:'Энергетики'})),{}),false);
 console.log('PASS profile styles, unrestricted cosmetics, earned medals, duplicate merges, own writes, confirmed friends, isolation and offline failure');
+assert.equal(canWear({badges:['compass']},[
+ {...base,cat:'Саке',name:'Классический'},{...base,cat:'Саке',name:'[UDTL1:S] Соджа'}
+],{}),true);
+console.log('PASS distinct categories in profile badges on a legacy catalogue')
