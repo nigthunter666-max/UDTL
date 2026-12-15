@@ -213,7 +213,7 @@ async function allCups(browser){
  });
  await p.click('[data-cup="9"]',webgl);await p.click('.cup-view button:last-child',webgl);await fit(p);
  assert.equal(await p.textContent('#cup-name'),'Гранёное стекло');
- for(const name of ['Хайбол','Синее стекло','Калейдоскоп','Обсидиан','Хроматический блеск']){
+ for(const name of ['Бирюзовое стекло','Синее стекло','Морская глубина','Обсидиан','Хроматический блеск']){
   await p.click('.cup-view button:last-child',webgl);await fit(p);
   assert.equal(await p.textContent('#cup-name'),name)
  }
