@@ -1,0 +1,99 @@
+// Exercise the real edge handler with Supabase JS and in-memory HTTP fixtures.
+import assert from 'node:assert/strict';
+import {stripTypeScriptTypes,createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
+const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server'};
+const files=new Map(),storage='udtl-community-v1',photo='a'.repeat(36);
+let handler,ready=false,accepted=false,ambiguous=false;
+globalThis.Deno={env:{get:k=>config[k]},serve:callback=>handler=callback};
+const reply=(data,status=200)=>Response.json(data,{status});
+const missing=()=>reply({message:'Not found',statusCode:'404'},400);
+globalThis.fetch=async (url,options)=>{
+ const req=new Request(url,options),path=new URL(req.url).pathname,who=req.headers.get('authorization').slice(7);
+ if(path==='/auth/v1/user')return who==='invalid'?reply({message:'expired'},401):reply({id:who});
+ if(path==='/rest/v1/rpc/udtl_tiers21'&&who!=='server')return reply({
+  mod:who==='mod',entries20:who==='hidden'?[]:[{author:who==='writer'?'self':'other',image:photo},...(ambiguous?[{author:'twin',image:photo}]:[])]
+ });
+ if(path==='/rest/v1/rpc/udtl_social35'&&who!=='server'){
+  const {op,target}=await req.json();
+  const friend={id:'123456789',name:'Тёзка',status:accepted?'friend':'outgoing',ticket:'1'};
+  if(op==='view'&&target===friend.id)return reply(accepted?{...friend,photos:[photo]}:friend);
+  return reply({id:who==='writer'?friend.id:'222222222',items:who==='writer'?[]:[friend]})
+ }
+ assert.equal(who,'server');
+ if(path==='/storage/v1/bucket/'+storage)return ready?reply({public:false}):missing();
+ if(path==='/storage/v1/bucket'){const b=await req.json();assert.equal(b.public,false);ready=true;return reply({name:storage})}
+ if(path==='/storage/v1/object/list/'+storage){
+  const {prefix}=await req.json();
+  return reply([...files.keys()].filter(k=>k.startsWith(prefix+'/')).sort().reverse().slice(0,1).map(k=>({name:k.split('/').pop()})))
+ }
+ if(path==='/storage/v1/object/'+storage&&req.method==='DELETE'){
+  for(const name of (await req.json()).prefixes)files.delete(name);
+  return reply([])
+ }
+ if(path.startsWith('/storage/v1/object/'+storage+'/')){
+  const name=path.split(storage+'/')[1];
+  if(req.method==='GET')return files.has(name)?reply(files.get(name)):missing();
+  assert.equal(req.headers.get('x-upsert'),'false');
+  const data=await req.json();
+  if(files.has(name))return reply({error:'Already exists'},409);
+  files.set(name,data);return reply({Id:name,Key:name})
+ }
+ throw Error('unhandled '+path)
+};
+const moduleUrl=new URL('../supabase/functions/community/index.ts',import.meta.url);
+const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
+const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2.120.0',sdk)
+ .replace('./community.mjs',new URL('./community.mjs',moduleUrl).href);
+await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
+const send=async(op,body={},who='reader')=>{
+ const req=new Request('https://mock.test/functions/v1/community',{method:'POST',headers:{origin:'https://nigthunter666-max.github.io',authorization:'Bearer '+who,'content-type':'application/json'},body:JSON.stringify({op,...body})});
+ return (await handler(req)).json()
+};
+assert.equal((await send('feed',{},'invalid')).error,'auth');
+assert.equal((await send('register',{id:'999999999',photos:[]},'writer')).ok,true);
+assert.equal((await send('author',{photo})).id,'123456789');
+assert.equal((await send('author',{photo})).photos,undefined);
+assert.equal((await send('author',{photo},'writer')).error,'unknown');
+assert.equal((await send('author',{photo},'hidden')).error,'unknown');
+ambiguous=true;assert.equal((await send('author',{photo})).error,'unknown');ambiguous=false;
+assert.deepEqual((await send('feed')).friends,[]);
+accepted=true;assert.deepEqual((await send('feed')).friends,[{id:'123456789',name:'Тёзка',photos:[photo]}]);
+accepted=false;assert.deepEqual((await send('feed')).friends,[]);
+console.log('PASS auth, contacts, ambiguous/hidden authors and confirmed friends only');
+const item={list:'favorites',id:'Чай:улун',saved:true,rev:0};
+const sync=(changes=[],stage=1)=>send('sync',{account:'reader',changes,views:[{level:3,stage}]});
+const {items:[first]}=await sync([item],3);
+assert.ok(first.rev>0);
+const remove={...first,saved:false};
+const deleted=await sync([remove]);
+assert.equal(deleted.items[0].saved,false);assert.equal(deleted.views[3],3);
+assert.equal((await sync([item])).items[0].saved,false);
+await Promise.all([sync([{...item,rev:deleted.items[0].rev}]),sync([{...item,list:'wishlist'}])]);
+assert.equal((await sync()).items.length,2);
+assert.ok((await sync([remove])).items.every(x=>x.saved));
+assert.equal((await send('sync',{account:'reader'},'writer')).error,'account');
+assert.deepEqual(await send('sync',{account:'writer'},'writer'),{items:[],views:{},categories:[]});
+assert.equal((await sync([],4)).error,'invalid');
+console.log('PASS account isolation, two concurrent devices, stale retry, deletion and monotonic views');
+const suggestion={name:'Комбуча',section:0};
+assert.equal((await send('suggest',{...suggestion,name:'СоДжу'})).error,'duplicate');
+assert.equal((await send('suggest',{...suggestion,name:'<b>test'})).error,'invalid');
+const pending=await send('suggest',suggestion);const {id}=pending.requests[0];
+assert.equal(pending.requests[0].status,'pending');
+assert.deepEqual((await send('mine',{},'writer')).requests,[]);
+assert.equal((await send('suggest',{...suggestion,name:'ком-бу ча'})).error,'duplicate');
+assert.equal((await send('approve',{id,mod:true})).error,'forbidden');
+assert.equal((await send('queue')).error,'forbidden');
+assert.deepEqual((await send('categories')).categories,[]);
+assert.equal((await send('queue',{},'mod')).requests[0].id,id);
+assert.deepEqual((await send('approve',{id},'mod')).categories,[suggestion]);
+assert.equal((await send('reject',{id},'mod')).error,'changed');
+assert.deepEqual((await sync()).categories,[suggestion]);
+assert.equal((await send('mine')).requests[0].status,'approved');
+const next=await send('suggest',{...suggestion,name:'Тоники'});
+const other=next.requests.find(x=>x.status==='pending');
+assert.deepEqual((await send('reject',{id:other.id},'mod')).requests,[]);
+assert.equal((await send('mine')).requests.find(x=>x.id===other.id).status,'rejected');
+console.log('PASS duplicate names, private proposals, approvals, rejection and shared categories')

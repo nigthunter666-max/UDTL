@@ -1,0 +1,86 @@
+import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
+import {community} from './community.mjs';
+
+const origin = 'https://nigthunter666-max.github.io';
+const url = Deno.env.get('SUPABASE_URL')!;
+const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
+const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
+const storage = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
+const bucket = 'udtl-community-v1';
+const objects = storage.from(bucket);
+const headers = {
+  'Access-Control-Allow-Origin': origin,
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
+  'Cache-Control':'no-store', 'Vary':'Origin'
+};
+const response = (status:number,data:object)=>Response.json(data,{headers,status});
+function missing(error:{message:string,status?:number,statusCode?:string|number}) {
+  return ['NoSuchKey','NoSuchBucket','404'].includes(String(error.statusCode)) || error.status===404 || /^(?:Bucket |Object |The resource was )?not found\.?$/i.test(error.message);
+}
+let ready=false;
+async function ensureBucket() {
+  if(ready)return;
+  const {data,error}=await storage.getBucket(bucket);
+  if(error&&!missing(error))throw error;
+  if(!data){
+    await storage.createBucket(bucket,{public:false,fileSizeLimit:5242880,allowedMimeTypes:['application/json']});
+    const result=await storage.getBucket(bucket);
+    if(!result.data||result.data.public)throw Error('storage');
+  } else if(data.public)throw Error('storage');
+  ready=true;
+}
+
+const store={
+  async latest(path:string){
+    await ensureBucket();
+    const {data,error}=await objects.list(path,{sortBy:{column:'name',order:'desc'},limit:1});
+    if(error)throw error;
+    if(!data.length)return null;
+    const file=await objects.download(path+'/'+data[0].name,{},{cache:'no-store'});
+    if(file.error)throw file.error;
+    const value=JSON.parse(await file.data.text());
+    if(!Number.isSafeInteger(value.version))throw Error('version');
+    return value;
+  },
+  async insert(path:string,state:{version?:number}){
+    const version=(state.version||0)+1;
+    const filename=(n:number)=>path+'/'+String(n).padStart(12,'0')+'.json';
+    // Immutable numbered writes act as compare-and-swap between devices.
+    const {error}=await objects.upload(filename(version),JSON.stringify({...state,version}),
+      {contentType:'application/json',cacheControl:'0',upsert:false});
+    if(error){
+      if(error.status===409||['409','Duplicate','ResourceAlreadyExists'].includes(String(error.statusCode)))return false;
+      throw error
+    }
+    // Only prune older snapshots created by this function, never the current two.
+    if(version>2)await objects.remove([filename(version-2)]).catch(()=>{});
+    return true
+  }
+};
+Deno.serve(async req=>{
+  if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(req.method!=='POST')return response(405,{error:'method'});
+  const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if(!token)return response(401,{error:'auth'});
+  if(!req.headers.get('content-type')?.startsWith('application/json')||
+    Number(req.headers.get('content-length'))>180000)return response(400,{error:'request'});
+  try{
+    const client=createClient(url,anon,{auth,global:{headers:{Authorization:'Bearer '+token}}});
+    const {data,error}=await client.auth.getUser(token);
+    if(error||!data.user)return response(401,{error:'auth'});
+    const input=await req.json().catch(()=>null);
+    const catalog=async()=>{
+      const snapshot=await client.rpc('udtl_tiers21',{op:'get',args:{}});
+      if(snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
+      return snapshot.data;
+    };
+    const social=async(op:string,target:string|null=null)=>{
+      const result=await client.rpc('udtl_social35',{op,target,token:null});
+      if(result.error||!result.data)throw Error('directory');
+      return result.data;
+    };
+    return response(200,await community(input,{actor:data.user.id,store,catalog,social}))
+  }catch{return response(503,{error:'offline'})}
+});

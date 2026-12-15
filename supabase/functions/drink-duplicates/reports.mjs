@@ -133,7 +133,8 @@ export async function reports(input,store,actor,getCatalogue){
   }else{
    if(input.version!==state.version)return {error:'stale'};
    const {cat,name}=input;
-   if(!categories.has(cat)||typeof name!=='string'||!key(name)||name.length>100||
+   if(typeof cat!=='string'||(!categories.has(cat)&&!await store.approvedCategory?.(cat))||
+      typeof name!=='string'||!key(name)||name.length>100||
       /[\u0000-\u001f\u007f]/u.test(name))return {error:'invalid'};
    const target={cat,name:name.trim()},dest=ref(target);
    if(canonical(dest)!==source&&(drinks.has(dest)||state.links[dest]||state.owners[dest]))return {error:'occupied'};

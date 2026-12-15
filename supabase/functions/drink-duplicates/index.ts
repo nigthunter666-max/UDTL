@@ -32,6 +32,15 @@ async function ensureBucket() {
 }
 
 const store={
+  async approvedCategory(name:string){
+    const registry=storage.from('udtl-community-v1');
+    const {data,error}=await registry.list('categories',{sortBy:{column:'name',order:'desc'},limit:1});
+    if(error||!data.length)return false;
+    const file=await registry.download('categories/'+data[0].name,{},{cache:'no-store'});
+    if(file.error)return false;
+    const {requests}=JSON.parse(await file.data.text());
+    return requests.some((r:{status:string,name:string})=>r.status==='approved'&&r.name===name)
+  },
   async read(path:string){
     const {data,error}=await objects.download(path,{},{cache:'no-store'});
     if(error){if(missing(error))return null;throw error}
