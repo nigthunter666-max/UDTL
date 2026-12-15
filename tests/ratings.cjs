@@ -239,6 +239,14 @@ async function testCatalogReview(browser,width){
   assert.equal(await page.locator('.review').count(),2);
   assert.equal(await page.evaluate(()=>window.lastPhoto),null);
   assert.equal(await page.evaluate(()=>window.writes),2);
+  // Even a text-only edit without a barcode must verify the latest review.
+  await require('./scan.cjs').edit(page);
+  await page.fill('#body','Черновик с этого устройства');
+  await page.evaluate(()=>window.mode='changed');
+  await page.click('#send');
+  await page.getByText('Отзыв изменился. Открой карточку заново и проверь данные.').waitFor();
+  assert.equal(await page.inputValue('#body'),'Черновик с этого устройства');
+  assert.equal(await page.evaluate(()=>window.writes),2);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'catalog review without new photo');
   await page.close();

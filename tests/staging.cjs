@@ -40,10 +40,16 @@ async function run(){
    return p
   }
   const first=await visit(375);
+  const lookups=[];
+  first.on('request',req=>{
+   if(req.url()===url+'/_stage/fn'&&req.postDataJSON().name==='drink-barcode')lookups.push(req.postDataJSON().args.op)
+  });
   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
   await first.setInputFiles('#scan-photo','tests/fixtures/upca.png');
   await first.getByText(/Товара пока нет в каталоге/).waitFor();
   assert.equal(await first.innerText('#scan-read strong'),'036000291452');
+  assert.ok(lookups.includes('lookup'));
+  lookups.length=0;
   assert(await first.locator('#scan-action').isHidden());
   await first.click('#scanner .dismiss');await first.click('nav [data-tab="0"]');
   assert.deepEqual(await first.locator('[data-rank-view]').allTextContents(),['Категории','Напитки','Лента']);
@@ -66,6 +72,7 @@ async function run(){
   await first.waitForSelector('#feed-refresh:enabled');
   assert.equal(await thread.locator('textarea:visible').inputValue(),comment);
   await thread.locator('form button').click();
+  assert.equal(await first.locator('#scanner').count(),0);
   await posted.waitFor();
   await card.evaluate(el=>el.scrollIntoView({block:'center'}));
   if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/discussion.png'});
@@ -97,7 +104,9 @@ async function run(){
   const medals=await first.textContent('#achievements .level-link span');
   await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).click();
-  await first.click('#edit');await require('./scan.cjs').scan(first);
+  await require('./scan.cjs').edit(first);
+  await first.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth>0);
+  if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/edit.png'});
   assert.equal(await first.locator('#tier-reward span,#review-reward:visible').count(),0);
   let saves=0;
   first.on('request',req=>{
@@ -106,7 +115,7 @@ async function run(){
   await first.click('#send');await first.waitForSelector('#edit');
   assert.equal(await first.textContent('#toast'),'Изменений нет');
   assert.equal(saves,0);
-  await first.click('#edit');await require('./scan.cjs').scan(first);await first.click('[data-grade=B]');
+  await require('./scan.cjs').edit(first);await first.click('[data-grade=B]');
   await first.fill('#body','Попробовал ещё раз. Стало меньше сахара.');
   await first.click('#send');await first.waitForSelector('#edit');
   assert.equal(saves,1);
@@ -118,10 +127,11 @@ async function run(){
   assert.equal(await first.textContent('#achievements .level-link span'),medals);
   await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).first().click();
-  await first.click('#edit');await require('./scan.cjs').scan(first);
+  await require('./scan.cjs').edit(first);
   assert.equal(await first.inputValue('#body'),'Попробовал ещё раз. Стало меньше сахара.');
   assert.equal(await first.getAttribute('[data-grade=B]','aria-pressed'),'true');
-  console.log('PASS unchanged repost skipped, actual edit retained, no XP after reload without local history');
+  assert.deepEqual(lookups,[],'comments and edits must not contact the barcode service');
+  console.log('PASS comments and edits without scanning, unchanged repost skipped, actual edit retained, no XP after reload without local history');
   const second=await visit(320);assert.equal(await profile(second),'Саша');
   await second.click('#requests-shortcut');await second.waitForSelector('[data-social=accept]');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

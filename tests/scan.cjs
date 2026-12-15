@@ -20,8 +20,14 @@ async function resume(page){
 module.exports={scan,resume};
 async function edit(page){
  const product={cat:await page.textContent('.drink-info small'),name:await page.textContent('h1')};
+ const first=await page.textContent('#edit')==='Оценить напиток';
  await page.click('#edit');
- await scan(page,product);
+ if(first)await scan(page,product);
+ else{
+  assert.equal(await page.locator('#scanner,#rescan,.product-code').count(),0);
+  await page.waitForSelector('.product-card');
+  assert.equal(await page.textContent('#send'),'Сохранить изменения')
+ }
  assert.equal(await page.textContent('.product-card h2'),product.name);
  assert.equal(await page.textContent('.product-cat'),product.cat)
 }

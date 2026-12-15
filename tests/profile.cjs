@@ -119,9 +119,10 @@ async function drafts(browser){
 async function conflicts(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[tea]);
  await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await edit(p);
- await register(p,{'4006381333931':tea});await p.fill('#body','Черновик отзыва');
+ await p.fill('#body','Черновик отзыва');
  await p.addInitScript(row=>window.mockRows=[row],{...tea,at:400,grade:'S',body:'С другого телефона'});
  await reload(p);await tab(2);await resume(p);
+ assert.equal(await p.locator('#scanner,#rescan,.product-code').count(),0);
  assert.match(await p.textContent('main'),/После создания черновика/);
  p.once('dialog',d=>d.dismiss());await p.click('#send');
  assert.equal(await p.evaluate(()=>window.writes),0);

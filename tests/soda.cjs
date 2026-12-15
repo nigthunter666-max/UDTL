@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const {openPage,tea}=require('./ratings.cjs');
-const {scan}=require('./scan.cjs');
+const {edit}=require('./scan.cjs');
 const cat='Газированные напитки',old='Лимонады',title='Черноголовка «Мандарин»';
 const encoded='Черноголовка Газированный напиток &quot;Мандарин&quot;';
 const tag='[UDTL1:G] ';
@@ -27,7 +27,7 @@ async function check(browser,width){
  assert.equal(await p.getAttribute('[data-save-list=favorites]','aria-pressed'),'true');
  for(const text of ['Первая проба','Новая проба','Сочный вкус'])assert((await p.innerText('main')).includes(text));
  assert(!(await p.innerText('main')).includes('quot'));
- await p.click('#edit');await scan(p,{cat:old,name:encoded});
+ await edit(p);
  assert.equal(await p.textContent('.product-card h2'),title);
  assert.equal(await p.textContent('.product-cat'),cat);
  assert.equal(await p.inputValue('#body'),'Новая проба');

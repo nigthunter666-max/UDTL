@@ -2,7 +2,7 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {openPage,tea}=require('./ratings.cjs');
-const {scan,resume}=require('./scan.cjs');
+const {scan,resume,edit}=require('./scan.cjs');
 
 async function reload(p){
  await p.reload();
@@ -81,7 +81,7 @@ async function compatibility(browser,cat,name,body,base,prefix){
  assert.equal((await p.textContent('main')).includes('UDTL1:'),false);
  await reload(p);
  await p.locator('[data-cat]').filter({hasText:cat}).click();
- await p.click('.tile');await p.click('#edit');await scan(p);
+ await p.click('.tile');await edit(p);
  assert.equal(await p.textContent('.product-cat'),cat);
  assert.equal(await p.textContent('.product-card h2'),name);
  assert.equal(await p.inputValue('#body'),body);

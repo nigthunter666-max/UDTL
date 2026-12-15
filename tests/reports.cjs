@@ -55,7 +55,8 @@ async function run(browser){
  assert.equal(map.size,0);fail=false;
  await p.click('#submit-report');await p.getByText(/Жалоба отправлена/).waitFor();await p.click('#submit-report');
  await p.waitForSelector('#report-dialog',{state:'detached'});
- await p.click('#to-results');await p.fill('#query','Adrenaline Rush');await p.click('[data-match]');
+ await p.click('#to-results');await p.fill('#query','Adrenaline Rush');
+ await p.click('[data-match][data-item="adrenalinerush"]');
  await p.click('#report-duplicate');await p.fill('#report-query',alt);await p.click('[data-duplicate]');
  await p.click('#submit-report');await p.getByText('Эта пара уже на проверке.').waitFor();
  await p.click('#submit-report');assert.equal(map.size,1);
