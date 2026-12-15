@@ -58,7 +58,8 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  await as(c);assert.equal(mint(await remove(await mine())).length,0);
  await db.exec('reset role');assert.deepEqual(await counts(),[0,0,0,0,0]);
  await as(a);
- const fresh=mint(await call('save',{cat:target.cat,name:target.name,grade:'B',body:'',image:'/9j/new'}))[0];
+ const fresh=mint(await call('save',{cat:target.cat,name:target.name,grade:'B',body:'',image:'/9j/new',
+  code:'96385074',taste:{sweetness:2,acidity:2,intensity:1,finish:4}}))[0];
  assert.notEqual(fresh.image,target.image);
  await assert.rejects(remove(target),/changed_review/);
  assert.equal(mint(await remove(await mine())).length,0);

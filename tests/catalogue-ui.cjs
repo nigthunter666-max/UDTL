@@ -61,6 +61,7 @@ async function run(){
   assert.equal(await p.textContent('.product-cat'),'Энергетики');
   assert.match(await p.getAttribute('.product-card a','href'),/4600494223013$/);
   await shot('adrenaline');
+  await require('./scan.cjs').taste(p);
   await p.click('[data-grade=A]');await p.click('#send');
   await p.waitForSelector('.tile');
   await scan('4690363226269');
@@ -113,10 +114,13 @@ async function run(){
   assert.equal(await p.textContent('.product-card h2'),'Тестовый лимонад');
   assert.equal(await p.locator('.product-card a').count(),0);
   assert.match(await p.innerText('.product-card'),/Каталог UDTL/);
+  await require('./scan.cjs').taste(p);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
-  await scan('4690363226269');await p.waitForSelector('.product-card');
-  assert.equal(await p.textContent('.product-card h2'),'Тестовый лимонад');
+  await scan('4690363226269');await p.waitForSelector('.drink-info');
+  assert.equal(await p.textContent('h1'),'Тестовый лимонад');
+  await p.click('#edit');
+  assert.equal(await p.locator('.taste-fields input:checked').count(),4);
   assert.deepEqual(errors,[]);
   console.log('PASS isolated mobile search, required scan, cutout and original, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}

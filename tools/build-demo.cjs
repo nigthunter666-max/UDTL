@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 function installDemo(reports,xpExample,postExample,community,sandbox) {
   const actor=sandbox?'staging-user':'offline-demo';
-  const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
+  const state = {tasteVersion:1,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   let serial=0;
   const id = () => '00000000-0000-4000-8000-' + String(++serial).padStart(12, '0');
@@ -68,6 +68,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     }
   }
   if(sandbox){
+    state.entries20[0].taste={sweetness:4,acidity:2,intensity:5,finish:3};
     // A shared card for testing deletion of the original author's review.
     // The four other B ratings remain, changing the score from 64 to 60.
     const [post,...others]=state.entries20.filter(r=>r.name==='Колд-брю');
@@ -75,6 +76,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     post.xpMeta={added:true,first:null,own:true};
     for(const r of others)r.grade='B';
     others[0].body='А мне больше нравится с молоком.';
+    others[0].taste={sweetness:2,acidity:1,intensity:4,finish:3};
     threads.set(post.image,{mine:'heart',items:[
       {seq:1,author:'demo-1',nick:'Алиса',body:'А где ты его нашёл?',created:post.at+60000}
     ]})
@@ -169,6 +171,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     if(op==='photo')return media.get(a.id);
     if(op==='save') {
       const prev=state.entries20.find(x=>x.author==='self'&&x.cat===a.cat&&key(a.name)===key(x.name));
+      const {taste,code,...rating}=a;
+      if(!['sweetness','acidity','intensity','finish'].every(k=>Number.isInteger(taste?.[k])&&taste[k]>=1&&taste[k]<=5)||
+         Object.keys(taste).length!==4)throw Error('invalid_taste');
+      if(!prev&&!code)throw Error('scan_required');
       const image=prev?.image||id();
       if(a.image)media.set(image,a.image);
       if(!media.has(image))throw Error('bad_photo');
@@ -176,7 +182,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       const same=state.entries20.filter(r=>r.cat===a.cat&&key(r.name)===key(a.name));
       const meta=prev?.xpMeta||{first:prev?null:Date.now(),originalAt:prev?.at,added:!same.length,
         shared:!prev&&contacts.some(c=>c.status==='friend'&&same.some(r=>r.author===c.author))};
-      const next={...a,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
+      const next={...rating,taste,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
       if(prev)Object.assign(prev,next);else state.entries20.push(next);
     }else if(op==='hide'){
       state.entries20=state.entries20.filter(r=>r.image!==a.id);
@@ -223,7 +229,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
         const entry=sandbox?body.entry:JSON.parse(body.get('entry'));
         const item=codes.get(entry.code.padStart(14,'0'));
         if(!item||item.name!==entry.name||item.cat!==entry.cat)return {error:'mismatch'};
-        const args={name:item.name,cat:item.cat,image:item.photo,body:entry.body,grade:entry.grade};
+        const args={name:item.name,cat:item.cat,image:item.photo,body:entry.body,grade:entry.grade,taste:entry.taste,code:entry.code};
         return {data:{data:handle('udtl_xp57',{op:'save',args,catalog_photo:true})}}
       }
       if(name!=='drink-barcode')throw Error('offline');
@@ -244,6 +250,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     rpc:async(name,p)=>{
       try{return {data:handle(name,p)}}catch(e){
         if(e.message==='changed_review')return {error:{message:e.message,code:'P0001'},status:409};
+        if(['invalid_taste','scan_required'].includes(e.message))return {error:{message:e.message,code:'P0001'},status:400};
         throw e
       }
     }

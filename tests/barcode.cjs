@@ -40,6 +40,7 @@ async function pageFor(browser,width,rows){
 async function scan(p,fixture='ean13'){
  await p.setInputFiles('#scan-photo',png(fixture));
  await p.waitForSelector('#scanner',{state:'detached'});
+ if(await p.locator('.drink #edit').count())await p.click('#edit');
  await p.waitForSelector('.product-card')
 }
 async function snap(p,name){
@@ -70,7 +71,7 @@ async function formats(browser,width){
  await p.setInputFiles('#scan-photo',png('ean13'));await p.getByText(/Каталог временно/).waitFor();
  assert.equal(await p.innerText('#scan-read strong'),code);
  assert.equal(await p.innerText('#scan-read span'),'Код распознан');
- await p.evaluate(()=>window.failScan=false);await p.click('#scan-action');await p.waitForSelector('.product-card');
+ await p.evaluate(()=>window.failScan=false);await p.click('#scan-action');await p.waitForSelector('.drink');await p.click('#edit');
  for(const fixture of ['qr','gs1qr','matrix']){
   await p.click('#rescan');await scan(p,fixture);
   assert.equal(await p.innerText('.product-card h2'),name)
@@ -78,6 +79,7 @@ async function formats(browser,width){
  const calls=await p.evaluate(()=>seen);
  assert(calls.every(b=>Object.keys(b).length===2&&/^\d+$/.test(b.code)&&['lookup','product'].includes(b.op)));
  assert.equal(await p.locator('#name,#cat,#file,#camera,#attach-own,#form-code').count(),0);
+ await require('./scan.cjs').taste(p);
  await p.fill('#body','Очень бодрит');await p.click('[data-grade=B]');
  await snap(p,'product-'+width);
  await tab(0);await p.click('[data-cat="Энергетики"]');await p.click('.tile');await p.click('#edit');
@@ -100,6 +102,7 @@ async function external(browser){
  assert.equal(await p.innerText('.product-card h2'),'Манго · Лайм');
  assert.equal(await p.innerText('.product-cat'),'Газированные напитки');
  assert(await p.locator('.product-card img').evaluate(img=>img.src.endsWith(window.jpeg)));
+ await require('./scan.cjs').taste(p);
  await p.fill('#body','Освежает');await p.click('[data-grade=S]');
  await p.evaluate(()=>window.otherProduct=true);await p.click('#send');await p.getByText(/Код больше не соответствует/).waitFor();
  assert.equal(await p.evaluate(()=>writes),0);
@@ -123,7 +126,7 @@ async function camera(browser){
    return stream
   }
  },'data:image/png;base64,'+fs.readFileSync(png('ean13')).toString('base64'));
- await tab(1);await p.click('.scan-button');await p.waitForSelector('.product-card');
+ await tab(1);await p.click('.scan-button');await p.waitForSelector('.drink');
  await p.evaluate(()=>clearInterval(window.paint));
  assert.equal(await p.evaluate(()=>window.track.readyState),'ended');
  await tab(1);

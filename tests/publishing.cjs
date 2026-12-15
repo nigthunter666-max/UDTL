@@ -51,6 +51,7 @@ async function prepare(browser,cat,name,body,legacy=true){
  await reload(p);
  await tab(2);
  await p.click('.scan-start button');await scan(p);
+ await require('./scan.cjs').taste(p);
  await p.fill('#body',body);await p.click('[data-grade=C]');
  return context
 }

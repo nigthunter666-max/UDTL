@@ -38,8 +38,9 @@ async function run(db){
  const one=async(s,params=[])=>(await db.query(s,params)).rows[0].x;
  const as=async id=>{await db.exec('reset role; set role authenticated;');await one("select set_config('request.jwt.claim.sub',$1,false) x",[id])};
  const call=(op,args={},copy=false)=>one('select public.udtl_xp57($1,$2::jsonb,$3) x',[op,JSON.stringify(args),copy]);
+ const taste={sweetness:1,acidity:2,intensity:5,finish:3},code='4006381333931';
  const save=async(name,image=null,copy=false)=>{
-  const data=await call('save',{cat:'Чай',name,body:'Прекрасный чай',grade:'A',image,xpMeta:{added:true,first:999,own:true,originalAt:'2099-01-01'}},copy);
+  const data=await call('save',{cat:'Чай',name,body:'Прекрасный чай',grade:'A',image,taste,code,xpMeta:{added:true,first:999,own:true,originalAt:'2099-01-01'}},copy);
   const own=data.entries20.find(r=>r.author==='self'&&r.name===name);
   assert(own.xpMeta&&(!own.xpMeta.first||own.xpMeta.first<=data.xpNow));return own.xpMeta
  };
@@ -57,7 +58,33 @@ async function run(db){
  await db.exec('reset role');
  const origin=sql('20261215010000_udtl_xp_origin');
  await db.exec(origin);await db.exec(origin);
+ const migration=sql('20261215190000_udtl_taste');
+ await db.exec(migration);await db.exec(migration);
  await as(a);
+ const initial=await call('get');
+ assert.equal(initial.tasteVersion,1);
+ assert.equal(initial.entries20[0].taste,undefined);
+ const updateTea={cat:'Чай',name:'Улун',grade:'A',body:'Вкусный чай',taste};
+ for(const bad of [undefined,null,[],{},4,{...taste,other:1},{...taste,sweetness:0},{...taste,acidity:'3'},
+  {...taste,finish:2.5},{...taste,intensity:6},{...taste,finish:null}]){
+  await assert.rejects(call('save',{...updateTea,taste:bad}),/invalid_taste/)
+ }
+ assert.deepEqual((await call('get')).entries20,initial.entries20);
+ const edited=await call('save',updateTea);
+ assert.deepEqual(edited.entries20[0].taste,taste);
+ const different={...taste,finish:4};
+ const second=await call('save',{...updateTea,taste:different});
+ assert.deepEqual(second.entries20[0].taste,different);
+ assert.deepEqual(second.entries20[0].xpMeta,edited.entries20[0].xpMeta);
+ await as(b);
+ const visible=(await call('get')).entries20[0];
+ assert.deepEqual(visible.taste,different);assert.equal(visible.xpMeta,undefined);
+ assert.equal(visible.code,undefined);
+ for(const invalid of [undefined,'','00000000','4006381333930',4006381333931])
+  await assert.rejects(call('save',{...updateTea,code:invalid,image:'/9j/share'},true),/scan_required/);
+ assert.equal((await call('get')).entries20.length,1);
+ await as(a);
+ console.log('PASS taste validation, no defaults on legacy rows, edit without rescan, visible scores, private XP and required GTIN for another voter');
  await assert.rejects(db.exec('select original_at from udtl_xp.ratings'),/permission denied/);
  assert.deepEqual(await save('Улун'),legacy);
  await db.exec(`reset role;

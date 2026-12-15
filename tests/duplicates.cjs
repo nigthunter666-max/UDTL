@@ -45,11 +45,12 @@ async function add(browser,width){
  await tab(2);await p.click('.scan-start button');
  await scan(p,{cat,name:'Adrenaline-RUSH!'});await fit(p);
  assert.equal(await p.textContent('.product-card h2'),rush.name);
+ await require('./scan.cjs').taste(p);
  await p.fill('#body','Холодным вкуснее');await p.click('[data-grade=A]');
  await p.click('#send');
- await p.waitForSelector('.tile');assert.equal(await p.locator('.tile').count(),1);
+ await p.waitForSelector('.drink-info');
  assert.equal(await p.evaluate(()=>window.lastName),rush.name);
- await p.click('.tile');assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
+ assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
  assert.equal(await p.locator('.review').count(),2);
  assert.equal(await p.evaluate(()=>window.writes),1);
  assert.deepEqual(errors,[]);await p.close();
@@ -59,6 +60,7 @@ async function late(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[tea]);
  await register(p,{'4006381333931':{cat,name:zero.name,off:'4006381333931'}});
  await tab(2);await p.click('.scan-start button');await scan(p);
+ await require('./scan.cjs').taste(p);
  await p.fill('#body','Без сахара');await p.click('[data-grade=B]');
  await p.evaluate(rows=>rows.forEach(window.publishRating),[rush,zero]);
  await p.click('#send');await p.waitForSelector('.tile');

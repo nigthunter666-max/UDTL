@@ -88,6 +88,7 @@ async function createStage(){
  const html=stageHTML(read('index.html').toString(),fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
  assets.set('/_stage/mango.png',read('tests/fixtures/ean13.png'));
+ assets.set('/_stage/latte.png',read('tests/fixtures/ean8.png'));
  const manifest=JSON.parse(read('manifest.webmanifest'));
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));

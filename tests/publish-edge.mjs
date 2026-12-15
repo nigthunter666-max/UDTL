@@ -47,7 +47,8 @@ const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2
  .replace('../drink-barcode/product.mjs',new URL('../drink-barcode/product.mjs',moduleUrl).href)
  .replace('../drink-duplicates/reports.mjs',new URL('../drink-duplicates/reports.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
-const fields={name:'Мандарин',cat:'Лимонады',grade:'C',body:'Очень быстро приедается.\nВторую не возьму.'};
+const fields={name:'Мандарин',cat:'Лимонады',grade:'C',body:'Очень быстро приедается.\nВторую не возьму.',
+ taste:{sweetness:3,acidity:2,intensity:5,finish:1}};
 const jpeg=Buffer.alloc(4567,39);
 jpeg.set([255,216,255]);
 const record={cat:fields.cat,name:fields.name,off:'4006381333931',sha:createHash('sha256').update(jpeg).digest('hex')};
@@ -63,6 +64,10 @@ assert.equal((await handler(new Request(endpoint,{method:'OPTIONS',headers:{orig
 assert.equal((await send(fields,jpeg,'expired')).status,401);
 assert.equal((await send(fields,jpeg,'reader','https://other.test')).status,403);
 assert.equal((await send({...fields,grade:'E'})).status,400);
+for(const bad of [null,{},[],{...fields.taste,finish:0},{...fields.taste,acidity:6},
+ {...fields.taste,intensity:'4'},{...fields.taste,extra:3},{...fields.taste,sweetness:1.5}]){
+ assert.equal((await send({...fields,taste:bad})).status,400)
+}
 assert.equal((await send(fields,Buffer.alloc(16))).status,400);
 assert.equal((await send(fields,Buffer.alloc(517501))).status,413);
 assert.equal((await send(fields,Buffer.alloc(665001))).status,413);
@@ -79,7 +84,7 @@ const marked=Buffer.from(writes[0].args.image,'base64');
 assert.equal(marked.subarray(6,13).toString(),'UDTL59:');
 assert.equal(marked.subarray(77,95).toString(),':OFF:'+record.off);
 assert.deepEqual(marked.subarray(-(jpeg.length-2)),jpeg.subarray(2));
-assert.deepEqual(writes,[{op:'save',args:{...fields,image:marked.toString('base64')}}]);
+assert.deepEqual(writes,[{op:'save',args:{...fields,code:'04006381333931',image:marked.toString('base64')}}]);
 for(const [message,label] of [['bad_entry','bad_entry'],['invalid_category','invalid_category'],['private data in exception','rejected']]){
  answer=()=>reply({message,code:'P0001',details:'private row'},400);
  assert.deepEqual(await (await send()).json(),{status:400,error:{code:'P0001',message:label}})

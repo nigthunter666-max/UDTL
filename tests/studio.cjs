@@ -44,6 +44,7 @@ async function verify(browser){
  await p.click('.scan-start button');await scan(p);
  assert.equal(await p.getAttribute('.product-card a','href'),'https://world.openfoodfacts.org/product/'+code);
  await p.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth===200);
+ await require('./scan.cjs').taste(p);
  await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
  assert.equal(await p.evaluate(()=>window.confirmed),true);
  assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);

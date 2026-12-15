@@ -1,6 +1,11 @@
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const ean=path.join(__dirname,'fixtures/ean13.png');
+async function taste(page,values=[4,2,5,3]){
+ const groups=page.locator('.taste-fields fieldset');
+ assert.equal(await groups.count(),4);
+ for(let i=0;i<4;i++)await groups.nth(i).locator('input[value="'+values[i]+'"]').check()
+}
 async function scan(page,product){
  if(product)await page.evaluate(({cat,name})=>{
   window.barcodeMock=(_,body)=>{
@@ -9,6 +14,9 @@ async function scan(page,product){
   }
  },product);
  await page.setInputFiles('#scan-photo',ean);
+ await page.locator('#scanner').waitFor({state:'detached'});
+ await page.waitForSelector('.product-card,.drink #edit');
+ if(await page.locator('.drink #edit').count())await page.click('#edit');
  await page.waitForSelector('.product-card');
  assert.equal(await page.locator('#name,#cat,#file').count(),0)
 }
@@ -17,7 +25,7 @@ async function resume(page){
  await page.locator('.drafts button').first().click();
  await page.waitForSelector('.product-card')
 }
-module.exports={scan,resume};
+module.exports={scan,resume,taste};
 async function edit(page){
  const product={cat:await page.textContent('.drink-info small'),name:await page.textContent('h1')};
  const first=await page.textContent('#edit')==='Оценить напиток';
@@ -30,6 +38,7 @@ async function edit(page){
  }
  assert.equal(await page.textContent('.product-card h2'),product.name);
  assert.equal(await page.textContent('.product-cat'),product.cat)
+ if(!await page.locator('.taste-fields input:checked').count())await taste(page)
 }
 module.exports.edit=edit;
 // Feed a catalogue response to the browser on first load and after reloads.

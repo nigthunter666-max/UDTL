@@ -12,6 +12,7 @@ async function drafts(browser){
   '96385074':{cat:'Соки',name:'Яблочный сок',off:'96385074'}});
  await tab(2);await p.click('.scan-start button');await scan(p);
  await p.fill('#body','Черновик 1');await p.click('[data-grade=B]');
+ await require('./scan.cjs').taste(p);
  const src=await p.getAttribute('.product-card img','src');
  await p.click('#rescan');await p.setInputFiles('#scan-photo',damaged);
  await p.getByText(/Не удалось прочитать код/).waitFor();
@@ -30,6 +31,7 @@ async function drafts(browser){
  assert.equal(await p.textContent('.tile small'),'60');
  await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Черновик 2');
+ assert.equal(await p.locator('.taste-fields input:checked').count(),0);
  p.once('dialog',d=>d.accept());await p.click('#clear-form');
  assert.equal(await p.locator('.drafts').count(),0);
  await tab(3);await p.click('#settings');
