@@ -23,7 +23,8 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
-    functions:{invoke:(name,options)=>name==='profile-style'?
+    functions:{invoke:(name,options)=>name==='community'?
+      (window.communityMock?window.communityMock(options.body):{error:Error('offline')}):name==='profile-style'?
       (window.styleMock?window.styleMock(options.body):{data:{style:null}}):name==='drink-duplicates'?
       (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },

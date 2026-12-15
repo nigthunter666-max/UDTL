@@ -1,7 +1,7 @@
 // node tools/build-demo.cjs [output.html] — offline sample, isolated demo data, no credentials.
 const fs = require('node:fs');
 const path = require('node:path');
-function installDemo(reports,xpExample,postExample) {
+function installDemo(reports,xpExample,postExample,community) {
   const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
@@ -54,7 +54,8 @@ function installDemo(reports,xpExample,postExample) {
     const row=state.entries20[index];
     for(let i=0;i<count;i++){
       const image=id();media.set(image,media.get(row.image));
-      state.entries20.push({...row,image,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
+      state.entries20.push({...row,image,author:'demo-'+i,body:i===2&&index===1?'Для меня сладковато, но со льдом в самый раз.':'',
+        nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
     }
   }
   if(postExample){
@@ -104,6 +105,7 @@ function installDemo(reports,xpExample,postExample) {
     {id:'781509342',name:'Алиса',author:'demo-1',status:'friend'},
     {id:'214671908',name:'Марк Лебедев',author:'demo-0',status:'incoming'},
     {id:'639152486',name:'Юля',author:'demo-3',status:'outgoing'},
+    {id:'685132479',name:'Кирилл',status:'none',author:'demo-2'},
     {id:'652541630',name:'Дима',status:'incoming'},
     {id:'123456789',name:'Алиса',status:'none'}
   ];
@@ -149,8 +151,16 @@ function installDemo(reports,xpExample,postExample) {
     return structuredClone({...state,xpNow:Date.now()});
   }
   state.mod=true;
+  const memory=new Map();
+  const communityStore={
+    latest:async path=>structuredClone(memory.get(path)),
+    async insert(path,value){memory.set(path,structuredClone(value));return true}
+  };
+  memory.set('contacts',{people:Object.fromEntries(contacts.filter(p=>p.author).map(p=>[p.id,
+    state.entries20.filter(r=>r.author===p.author).map(r=>r.image)]))});
   const reportFiles=new Map();
   const reportStore={
+    approvedCategory:async name=>memory.get('categories')?.requests.some(r=>r.name===name&&r.status==='approved'),
     read:async p=>structuredClone(reportFiles.get(p)||null),
     async latest(){return this.read([...reportFiles.keys()].filter(k=>k.startsWith('decisions/')).sort().at(-1))},
     async insert(p,o){if(reportFiles.has(p))return false;reportFiles.set(p,structuredClone(o));return true},
@@ -161,6 +171,8 @@ function installDemo(reports,xpExample,postExample) {
   let profileStyle=null;
   window.supabase={createClient:()=>({
     functions:{async invoke(name,{body}){
+      if(name==='community')return {data:await community(body,{actor:'offline-demo',store:communityStore,
+        catalog:async()=>state,social:async(op,target)=>friends({op,target})})};
       if(name==='profile-style'){
         if(body.op==='save')profileStyle=structuredClone(body.style);
         const style=body.target==='531208644'?{background:'citrus',frame:'tide',title:'scout',badges:['star','chat','map']}:
@@ -198,6 +210,7 @@ const notices=['LICENSE-ORT','LICENSE-U2Net','ThirdPartyNotices.txt'].map(name=>
 const reader=fs.readFileSync(path.join(__dirname,'..','scanner','v1','reader.mjs')).toString('base64');
 notices.push(fs.readFileSync(path.join(__dirname,'..','scanner','LICENSE-ZXing'),'utf8'));
 const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','drink-duplicates','reports.mjs'),'utf8').replace(/^export /gm,'');
+const communityModule=fs.readFileSync(path.join(__dirname,'..','supabase','functions','community','community.mjs'),'utf8').replace(/^export /gm,'');
 const cups=fs.readFileSync(path.join(__dirname,'..','cup-levels.js'),'utf8');
 const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
 notices.push(workshop('LICENSE-three').toString());
@@ -211,11 +224,11 @@ const html=input
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
- .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+')</script>')
+ .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+','+postExample+',(()=>{'+communityModule+';return community})())</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.57.8 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.58.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
