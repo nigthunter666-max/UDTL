@@ -14,7 +14,7 @@ async function picker(browser,width){
  await tab(1);
  const button=p.locator('#open-categories'),dialog=p.locator('#category-picker');
  const search=dialog.locator('input'),options=dialog.locator('[data-add]');
- assert.equal(await button.locator('.total').textContent(),'36');
+ assert.equal(await button.locator('.total').textContent(),'37');
  assert.equal(await p.locator('main [data-add]').count(),0);
  assert.equal(await p.locator('.collection').count(),1);
  assert.ok((await button.boundingBox()).height<=48);
@@ -23,7 +23,7 @@ async function picker(browser,width){
  assert.equal(await dialog.locator('details').count(),6);
  assert.equal(await dialog.locator('[data-add]:visible').count(),0);
  const names=await options.allTextContents();
- assert.equal(names.length,36);assert.equal(new Set(names).size,names.length);
+ assert.equal(names.length,37);assert.equal(new Set(names).size,names.length);
  assert.ok(!names.includes('Чай'));
  await fit(p);
  await dialog.locator('summary').first().click();
@@ -33,6 +33,11 @@ async function picker(browser,width){
  await dialog.locator('summary').last().click();
  await p.waitForFunction(()=>document.querySelectorAll('#category-picker details[open]').length===1);
  await dialog.locator('details[open] [data-add="Виски"]').waitFor({state:'visible'});
+ await dialog.locator('details[open] [data-add="Соджу"]').waitFor();
+ for(const query of ['сОдЖ','SOJU']){
+  await search.fill(query);
+  assert.deepEqual(await options.allTextContents(),['Соджу'])
+ }
  await search.fill('цИКОр');
  assert.deepEqual(await options.allTextContents(),['Цикорий']);
  for(const query of ['газированные нап','ГАЗИРОВКА']){
@@ -57,6 +62,9 @@ async function picker(browser,width){
   ['Вода','Лимонады','Газированные напитки','Соки','Энергетики','Квас','Морсы','Компоты','Спортивные напитки']);
  assert.deepEqual(await p.locator('#cat optgroup:has(option:text-is("Цикорий")) option').allTextContents(),
   ['Чай','Кофе','Какао','Цикорий']);
+ const spirits=await p.locator('#cat optgroup[label="Крепкие напитки"] option').allTextContents();
+ assert.ok(spirits.includes('Водка'));
+ assert.equal(spirits[spirits.indexOf('Водка')+1],'Соджу');
  await tab(1);await button.click();await dialog.locator('.dismiss').click();
  await dialog.waitFor({state:'detached'});
  assert.equal(await p.evaluate(()=>window.writes),0);
@@ -132,7 +140,7 @@ async function extremes(browser,names){
     }),1)
    }
    await p.setViewportSize({width:320,height:760});
-   for(const category of ['Цикорий','Газированные напитки','Лимонады']){
+   for(const category of ['Цикорий','Газированные напитки','Лимонады','Соджу','Водка','Саке']){
     await p.selectOption('#category',category);
     assert.equal(await p.locator('[data-match]').count(),1);
     assert.equal(await p.getAttribute('[data-match]','data-group'),category)

@@ -156,3 +156,11 @@ const proposal={source:key2,cat:unclaimed.cat,name:'Колокольчик Ли�
 assert.equal((await send('correct',proposal)).error,'forbidden');
 assert.equal((await owner('correct',proposal)).status,'corrected');
 console.log('PASS the first guest review never takes ownership, including in Газированные напитки')
+
+const soju={...first,cat:'Водка',name:'Соджу Персик',image:'k'.repeat(36)};
+entries20.push(soju);
+const correction={source:ref(soju),cat:'Соджу',name:soju.name,version:(await owner('links')).version};
+const moved=await owner('correct',correction);
+assert.equal(moved.status,'corrected');
+assert.equal(moved.links[ref(soju)].cat,'Соджу');
+console.log('PASS author can move an existing post to Соджу')
