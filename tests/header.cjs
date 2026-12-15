@@ -5,17 +5,68 @@ const {openPage,tea}=require('./ratings.cjs');
 const rows=['Вода','Газированные напитки','Кофе','Квас','Чай','Соки','Морсы','Соджу','Энергетики','Молоко']
  .map((cat,i)=>({...tea,cat,name:cat+' №1',image:String(i).repeat(36)}));
 
+// Seek the actual animations so even a busy runner checks the handoff mid-frame.
+async function checkMotion(main,reduced){
+ const frames=await main.evaluate(el=>{
+  const bar=el.querySelector('header'),large=el.querySelector('h1'),small=bar.firstElementChild;
+  const rect=node=>{
+   const {left,top,width,height}=node.getBoundingClientRect();
+   return {x:left+width/2,y:top+height/2,width}
+  };
+  const change=y=>{
+   el.scrollTop=y;
+   el.dispatchEvent(new Event('scroll'))
+  };
+  const sample=(node,progress)=>{
+   const motion=node.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.transform));
+   if(!motion)return null;
+   motion.pause();motion.currentTime=motion.effect.getTiming().duration*progress;
+   const box=rect(node);
+   if(progress===1)motion.finish();
+   return box
+  };
+  el.scrollTop=41;
+  const start=rect(large),end=rect(small);
+  change(41);
+  const enter=sample(small,0),mid=sample(small,.34);
+  const hidden=getComputedStyle(large).opacity;
+  change(20);
+  const reverse=sample(large,0),back=sample(large,.5);
+  sample(large,1);
+  const finish=rect(large);
+  change(0);
+  return {start,end,enter,mid,hidden,reverse,back,finish}
+ });
+ const {start,end,enter,mid,hidden,reverse,back,finish}=frames;
+ assert.equal(hidden,'0','only one title is painted');
+ if(reduced){
+  assert.equal(enter,null);assert.equal(reverse,null);
+  return
+ }
+ const samePosition=(a,b)=>['x','y','width'].every(key=>Math.abs(a[key]-b[key])<1);
+ assert.ok(enter&&mid&&reverse&&back,'both directions should animate');
+ assert.ok(samePosition(start,enter),'collapse begins at the large title');
+ assert.ok(start.x<mid.x&&mid.x<end.x&&start.width>mid.width&&mid.width>end.width);
+ assert.ok(samePosition(mid,reverse),'interrupted scroll resumes at the visible position');
+ assert.ok(mid.x>back.x&&back.x>finish.x&&mid.width<back.width&&back.width<finish.width)
+}
+
 async function check(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,rows);
  p.setDefaultTimeout(7500);
  await p.setViewportSize({width,height:665});
+ if(width>390)await p.emulateMedia({reducedMotion:'no-preference'});
  await p.addStyleTag({content:':root{--safe-top:59px!important}'});
  const main=p.locator('main'),bar=main.locator('header'),title=main.locator('h1');
  const scroll=y=>main.evaluate((el,y)=>el.scrollTop=y,y);
  const settled=compact=>p.waitForFunction(compact=>{
   const bar=document.querySelector('main>header');
-  return bar && getComputedStyle(bar).opacity===(compact?'1':'0') &&
-   getComputedStyle(bar.nextElementSibling).opacity===(compact?'0':'1')
+  if(!bar)return false;
+  const small=bar.firstElementChild,large=document.querySelector('main h1');
+  return getComputedStyle(bar,'::before').opacity===(compact?'1':'0') &&
+   getComputedStyle(small).opacity===(compact?'1':'0') &&
+   getComputedStyle(large).opacity===(compact?'0':'1') &&
+   getComputedStyle(compact?small:large).transform==='none'
  },compact);
  const expanded=async name=>{
   await settled(false);
@@ -26,6 +77,8 @@ async function check(browser,width){
   assert((await title.boundingBox()).y>=59+50);
   assert(await main.evaluate(m=>[m,m.firstElementChild.nextElementSibling].every(el=>el.scrollWidth<=el.clientWidth+1)))
  };
+ await expanded('Рейтинг');
+ await checkMotion(main,width===320);
  await expanded('Рейтинг');
  const dock=await p.locator('nav').boundingBox();
  const before=await main.evaluate(m=>m.scrollHeight);
@@ -68,5 +121,5 @@ async function check(browser,width){
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{for(const width of [320,390])await check(browser,width)}finally{await browser.close()}
+ try{for(const width of [320,390,900])await check(browser,width)}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
