@@ -19,3 +19,7 @@ verify_jwt = false
 [functions.community]
 # Validate the access token with Supabase Auth before any private storage access.
 verify_jwt = false
+
+[functions.publish-rating]
+# Authenticate the caller inside the function, then save with that caller's JWT.
+verify_jwt = false
