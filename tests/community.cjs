@@ -98,6 +98,8 @@ async function run(browser){
  assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).wishlist,saved),[]);
  console.log('PASS legacy import skips stale removals and offline changes survive reload');
  await p.click('[data-rank-view=friends]');await p.waitForSelector('[data-event]');
+ assert.equal(await p.locator('[data-event]').count(),4,'public catalogue includes self and unrelated authors');
+ await p.click('[data-feed-scope=friends]');await p.waitForSelector('[data-event]');
  assert.equal(await p.locator('[data-event]').count(),2);assert.equal(await p.locator('.milestone').count(),2);
  assert(!(await p.innerText('#activity')).includes('Лишний'));await shot('feed');
  await p.selectOption('#feed-filter','levels');assert.equal(await p.locator('[data-event]').count(),0);

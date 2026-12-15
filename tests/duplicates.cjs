@@ -20,7 +20,7 @@ async function ranking(browser){
  assert.deepEqual(await rows.first().locator('.leader-stats span').allTextContents(),['90 из 100','2 оценки']);
  await p.selectOption('#drink-sort','popular');
  assert.deepEqual(await rows.first().locator('.leader-stats span').allTextContents(),['2 оценки','90 из 100']);
- await p.click('[data-rank-view=recent]');assert.equal(await rows.count(),2);
+ await p.selectOption('#drink-sort','recent');assert.equal(await rows.count(),2);
  await tab(1);
  for(const q of ['адреналин','РАШ','ADREna-line']){
   await p.fill('#query',q);

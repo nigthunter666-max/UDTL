@@ -98,11 +98,12 @@ async function rankings(browser,width){
  await drinks.first().click();
  assert.equal(await p.textContent('.drink-info .line b'),'40 из 100');
  await p.click('#to-leaders');assert.equal(await p.inputValue('#drink-sort'),'popular');
- await p.click('[data-rank-view="recent"]');await fit(p);
+ await p.selectOption('#drink-sort','recent');await fit(p);
  assert.deepEqual(await drinks.evaluateAll(list=>list.map(el=>el.dataset.group)),['Кофе','Соки','Чай','Кофе']);
  assert.equal(await p.locator('.rank-date').last().textContent(),'Без даты');
  await drinks.first().click();assert.equal(await p.textContent('.drink-info .line b'),'100 из 100');
  await p.click('#to-leaders');await p.waitForSelector('.rank-date');
+ assert.equal(await p.inputValue('#drink-sort'),'recent');
  await p.click('[data-rank-view="categories"]');
  assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');
  assert.equal(await p.evaluate(()=>window.writes),0);
@@ -150,8 +151,9 @@ async function extremes(browser,names){
    await p.click('.dismiss')
   }
   await tab(0);
-  for(const view of ['drinks','recent']){
-   await p.click('[data-rank-view="'+view+'"]');
+  await p.click('[data-rank-view="drinks"]');
+  for(const view of ['points','recent']){
+   await p.selectOption('#drink-sort',view);
    if(filled){
     assert.equal(await p.locator('[data-leader]').count(),24);
     await p.click('#more-drinks');

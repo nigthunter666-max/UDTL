@@ -2,8 +2,8 @@
 set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
-  app) tests=(staging.cjs launch.cjs ratings.cjs publishing.cjs) ;;
-  community) tests=(community.cjs friend-activity.cjs library.cjs author-profiles.cjs) ;;
+  app) tests=(staging.cjs launch.cjs ratings.cjs publishing.cjs discovery.cjs transitions.cjs) ;;
+  community) tests=(community.cjs friend-activity.cjs library.cjs author-profiles.cjs feed.cjs) ;;
   levels) tests=(experience-db.cjs experience-ui.cjs levels.cjs) ;;
   services) tests=(release.cjs community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs barcode-registry.mjs) ;;
   database)

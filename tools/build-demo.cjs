@@ -39,7 +39,9 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   function seed(cat,name,grade,color,accent,brand,body='',author='other') {
     const image=id();
     media.set(image,sandbox?{label:[color,accent,brand]}:label(color,accent,brand));
-    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()-Math.max(0,Math.floor((8-state.entries20.length)/3))*86400000});
+    const age=Math.max(0,Math.floor((8-state.entries20.length)/3))*86400000;
+    const at=Date.now()-age-(sandbox?(state.entries20.length+1)*60000:0);
+    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at});
   }
   seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
   seed('Лимонады','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
@@ -47,7 +49,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   seed('Чай','Зелёный чай с манго','A','#627e2b','#ffca46','LEAF','Совсем не приторный.');
   seed('Чай','Чёрный чай с персиком','S','#923251','#ffa678','TEA');
   seed('Кофе','Колд-брю','A','#442c2e','#ed9e63','COLD','','self');
-  seed('Кофе','Ванильный латте','D','#995c36','#ffdfa0','BEAN');
+  seed('Кофе','Ванильный латте','D','#995c36','#ffdfa0','BEAN',sandbox?'За ванилью почти не чувствуется кофе. Для меня слишком сладко.':'');
   seed('Вода','Горная вода','B','#125eb1','#6fedf7','WAVE');
   seed('Вода','Лимон и мята','F','#188997','#d7ec75','MINT');
   // Keep the staging user's two original ratings on the same side of the
@@ -58,8 +60,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     const row=state.entries20[index];
     for(let i=0;i<count;i++){
       const image=id();media.set(image,media.get(row.image));
-      state.entries20.push({...row,image,author:'demo-'+i,body:i===2&&index===1?'Для меня сладковато, но со льдом в самый раз.':'',
-        nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
+      // Start the two staging feeds with different, interactive reviews.
+      const body=i===2&&index===1?'Для меня сладковато, но со льдом в самый раз.':'';
+      state.entries20.push({...row,image,author:'demo-'+i,body,
+        nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:sandbox&&body?Date.now():row.at-1000*(i+1)})
     }
   }
   if(postExample){
@@ -234,7 +238,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.58.3 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.59.0 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

@@ -35,7 +35,9 @@ async function check(browser,width){
  await switchTo('[data-scope="1"]','.rank-stream');
  await switchTo('[data-scope="0"]','.rank-stream');
  await switchTo('[data-rank-view="drinks"]','.rank-stream');
- await switchTo('[data-rank-view="recent"]','.rank-stream');
+ await switchTo('[data-rank-view="friends"]','.rank-stream');
+ await switchTo('[data-feed-scope="friends"]','.feed-list');
+ await switchTo('[data-feed-scope="all"]','.feed-list');
  await switchTo('[data-rank-view="categories"]','.rank-stream');
  // Interrupt both controls, then cancel halfway through a page drag.
  await p.evaluate(()=>{
