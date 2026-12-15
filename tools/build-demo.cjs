@@ -1,7 +1,7 @@
 // node tools/build-demo.cjs [output.html] — offline sample, isolated demo data, no credentials.
 const fs = require('node:fs');
 const path = require('node:path');
-function installDemo(reports) {
+function installDemo(reports,xpExample) {
   const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
@@ -38,7 +38,7 @@ function installDemo(reports) {
   function seed(cat,name,grade,color,accent,brand,body='',author='other') {
     const image=id();
     media.set(image,label(color,accent,brand));
-    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()-Math.floor((8-state.entries20.length)/3)*86400000});
+    state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()-Math.max(0,Math.floor((8-state.entries20.length)/3))*86400000});
   }
   seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
   seed('Лимонады','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
@@ -56,6 +56,20 @@ function installDemo(reports) {
       const image=id();media.set(image,media.get(row.image));
       state.entries20.push({...row,image,author:'demo-'+i,body:'',nick:['Марк Лебедев','Алиса','Кирилл','Юля'][i],at:row.at-1000*(i+1)})
     }
+  }
+  if(xpExample){
+    // Leave one rating until the daily goal. Every rotating category has
+    // an unrated item that can be tried without a local camera or photo.
+    for(const i of [0,5]){
+      const r=state.entries20[i];
+      r.at=Date.now();
+      r.xpMeta={first:r.at,own:true,added:i===0}
+    }
+    for(const [cat,name,color,brand] of [
+      ['Соки','Яблоко и груша','#4d9028','APPLE'],['Смузи','Банан и киви','#77961f','KIWI'],
+      ['Молочные коктейли','Клубничный шейк','#c24472','BERRY'],['Какао','Горячий шоколад','#784739','COCOA'],
+      ['Морсы','Клюквенный морс','#a92447','CRAN'],['Квас','Хлебный квас','#954d2c','KVAS']
+    ])seed(cat,name,'B',color,'#ffdea6',brand)
   }
   threads.set(state.entries20[1].image,{mine:null,items:[
     {seq:2,author:'demo-1',nick:'Алиса',body:'А мне понравился со льдом!',created:Date.now()-190000},
@@ -105,7 +119,7 @@ function installDemo(reports) {
   function handle(name,p) {
     if(name==='udtl_social35')return friends(p);
     if(name==='udtl_discuss26')return discussion(p);
-    if(name!=='udtl_tiers21')return null;
+    if(name!=='udtl_tiers21'&&name!=='udtl_xp57')return null;
     const {op,args:a}=p;
     if(op==='photo')return media.get(a.id);
     if(op==='save') {
@@ -114,14 +128,17 @@ function installDemo(reports) {
       if(a.image)media.set(image,a.image);
       if(!media.has(image))throw Error('bad_photo');
       if(!a.body)threads.delete(image);
-      const next={...a,image,author:'self',at:Date.now()};
+      const same=state.entries20.filter(r=>r.cat===a.cat&&key(r.name)===key(a.name));
+      const meta=prev?.xpMeta||{first:prev?null:Date.now(),added:!same.length,
+        shared:!prev&&contacts.some(c=>c.status==='friend'&&same.some(r=>r.author===c.author))};
+      const next={...a,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
       if(prev)Object.assign(prev,next);else state.entries20.push(next);
     }else if(op==='hide'){
       state.entries20=state.entries20.filter(r=>r.image!==a.id);
     }else if(op==='profile'){
       state.identity.nick=a.name;state.avatar=a.image;
     }else if(op!=='get')throw Error('Unknown operation');
-    return structuredClone(state);
+    return structuredClone({...state,xpNow:Date.now()});
   }
   state.mod=true;
   const reportFiles=new Map();
@@ -176,7 +193,9 @@ const reportModule=fs.readFileSync(path.join(__dirname,'..','supabase','function
 const cups=fs.readFileSync(path.join(__dirname,'..','cup-levels.js'),'utf8');
 const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
 notices.push(workshop('LICENSE-three').toString());
+const args=process.argv.slice(2),xpExample=args.includes('--xp');
 const html=input
+ .replace(/<script src="\.\/experience\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','experience.js'),'utf8')+'</script>')
  .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")
  .replace(/<script (?:defer )?src="\.\/workshop\/([a-z.]+)(?:\?[^"]*)?"><\/script>/g,(_,name)=>'<script>'+workshop(name)+'</script>')
  .replace(/<script src="\.\/cup-levels\.js[^"]*"><\/script>/,()=>'<script>'+cups+'</script>')
@@ -184,11 +203,11 @@ const html=input
  .replace('</body>',()=>studio+'<script type="application/json" id="studio-licenses">'+
   JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></body>')
  .replace(/<link\b[^>]+>|<meta name="udtl-supabase-key"[^>]+>/g,'')
- .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})())</script>')
+ .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+installDemo.toString()+')((()=>{'+reportModule+';return reports})(),'+xpExample+')</script>')
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.56.3 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.57.2 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}
@@ -204,6 +223,6 @@ const html=input
  .replace('Попроси друга скопировать 9 цифр под именем в его профиле.','В демо введи 123 456 789. У этого участника пока нет оценок.')
  .replace('Выйти из аккаунта','Начать демо заново');
 if(html.includes('supabase.co')||html.includes('sb_publishable_')||html.includes('<script src='))throw Error('Offline build failed');
-const args=process.argv.slice(2);
-const result=args.includes('--cups')?require('./cup-demo.cjs')(html):html;
-fs.writeFileSync(args.find(arg=>arg!=='--cups')||'demo.html',result);
+const result=args.includes('--cups')?require('./cup-demo.cjs')(html):
+ xpExample?html.replace('else rank();\nrefreshDirectory(true);','else xpGuide(myProgress(),()=>showAchievements(0));\nrefreshDirectory(true);'):html;
+fs.writeFileSync(args.find(arg=>!arg.startsWith('--'))||'demo.html',result);

@@ -16,7 +16,7 @@ const old = { ...tea, grade:'F', at:'10', body:'Старая запись' };
 const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'Лёгкий вкус' };
 
 function mock(entries20) {
-  const state = { entries20, identity:{nick:'Ира'}, archive:[] };
+  const state = { entries20, xpNow:Date.UTC(2026,11,16)+3600000, identity:{nick:'Ира'}, archive:[] };
   window.publishRating=row=>state.entries20.unshift(row);
   const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
   window.photoCalls=[];window.inFlight=0;window.peak=0;
@@ -27,7 +27,8 @@ function mock(entries20) {
       (window.styleMock?window.styleMock(options.body):{data:{style:null}}):name==='drink-duplicates'?
       (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
-    async rpc(name, {op,args,ids,val,target,token}) {
+    async rpc(name, {op,args,ids,val,target,token,catalog_photo}) {
+      if(name==='udtl_xp57'&&window.legacyXP)return {error:{code:'PGRST202'}};
       if(name==='udtl_social35'){
         if(window.socialFailure)return {error:{code:'PGRST202'}};
         if(window.socialRPC)return {data:await window.socialRPC(op,target,token)};
@@ -54,9 +55,10 @@ function mock(entries20) {
         const mine=op==='vote'?val:null;
         return {data:Object.fromEntries(ids.map(id=>[id,{total:1,counts:mine?{[mine]:1}:{},mine}]))};
       }
-      if(name!=='udtl_tiers21')throw Error('Unexpected RPC');
+      if(name!=='udtl_tiers21'&&name!=='udtl_xp57')throw Error('Unexpected RPC');
       if(op==='get'){
         const data=structuredClone(state);
+        if(name==='udtl_tiers21')delete data.xpNow;
         if(window.mockMod)data.mod=true;
         if(window.mockRows)data.entries20=window.mockRows;
         if(window.mockArchive)data.archive=window.mockArchive;
@@ -70,7 +72,10 @@ function mock(entries20) {
         const before=structuredClone(state);
         if(window.mode!=='stale'){
           const current=state.entries20.find(r=>r?.author==='self'&&r.cat===args.cat&&r.name===args.name);
-          state.entries20.unshift({...args,author:'self',at:Date.UTC(2026,11,16)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
+          const first=current?current.xpMeta?.first??null:Date.UTC(2026,11,16)+window.writes;
+          const added=current?!!current.xpMeta?.added:!state.entries20.some(r=>r?.cat===args.cat&&r.name===args.name);
+          const own=args.image?!catalog_photo:!!current?.xpMeta?.own;
+          state.entries20.unshift({...args,xpMeta:{first,added,own},author:'self',at:Date.UTC(2026,11,16)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
         }
         return {data:window.mode==='lag'?before:structuredClone(state)};
       }
@@ -92,6 +97,7 @@ async function openPage(browser,width,rows) {
     if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
     return r.fulfill({path:path.join(__dirname,'..',url.pathname)});
     if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return r.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
     if(url.origin==='https://udtl.test'&&url.pathname==='/scanner/v1/reader.mjs')
@@ -153,7 +159,7 @@ async function test(browser,width,rows) {
     }
   }
   await page.waitForSelector('#to-library');
-  assert.equal(await page.textContent('#xp-notice strong'),'+5 XP');
+  assert.equal(await page.textContent('#xp-notice strong'),'+10 XP');
   assert.equal(await page.textContent('#xp-notice small'),'Первое слово');
   assert.equal(await page.evaluate(()=>window.writes),3);
   await page.click('#to-library');

@@ -1,0 +1,61 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {openPage,xpTea:tea,other}=require('./ratings.cjs');
+async function challenge(browser,width){
+ const first=Date.UTC(2026,11,16);
+ const rows=[{...tea,name:'Ассам',xpMeta:{first}},{...tea,name:'Улун',xpMeta:{first}},other];
+ const {page:p,tab,errors}=await openPage(browser,width,rows);
+ p.setDefaultTimeout(12000);
+ await tab(3);await p.click('.level-link');await p.click('#xp-open');
+ assert.match(await p.innerText('#xp-lucky'),/Кофе/);
+ assert.match(await p.locator('.xp-goal').first().innerText(),/2 \/ 3/);
+ await p.click('#xp-calc summary');
+ await p.click('#xp-added');assert.equal(await p.textContent('#xp-total'),'+110 XP');
+ assert.equal(await p.getAttribute('#xp-photos','aria-pressed'),'true');
+ await p.click('#xp-photos');assert.equal(await p.textContent('#xp-total'),'+70 XP');
+ assert.equal(await p.getAttribute('#xp-added','aria-pressed'),'false');
+ assert.equal(await p.evaluate(()=>window.writes),0);
+ await tab(0);await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();
+ await p.click('#edit');await p.click('#attach-own');await p.waitForSelector('#file',{state:'attached'});
+ await p.click('[data-grade=F]');await p.click('#compare-tools summary');
+ await p.selectOption('#compare-with',{label:'Ассам'});
+ const prefix=await p.inputValue('#body');
+ assert.match(prefix,/^По сравнению с «Ассам»/);
+ await p.click('#send');assert.equal(await p.evaluate(()=>window.writes),0);
+ await p.fill('#body',prefix+'намного более терпкий, с долгой горчинкой.');
+ await p.click('#send');await p.waitForSelector('#xp-notice.promoted');
+ assert.equal(await p.textContent('#xp-notice strong'),'+170 XP');
+ assert.equal(await p.textContent('#xp-notice b'),'Новый уровень 4');
+ assert.match(await p.textContent('#xp-notice small'),/Задание дня/);
+ if(width===390){
+  assert(await p.locator('#xp-notice img').evaluate(el=>el.src===cupBadges.image(2)));
+  await p.click('.cup-watch');
+  await p.waitForSelector('.cup-art[data-level="3"][data-playback="playing"]');
+  await p.keyboard.press('Escape');await p.locator('.cup-dialog').waitFor({state:'detached'})
+ }else await p.click('.dismiss-notice');
+ await tab(3);await p.click('.level-link');await p.click('#xp-open');
+ assert.equal(await p.textContent('.xp-balance b'),'250 XP');
+ assert.match(await p.locator('.xp-goal.complete').innerText(),/3 \/ 3/);
+ assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['60 XP','10 XP','40 XP','60 XP','80 XP']);
+ assert.equal(await p.evaluate(()=>document.querySelector('main').scrollWidth>document.querySelector('main').clientWidth),false);
+ await tab(0);await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();
+ await p.click('#edit');await p.click('[data-grade=S]');await p.click('#send');await p.waitForSelector('.tile');
+ assert.equal(await p.locator('#xp-notice').count(),0);
+ await tab(3);assert.equal(await p.textContent('.level-line span'),'250 XP');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS',width,'photo opt-in, valid comparison, daily goal, multi-level unlock, F to S and unchanged XP')
+}
+async function legacy(browser){
+ const {page:p,tab,errors}=await openPage(browser,320,[tea]);
+ await p.addInitScript(()=>window.legacyXP=true);await p.reload();
+ await tab(3);await p.click('.level-link');await p.click('#xp-open');
+ assert.equal(await p.locator('#xp-lucky,#xp-photos').count(),0);
+ assert.equal(await p.textContent('.xp-balance b'),'60 XP');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS missing migration falls back to the original API on initial read only')
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{await challenge(browser,320);await challenge(browser,390);await legacy(browser)}
+ finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

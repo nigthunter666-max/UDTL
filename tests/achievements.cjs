@@ -51,15 +51,15 @@ async function save(browser){
  assert.equal(await p.locator('#xp-notice').count(),0);
  await p.evaluate(()=>window.mode='lag');await p.click('#send');
  await p.waitForSelector('#xp-notice');
- assert.equal(await p.textContent('#xp-notice b'),'Новые достижения');
- assert.equal(await p.textContent('#xp-notice strong'),'+25 XP');
- assert.equal(await p.textContent('#xp-notice small'),'Дебют · Первое слово');
+ assert.equal(await p.textContent('#xp-notice b'),'Новый уровень 2');
+ assert.equal(await p.textContent('#xp-notice strong'),'+70 XP');
+ assert.equal(await p.textContent('#xp-notice small'),'Заплатки · Дебют · Первое слово');
  await fit(p);
  await profile(p,tab,2);
  await p.click('[data-award=chat]');
  assert.ok(await p.locator('.award-dialog .award-spark').count()>0);
  await p.click('.award-dialog .dismiss');await p.locator('.award-dialog').waitFor({state:'detached'});
- await p.locator('#xp-notice').waitFor({state:'detached',timeout:6500});
+ assert.equal(await p.locator('#xp-notice').count(),0);
  await tab(0);await p.click('[data-cat]');await p.click('.tile');await p.click('#edit');
  await p.fill('#body','Отредактированный отзыв');await p.click('[data-grade=A]');await p.click('#send');
  await p.waitForSelector('.tile');
@@ -78,7 +78,7 @@ async function noNewAward(browser){
  await p.click('[data-grade=C]');await p.click('#send');
  await p.waitForSelector('.tile');
  assert.equal(await p.locator('#xp-notice .award-art').count(),0);
- assert.equal(await p.textContent('#xp-notice b'),'Новый уровень 2');
+ assert.equal(await p.textContent('#xp-notice b'),'Уровень 2');
  await profile(p,tab,1);
  assert.equal(await p.textContent('[data-award=star] small'),'2 / 5');
  assert.deepEqual(errors,[]);await p.close();console.log('PASS rating without a new medal shows no medal')

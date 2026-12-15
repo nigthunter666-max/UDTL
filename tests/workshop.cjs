@@ -5,7 +5,7 @@ const path=require('node:path');
 const {openPage,xpTea:tea,other}=require('./ratings.cjs');
 
 async function promotion(browser){
- const {page,tab,errors}=await openPage(browser,390,[{...tea,name:'Ассам'},other]);
+ const {page,tab,errors}=await openPage(browser,390,[other]);
  page.setDefaultTimeout(23000);
  await page.route('**/workshop/groove.mp3',r=>r.fulfill({path:path.join(__dirname,'..','workshop/groove.mp3')}));
  await tab(3);
@@ -220,7 +220,7 @@ async function models(browser){
 }
 
 async function lockedRoute(browser){
- const {page,errors}=await openPage(browser,320,[tea]);
+ const {page,errors}=await openPage(browser,320,[other]);
  await page.route('**/evolution-preview.html*',r=>r.fulfill({path:path.join(__dirname,'..','evolution-preview.html')}));
  await page.route('**/workshop/studio.js*',r=>r.fulfill({contentType:'text/javascript',body:'const cupStudio={attach(){throw Error()}};'}));
  await page.goto('https://udtl.test/evolution-preview.html?level=10');

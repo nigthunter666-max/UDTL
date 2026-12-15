@@ -42,6 +42,7 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
   if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
     return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
   if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return route.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
+  if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return route.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
   if(url.href==='https://udtl.test/index.html')return route.fulfill({body:html,contentType:'text/html'});
   if(url.hostname==='telegram.org')return route.fulfill({body:'',contentType:'application/javascript'});
   if(url.pathname==='/functions/v1/telegram-auth-v2'){

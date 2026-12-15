@@ -125,8 +125,8 @@ async function check(browser,width){
  assert.equal(await p.locator('#peer [data-inspect]').count(),beforeReset?1:0);
  assert.equal(await p.locator('#peer .cup-lock').count(),beforeReset?0:1);
  assert.equal(await p.textContent('#peer .level-material'),beforeReset?'Еле живой':'Стакан скрыт');
- assert.equal(await p.textContent('#peer .level-line b'),beforeReset?'Уровень 1':'Уровень 2');
- assert.equal(await p.textContent('#peer .level-line span'),beforeReset?'0 XP':'40 XP');
+ assert.equal(await p.textContent('#peer .level-line b'),beforeReset?'Уровень 1':'Уровень 3');
+ assert.equal(await p.textContent('#peer .level-line span'),beforeReset?'0 XP':'100 XP');
  assert.equal(await p.textContent('#peer .level-row small'),'Достижения · 2 из 12');
  assert.equal(await p.locator('#peer #achievements').count(),0);
  assert.match(await p.textContent('#friends-back'),/К комментарию/);

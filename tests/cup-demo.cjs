@@ -31,11 +31,11 @@ const assert=require('node:assert/strict');
   await p.click('#achievements-back');
   await p.fill('#demo-amount','13');await p.click('#demo-grant button');
   assert.equal(await xp(),'13 XP');
-  await p.click('#demo-next');assert.equal(await xp(),'30 XP');
+  await p.click('#demo-next');assert.equal(await xp(),'40 XP');
   await p.waitForSelector('#xp-notice.promoted');
   assert.equal(await p.locator('.cup-dialog').count(),0);
-  await p.reload();await ready();assert.equal(await xp(),'30 XP');
-  await p.click('#demo-max');assert.equal(await xp(),'990 XP');
+  await p.reload();await ready();assert.equal(await xp(),'40 XP');
+  await p.click('#demo-max');assert.equal(await xp(),'900 XP');
   console.log('PASS custom amount, level-up, reload and max');
   // Record stages atomically. The pause between two levels is only 260ms.
   await p.evaluate(()=>{

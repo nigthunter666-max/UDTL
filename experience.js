@@ -1,0 +1,66 @@
+// Inputs are the current, canonical ratings of ONE participant. Calendar
+// rewards use the server's first-save time, never a mutable edit timestamp.
+const udtlXP=(()=>{
+ const thresholds=[0,40,100,180,270,370,480,600,740,900];
+ const rates={drinks:20,reviews:10,categories:40,photos:10,added:30,comparisons:60,shared:30,lucky:20,daily:80,weekly:100,streaks:60};
+ const goals={daily:3,weekly:10,streaks:3};
+ const rotation=['Лимонады','Чай','Соки','Кофе','Смузи','Вода','Молочные коктейли','Какао','Морсы','Квас'];
+ const day=ms=>Math.floor((ms+3*3600000)/86400000); // Midnight in Moscow
+ const week=d=>Math.floor((d+3)/7); // 1970-01-01 was a Thursday
+ const lucky=d=>rotation[((d%rotation.length)+rotation.length)%rotation.length];
+ const levelStart=n=>thresholds[n-1];
+ function levelAt(xp){
+  let level=1;
+  while(level<thresholds.length&&xp>=thresholds[level])level++;
+  return {level,start:levelStart(level),next:levelStart(level+1)??null}
+ }
+ const comparePrefix=name=>'По сравнению с «'+name.replace(/[«»]/g,'"')+'» ';
+ function comparison(text){
+  const found=/^По сравнению с «([^»]{1,100})»\s+([\s\S]*)$/u.exec(text);
+  return found?{name:found[1],length:(found[2].match(/\p{L}/gu)||[]).length}:null
+ }
+ function calculate(rows,now,canonical,history=rows){
+  const today=day(now),counts=new Map(),days=new Map(),weeks=new Map(),rated=new Set(),pairs=new Set();
+  const totals=Object.fromEntries(Object.keys(rates).map(k=>[k,0]));
+  totals.depth=0;
+  // The comparison may reference an older drink. Only a new review earns XP.
+  for(const {cat,d} of history)rated.add(cat+':'+d.id);
+  for(const {cat,r} of rows){
+   totals.drinks++;
+   const n=(counts.get(cat)||0)+1;
+   counts.set(cat,n);totals.depth=Math.max(totals.depth,n);
+   if(r.body?.trim())totals.reviews++;
+   const meta=r.xpMeta;
+   if(meta?.own===true)totals.photos++;
+   if(meta?.added===true)totals.added++;
+   if(meta?.shared===true)totals.shared++;
+   if(!Number.isSafeInteger(meta?.first)||meta.first<=0||meta.first>now)continue;
+   const stamp=day(meta.first),w=week(stamp);
+   if(lucky(stamp)===cat)totals.lucky++;
+   days.set(stamp,(days.get(stamp)||0)+1);
+   weeks.set(w,(weeks.get(w)||0)+1)
+  }
+  totals.categories=counts.size;
+  for(const {cat,d,r} of rows){
+   const ref=comparison(r.body);
+   if(!ref||ref.length<20)continue;
+   const other=canonical(cat,ref.name);
+   if(other.cat!==cat||other.id===d.id||!rated.has(cat+':'+other.id))continue;
+   pairs.add(JSON.stringify([cat,...[d.id,other.id].sort()]))
+  }
+  totals.comparisons=pairs.size;
+  let previous=null,run=0;
+  for(const stamp of [...days.keys()].sort((a,b)=>a-b)){
+   if(days.get(stamp)>=goals.daily)totals.daily++;
+   run=previous===stamp-1?run+1:1;
+   if(run%goals.streaks===0)totals.streaks++;
+   previous=stamp
+  }
+  for(const count of weeks.values())if(count>=goals.weekly)totals.weekly++;
+  const streak=previous===null||previous<today-1?0:run;
+  const tasks={day:today,category:lucky(today),daily:days.get(today)||0,weekly:weeks.get(week(today))||0,streak};
+  const xp=Object.keys(rates).reduce((sum,k)=>sum+totals[k]*rates[k],0);
+  return {totals,tasks,xp}
+ }
+ return {rates,goals,levelStart,levelAt,calculate,comparison,comparePrefix,day,lucky}
+})();

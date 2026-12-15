@@ -1,7 +1,7 @@
 // Standalone profile style tests. Catalogue, accounts and network are intercepted.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
-const {openPage,tea,other}=require('./ratings.cjs');
+const {openPage,xpTea:tea,other}=require('./ratings.cjs');
 
 const friend='123456789';
 const defaults={background:'ocean',frame:'plain',title:'none',badges:[]};
@@ -79,7 +79,7 @@ async function check(browser,width){
  await p.click('#style-save');await p.waitForSelector('#style-open');assert.deepEqual(stored,chosen);
  await reload();await p.waitForSelector('main .scene-sunset .frame-amber');
  assert.match(await p.textContent('.look-title'),/Дегустатор/);assert.deepEqual(await pins(),chosen.badges);
- assert.equal(await p.getAttribute('#achievements .level-cup','data-level'),'2');
+ assert.equal(await p.getAttribute('#achievements .level-cup','data-level'),'3');
  assert.equal(await p.locator('.account .pin-mark svg').count(),3);
  // Switching system appearance must keep the same choices and use the app's text colours.
  for(const scheme of ['dark','light']){
