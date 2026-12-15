@@ -1,7 +1,8 @@
 // node tools/build-demo.cjs [output.html] — offline sample, isolated demo data, no credentials.
 const fs = require('node:fs');
 const path = require('node:path');
-function installDemo(reports,xpExample,postExample,community) {
+function installDemo(reports,xpExample,postExample,community,sandbox) {
+  const actor=sandbox?'staging-user':'offline-demo';
   const state = {identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   const id = () => '00000000-0000-4000-8000-' + String(media.size + 1).padStart(12, '0');
@@ -37,7 +38,7 @@ function installDemo(reports,xpExample,postExample,community) {
   }
   function seed(cat,name,grade,color,accent,brand,body='',author='other') {
     const image=id();
-    media.set(image,label(color,accent,brand));
+    media.set(image,sandbox?{label:[color,accent,brand]}:label(color,accent,brand));
     state.entries20.push({cat,name,grade,author,body,nick:'Мира',image,at:Date.now()-Math.max(0,Math.floor((8-state.entries20.length)/3))*86400000});
   }
   seed('Лимонады','Манго и лайм','S','#e25c20','#ffd455','MANGO','В начале яркий манго, а в конце чувствуется лайм.','self');
@@ -169,9 +170,10 @@ function installDemo(reports,xpExample,postExample,community) {
   };
   const codes=new Map([['04006381333931',state.entries20[0]]]);
   let profileStyle=null;
-  window.supabase={createClient:()=>({
+  if(sandbox)sandbox.drawLabel=label;
+  (sandbox||window).supabase={createClient:()=>({
     functions:{async invoke(name,{body}){
-      if(name==='community')return {data:await community(body,{actor:'offline-demo',store:communityStore,
+      if(name==='community')return {data:await community(body,{actor,store:communityStore,
         catalog:async()=>state,social:async(op,target)=>friends({op,target})})};
       if(name==='profile-style'){
         if(body.op==='save')profileStyle=structuredClone(body.style);
@@ -179,7 +181,7 @@ function installDemo(reports,xpExample,postExample,community) {
           body.target?null:profileStyle;
         return {data:{style:structuredClone(style)}}
       }
-      if(name==='drink-duplicates')return {data:await reports(body,reportStore,'offline-demo',async()=>state)};
+      if(name==='drink-duplicates')return {data:await reports(body,reportStore,actor,async()=>state)};
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
       if(body.op==='link'&&!codes.has(code)){
@@ -190,7 +192,7 @@ function installDemo(reports,xpExample,postExample,community) {
       const d=codes.get(code);
       return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
     }},
-    auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'offline-demo'}}}}),signOut:async()=>{
+    auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:actor}}}}),signOut:async()=>{
      try{
        localStorage.removeItem('udtl-library-v1:offline-demo');
        for(let n=1;n<=cupLevels.max;n++)localStorage.removeItem('udtl-cup-view-v2:offline-demo:'+n)
@@ -201,6 +203,7 @@ function installDemo(reports,xpExample,postExample,community) {
     rpc:async(name,p)=>({data:handle(name,p)})
   })};
 }
+if(require.main!==module){module.exports=installDemo;return}
 const input=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const studioFiles=['ort.wasm.min.js','processor.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm','u2netp.onnx'];
 const studio=studioFiles.map(name=>'<script type="application/octet-stream" id="studio-'+name+'">'+

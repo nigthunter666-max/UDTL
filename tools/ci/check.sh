@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
+case "$1" in
+  app) tests=(staging.cjs launch.cjs ratings.cjs) ;;
+  community) tests=(community.cjs friend-activity.cjs library.cjs author-profiles.cjs) ;;
+  levels) tests=(experience-db.cjs experience-ui.cjs levels.cjs) ;;
+  services) tests=(community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs) ;;
+  database)
+    # Private Unix socket, no TCP listener or remote database credentials.
+    pgtools=${PG_BINDIR:-$(pg_config --bindir)}
+    temp=$(mktemp -d)
+    export PGHOST="$temp/socket" PGDATA="$temp/db" PGUSER=udtl_test
+    mkdir -m700 "$PGHOST"
+    "$pgtools/initdb" -A trust -U "$PGUSER" -D "$PGDATA" --locale=C -E UTF8 >/dev/null
+    "$pgtools/pg_ctl" -o "-h '' -k $PGHOST" -l "$temp/postgres.log" -D "$PGDATA" start
+    trap '"$pgtools/pg_ctl" -D "$PGDATA" stop' EXIT
+    tests=(social-db.cjs social.cjs)
+    ;;
+  *) echo 'Unknown test suite' >&2; exit 2 ;;
+esac
+for test_file in "${tests[@]}"; do
+  echo "Testing $test_file"
+  node "tests/$test_file"
+done

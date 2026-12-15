@@ -1,0 +1,118 @@
+// Isolated preview server. No service credentials, external connections or production DB.
+'use strict';
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const installDemo=require('./build-demo.cjs');
+const root=path.resolve(__dirname,'..');
+const read=name=>fs.readFileSync(path.join(root,name));
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
+ '.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
+
+function browserClient(drawLabel){
+ const key='udtl-test-session';
+ let session=localStorage.getItem(key);
+ if(!session){session=crypto.randomUUID();localStorage.setItem(key,session)}
+ async function request(op,name,args,signal){
+  const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session},
+   body:JSON.stringify({name,args}),signal,cache:'no-store'});
+  if(!res.ok)throw Error('Стенд временно недоступен');
+  return res.json()
+ }
+ window.supabase={createClient:()=>({
+  auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'staging-user'}}}}),
+   async signOut(){
+    await request('reset');
+    for(const k of Object.keys(localStorage))if(k.startsWith('udtl-'))localStorage.removeItem(k);
+    indexedDB.deleteDatabase('udtl-drafts-v1:staging-user');
+    return {}
+   }},
+  functions:{invoke:(name,options)=>request('fn',name,options.body,options.signal)},
+  rpc:async(name,args)=>{
+   const response=await request('rpc',name,args);
+   if(args.op==='photo'&&response.data?.label)response.data=drawLabel(...response.data.label);
+   return response
+  }
+ })};
+}
+function stageHTML(original,drawLabel,revision){
+ const version=original.match(/name="udtl-version" content="([\d.]+)"/)?.[1];
+ if(!version)throw Error('Missing app version');
+ const html=original
+  .replace('<title>UDTL</title>','<title>Тестовый UDTL</title>')
+  .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
+  .replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^]*?<\/script>/,()=>'<script>('+browserClient.toString()+')('+drawLabel.toString()+')</script>')
+  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
+  .replace(/window\.onTelegramAuth = async [^]*?function mount\(appData\)\{/,
+   'function widgetStart(){status.textContent="Перезагрузи тестовую страницу."} function mount(appData){')
+  .replace('id="buildTag">Версия '+version,'id="buildTag" style="background:#ffe5a0;color:#663900" title="Тестовые данные · '+revision+'">ТЕСТ · '+version)
+  .replace('Выйти из аккаунта','Сбросить тестовые данные');
+ if(!html.includes('ТЕСТ · '+version)||!html.includes('X-UDTL-Test')||
+   /supabase\.co|sb_publishable_|telegram\.org|telegram-auth-v2|cdn\.jsdelivr|github\.io/i.test(html))
+  throw Error('Refusing to serve a page with unverified connections');
+ return html
+}
+
+async function createStage(){
+ const {community}=await import('../supabase/functions/community/community.mjs');
+ const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
+ const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+ const fixture=()=>{
+  const target={};installDemo(reports,false,false,community,target);
+  return target
+ };
+ // Immutable snapshot. A partial edit on disk cannot mix two builds.
+ const html=stageHTML(read('index.html').toString(),fixture().drawLabel,revision);
+ const assets=new Map([['/',html],['/index.html',html]]);
+ const manifest=JSON.parse(read('manifest.webmanifest'));
+ manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
+ assets.set('/manifest.webmanifest',JSON.stringify(manifest));
+ for(const name of ['experience.js','cup-levels.js','icon-192.png','icon-512.png','apple-touch-icon.png',
+   'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
+   'workshop/groove.mp3','scanner/v1/reader.mjs','studio/v1/processor.js','studio/v1/ort.wasm.min.js',
+   'studio/v1/ort-wasm-simd-threaded.mjs','studio/v1/ort-wasm-simd-threaded.wasm','studio/v1/u2netp.onnx']){
+  assets.set('/'+name,read(name))
+ }
+ assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,version:manifest.start_url.split('v=').pop()}));
+ const sessions=new Map();
+ return http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('X-Robots-Tag','noindex, nofollow');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; media-src 'self' blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'self'");
+  const end=(code,value='',mime='application/json')=>{
+   res.writeHead(code,{'Content-Type':mime});res.end(req.method==='HEAD'?'':value)
+  };
+  try{
+   const url=new URL(req.url,'http://staging.invalid').pathname;
+   if(req.method==='GET'||req.method==='HEAD'){
+    if(!assets.has(url))return end(404);
+    return end(200,assets.get(url),url==='/'?types['.html']:url==='/_stage/health'?'application/json':types[path.extname(url)]||'application/octet-stream')
+   }
+   if(req.method!=='POST'||!['/_stage/rpc','/_stage/fn','/_stage/reset'].includes(url))return end(404);
+   const id=req.headers['x-udtl-test'];
+   if(!/^[a-f0-9-]{36}$/.test(id||'')||req.headers['content-type']!=='application/json'||
+      req.headers['sec-fetch-site']==='cross-site')return end(403);
+   if(url==='/_stage/reset'){sessions.delete(id);return end(200,'{}')}
+   const chunks=[];let size=0;
+   for await(const chunk of req){size+=chunk.length;if(size>1050000)return end(413);chunks.push(chunk)}
+   const {name,args}=JSON.parse(Buffer.concat(chunks).toString());
+   const now=Date.now();
+   for(const [key,item] of sessions)if(now-item.last>8*3600000)sessions.delete(key);
+   if(!sessions.has(id)){
+    if(sessions.size>=30)return end(429);
+    sessions.set(id,{client:fixture().supabase.createClient(),last:now})
+   }
+   const item=sessions.get(id);item.last=now;
+   const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.client.functions.invoke(name,{body:args});
+   end(200,JSON.stringify(reply))
+  }catch{end(400,'{"error":"staging_request"}')}
+ })
+}
+module.exports={createStage};
+if(require.main===module)createStage().then(server=>{
+ const host=process.env.STAGE_HOST||'127.0.0.1',port=Number(process.env.STAGE_PORT||3000);
+ server.listen(port,host,()=>console.log('UDTL staging on '+host+' port '+port))
+});
