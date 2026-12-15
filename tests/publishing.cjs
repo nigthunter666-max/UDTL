@@ -16,6 +16,16 @@ async function prepare(browser,cat,name,body,legacy=true){
  await p.addInitScript(legacy=>{
   window.legacyXP=legacy;
   window.calls=[];
+  window.photoUpload=async form=>{
+   const args=JSON.parse(form.get('entry')),file=form.get('photo');
+   if(file.type!=='image/jpeg')throw Error('wrong content type');
+   args.image=await new Promise(resolve=>{
+    const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(file)
+   });
+   window.uploadedBytes=file.size;
+   if(window.dropUpload)return {error:Error('network')};
+   return {data:await window.supabase.createClient().rpc('udtl_tiers21',{op:'save',args})}
+  };
   window.onRatingSave=(args,rpc,state)=>{
    if(window.mockRows)state.entries20=window.mockRows;
    const {cat,name,image,body,grade}=args;
@@ -32,7 +42,7 @@ async function prepare(browser,cat,name,body,legacy=true){
  await reload(p);
  await tab(2);
  await p.selectOption('#cat',cat);await p.fill('#name',name);
- await p.fill('#body',body);await p.click('[data-grade=B]');
+ await p.fill('#body',body);await p.click('[data-grade=C]');
  await p.setInputFiles('#file',await fixture(p));
  await p.waitForSelector('#photo-status.complete',{timeout:40000});
  return context
@@ -45,20 +55,21 @@ async function showError(p,pattern){
  await p.waitForFunction(()=>!document.querySelector('main').inert);
  assert.match(await p.textContent('#error'),pattern);
  assert.equal(await p.locator('#xp-notice').count(),0);
- assert.equal(await p.getAttribute('[data-grade=B]','aria-pressed'),'true');
+ assert.equal(await p.getAttribute('[data-grade=C]','aria-pressed'),'true');
  assert.equal(await p.locator('#preview img').count(),1)
 }
 async function compatibility(browser,cat,name,body,base,prefix){
  const {page:p,errors}=await prepare(browser,cat,name,body);
  if(body){
-  await reject(p,cat,'invalid_category')
+  await reject(p,cat,'bad_entry')
  }else{
   await reject(p,cat,'new row violates check constraint "ratings_cat_check"','23514')
  }
  await p.click('#send');await p.waitForSelector('.tile');
  const calls=await p.evaluate(()=>window.calls);
- assert.deepEqual(calls.map(r=>[r.cat,r.name]),[[cat,name],[base,prefix+name]]);
- assert(calls.every(r=>r.body===body&&r.grade==='B'&&r.jpeg&&r.rpc==='udtl_tiers21'));
+ assert.deepEqual(calls.map(r=>[r.cat,r.name]),[[base,prefix+name]]);
+ assert(await p.evaluate(()=>window.uploadedBytes>0));
+ assert(calls.every(r=>r.body===body&&r.grade==='C'&&r.jpeg&&r.rpc==='udtl_tiers21'));
  assert.equal(await p.locator('.tile').count(),1);
  assert.equal((await p.textContent('main')).includes('UDTL1:'),false);
  await reload(p);
@@ -74,8 +85,14 @@ async function compatibility(browser,cat,name,body,base,prefix){
  console.log('PASS',name,cat,'own photo, isolated storage key, refresh, original category, edit')
 }
 async function failure(browser){
- const cat='Газированные напитки',body='Ваниль и молоко';
- const {page:p,tab,errors}=await prepare(browser,cat,'Милкис',body);
+ const cat='Лимонады',body='Мандариновый вкус';
+ const {page:p,tab,errors}=await prepare(browser,cat,'Мандарин',body);
+ await p.evaluate(()=>window.failReads=2);
+ await showError(p,/ещё не отправлена/);
+ await p.evaluate(()=>window.dropUpload=true);
+ await showError(p,/загрузку фото/);
+ await p.evaluate(()=>window.dropUpload=false);
+ assert.equal(await p.evaluate(()=>window.calls.length),0);
  for(const [msg,code,status,pattern] of [
   ['bad_photo','P0001',400,/фото/],['bad_category','42501',403,/аккаунт/],
   ['not public','23514',400,/23514/],['bad_category','P0001',429,/много попыток/]
@@ -87,11 +104,12 @@ async function failure(browser){
  assert.equal(await p.evaluate(()=>window.calls.length),5);
  await reload(p);await tab(2);
  assert.equal(await p.inputValue('#cat'),cat);
- assert.equal(await p.inputValue('#name'),'Милкис');
+ assert.equal(await p.inputValue('#name'),'Мандарин');
  assert.equal(await p.inputValue('#body'),body);
  await p.waitForSelector('#preview img');
+ await p.evaluate(()=>window.failReads=1);
  await p.click('#send');await p.waitForSelector('.tile');
- assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[cat,'Милкис',true]]);
+ assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.jpeg])),[[cat,'Мандарин',true]]);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS no second write on permission, rate limit, unrelated validation or lost request, restore draft with photo')
 }
@@ -106,8 +124,9 @@ async function lostReply(browser){
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await failure(browser);
   await compatibility(browser,'Газированные напитки','Милкис','Молочная газировка','Лимонады','[UDTL1:G] ');
   await compatibility(browser,'Соджу','Соджа','','Саке','[UDTL1:S] ');
-  await failure(browser);await lostReply(browser)
+  await lostReply(browser)
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

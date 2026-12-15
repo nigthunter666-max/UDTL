@@ -23,7 +23,7 @@ function mock(entries20) {
   window.writes = 0;
   window.stats = [];
   window.supabase = { createClient:()=>({
-    functions:{invoke:(name,options)=>name==='community'?
+    functions:{invoke:(name,options)=>name==='publish-rating'?window.photoUpload(options.body):name==='community'?
       (window.communityMock?window.communityMock(options.body):{error:Error('offline')}):name==='profile-style'?
       (window.styleMock?window.styleMock(options.body):{data:{style:null}}):name==='drink-duplicates'?
       (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
@@ -58,6 +58,7 @@ function mock(entries20) {
       }
       if(name!=='udtl_tiers21'&&name!=='udtl_xp57')throw Error('Unexpected RPC');
       if(op==='get'){
+        if(window.failReads>0){window.failReads--;return {status:0,error:Error('offline')}}
         const data=structuredClone(state);
         if(name==='udtl_tiers21')delete data.xpNow;
         if(window.mockMod)data.mod=true;
