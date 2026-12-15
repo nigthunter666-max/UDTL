@@ -25,7 +25,7 @@ const social=async(op,id,ticket)=>{
 };
 const fit=async p=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('main,dialog,.feed-card,.proposal,.category-form,.rank-views,.member-actions')]
  .filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className||n.tagName)),[]);
-const saved='udtl-library-v1:account-1',view='udtl-cup-view-v2:account-1:2',glass='udtl-cup-view-v2:account-1:15',ref='Чай:зеленыйчай';
+const saved='udtl-library-v1:account-1',view='udtl-cup-view-v2:account-1:2',ref='Чай:зеленыйчай';
 const reload=async p=>{await p.reload();await p.locator('#launch').waitFor({state:'detached'});await p.waitForSelector('[data-overview]')};
 async function capture(p,name){
  await fit(p);
@@ -65,13 +65,12 @@ async function run(browser){
  assert.equal(author.status,'friend');
  console.log('PASS add, cancel and accept from a review without manual ID');
  await p.click('[data-save-list=favorites]');await p.click('[data-save-list=wishlist]');
- await p.evaluate(([a,b])=>{localStorage.setItem(a,'seen');localStorage.setItem(b,'badge')},[view,glass]);
+ await p.evaluate(k=>localStorage.setItem(k,'seen'),view);
  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
  await p.waitForFunction(()=>document.querySelector('[data-save-list=favorites]')?.getAttribute('aria-pressed')==='true');
  await p.waitForTimeout(650);
  const second=await device(390,'account-1'),q=second.p;
  assert.equal(await q.evaluate(k=>localStorage.getItem(k),view),'seen');
- assert.equal(await q.evaluate(k=>localStorage.getItem(k),glass),'badge');
  for(const k of ['favorites','wishlist'])assert.deepEqual(await q.evaluate(([s,k])=>JSON.parse(localStorage.getItem(s))[k],[saved,k]),[ref]);
  await q.click('[data-cat="Чай"]');await q.click('[title="Зелёный чай"]');
  await q.click('[data-save-list=favorites]');await q.waitForTimeout(600);

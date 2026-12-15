@@ -74,15 +74,8 @@ await Promise.all([sync([{...item,rev:deleted.items[0].rev}]),sync([{...item,lis
 assert.equal((await sync()).items.length,2);
 assert.ok((await sync([remove])).items.every(x=>x.saved));
 assert.equal((await send('sync',{account:'reader'},'writer')).error,'account');
-assert.deepEqual(await send('sync',{account:'writer'},'writer'),{items:[],views:{},maxCupLevel:15,categories:[]});
+assert.deepEqual(await send('sync',{account:'writer'},'writer'),{items:[],views:{},categories:[]});
 assert.equal((await sync([],4)).error,'invalid');
-const views=Array.from({length:15},(_,i)=>({level:i+1,stage:3}));
-const gallery=await send('sync',{account:'reader',views});
-assert.equal(gallery.maxCupLevel,15);
-assert.deepEqual(Object.values(gallery.views),Array(15).fill(3));
-assert.equal((await send('sync',{account:'reader',views:[{level:16,stage:1}]})).error,'invalid');
-assert.equal((await send('sync',{account:'reader',views:[...views,views[0]]})).error,'invalid');
-assert.equal((await sync()).views[15],3);
 console.log('PASS account isolation, two concurrent devices, stale retry, deletion and monotonic views');
 const suggestion={name:'Комбуча',section:0};
 assert.equal((await send('suggest',{...suggestion,name:'СоДжу'})).error,'duplicate');

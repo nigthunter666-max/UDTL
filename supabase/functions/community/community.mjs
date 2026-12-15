@@ -15,17 +15,16 @@ async function update(store,path,initial,change){
  return {error:'busy'}
 }
 const empty={requests:[]};
-const maxCupLevel=15;
 export async function community(body,{actor,store,catalog,social}){
  const {op}=body||{};
  if(op==='sync'){
   // Clients identify the local cache, never the destination account.
   if(body.account!==actor)return {error:'account'};
   const {changes=[],views=[]}=body;
-  if(!Array.isArray(changes)||changes.length>200||!Array.isArray(views)||views.length>maxCupLevel||
+  if(!Array.isArray(changes)||changes.length>200||!Array.isArray(views)||views.length>10||
    changes.some(c=>!lists.includes(c?.list)||typeof c.id!=='string'||c.id.length>220||c.id.indexOf(':')<1||
     typeof c.saved!=='boolean'||!Number.isSafeInteger(c.rev)||c.rev<0)||
-   views.some(v=>!Number.isInteger(v?.level)||v.level<1||v.level>maxCupLevel||![1,2,3].includes(v.stage)))return {error:'invalid'};
+   views.some(v=>!Number.isInteger(v?.level)||v.level<1||v.level>10||![1,2,3].includes(v.stage)))return {error:'invalid'};
   const [data,registry]=await Promise.all([
    update(store,'personal/'+actor,{items:[],views:{},rev:0},s=>{
     const before=s.rev,items=new Map(s.items.map(x=>[x.list+':'+x.id,x]));
@@ -40,7 +39,7 @@ export async function community(body,{actor,store,catalog,social}){
     if(before!==s.rev)s.items=[...items.values()].sort((a,b)=>b.rev-a.rev);
     return {write:before!==s.rev,value:{items:s.items,views:s.views}}
    }),store.latest('categories')]);
-  return {...data,maxCupLevel,categories:visible(registry||empty)}
+  return {...data,categories:visible(registry||empty)}
  }
  if(['categories','mine','suggest','queue','approve','reject'].includes(op)){
   const review=['queue','approve','reject'].includes(op);

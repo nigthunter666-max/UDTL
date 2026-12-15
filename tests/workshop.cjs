@@ -112,7 +112,7 @@ async function promotion(browser){
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.locator('#achievements canvas').waitFor({state:'detached'});
  await page.click('.level-link');await page.click('#levels-open');
- assert.equal(await page.locator('.cup-grid .locked').count(),13);
+ assert.equal(await page.locator('.cup-grid .locked').count(),8);
  assert.equal(await page.locator('.cup-grid img').count(),2);
  assert.equal(await page.locator('.cup-tile.locked [data-level]').count(),0);
  assert(!(await page.innerHTML('#cup-shelf')).includes('Снова целый'));
@@ -163,18 +163,17 @@ async function models(browser){
  for(const name of ['cup-levels.js','workshop/badges.js','workshop/three.min.js','workshop/studio.js']){
   await page.addScriptTag({path:path.join(__dirname,'..',name)})
  }
- assert.equal(await page.evaluate(()=>cupLevels.max),15);
+ assert.equal(await page.evaluate(()=>cupLevels.max),10);
  assert.deepEqual(await page.evaluate(()=>Array.from({length:cupLevels.max},(_,i)=>cupLevels.info(i+1).step[0])),
   ['Еле живой','Заплатки','Снова целый','Крышка','Изогнутая трубочка','Знак UDTL',
-   'Фирменный синий','Больше объёма','Радужный хром','Гранёное стекло',
-   'Бирюзовое стекло','Синее стекло','Морская глубина','Обсидиан','Хроматический блеск']);
+   'Фирменный синий','Больше объёма','Радужный хром','Гранёное стекло']);
   const seams=await page.evaluate(()=>{
    const image=document.createElement('canvas'),s=cupStudio.create(image,142);
    const preview=document.createElement('canvas');
    preview.width=preview.height=96;
    const ctx=preview.getContext('2d',{willReadFrequently:true});
-   const sample=(t,angle=0)=>{
-    s.render(t,angle);ctx.clearRect(0,0,96,96);ctx.drawImage(image,0,0,96,96);
+   const sample=t=>{
+    s.render(t);ctx.clearRect(0,0,96,96);ctx.drawImage(image,0,0,96,96);
     return ctx.getImageData(0,0,96,96).data
    };
    const errors=[];
@@ -186,28 +185,7 @@ async function models(browser){
     s.set(level);
     const start=sample(0),to=sample(1);
     if(delta(end,start)>.25||delta(start,to)<.1)errors.push(level);
-    // Check where the finish changes in the fixed frontal view. Compare
-    // horizontal strips away from the contact edges of the individual parts.
-    if(level===14||level===15){
-     const change=(y,h)=>{
-      const range=p=>p.subarray(96*4*y,96*4*(y+h));
-      return delta(range(start),range(to))
-     };
-     const straw=change(16,10),lid=change(32,5),emblem=change(54,9);
-     const letters=change(66,4),plate=change(86,5);
-     if(emblem>.25)errors.push('etched cup '+level);
-     if(level===14&&(straw>.25||lid<1||letters>.25||plate<1))errors.push('obsidian lid and coaster');
-     if(level===15&&(straw<.1||lid>.25||letters<.1||plate>.25))errors.push('iridescent straw and letters')
-    }
     end=to
-   }
-   if(delta(end,sample(1,.51))<1)errors.push('glass rotation');
-   for(let level=15;level>=11;level--){
-    s.set(level);
-    const start=sample(0);
-    if(delta(start,sample(.5))<.1)errors.push('motion '+level);
-    s.set(level-1);
-    if(delta(start,sample(1))>.25)errors.push('reverse '+level)
    }
    s.set(2);if(delta(first,sample(0))>.25)errors.push('reverse');
    s.destroy();
@@ -222,12 +200,12 @@ async function models(browser){
   }
   return poses.size
  });
- assert.equal(shapes,29);
+ assert.equal(shapes,19);
  const tests=await page.evaluate(()=>{
   const canvas=document.createElement('canvas');canvas.width=canvas.height=120;
   const draw=(n,t)=>{cupBadges.paint(canvas,n,t);return canvas.toDataURL()};
   const errors=[],frames=new Set(),rims=new Set();
-  for(let n=1;n<=cupLevels.max;n++){
+  for(let n=1;n<=10;n++){
    const start=draw(n,0),end=draw(n,1);
    const full=document.createElement('canvas');full.width=full.height=cupBadges.size;
    cupBadges.paint(full,n,1);
@@ -245,9 +223,9 @@ async function models(browser){
   }
   return {errors,frames:frames.size,rims:rims.size}
  });
- assert.deepEqual(tests,{errors:[],frames:15,rims:15});
+ assert.deepEqual(tests,{errors:[],frames:10,rims:10});
  assert.deepEqual(errors,[]);await page.close();
- console.log('PASS 15 models, 14 matching transitions and 15 individual badge motions with matching frames')
+ console.log('PASS 10 models, 9 matching transitions and 10 individual badge motions with matching frames')
 }
 
 async function lockedRoute(browser){
@@ -257,7 +235,7 @@ async function lockedRoute(browser){
  await page.goto('https://udtl.test/evolution-preview.html?level=10');
  await page.waitForSelector('#cup-shelf');
  assert.equal(await page.locator('.cup-grid [data-cup]').count(),1);
- assert.equal(await page.locator('.cup-grid .locked').count(),14);
+ assert.equal(await page.locator('.cup-grid .locked').count(),9);
  await page.click('[data-cup="1"]');
  assert.equal(await page.locator('.cup-art img').count(),1);
  assert.equal(await page.locator('.cup-controls').count(),0);

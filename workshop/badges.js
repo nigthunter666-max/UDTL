@@ -1,4 +1,4 @@
-// Original 2D illustrations. Coordinates are shared by all poses.
+// Original 2D illustrations. Coordinates are shared by all ten poses.
 // A fractional level redraws the same curves in between their two poses.
 const cupBadges=(()=>{
  'use strict';
@@ -16,9 +16,7 @@ const cupBadges=(()=>{
  }
  function shape(n,d){
   const p=new Path2D();
-  if(n>=11){
-   p.roundRect(d,d,256-2*d,256-2*d,Math.max(4,70-d))
-  }else if(n===10){
+  if(n===10){
    const b=256-d,k=48+d*.55,l=256-k;
    p.moveTo(k,d);p.lineTo(l,d);p.lineTo(b,k);p.lineTo(b,l);p.lineTo(l,b);
    p.lineTo(k,b);p.lineTo(d,l);p.lineTo(d,k);p.closePath()
@@ -56,9 +54,7 @@ const cupBadges=(()=>{
     ['#fff0c7','#f7b468','#9c4929'],['#fffefa','#fbe4b7','#b37748'],
     ['#fff4d3','#ffe8ab','#b37445'],['#ffeed1','#f3ac52','#853c23'],
     ['#9fffff','#149bf5','#102e8d'],['#f5ffff','#00ecff','#0047bc'],
-    ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc'],
-    ['#c3ffff','#19d9de','#035878'],['#bafbff','#157de7','#082d86'],['#86f4ff','#117992','#0f2144'],
-    ['#e1ddff','#44395d','#0d0a22'],['#ceffff','#5e628d','#13152b']][n];
+    ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc']][n];
   const [light,mid,dark]=colors;
   const steel=diag('#ffb6fa','#fffbd9','#4cefff','#635aff','#fdaaff','#fff','#73cfff','#3846bd','#e09dff','#ffe8b7','#78f7ff');
   band(4,vertical(mid,dark),n<6?brown:navy,4);
@@ -120,14 +116,6 @@ const cupBadges=(()=>{
    band(18,steel,'#ecfbff',2);
    path('M-5 121L94 -4H132L-5 146ZM162 264L264 123V168L197 264Z','#fff9');
    path('M5 87V60Q6 10 62 6H103M245 190Q240 239 186 243','#ffffff',3)
-  }else if(n>=11){
-   const deep=diag('#112540','#198b9c','#acefff','#047994','#0f284c','#1294a6');
-   const obsidian=diag('#040721','#49436e','#13102c','#8071a7','#0a0722','#2f2343','#08051f');
-   band(6,n>=14?obsidian:n===13?deep:diag(dark,light,mid,dark,light),light,2);
-   band(12,n>=14?obsidian:n===13?deep:diag(mid,dark,mid,light,mid),dark,2);
-   band(17,n===15?diag(light,mid,light):n>=13?deep:vertical(light,mid,light),light,1.8);
-   path('M17 53Q25 16 70 11H129M239 193Q231 235 193 241','#ffffffba',4);
-   path('M31 49Q41 25 68 23M245 74V132','#ffffff97',2)
   }else{
    // Crown, pavilion and alternating triangular reflections of a cut-glass rim.
    const vertices=d=>{
@@ -146,15 +134,13 @@ const cupBadges=(()=>{
    c.strokeStyle='#e2ffff';c.lineWidth=5;c.stroke(outer)
   }
   c.restore();
-  const inset=[0,24,23,21,21,21,22,22,24,24,25,24,24,24,24,24][n];
+  const inset=[0,24,23,21,21,21,22,22,24,24,25][n];
   band(inset-3,n<6?dark:navy,n===9?'#fff':light,2.1);
   const backdrops=[null,['#351f26','#86503c','#ec9a52'],['#452836','#974c35','#ffd18a'],
    ['#692f22','#c8763b','#fff5bc'],['#622d22','#da7839','#ffdc89'],
    ['#603441','#bf5b32','#ffcc7c'],['#052653','#1068a2','#f8c575'],
    ['#001e61','#0068c4','#52f5ff'],['#0b1165','#0535a6','#00ddfe'],
-   ['#210e52','#5429a7','#fa96ff'],['#061b58','#0765a7','#69faff'],
-   ['#1a344f','#3977a1','#b7f4ff'],['#031751','#1251ad','#3edaf5'],['#05192d','#15557b','#52cbc9'],
-   ['#0f0b20','#372e67','#8a81db'],['#111634','#2c386b','#6adee9']][n];
+   ['#210e52','#5429a7','#fa96ff'],['#061b58','#0765a7','#69faff']][n];
   const [top,deep,floor]=backdrops;
   const well=shape(n,inset);
   c.save();c.clip(well);
@@ -212,14 +198,6 @@ const cupBadges=(()=>{
    case 9:{
     const x=-330+670*u;
     a.moveTo(-400,-4);a.lineTo(x+260,-4);a.lineTo(x,260);a.lineTo(-400,260);a.closePath();break
-   }
-   case 11:a.rect(-3,-3,264*u,262);break;
-   case 12:a.rect(-3,260-267*u,262,267*u);break;
-   case 13:a.arc(128,128,u*195,0,2*pi);break;
-   case 14:a.rect(-3,128-137*u,262,274*u);break;
-   case 15:{
-    const x=-270+540*u;
-    a.moveTo(-5,-5);a.lineTo(x,-5);a.lineTo(x+265,262);a.lineTo(-5,262);a.closePath();break
    }
    case 10:{
     const at=i=>[128+Math.cos(i*pi/12)*365*progress(t,.04+(i%2)*.23,.74+(i%2)*.18),
@@ -303,20 +281,6 @@ const cupBadges=(()=>{
     for(const [x,y,a] of [[41,58,.15],[142,65,.27],[99,149,.4],[216,201,.55]])shine(x,y,24,pulse(a,a+.32));
     break
    }
-   case 11:{
-    const x=256*progress(t,.09,.82);
-    c.globalAlpha=pulse(.12,.85);
-    c.beginPath();c.moveTo(x,7);c.lineTo(x,252);stroke('#b5fdff',3);
-    shine(x,141,19);break
-   }
-   case 12:case 13:case 14:case 15:{
-    const u=progress(t,.11,.82);
-    for(let j=0;j<6;j++){
-     const a=j*pi/3+u*pi*(n===13?2:1),r=n===14?15+109*u:98;
-     shine(128+r*Math.sin(a),128+r*Math.cos(a),n===15?19:13,pulse(.11,.87))
-    }
-    break
-   }
    case 10:
     for(let j=0;j<11;j++){
      const u=progress(t,.12+.03*j,.71+.025*j),a=(j+1)*pi/12;
@@ -330,7 +294,7 @@ const cupBadges=(()=>{
   }
   c.restore()
  }
- const duration=n=>[0,1.26,1.72,1.58,1.3,1.51,1.7,1.84,1.52,1.82,2.14,1.84,1.62,1.91,1.67,2.07][n];
+ const duration=n=>[0,1.26,1.72,1.58,1.3,1.51,1.7,1.84,1.52,1.82,2.14][n];
  function paint(canvas,n,t=1){
   const c=canvas.getContext('2d'),side=canvas.width,scale=side/256;
   const u=Math.max(0,Math.min(1,t)),from=Math.max(1,n-1);
@@ -361,8 +325,6 @@ const cupBadges=(()=>{
   const ruined=1-phase(2,.05,.52),clean=phase(3,.1,.76);
   const lid=phase(4,.06,.55),tube=phase(5,.07,.68),base=phase(6,.03,.43),logo=phase(6,.26,.61);
   const paint=phase(7),big=phase(8),metal=phase(9),glass=phase(10,.04,.89);
-  const pressed=phase(11,.06,.47),etched=phase(11,.4,.87),blue=phase(12),smoke=phase(13);
-  const plateStone=phase(14,.067,.516),lidStone=phase(14,.324,.79),film=phase(15,.17,.81);
   const ink='#342438',cream='#fff4d5',dark='#073860';
   c.save();
   c.translate(128,128);c.scale(.845,.845);c.translate(-128,-128);
@@ -405,31 +367,23 @@ const cupBadges=(()=>{
   }
   c.rotate(-.128*ruined+.13*dip);
   const y=-73+15*ruined-9*big,h=78-6*ruined+12*big;
-  const w=86+6*big-3*glass-pressed,b=62+10*big-6*glass-6*pressed;
-  const obsidian=across(-97,194,'#090d1d','#454360','#141325','#080b1d','#383750','#110d28','#22233c');
+  const w=86+6*big-3*glass,b=62+10*big-6*glass;
   const foot=h+7;
   if(base){
    c.save();c.translate(-300*(1-base),foot);
    oval(0,8,96+9*big,23,rim,7);over(big,()=>oval(0,8,96+9*big,23,tinted,7,dark));
    oval(0,0,96+9*big,21,'#ffe9b6',4,'#785044');over(big,()=>oval(0,0,96+9*big,21,'#34d7f0',4,dark));
-   over(plateStone,()=>{
-    oval(0,8,105,23,obsidian,7,'#0c1027');
-    oval(0,0,105,21,obsidian,4,'#757ca1')
-   });
    oval(0,0,81+9*big,15,'#65312066');c.restore()
   }
   const wall=new Path2D();
   wall.moveTo(-w,y);
   // Crumpled kraft paper folds back out. The same lower corners form the later facets.
-  // Morph the upper two arcs into a rounded shoulder below the collar.
-  function curve(from,to){
-   wall.bezierCurveTo(...from.map((v,i)=>v+(to[i]-v)*pressed))
-  }
-  curve([-w+11+39*ruined,y+51,-b-9-24*ruined,h-75,-b-6+11*ruined,h-49],[-87,-27,-87,-23,-78,-17]);
-  curve([-b-4-20*ruined,h-30,-b-4,h-11,-b,h],[-71,20,-65,75,-60,90]);
-  wall.bezierCurveTo(-b+4,h+24-7*glass,b-4,h+24-7*glass,b,h);
-  curve([b+3+13*ruined,h-15,b+4-27*ruined,h-33,b+6+7*ruined,h-52],[65,75,71,20,78,-17]);
-  curve([b+9+21*ruined,h-74,w-8-43*ruined,y+51,w,y],[87,-23,87,-27,88,-82]);
+  function curve(x1,y1,x2,y2,x3,y3){wall.bezierCurveTo(x1,y1,x2,y2,x3,y3)}
+  curve(-w+11+39*ruined,y+51,-b-9-24*ruined,h-75,-b-6+11*ruined,h-49);
+  curve(-b-4-20*ruined,h-30,-b-4,h-11,-b,h);
+  curve(-b+4,h+24-7*glass,b-4,h+24-7*glass,b,h);
+  curve(b+3+13*ruined,h-15,b+4-27*ruined,h-33,b+6+7*ruined,h-52);
+  curve(b+9+21*ruined,h-74,w-8-43*ruined,y+51,w,y);
   wall.closePath();
   fill(wall,face,12,'#fff8eacc');
   c.save();c.clip(wall);
@@ -463,22 +417,6 @@ const cupBadges=(()=>{
    }
    path('M-97 -62Q0 -32 97 -62L93 -43Q0 -19 -93 -43Z','#104e8f');
    path('M-93 -44Q0 -17 93 -44M-75 79Q0 101 75 79',null,5,'#c6fbff')
-  });
-  over(pressed,()=>{
-   fill(wall,across(-87,174,'#007897','#56fbf5','#02b6c8','#02dadb','#008ea7','#38edf6','#075784'));
-   over(blue,()=>fill(wall,across(-87,174,'#052775','#229dff','#0354b6','#0869ba','#003279','#3cdfff','#072e86')));
-   over(smoke,()=>fill(wall,grad(0,y,0,h,'#23c9cc','#07809d','#094576','#102749','#101b2c')));
-   path('M-90 -26Q0 -7 90 -26',null,7,'#02274799');
-   path('M-90 -29Q0 -10 90 -29',null,3,'#b5ffffdc');
-   for(let j=-2;j<=2;j++){
-    const x=31*j,z=24*j,top=-11-1.6*j*j;
-    const flute=new Path2D();
-    flute.moveTo(z-11,80);flute.lineTo(x-14,top+17);
-    flute.bezierCurveTo(x-14,top-5,x+14,top-5,x+14,top+17);
-    flute.lineTo(z+11,80);
-    fill(flute,across(x-15,30,'#061d5199','#15518a26','#6bddff47'),2.6,'#adffff90')
-   }
-   path('M-75 72Q0 91 75 72L67 87Q0 111 -67 87Z','#81eaff70',3,'#e1ffffce')
   });
   path('M-76 -96L-58 -86L-42 80L-51 80Z','#fffbe947');
   path('M-62 -40L-57 -12',null,6,'#fffcddc9');
@@ -514,12 +452,7 @@ const cupBadges=(()=>{
    over(big,()=>fill(cap,tinted,7,dark));
    oval(0,-18,82,18,'#fff0c8',5,'#9b6343');
    over(big,()=>oval(0,-18,82,18,grad(0,-36,0,-1,'#c5ffff','#00d5fc'),5,dark));
-   over(lidStone,()=>{
-    fill(cap,obsidian,7,'#0c1027');
-    oval(0,-18,82,18,grad(-67,-30,65,-2,'#12162e','#585a7a','#1c1933','#080d1f'),4,'#747aa3')
-   });
-   const seam=path('M-87 0Q-43 19 86 0',null,5,cream);
-   over(lidStone,()=>fill(seam,null,5,'#8185a1'));
+   path('M-87 0Q-43 19 86 0',null,5,cream);
    path('M-64 -19Q-54 -26 -24 -26',null,6,'#fff');
    oval(0,-18,19,7,'#263143');
    if(tube){
@@ -530,8 +463,6 @@ const cupBadges=(()=>{
     fill(stem,null,30,ink);fill(stem,null,19,'#fff8dd');
     over(big,()=>{c.lineCap='butt';c.setLineDash([14,12]);fill(stem,null,19,'#207de3')});
     over(metal,()=>fill(stem,null,20,grad(0,-86,0,-25,'#fe94f9','#fffcdf','#45cdff','#903aff','#b5ffff','#ff9798')));
-    over(pressed,()=>fill(stem,null,20,grad(-6,-43,12,-36,'#98defc','#faffff','#68a5bd')));
-    over(film,()=>fill(stem,null,20,grad(0,-82,28,-34,'#fe94f9','#fffcdf','#45cdff','#903aff','#b5ffff','#ff9798')));
     path('M-5 -28V-49Q-5 -80 27 -80H49',null,4,'#ffffffcd');
     oval(56,-75,6,12,'#183959',4,ink);c.restore()
    }
@@ -539,7 +470,6 @@ const cupBadges=(()=>{
   }
   c.restore();
   if(logo&&!silhouette){
-   c.save();c.translate(0,-14*pressed);
    c.save();c.translate(192*(1-logo),14-51*Math.sin(logo*pi));c.rotate(-2.87*(1-logo));
    const grow=1+.101*big+(n===6?.21*hit(.61,.78):0);c.scale(grow,grow);
    over(1-glass,()=>oval(0,0,44,44,'#082c66',5,metal>.5?chrome:cream));
@@ -549,16 +479,9 @@ const cupBadges=(()=>{
    over(metal,()=>fill(sign,null,6,chrome));
    path('M-12 -1Q-6 3 2 0T12 -1L10 15H-10Z','#12edff');
    over(glass,()=>fill(sign,null,6,'#efffff'));
-   c.restore();c.restore()
+   c.restore()
   }
-  over(etched,()=>{
-   c.beginPath();c.rect(-62,20,124*etched,38);c.clip();
-   c.textAlign='center';c.font='900 27px "DejaVu Sans",Arial,sans-serif';
-   c.strokeStyle='#102448';c.lineWidth=6;c.strokeText('UDTL',0,52,92);
-   c.fillStyle='#edffff';c.fillText('UDTL',0,52,92);
-   over(film,()=>{c.fillStyle=across(-55,110,'#62fdff','#fd72fa','#ffef96','#70ffff','#fb9fff');c.fillText('UDTL',0,52,92)})
-  });
-  over(metal,()=>{gem(-45,-2-28*pressed,12);gem(63,y-81,10)});
+  over(metal,()=>{gem(-45,2,12);gem(63,y-81,10)});
   over(glass,()=>{gem(58,45,14);gem(-23,70,7)});
   c.restore()
  }

@@ -96,8 +96,7 @@ const frag=`
 #ifdef PAPER
  uniform sampler2D kraft, emblem, backdrop;
  uniform vec2 screen;
- uniform float soil, torn, blue, grow, glossLogo, crystal, badge;
- uniform float polish, laser, cobalt, smoke;
+ uniform float soil, torn, blue, grow, glossLogo, crystal, tide, badge;
  float nick(vec2 d,float seed){
   float t=atan(d.y,d.x)+seed;
   return length(d)-.078*sin(9.*t)-.071*cos(16.*t)-.054*sin(24.*t+1.6);
@@ -105,21 +104,6 @@ const frag=`
  float tears(vec2 p){
   return min(min(nick((p-vec2(-.405,.632))/vec2(.19,.109),.64),
     nick((p-vec2(.463,.318))/vec2(.155,.084),1.3)),nick((p-vec2(-2.39,.404))/vec2(.144,.079),2.1));
- }
-#endif
-#ifdef OBSIDIAN
- uniform float obsidian;
-#endif
-#if defined(PAPER) || defined(FILM)
- uniform float film, turnLight;
- // Thin-film colour follows the reflected studio lights, not the printed UVs.
- vec3 iridescence(vec3 r,float facing,float height){
-  float arc=2.61*r.x+1.86*r.y+2.2*(1.-facing)+turnLight+1.4*height;
-  vec3 hue=.51+.49*cos(arc+vec3(.2,2.29,4.27));
-  float window=pow(.5+.5*cos(6.7*r.x-2.8*r.y+.42*turnLight),8.);
-  float gleam=smoothstep(.72,1.,sin(1.43*arc-1.6*r.z));
-  float horizon=.54+.29*smoothstep(-.28,.25,r.y)+.24*cos(7.*r.y+1.6*r.x);
-  return (vec3(.263,.302,.39)+.795*hue)*horizon+.49*window+.25*gleam+.22*pow(1.-facing,2.);
  }
 #endif
 #if defined(PAPER) || defined(TUBING)
@@ -160,38 +144,6 @@ const frag=`
   col+=vec3(.64,.87,1.)*smoothstep(.96,.999,cos(18.*r.x+4.*r.y))*.58;
   col-=vec3(.08,.188,.243)*exp(-108.*abs(y-.793));
   col-=vec3(.04,.155,.258)*exp(-148.*abs(y-.077));
-  return col;
- }
- // A pressed glass tumbler. The flutes bend the reflection below the
- // shoulder, while the smooth collar reflects a continuous strip of light.
- vec3 pressedGlass(vec3 n,vec3 r,float facing,float y,float a){
-  vec2 q=gl_FragCoord.xy/screen;
-  q.y=.5+(q.y-.5)*screen.y/screen.x;
-  float low=y+.012*r.z;
-  float foot=1.-smoothstep(.082,.104,low);
-  vec2 uv=vec2(.5-.76*(q.x-.5)+.25*n.x-.36*r.x,
-    .51+1.25*(q.y-.5)-.103*n.y+.135*r.y+.16*foot);
-  vec3 env=pow(texture2D(backdrop,clamp(uv,.0,1.)).rgb,vec3(.45455));
-  float edge=pow(1.-facing,1.52);
-  float caustic=.5+.5*cos(12.*n.x+1.2*sin(4.*y));
-  float dye=smoothstep(-.095,.095,cobalt*1.35-.16-y+.047*sin(4.*a+5.*cobalt));
-  vec3 aqua=vec3(.008,.82,.862)+vec3(.06,.14,.12)*env;
-  vec3 blueGlass=vec3(.023,.367,.705)+vec3(.01,.13,.23)*env*env;
-  vec3 deep=mix(vec3(.047,.094,.164),vec3(.008,.246,.452),smoothstep(.06,.64,y));
-  deep=mix(deep,vec3(.026,.72,.776),smoothstep(.49,1.,y));
-  vec3 col=mix(mix(aqua,blueGlass,dye),deep,smoothstep(-.12,.12,1.36*smoke-.18-y));
-  col*=mix(vec3(.65),vec3(1.02),env)*(.86+.25*caustic+.065*r.y);
-  float shoulder=y-.673;
-  float rim=exp(-174.*abs(shoulder-.018))+.63*exp(-155.*abs(y-.959));
-  float bevel=exp(-107.*abs(low-.094))+.62*exp(-156.*abs(y-.021));
-  col*=1.-.39*edge-.25*exp(-40.*(1.-y));
-  col*=1.-.52*exp(-95.*abs(shoulder))-.6*exp(-84.*abs(low-.117));
-  col=mix(col,col*.76+env*vec3(.13,.229,.25),foot);
-  float window=smoothstep(.35,.48,-n.x)-smoothstep(.61,.65,-n.x);
-  float stripLight=exp(-48.*abs(n.x+.65))+.74*exp(-88.*abs(n.x+.72))+.72*exp(-51.*abs(n.x-.75));
-  col+=vec3(.45,.86,1.)*(.46*rim+.47*bevel+.27*edge);
-  col+=vec3(.79,.98,1.)*(.146*window+.424*stripLight+.5*exp(-114.*abs(abs(n.x)-.92)));
-  col+=vec3(.31,.82,1.)*.22*pow(.5+.5*sin(r.x*12.+.8*r.y),6.);
   return col;
  }
 #endif
@@ -242,6 +194,7 @@ const frag=`
    ao*=1.-.53*exp(-27.*U.y);
   #endif
   #ifdef PAPER
+   vec3 nextColor=c;float nextShine=shine,nextAo=ao;
    vec2 xy=vec2((U.x-.5)*6.2831853,U.y);
    float hole=tears(xy);
    if(torn>.001 && hole<torn)discard;
@@ -266,14 +219,13 @@ const frag=`
     c*=1.-soil*.413;shine=.052;
     ao=.94;
    }
-   vec2 logoUv=vec2(.5+xy.x/(1.217+.04*grow+.34*polish),
-                    .5+(U.y-.546+.028*polish)*(1.725+.244*grow-.175*polish));
+   vec2 logoUv=vec2(.5+xy.x/(1.217+.04*grow),.5+(U.y-.546)*(1.725+.244*grow));
    vec4 mark=texture2D(emblem,clamp(logoUv,0.,1.));
    float curl=logoUv.x+.1*abs(logoUv.y-.53)-badge*1.31+.096;
    float spread=1.-smoothstep(-.005,.005,curl);
    float alpha=mark.a*spread*(gl_FrontFacing?1.:0.);
 
-   float wet=smoothstep(-.073,.073,glossLogo*1.51-.25-logoUv.x+.048*sin(logoUv.y*7.));
+   float wet=(1.-tide)*smoothstep(-.073,.073,glossLogo*1.51-.25-logoUv.x+.048*sin(logoUv.y*7.));
    float etch=smoothstep(-.122,.122,crystal*1.49-.246-U.y+.038*cos(xy.x*8.));
    vec3 sticker=brandInk(mark,logoUv);
    sticker+=.31*exp(-51.*abs(curl+.053))-.271*exp(-88.*abs(curl+.009));
@@ -281,6 +233,8 @@ const frag=`
    shine=mix(shine,.293,alpha);
    float shadow=texture2D(emblem,clamp(logoUv+vec2(-.004,.012),0.,1.)).a;
    if(gl_FrontFacing)ao*=1.-.294*spread*max(.0,shadow-alpha);
+   c=mix(c,nextColor,tide);ao=mix(ao,nextAo,tide);shine=mix(shine,nextShine,tide);
+   etch*=1.-tide;
   #endif
   #ifdef TRANSFER
    vec4 transfer=texture2D(label,U);
@@ -368,41 +322,13 @@ const frag=`
    glass-=.543*alpha*centre*max(0.,groove-mark.r);
    glass=mix(glass,vec3(.793,.956,1.)+.109*glass,engraving*.988);
    glass+=vec3(.47,.68,.884)*engraving*max(0.,mark.r-emboss);
-   if(polish>0.){
-    vec3 wall=pressedGlass(n,r,facing,U.y,xy.x);
-    // Keep the entire etched mark. Only the letters below the cup icon
-    // receive the light-sensitive coating in the last upgrade.
-    float cursor=laser*1.28-.14-logoUv.x;
-    float beam=exp(-107.*abs(cursor))*centre*sin(3.141593*laser);
-    float word=1.-smoothstep(.364,.398,logoUv.y);
-    float chroma=word*smoothstep(-.09,.09,film*1.5-.24-logoUv.x);
-    vec3 frost=vec3(.855,.965,1.)+.027*cos(logoUv.y*1361.);
-    vec3 sheen=iridescence(r,facing,U.y);
-    wall*=1.-.29*exp(-9.*radius*radius)-.53*groove*centre;
-    wall=mix(wall,mix(frost,sheen+.23,chroma),engraving);
-    wall+=.32*engraving*max(mark.r-emboss,0.);
-    wall+=vec3(.87,1.29,1.46)*beam*(.62+engraving);
-    glass=mix(glass,wall,polish);
-   }
    col=mix(col,glass,etch);
    ao=mix(ao,.98,etch);
-   if(!gl_FrontFacing)col=mix(c,vec3(.035,.388,.485),polish);
+   if(!gl_FrontFacing)col=c;
   #endif
   #ifdef TUBING
    float band=smoothstep(-.062,.062,metal*1.7-.333-(tubeBand>.5?1.:U.y*.76));
    col=mix(col,mirror(r,facing,U.y),band);
-  #endif
-  #ifdef FILM
-   col=mix(col,iridescence(r,facing,L.y)+.16*glint+.16*white,film);
-  #endif
-  #ifdef OBSIDIAN
-   float vein=sin(21.*L.x+7.*L.y+5.*sin(4.*L.z-6.*L.x));
-   float reflection=pow(.5+.5*cos(14.*n.x+.56),18.);
-   vec3 rock=vec3(.031,.029,.064)+vec3(.054,.048,.075)*(.39+.38*vein+.78*pow(.5+.5*vein,14.));
-   rock+=vec3(.205,.257,.368)*(.8*reflection+.56*abs(n.y)+.79*edge);
-   rock+=.44*glint+.2*white+.071*wide;
-   rock+=vec3(.44,.55,.72)*exp(-23.*abs(n.x+1.18-2.36*obsidian))*sin(3.141593*obsidian);
-   col=mix(col,rock,obsidian);
   #endif
   #ifdef FOAM
    vec3 grid=fract(L*36.)-.5;
@@ -950,14 +876,8 @@ function stand(parent){
 // The mesh is sampled with matching rings at each key shape. The same
 // vertices carry the holes, patch centres, paint and engraving throughout.
 function paperCup(root,thumb,backdrop){
- // One shared wall, lip and lid. No spare printed body behind the glass.
- const parts={...cupLevels.info(11),form:'cone',cap:'milk',pipe:'hook'};
- const main=group(root),lip=group(main),ref=profileFor(parts);
- const roll=round(lip,finish(vanilla),ref.top-.016,-.025,.052,.059);
- const lid=cap(main,parts,ref,2),straw=tube(main,parts,true);
- straw.bend(1);
- const shadow=thumb?null:ground(root);
- const mat=finish('#ffffff',.25,'PAPER');
+ const {main,shell,lid,straw,profile:next,shadow}=model(root,11,thumb);
+ const {mat,lip}=shell;
  const table=group(root),base=stand(table);
  const juice=spill(table);
  add(root,new T.HemisphereLight(0xffefd9,0xc0ad9a,1.71));
@@ -968,16 +888,18 @@ function paperCup(root,thumb,backdrop){
  });
  const stains=wearMap(paper);paper.dispose();
  const mark=stampMark();
- const film={value:0},turnLight={value:0};
- mat.side=T.DoubleSide;
+ mat.side=T.DoubleSide;mat.defines.PAPER=1;
  const uniforms=mat.uniforms;
- for(const key of ['soil','torn','blue','grow','glossLogo','crystal','polish','laser','cobalt','smoke','badge'])uniforms[key]={value:0};
- Object.assign(uniforms,{film,turnLight,kraft:{value:stains},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
+ for(const key of ['soil','torn','blue','grow','glossLogo','crystal','tide','badge'])uniforms[key]={value:0};
+ Object.assign(uniforms,{kraft:{value:stains},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
+ shell.wall.geometry.dispose();shell.wall.removeFromParent();
  const normal={H:1.885,top:.989,base:.715,rounding:.105,wall:t=>.715+.274*t+.025*Math.sin(pi*t)};
  const sticker=transferMark(main,mark,normal);
  const large={H:2.49,top:1.147,base:.897,rounding:.158,wall:t=>.897+.25*t+.047*Math.sin(pi*t)};
  const glass={H:2.538,top:1.113,base:.864,rounding:.072,wall:t=>.864+.243*t+.031*ramp(t,.782,.825)-.025*ramp(t,.861,1)};
- const wall=lathe(main,mat,outline(normal),196);
+ const wall=lathe(shell.frame,mat,outline(normal),196);
+ const [bore,roll,trim]=lip.children;
+ bore.visible=false;trim.visible=false;
  const attributes=['position','normal','uv'];
  function sample(node){
   const geom=node.geometry;
@@ -1003,45 +925,25 @@ function paperCup(root,thumb,backdrop){
   p.x*=r;p.z*=r
  });
  const cut=sample(wall);
- // The smooth collar stands slightly proud of the tapered, fluted wall.
- const tumbler={H:2.966,base:.765,top:1.101,rounding:.102,
-  wall:t=>.765+.327*t+.073*ramp(t,.612,.692)-.064*ramp(t,.65,1)};
- wall.reshape(outline(tumbler));
- sculpt(wall,(p,u,t)=>{
-  const panel=.5+.5*Math.cos(12*tau*(u-.5));
-  const arch=.539+.106*Math.sqrt(panel);
-  const relief=.046*Math.pow(panel,.65)*ramp(t,.051,.118)*(1-ramp(t,arch-.058,arch));
-  p.x*=1-relief;p.z*=1-relief
- });
- const polished=sample(wall);
+ wall.reshape(outline(next));const polished=sample(wall);
  const rim=sample(roll);
  sculpt(roll,(p,u)=>{
-  p.x*=normal.top/ref.top;p.z*=normal.top/ref.top;p.y+=normal.H;
+  p.x*=normal.top/next.top;p.z*=normal.top/next.top;p.y+=normal.H;
   buckle(p,u,clamp(p.y/normal.H));p.y-=normal.H;
-  p.x*=ref.top/normal.top;p.z*=ref.top/normal.top
+  p.x*=next.top/normal.top;p.z*=next.top/normal.top
  });
  const badRim=sample(roll);
  const top=lid.frame,pipe=straw.frame;
  const tubeMats=[];
  const ringMats=[];
- top.traverse(o=>{if(o.material)ringMats.push(o.material)});
+ top.traverse(o=>{if(o.material)ringMats.push([o.material,o.material.uniforms.tint.value.clone()])});
  pipe.traverse(o=>{
   if(!o.material)return;
-  tubeMats.push(o.material);
+  tubeMats.push([o.material,o.material.uniforms.tint.value.clone()]);
   o.material.defines.TUBING=1;
   o.material.uniforms.metal={value:0};o.material.uniforms.colorFill={value:0};
   o.material.uniforms.tubeBand={value:o===pipe.children[0]?0:1}
  });
- const lidStone={value:0},plateStone={value:0},strawFilm={value:0};
- function obsidian(m,amount){
-  m.defines.OBSIDIAN=1;m.uniforms.obsidian=amount
- }
- for(const m of ringMats)obsidian(m,lidStone);
- base.plate.traverse(o=>{if(o.material)obsidian(o.material,plateStone)});
- for(const m of tubeMats.slice(0,2)){
-  m.defines.FILM=1;
-  Object.assign(m.uniforms,{turnLight,film:strawFilm})
- }
  const startLid=['#fff5dc','#bc996e','#fff2d6','#f3d9aa','#dbb991','#503425'];
  const colorLid=['#02539a','#032c65','#21c2e9','#95fbff','#024386','#002042'];
  const finalLid=['#1077b7','#2d5980','#b3efff','#e6fbff','#1a679a','#102e57'];
@@ -1063,7 +965,7 @@ function paperCup(root,thumb,backdrop){
  const sunlight=group(root);
  const flecks=spray(sunlight,'#f3a229','water');
  let lastShape;
- return (level,t,angle,pixels,ratio,night)=>{
+ return (level,t,angle,pixels,ratio)=>{
   const x=level-1+t;
   const ease=(n,a=.09,b=.796)=>ramp(x,n-1+a,n-1+b);
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
@@ -1072,17 +974,12 @@ function paperCup(root,thumb,backdrop){
   const soil=.381*(1-ease(3,.09,.704))+.619*damage;
   const heal=ease(3,.064,.287),wash=ease(7,.099,.797);
   const growth=ease(8,.111,.749),rainbow=ease(9,.156,.768);
-  const glassify=ease(10,.149,.799),polish=ease(11,.052,.485);
-  const laser=ease(11,.438,.935),cobalt=ease(12,.075,.879),smoke=ease(13,.081,.896);
-  plateStone.value=ease(14,.067,.516);lidStone.value=ease(14,.324,.79);
-  const lift=.111*wave(14,.255,.519,.79)-.021*spring(14,.79);
-  film.value=ease(15,.082,.518);strawFilm.value=ease(15,.417,.774);
-  const shape=damage>0?[ruined,smooth,1-damage]:growth<1?[smooth,big,growth]:glassify<1?[big,cut,glassify]:[cut,polished,polish];
-  const shapeTime=polish===1?11:x;
-  if(shapeTime!==lastShape){
-   restoreShape(wall,...shape);restoreShape(roll,badRim,rim,1-damage);lastShape=shapeTime
+  const glassify=ease(10,.149,.799),tide=ease(11,.098,.736);
+  const shape=damage>0?[ruined,smooth,1-damage]:growth<1?[smooth,big,growth]:glassify<1?[big,cut,glassify]:[cut,polished,tide];
+  if(x!==lastShape){
+   restoreShape(wall,...shape);restoreShape(roll,badRim,rim,1-damage);lastShape=x
   }
-  const size=key=>mix(mix(mix(normal[key],large[key],growth),glass[key],glassify),tumbler[key],polish);
+  const size=key=>mix(mix(mix(normal[key],large[key],growth),glass[key],glassify),next[key],tide);
   const H=size('H'),width=size('top'),foot=size('base');
   const landed=ease(6,.044,.427),insert=wave(6,.012,.233,.456);
   const rise=.16*landed+.368*insert;
@@ -1090,14 +987,12 @@ function paperCup(root,thumb,backdrop){
   main.rotation.set(0,angle+.145*wave(1,0,.427,.976)-.175*wave(2,.098,.31,.512)+.094*spring(2,firstPatch)-.108*wave(2,secondPatch-.047,secondPatch,1)
    +.306*wave(4,.03,.35,.76)-.22*wave(5,.08,.348,.774)-.267*wave(6,.251,.585,.899)
    +tau*ease(7,.099,.797)+.241*wave(8,.04,.367,.933)-.562*wave(9,.08,.372,.913)
-   +.767*wave(10,.129,.421,.884)-.334*wave(10,.437,.748,.998)-.83*wave(11,.04,.272,.535)
-   +.565*wave(12,.051,.451,.96)+tau*ease(13,.059,.938)+.366*wave(14,.05,.402,.868)
-   -.625*wave(15,.18,.55,.819)+.51*wave(15,.559,.791,.998),
+   +.767*wave(10,.129,.421,.884)-.334*wave(10,.437,.748,.998)-.63*wave(11,.04,.37,.913),
    -.076*wave(1,.073,.382,.847)+.049*spring(2,.477));
   main.scale.y=1-.047*spring(4,.586)-.02*spring(5,.654)+.036*spring(8,.716);
-  turnLight.value=3.7*Math.sin(main.rotation.y)+.89*Math.cos(main.rotation.y)+(night?1.32:0);
-  lip.position.y=H;lip.scale.set(width/ref.top,1,width/ref.top);
-  roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#93653e'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color('#17c5d6'),polish).convertLinearToSRGB();
+  lip.position.y=H;lip.scale.set(width/next.top,1,width/next.top);
+  roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#93653e'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color(vanilla),tide).convertLinearToSRGB();
+  trim.visible=tide>0;trim.scale.setScalar(tide);
   const m=1-ease(2,.107,.194);
   juice(m,wave(1,0,.49,1));
   clean.visible=x>1.003&&x<1.38;
@@ -1108,28 +1003,27 @@ function paperCup(root,thumb,backdrop){
   patches[1](ease(2,.547,secondPatch),ease(3,.46,.802),normal);
   patches[2](ease(2,.395,.671),ease(3,.38,.74),normal);
   const capStage=ease(4,.045,.586);
-  top.visible=capStage>0;top.position.set(-1.368*(1-capStage),H+lift+4.41*(1-capStage)-.041*spring(4,.586),0);
-  top.scale.set(width/ref.top,1+.145*growth,width/ref.top);
+  top.visible=capStage>0;top.position.set(-1.368*(1-capStage),H+4.41*(1-capStage)-.041*spring(4,.586),0);
+  top.scale.set(width/next.top,1+.145*growth*(1-tide),width/next.top);
   top.rotation.z=.38*(1-capStage)+.042*spring(4,.586);
   const color=ease(8,.326,.823);
-  for(const [j,m] of ringMats.entries()){
-   m.uniforms.tint.value.set(startLid[j]).lerp(new T.Color(colorLid[j]),color).lerp(new T.Color(finalLid[j]),glassify).convertLinearToSRGB()
+  for(const [j,[m,original]] of ringMats.entries()){
+   m.uniforms.tint.value.set(startLid[j]).lerp(new T.Color(colorLid[j]),color).lerp(new T.Color(finalLid[j]),glassify).convertLinearToSRGB().lerp(original,tide)
   }
   const strawStage=ease(5,.067,.655);
   lid.milk.uniforms.occlusion.value=strawStage;
   pipe.visible=strawStage>0;
-  pipe.position.set(1.886*(1-ease(5,.067,.464)),H+lift+lid.high*top.scale.y+3.683*(1-strawStage)-.118*spring(5,.655),0);
+  pipe.position.set(1.886*(1-ease(5,.067,.464)),H+lid.high*top.scale.y+3.683*(1-strawStage)-.118*spring(5,.655),0);
   pipe.rotation.z=-.657*(1-ease(5,.09,.489))+.045*spring(5,.655);
   pipe.rotation.y=-.44+.766*(1-strawStage)+.26*wave(5,.588,.689,.84);
-  for(const [j,m] of tubeMats.entries()){
-   m.uniforms.metal.value=ease(9,.31,.792)*(1-polish);
-   m.uniforms.colorFill.value=color*(1-polish);
-   m.uniforms.tint.value.set(j<2?'#fff5de':'#583e30').lerp(new T.Color(j<2?'#126fd2':'#032950'),color).lerp(new T.Color(j<2?'#aff2ff':'#163555'),polish).convertLinearToSRGB()
+  for(const [j,[m,original]] of tubeMats.entries()){
+   m.uniforms.metal.value=ease(9,.31,.792)*(1-tide);
+   m.uniforms.colorFill.value=color;
+   m.uniforms.tint.value.set(j<2?'#fff5de':'#583e30').lerp(new T.Color(j<2?'#126fd2':'#032950'),color).convertLinearToSRGB().lerp(original,tide)
   }
   base.plate.visible=landed>0;
   base.plate.position.x=-4.31*(1-landed)-.088*spring(6,.427);
   base.plate.scale.set(.833+.167*growth,1,.833+.167*growth);
-  base.plate.rotation.y=-.67*wave(14,.055,.284,.584);
   base.paint(color,glassify);
   const badge=ease(6,.537,.846);
   sticker(ease(6,.318,.537),badge);
@@ -1139,7 +1033,7 @@ function paperCup(root,thumb,backdrop){
   stroke.scale.set(.917,.949,.917);stroke.rotation.z=-.129;
   if(shadow)shadow(0,insert*.37,mix(foot,base.plate.scale.x*1.14,landed));
   uniforms.screen.value.set(pixels,Math.round(pixels*ratio));
-  for(const [name,value] of Object.entries({soil,torn:1-heal,blue:wash,grow:growth,glossLogo:rainbow,crystal:glassify,polish,laser,cobalt,smoke,badge}))uniforms[name].value=value;
+  for(const [name,value] of Object.entries({soil,torn:1-heal,blue:wash,grow:growth,glossLogo:rainbow,crystal:glassify,tide,badge}))uniforms[name].value=value;
  }
 }
 function model(parent,level,still){
@@ -1155,10 +1049,9 @@ function model(parent,level,still){
  shadow?.(0,0,profile.base);
  return {info,main,shell,lid,straw,profile,shadow}
 }
-const introBeats=[[.356,.555],[.177,.456,firstPatch,secondPatch],[.293,.544,.731],[.586,.731],[.435,.655],[.427,.568,.815],[.162,.515,.771],[.318,.715],[.42,.755],[.31,.469,.615,.79],
- [.453,.615,.785,.883],[.216,.535,.86],[.225,.4,.561,.755,.92],[.64,.81],[.274,.515,.723,.93]];
+const introBeats=[[.356,.555],[.177,.456,firstPatch,secondPatch],[.293,.544,.731],[.586,.731],[.435,.655],[.427,.568,.815],[.162,.515,.771],[.318,.715],[.42,.755],[.31,.469,.615,.79]];
 function seconds(level){
- if(level<=introBeats.length)return [2.26,2.88,2.293,1.886,2.09,2.876,2.64,2.58,2.524,3.54,3.12,2.42,3.04,2.46,3.19][level-1];
+ if(level<=10)return [2.26,2.88,2.293,1.886,2.09,2.876,2.64,2.58,2.524,3.54][level-1];
  const {action}=cupLevels.info(level);
  if(['wheel','china','stamp','reveal','split','sleeve'].includes(action))return 2.67;
  if(['snap','lock','scope','whip','shorten','fold','chill','bow','spring','fountain'].includes(action))return 1.26;
@@ -1545,10 +1438,10 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
  function set(level){
   if(!Number.isInteger(level)||level<1||level>cupLevels.max)throw RangeError('Level unavailable');
   if(level===current)return;
-  if(current<=introBeats.length&&level<=introBeats.length){current=level;return}
+  if(current<=11&&level<=11){current=level;return}
   if(root)dispose(root);
   current=level;root=group(scene);
-  if(level<=introBeats.length){spin=null;rig=paperCup(root,thumb,backdrop);return}
+  if(level<=11){spin=null;rig=paperCup(root,thumb,backdrop);return}
   const cup=model(root,level,thumb);
   spin=cup.main;
   if(!thumb)rig=workshopShot(root,cup,level);
@@ -1561,17 +1454,15 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   const u=clamp(t),move=thumb?0:bump(u,0,.365,.942);
   let view=thumb?5.136:5.16,target=thumb?1.909:1.978,tilt=.228;
   root.rotation.y=thumb?-.193:-.106;
-  if(current<=introBeats.length){
+  if(current<=11){
    const x=current-1+u;
-   rig(current,u,angle,pixels,ratio,palette.matches);
+   rig(current,u,angle,pixels,ratio);
    const uncovered=1-ramp(x,3.021,3.65),small=1-ramp(x,4.027,4.74);
    const expand=ramp(x,7.114,7.789);
    view=thumb?3.528+.198*(1-uncovered)+.867*(1-small)+.543*expand+.31*(1-ramp(x,1,1.44)):3.935+.244*(1-uncovered)+.573*(1-small)+.408*expand;
    target=1.148+.137*(1-uncovered)+.486*(1-small)+.367*expand;
    if(thumb)target-=.095+.071*(1-expand);
-   const tall=ramp(x,10.052,10.485);
-   target+=.221*tall;view+=.22*tall;
-   tilt=.228+.15*uncovered+.057*small-.054*tall;
+   tilt=.228+.15*uncovered+.057*small;
    if(!thumb)view+=.134*bump(x,5.013,5.21,5.57)
   }else{
    const pull=(current===62?1.991:current===12||current===21||current===30?1.245:.642)*move;
@@ -1655,10 +1546,6 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
    note(at*duration,len,pitch*1.006,pitch,.109,'sine',.003,pan);
    note(at*duration,len*.54,pitch*2.7,pitch*2.7,.03,'sine',.004,pan)
   };
-  if(level>10&&level<=introBeats.length){
-   introBeats[level-1].forEach((t,j)=>chime(t,440*2**((level-11+4*j)/12),.51,.39*Math.cos(2*j)));
-   sweep(.17,.79,910,5220,.076)
-  }
   switch(level){
    case 1:
     sweep(.1,.45,1710,170,.15);
@@ -1699,21 +1586,6 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
     for(const [i,f] of [554,831,1109,1397,1661,2217].entries())chime(.19+i*.109,f,1.05,Math.cos(i*2.1)*.52);
     chime(.69,277.18,1.23);sweep(.15,.83,1760,7300,.129);break
   }
-  return silence
- }
- if(level>10&&level<=introBeats.length){
-  const pitches=[[622,932,1244,1865],[554,831,1109],[659,831,988,1318,1661],[293,440],[659,988,1318,1976]][level-11];
-  if(level===11){sweep(.04,.44,3880,1100,.095);sweep(.52,.87,1760,3650,.052,'sine')}
-  if(level===12)sweep(.085,.856,245,1430,.098,'sine');
-  if(level===13)sweep(.09,.87,910,6740,.109);
-  if(level===14)sweep(.145,.595,317,1780,.129);
-  if(level===15)sweep(.18,.84,1850,8900,.112);
-  introBeats[level-1].forEach((at,j)=>{
-   const t=(reverse?1-at:at)*duration,f=pitches[j],pan=.4*Math.cos(j*pi);
-   note(t,.84,f*1.008,f,.123,'sine',.006,pan);
-   note(t,.59,f*2.7,f*2.7,.027,'sine',.005,pan);
-   if(level===14)click(t,f*.71,1.3,pan)
-  });
   return silence
  }
  if(action){
@@ -1845,7 +1717,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
   const startAngle=Math.atan2(Math.sin(spin),Math.cos(spin));
   // A tap on another early level can interrupt a repair or a paint pass.
   // Seek from the exact visible pose. Give the last step its full timing.
-  const seek=moving&&value>0&&value<=introBeats.length&&level<=introBeats.length&&value!==level;
+  const seek=moving&&value>0&&value<=11&&level<=11&&value!==level;
   const from=seek?head:level+(reverse?1:-1);
   value=level;
   if(!moving){

@@ -1,7 +1,7 @@
 // Inputs are the current, canonical ratings of ONE participant. Calendar
 // rewards use the server's first-save time, never a mutable edit timestamp.
 const udtlXP=(()=>{
- const thresholds=[0,40,100,180,270,370,480,600,740,900,1080,1280,1500,1740,2000];
+ const thresholds=[0,40,100,180,270,370,480,600,740,900];
  const rates={drinks:20,reviews:10,categories:40,photos:10,added:30,comparisons:60,shared:30,lucky:20,daily:80,weekly:100,streaks:60};
  const goals={daily:3,weekly:10,streaks:3};
  const rotation=['Газированные напитки','Чай','Соки','Кофе','Смузи','Вода','Молочные коктейли','Какао','Морсы','Квас'];
