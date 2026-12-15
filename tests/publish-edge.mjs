@@ -3,18 +3,39 @@ import assert from 'node:assert/strict';
 import {stripTypeScriptTypes,createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
-const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test'};
+const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server'};
 const origin='https://nigthunter666-max.github.io',endpoint='https://mock.test/functions/v1/publish-rating';
 let handler,answer;
-const writes=[];
+const writes=[],files=new Map(),id='1'.repeat(36);
+let bucket=false,visible=false;
 globalThis.Deno={env:{get:k=>config[k]},serve:callback=>handler=callback};
 const reply=(data,status=200)=>Response.json(data,{status});
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname,who=req.headers.get('authorization');
  if(path==='/auth/v1/user')return who==='Bearer reader'?reply({id:'reader'}):reply({message:'expired'},401);
+ if(path.startsWith('/storage/v1/')){
+  assert.equal(who,'Bearer server');
+  if(path==='/storage/v1/object/list/udtl-community-v1')return reply([{name:'3.json'}]);
+  if(path.endsWith('/udtl-community-v1/categories/3.json'))return reply({requests:[{name:'Ласси',status:'approved'},{name:'Фреш',status:'pending'}]});
+  if(path==='/storage/v1/bucket/udtl-rating-photos-v1')return bucket?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
+  if(path==='/storage/v1/bucket'){assert.equal((await req.json()).public,false);bucket=true;return reply({})}
+  if(path==='/storage/v1/object/udtl-rating-photos-v1'&&req.method==='DELETE'){
+   for(const key of (await req.json()).prefixes)files.delete(key);
+   return reply([])
+  }
+  const key=path.split('udtl-rating-photos-v1/')[1];
+  if(req.method==='GET')return files.has(key)?new Response(files.get(key)):reply({},404);
+  assert.equal(req.headers.get('x-upsert'),'false');
+  const bytes=Buffer.from(await req.arrayBuffer());
+  if(files.has(key))return reply({error:'Already exists'},409);
+  files.set(key,bytes);return reply({Key:key})
+ }
  assert.equal(who,'Bearer reader');
  assert.equal(path,'/rest/v1/rpc/udtl_tiers21');
- writes.push(await req.json());
+ const call=await req.json();
+ if(call.op==='get')return reply({entries20:visible?[{image:id,author:'self'}]:[]});
+ if(call.op==='photo')return reply(writes.at(-1).args.image);
+ writes.push(call);
  return answer?.()||reply({entries20:[{author:'self'}]})
 };
 const moduleUrl=new URL('../supabase/functions/publish-rating/index.ts',import.meta.url);
@@ -27,6 +48,7 @@ jpeg.set([255,216,255]);
 async function send(entry=fields,file=jpeg,who='reader',site=origin){
  const form=new FormData();
  form.append('photo',new Blob([file],{type:'image/jpeg'}),'drink.jpg');
+ if(entry.request)form.append('preview',new Blob([jpeg.subarray(0,4567)],{type:'image/jpeg'}),'preview.jpg');
  form.append('entry',JSON.stringify(entry));
  return handler(new Request(endpoint,{method:'POST',headers:{origin:site,authorization:'Bearer '+who},body:form}))
 }
@@ -36,7 +58,7 @@ assert.equal((await send(fields,jpeg,'reader','https://other.test')).status,403)
 assert.equal((await send({...fields,grade:'E'})).status,400);
 assert.equal((await send(fields,Buffer.alloc(16))).status,400);
 assert.equal((await send(fields,Buffer.alloc(517501))).status,413);
-assert.equal((await send(fields,Buffer.alloc(541001))).status,413);
+assert.equal((await send(fields,Buffer.alloc(665001))).status,413);
 assert.equal(writes.length,0);
 const ok=await send({...fields,op:'hide',author:'other',account:'other'});
 assert.equal(ok.status,200);
@@ -51,3 +73,35 @@ const failed=await (await send()).json();
 assert.equal(failed.status,0);
 assert.equal(writes.length,5);
 console.log('PASS publish-rating auth, size, JPEG byte identity, caller permissions, redaction and no write retries');
+
+answer=null;
+const pending={...fields,account:'reader',request:'1'.repeat(32)};
+assert.equal((await send({...pending,account:'outsider'})).status,403);
+const concurrent=await Promise.all([send(pending),send(pending)]);
+assert(concurrent.every(r=>r.status===200));
+assert.equal(files.size,1);assert.equal(writes.length,6);
+assert(writes.at(-1).args.image.length<10000);
+assert.equal(Buffer.from(writes.at(-1).args.image,'base64').subarray(6,13).toString(),'UDTL59:');
+const view=()=>handler(new Request(endpoint,{method:'POST',headers:{origin,authorization:'Bearer reader','Content-Type':'application/json'},body:JSON.stringify({id,op:'original',path:'forged'})}));
+assert.equal((await view()).status,404);
+visible=true;
+assert.deepEqual(Buffer.from(await (await view()).arrayBuffer()),jpeg);
+assert.equal((await (await send(pending)).json()).replay,true);
+assert.equal(writes.length,6);
+answer=()=>reply({message:'bad_category',code:'P0001'},400);
+await send({...pending,request:'2'.repeat(32)});
+assert.equal(files.size,1);
+answer=()=>{throw Error('offline')};
+const lost={...pending,request:'3'.repeat(32)};
+await send(lost);await send(lost);
+assert.equal(writes.length,8);
+assert.equal(files.size,2);
+console.log('PASS private originals, thumbnails, concurrent submissions, lost replies, refusals and hidden photos')
+
+answer=null;
+const extra={...pending,cat:'Вода',name:'[UDTL2:Фреш] Апельсин',request:'4'.repeat(32)};
+assert.equal((await (await send(extra)).json()).error.message,'bad_category');
+assert.equal(writes.length,8);
+assert.equal((await send({...extra,name:'[UDTL2:Ласси] Манго'})).status,200);
+assert.equal(writes.length,9);
+console.log('PASS approved dynamic category and rejection before upload for unapproved category')

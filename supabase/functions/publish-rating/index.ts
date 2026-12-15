@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 
-// Binary transport for an already processed JPEG. No second photo store and
-// no privileged client. The catalogue still authenticates and owns the write.
+// Only private Storage uses the elevated client. All catalogue access, including
+// the read that authorizes a full image, runs with the caller's own JWT.
 const url=Deno.env.get('SUPABASE_URL')!;
 const anon=Deno.env.get('SUPABASE_ANON_KEY')!;
 const origin='https://nigthunter666-max.github.io';
@@ -12,9 +12,47 @@ const headers={
   'Vary':'Origin','Cache-Control':'no-store'
 };
 const response=(status:number,data:object)=>Response.json(data,{status,headers});
-const maxRequest=540000;
+const maxRequest=665000;
 const maxPhoto=517500;
 const auth={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
+
+const bucket='udtl-rating-photos-v1';
+let prepared=false;
+async function images(){
+  const storage=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
+  if(!prepared){
+    let {data,error}=await storage.getBucket(bucket);
+    if(error&&(Number(error.statusCode)===404||/not found/i.test(error.message))){
+      await storage.createBucket(bucket,{public:false,fileSizeLimit:maxPhoto,allowedMimeTypes:['image/jpeg']});
+      ({data,error}=await storage.getBucket(bucket))
+    }
+    if(error||!data||data.public)throw Error('storage');
+    prepared=true
+  }
+  return storage.from(bucket)
+}
+function base64(bytes:Uint8Array){
+  let raw='';
+  for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  return btoa(raw)
+}
+const encode=(value:string)=>new TextEncoder().encode(value);
+async function digest(bytes:Uint8Array){
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+}
+// A standard JPEG comment makes even identical thumbnails distinct, without
+// exposing the account or a URL. Byte-identical retries use the same object.
+// The name of the private object is derived solely from the stored preview.
+async function mark(thumb:Uint8Array,actor:string,request:string){
+  const tag=encode('UDTL59:'+await digest(encode(actor+':'+request)));
+  const bytes=new Uint8Array(thumb.length+4+tag.length);
+  bytes.set([255,216,255,254,0,tag.length+2]);
+  bytes.set(tag,6);bytes.set(thumb.subarray(2),6+tag.length);
+  return bytes
+}
+const objectPath=async(thumb:Uint8Array)=>'photos/'+await digest(thumb)+'.jpg';
+const isJPEG=(b:Uint8Array)=>b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255;
 
 function reason(error:{message:string,code:string}){
   // Do not forward database exception details, row contents or hints.
@@ -31,7 +69,8 @@ Deno.serve(async req=>{
   const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return response(401,{error:'auth'});
   const type=req.headers.get('content-type')||'';
-  if(!req.body||!type.toLowerCase().startsWith('multipart/form-data;'))return response(400,{error:'format'});
+  const viewing=type.startsWith('application/json');
+  if(!req.body||(!viewing&&!type.toLowerCase().startsWith('multipart/form-data;')))return response(400,{error:'format'});
   if(Number(req.headers.get('content-length'))>maxRequest)return response(413,{error:'size'});
   try{
     const client=createClient(url,anon,{auth,global:{headers:{Authorization:'Bearer '+token}}});
@@ -45,7 +84,22 @@ Deno.serve(async req=>{
         controller.enqueue(chunk)
       }
     }));
-    const form=await new Response(bounded,{headers:{'Content-Type':type}}).formData().catch(()=>null);
+    const payload=new Response(bounded,{headers:{'Content-Type':type}});
+    if(viewing){
+      const {id,op}=await payload.json();
+      if(op!=='original'||typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))return response(400,{error:'id'});
+      const visible=await client.rpc('udtl_tiers21',{op:'get',args:{}});
+      if(visible.error||!visible.data?.entries20?.some((r:{image:string})=>r.image===id))return response(404,{error:'missing'});
+      const photo=await client.rpc('udtl_tiers21',{op:'photo',args:{id}});
+      if(photo.error||typeof photo.data!=='string')return response(404,{error:'missing'});
+      const thumb=Uint8Array.from(atob(photo.data),c=>c.charCodeAt(0));
+      if(new TextDecoder().decode(thumb.slice(6,13))!=='UDTL59:')return response(404,{error:'missing'});
+      const store=await images();
+      const original=await store.download(await objectPath(thumb));
+      if(original.error)return response(404,{error:'missing'});
+      return new Response(original.data,{headers:{...headers,'Content-Type':'application/octet-stream'}})
+    }
+    const form=await payload.formData().catch(()=>null);
     if(!form)return response(bytes>maxRequest?413:400,{error:'format'});
     const file=form.get('photo'),entry=form.get('entry');
     if(!(file instanceof Blob)||file.type!=='image/jpeg'||file.size<4||file.size>maxPhoto)
@@ -56,12 +110,48 @@ Deno.serve(async req=>{
        typeof grade!=='string'||!/^[SABCDF]$/.test(grade)||typeof body!=='string'||body.length>1200)
       return response(400,{error:'entry'});
     const jpeg=new Uint8Array(await file.arrayBuffer());
-    if(jpeg[0]!==255||jpeg[1]!==216||jpeg[2]!==255)return response(400,{error:'photo'});
-    let raw='';
-    for(let i=0;i<jpeg.length;i+=16384)raw+=String.fromCharCode(...jpeg.subarray(i,i+16384));
-    const args={cat,name,grade,body,image:btoa(raw)};
+    if(!isJPEG(jpeg))return response(400,{error:'photo'});
+    let thumb=jpeg,path='',store;
+    // 0.58.3 clients do not supply a request ID and keep their original protocol.
+    if(input.request!==undefined){
+      if(input.account!==user.data.user.id)return response(403,{error:'account'});
+      if(typeof input.request!=='string'||!/^[0-9a-f]{32}$/.test(input.request))return response(400,{error:'request'});
+      const preview=form.get('preview');
+      if(!(preview instanceof Blob)||preview.size>125000||preview.type!=='image/jpeg')return response(400,{error:'preview'});
+      const small=new Uint8Array(await preview.arrayBuffer());
+      if(!isJPEG(small))return response(400,{error:'preview'});
+      if(cat==='Вода'&&name.startsWith('[UDTL2:')){
+        const label=name.match(/^\[UDTL2:([^\]]{2,32})\] /)?.[1];
+        const registry=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-community-v1');
+        const latest=await registry.list('categories',{sortBy:{column:'name',order:'desc'},limit:1});
+        if(latest.error||!latest.data.length)return response(503,{error:'registry'});
+        const file=await registry.download('categories/'+latest.data[0].name,{},{cache:'no-store'});
+        if(file.error)return response(503,{error:'registry'});
+        const categories=JSON.parse(await file.data.text()).requests;
+        if(!label||!categories.some((r:{name:string,status:string})=>r.name===label&&r.status==='approved'))
+          return response(200,{status:400,error:{code:'P0001',message:'bad_category'}})
+      }
+      thumb=await mark(small,user.data.user.id,input.request);
+      path=await objectPath(thumb);
+      store=await images();
+      const claim=await store.upload(path,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});
+      if(claim.error){
+        if(claim.error.status===409||['409','Duplicate','ResourceAlreadyExists','KeyAlreadyExists'].includes(String(claim.error.statusCode))){
+          // This request may still be committing. Never send another save.
+          const check=await client.rpc('udtl_tiers21',{op:'get',args:{}});
+          if(!check.error&&Array.isArray(check.data?.entries20))return response(200,{data:check.data,replay:true});
+          return response(503,{error:'unconfirmed'})
+        }
+        return response(503,{error:'storage'})
+      }
+    }
+    const args={cat,name,grade,body,image:base64(thumb)};
     const {data,error,status}=await client.rpc('udtl_tiers21',{op:'save',args});
     if(error){
+      // A transport failure can follow a committed transaction. Keep its file
+      // and reservation. Only a confirmed database refusal releases the key.
+      if(store&&status>=400&&status<500&&status!==408&&error.code)
+        await store.remove([path]).catch(()=>{});
       const code=/^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code)?error.code:'';
       return response(200,{status,error:{code,message:reason(error)}})
     }

@@ -37,7 +37,11 @@ const legacyCategories=new Map([
  ['Цикорий',['Кофе','[UDTL1:C] ']]
 ]);
 export function catalogueEntry(row){
- if(typeof row?.name!=='string'||!row.name.startsWith('[UDTL1:'))return row;
+ if(typeof row?.name!=='string'||!row.name.startsWith('[UDTL'))return row;
+ if(row.cat==='Вода'){
+  const group=row.name.match(/^\[UDTL2:([а-яёa-z0-9 -]{2,32})\] (.+)$/iu);
+  if(group)return {...row,cat:group[1],name:group[2]}
+ }
  for(const [cat,[base,prefix]] of legacyCategories){
   if(row.cat===base&&row.name.startsWith(prefix)&&row.name.length>prefix.length)
    return {...row,cat,name:row.name.slice(prefix.length)}
