@@ -54,11 +54,22 @@ async function formats(browser,width){
  assert.equal(await p.locator('#scan-number').count(),0);
  await p.setInputFiles('#scan-photo',png('qrurl'));await p.getByText(/Товарный код не найден/).waitFor();
  assert.equal(await p.evaluate(()=>seen.length),0);
+ assert(await p.locator('#scan-read').isHidden());
  await p.setInputFiles('#scan-photo',png('ean8'));await p.getByText(/Товара пока нет/).waitFor();
  assert.equal(await p.evaluate(()=>seen.at(-1).code),'96385074');
+ assert.equal(await p.innerText('#scan-read strong'),'96385074');
+ assert(await p.locator('#scan-action').isHidden());
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async code=>window.copied=code}}));
+ await p.click('#scan-copy');await p.getByText('Код скопирован').waitFor();
+ assert.equal(await p.evaluate(()=>window.copied),'96385074');
+ await p.setInputFiles('#scan-photo',png('qrurl'));await p.getByText(/Товарный код не найден/).waitFor();
+ assert(await p.locator('#scan-read').isHidden());
+ assert.equal(await p.textContent('#scan-read strong'),'');
  await p.setInputFiles('#scan-photo',png('upca'));await p.waitForFunction(()=>seen.at(-1)?.code==='036000291452');
  await p.evaluate(()=>window.failScan=true);
  await p.setInputFiles('#scan-photo',png('ean13'));await p.getByText(/Каталог временно/).waitFor();
+ assert.equal(await p.innerText('#scan-read strong'),code);
+ assert.equal(await p.innerText('#scan-read span'),'Код распознан');
  await p.evaluate(()=>window.failScan=false);await p.click('#scan-action');await p.waitForSelector('.product-card');
  for(const fixture of ['qr','gs1qr','matrix']){
   await p.click('#rescan');await scan(p,fixture);

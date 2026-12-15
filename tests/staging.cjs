@@ -40,6 +40,12 @@ async function run(){
    return p
   }
   const first=await visit(375);
+  await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
+  await first.setInputFiles('#scan-photo','tests/fixtures/upca.png');
+  await first.getByText(/доступны только тестовые напитки/).waitFor();
+  assert.equal(await first.innerText('#scan-read strong'),'036000291452');
+  assert(await first.locator('#scan-action').isHidden());
+  await first.click('#scanner .dismiss');await first.click('nav [data-tab="0"]');
   assert.deepEqual(await first.locator('[data-rank-view]').allTextContents(),['Категории','Напитки','Лента']);
   await first.click('[data-rank-view=friends]');
   await first.waitForSelector('.feed-card .feed-rating');

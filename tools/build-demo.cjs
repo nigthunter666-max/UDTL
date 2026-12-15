@@ -192,6 +192,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       if(name!=='drink-barcode')throw Error('offline');
       const code=body.code.padStart(14,'0');
       const d=codes.get(code);
+      if(!d&&body.op==='product')return {data:{error:'demo_only'}};
       return {data:{drink:d?{name:d.name,cat:d.cat}:null}}
     }},
     auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:actor}}}}),signOut:async()=>{
