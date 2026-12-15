@@ -76,13 +76,20 @@ function mock(entries20) {
         if(window.mode==='error')return {error:Error('offline')};
         const before=structuredClone(state);
         if(window.mode!=='stale'){
-          const current=state.entries20.find(r=>r?.author==='self'&&r.cat===args.cat&&r.name===args.name);
+          // Snapshot fixtures may include several revisions in either order.
+          const time=r=>Number(r.at)||Date.parse(r.at)||0;
+          const current=state.entries20.filter(r=>r?.author==='self'&&r.cat===args.cat&&r.name===args.name)
+            .sort((a,b)=>time(b)-time(a))[0];
           const first=current?current.xpMeta?.first??null:Date.UTC(2026,11,16)+window.writes;
           const added=current?!!current.xpMeta?.added:!state.entries20.some(r=>r?.cat===args.cat&&r.name===args.name);
           const own=args.image?!catalog_photo:!!current?.xpMeta?.own;
-          state.entries20.unshift({...args,xpMeta:{first,added,own},author:'self',at:Date.UTC(2026,11,16)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
+          const originalAt=current?.xpMeta?current.xpMeta.originalAt:current?.at;
+          const xpMeta=name==='udtl_xp57'?{first,originalAt,added,own}:undefined;
+          state.entries20.unshift({...args,xpMeta,author:'self',at:Date.UTC(2026,11,16)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
         }
-        return {data:window.mode==='lag'?before:structuredClone(state)};
+        const data=window.mode==='lag'?before:structuredClone(state);
+        if(name==='udtl_tiers21')delete data.xpNow;
+        return {data};
       }
       throw Error('Unexpected operation');
     }

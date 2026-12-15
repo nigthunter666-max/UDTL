@@ -48,6 +48,38 @@ async function run(){
   await first.click('#settings');await first.fill('#name','Тестовый профиль');await first.click('#send');
   await first.waitForSelector('#settings');await first.reload();await first.locator('#launch').waitFor({state:'detached'});
   assert.equal(await profile(first),'Тестовый профиль');
+  // The account comes with an old review. Use the real staging save,
+  // then remove the browser's grade history to verify server-side persistence.
+  const balance=()=>first.textContent('#achievements .level-line span');
+  assert.equal(await balance(),'0 XP');
+  const medals=await first.textContent('#achievements .level-link span');
+  await first.click('[data-library=history]');
+  await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).click();
+  await first.click('#edit');
+  assert.equal(await first.locator('#tier-reward span,#review-reward:visible').count(),0);
+  let saves=0;
+  first.on('request',req=>{
+   if(req.url()===url+'/_stage/rpc'&&req.postDataJSON().args?.op==='save')saves++
+  });
+  await first.click('#send');await first.waitForSelector('#edit');
+  assert.equal(await first.textContent('#toast'),'Изменений нет');
+  assert.equal(saves,0);
+  await first.click('#edit');await first.click('[data-grade=B]');
+  await first.fill('#body','Попробовал ещё раз. Стало меньше сахара.');
+  await first.click('#send');await first.waitForSelector('#edit');
+  assert.equal(saves,1);
+  assert.equal(await first.locator('#xp-notice').count(),0);
+  await profile(first);assert.equal(await balance(),'0 XP');
+  await first.evaluate(()=>localStorage.removeItem('udtl-library-v1:staging-user'));
+  await first.reload();await first.locator('#launch').waitFor({state:'detached'});
+  await profile(first);assert.equal(await balance(),'0 XP');
+  assert.equal(await first.textContent('#achievements .level-link span'),medals);
+  await first.click('[data-library=history]');
+  await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).first().click();
+  await first.click('#edit');
+  assert.equal(await first.inputValue('#body'),'Попробовал ещё раз. Стало меньше сахара.');
+  assert.equal(await first.getAttribute('[data-grade=B]','aria-pressed'),'true');
+  console.log('PASS unchanged repost skipped, actual edit retained, no XP after reload without local history');
   const second=await visit(320);assert.equal(await profile(second),'Саша');
   await second.click('#requests-shortcut');await second.waitForSelector('[data-social=accept]');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

@@ -53,16 +53,55 @@ async function challenge(browser,width){
  console.log('PASS',width,'photo opt-in, valid comparison, daily goal, multi-level unlock, F to S and unchanged XP')
 }
 async function legacy(browser){
- const {page:p,tab,errors}=await openPage(browser,320,[tea]);
+ const old={...tea,name:'Улун',at:'2026-12-14T20:00:00Z',body:'Отзыв до сброса'};
+ const {page:p,tab,errors}=await openPage(browser,320,[tea,old]);
  await p.addInitScript(()=>window.legacyXP=true);await p.reload();
  await tab(3);await p.click('.level-link');await p.click('#xp-open');
  assert.equal(await p.locator('#xp-lucky,#xp-photos').count(),0);
  assert.equal(await p.textContent('.xp-balance b'),'60 XP');
+ await tab(0);await p.click('[data-cat]');
+ await p.locator('.tile[title="Улун"]').click();await p.click('#edit');
+ await p.fill('#body','Правка старого отзыва');await p.click('#send');await p.waitForSelector('.tile');
+ assert.equal(await p.locator('#xp-notice').count(),0);
+ await tab(3);assert.equal(await p.textContent('.level-line span'),'60 XP');
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS missing migration falls back to the original API on initial read only')
 }
+async function resetEdits(browser){
+ const cutoff=Date.parse('2026-12-15T00:11:57Z');
+ const old={...tea,at:cutoff,body:'Старый отзыв'};
+ const otherOld={...old,name:'Ассам',at:tea.at,xpMeta:{first:null,own:true,added:true,shared:true}};
+ const before={...old,name:'Улун',at:tea.at,xpMeta:{first:cutoff-1,own:true}};
+ const after={...tea,name:'Матча',at:cutoff+1,body:'Новый отзыв'};
+ const {page:p,tab,errors}=await openPage(browser,320,[old,otherOld,before,after]);
+ const check=async()=>{
+  await tab(3);
+  assert.equal(await p.textContent('#achievements .level-line span'),'70 XP');
+  assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['4','1','4']);
+  await p.click('#xp-profile');
+  assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['20 XP','10 XP','40 XP']);
+  assert.match(await p.locator('.xp-goal').first().innerText(),/0 \/ 3/)
+ };
+ await check();
+ for(const [name,body] of [['Зелёный чай','По сравнению с «Ассам» вкус ярче и дольше чувствуется горчинка.'],
+   ['Зелёный чай','Правка второй раз'],['Ассам','Снова пробую этот чай'],['Матча','Текст к новой оценке']]){
+  await tab(0);await p.click('[data-cat]');
+  await p.locator('.tile[title="'+name+'"]').click();await p.click('#edit');
+  await p.fill('#body',body);
+  if(name!=='Матча'){
+   assert.doesNotMatch(await p.textContent('#compare-tools'),/\+60 XP|для бонуса/i);
+   assert.equal(await p.locator('#tier-reward span,#review-reward:visible').count(),0)
+  }
+  await p.click('#send');await p.waitForSelector('.tile');
+  assert.equal(await p.locator('#xp-notice').count(),0);
+  await check()
+ }
+ assert.equal(await p.evaluate(()=>window.writes),4);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS cutoff, null first save, comparison, repeated edits, post-reset XP and daily progress')
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await challenge(browser,320);await challenge(browser,390);await legacy(browser)}
+ try{await resetEdits(browser);await legacy(browser);await challenge(browser,320);await challenge(browser,390)}
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -50,6 +50,9 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   seed('Кофе','Ванильный латте','D','#995c36','#ffdfa0','BEAN');
   seed('Вода','Горная вода','B','#125eb1','#6fedf7','WAVE');
   seed('Вода','Лимон и мята','F','#188997','#d7ec75','MINT');
+  // Keep the staging user's two original ratings on the same side of the
+  // reset regardless of the day the server starts.
+  if(sandbox)for(const r of state.entries20)if(r.author==='self')r.at=Date.parse('2026-12-14T12:00:00Z');
   // Give the popularity sort a different order from the score ranking.
   for(const [index,count] of [[1,3],[2,1],[3,2],[5,4],[7,2]]){
     const row=state.entries20[index];
@@ -140,7 +143,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       if(!media.has(image))throw Error('bad_photo');
       if(!a.body)threads.delete(image);
       const same=state.entries20.filter(r=>r.cat===a.cat&&key(r.name)===key(a.name));
-      const meta=prev?.xpMeta||{first:prev?null:Date.now(),added:!same.length,
+      const meta=prev?.xpMeta||{first:prev?null:Date.now(),originalAt:prev?.at,added:!same.length,
         shared:!prev&&contacts.some(c=>c.status==='friend'&&same.some(r=>r.author===c.author))};
       const next={...a,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
       if(prev)Object.assign(prev,next);else state.entries20.push(next);
@@ -231,7 +234,7 @@ const html=input
  .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
  .replace(/async function checkVersion\(\)\{[^]*?\n\}/,'function checkVersion(){}')
  .replace("startShell(appData);checkVersion()",`startShell(appData);
-  document.getElementById('buildTag').textContent='Демо 0.58.2 · офлайн'`)
+  document.getElementById('buildTag').textContent='Демо 0.58.3 · офлайн'`)
  .replace('rememberGrades(state.entries20);',`{
   let seedDemo=true;
   try{seedDemo=!localStorage.getItem(libraryKey)}catch{}

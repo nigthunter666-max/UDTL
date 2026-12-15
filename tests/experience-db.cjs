@@ -14,7 +14,7 @@ async function run(db){
  insert into public.telegram_accounts select id from auth.users;
  create function auth.uid() returns uuid language sql stable as $$
    select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
- create table public.mock(account uuid,cat text,name text,grade text,body text,photo text,
+ create table public.mock(account uuid,cat text,name text,grade text,body text,photo text,at text,
    image uuid default gen_random_uuid(),primary key(account,cat,name));
  create function public.udtl_tiers21(op text,args jsonb default '{}') returns jsonb
  language plpgsql as $$
@@ -24,11 +24,11 @@ async function run(db){
      insert into public.mock as m(account,cat,name,grade,body,photo)
      values(auth.uid(),args->>'cat',args->>'name',args->>'grade',args->>'body',args->>'image')
      on conflict(account,cat,name) do update set grade=excluded.grade,body=excluded.body,
-       photo=coalesce(excluded.photo,m.photo),image=case when excluded.photo is null then m.image else gen_random_uuid() end;
+       at=clock_timestamp()::text,photo=coalesce(excluded.photo,m.photo),image=case when excluded.photo is null then m.image else gen_random_uuid() end;
    end if;
    return jsonb_build_object('entries20',coalesce((select jsonb_agg(jsonb_build_object('author',
      case when account=auth.uid() then 'self' else 'other' end,'cat',cat,'name',name,'grade',grade,
-      'body',body,'image',image)) from public.mock),'[]'::jsonb));
+      'body',body,'image',image,'at',at)) from public.mock),'[]'::jsonb));
  end $$;
  insert into public.mock(account,cat,name,grade,body,photo) values('${a}','Чай','Улун','B','','/9j/base');
  `);
@@ -39,7 +39,7 @@ async function run(db){
  const as=async id=>{await db.exec('reset role; set role authenticated;');await one("select set_config('request.jwt.claim.sub',$1,false) x",[id])};
  const call=(op,args={},copy=false)=>one('select public.udtl_xp57($1,$2::jsonb,$3) x',[op,JSON.stringify(args),copy]);
  const save=async(name,image=null,copy=false)=>{
-  const data=await call('save',{cat:'Чай',name,body:'Прекрасный чай',grade:'A',image,xpMeta:{added:true,first:999,own:true}},copy);
+  const data=await call('save',{cat:'Чай',name,body:'Прекрасный чай',grade:'A',image,xpMeta:{added:true,first:999,own:true,originalAt:'2099-01-01'}},copy);
   const own=data.entries20.find(r=>r.author==='self'&&r.name===name);
   assert(own.xpMeta&&(!own.xpMeta.first||own.xpMeta.first<=data.xpNow));return own.xpMeta
  };
@@ -52,6 +52,28 @@ async function run(db){
  assert.equal((await call('get')).entries20[0].xpMeta,undefined);
  const legacy=await save('Улун');
  assert.deepEqual(legacy,{first:null,own:false,added:false,shared:false});
+ // Upgrade with a real null-first row already present. A subsequent edit
+ // must not backfill the timestamp from that earlier edit.
+ await db.exec('reset role');
+ const origin=sql('20261215010000_udtl_xp_origin');
+ await db.exec(origin);await db.exec(origin);
+ await as(a);
+ await assert.rejects(db.exec('select original_at from udtl_xp.ratings'),/permission denied/);
+ assert.deepEqual(await save('Улун'),legacy);
+ await db.exec(`reset role;
+  insert into public.mock(account,cat,name,grade,photo,at) values
+    ('${a}','Чай','Ройбуш','B','/9j/red','2026-12-14T09:00:00Z'),
+    ('${a}','Чай','Матча','A','/9j/green','2026-12-15T00:12:00Z')`);
+ await as(a);
+ for(const [name,at] of [['Ройбуш','2026-12-14T09:00:00Z'],['Матча','2026-12-15T00:12:00Z']]){
+  const firstEdit=await save(name);
+  assert.equal(firstEdit.first,null);
+  assert.equal(firstEdit.originalAt,at);
+  assert.equal((await save(name,'/9j/replace')).originalAt,at);
+  const row=(await call('get')).entries20.find(r=>r.name===name);
+  assert.notEqual(row.at,at);
+  assert.equal(row.xpMeta.originalAt,at);
+ }
  const created=await save('Мята','/9j/green');
  assert(created.added&&created.own&&created.first>1000000000000&&!created.shared);
  assert.deepEqual(await save('Мята'),created);
@@ -70,6 +92,7 @@ async function run(db){
  const shared=(await call('get')).entries20.filter(r=>r.name==='Мята');
  assert.equal(shared.length,2);
  assert.deepEqual(shared.find(r=>r.author==='other').xpMeta,created);
+ assert.equal((await call('get')).entries20.find(r=>r.name==='Ройбуш').xpMeta.originalAt,'2026-12-14T09:00:00Z');
  await as(c);
  assert((await call('get')).entries20.every(r=>!r.xpMeta));
  assert.equal((await save('Мята','/9j/green2')).own,false);

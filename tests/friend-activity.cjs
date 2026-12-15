@@ -8,6 +8,23 @@ const rating=i=>({...tea,author:'alice',nick:friend.name,image:photo(i),name:'Ч
 const rows=Array.from({length:31},(_,i)=>rating(i+1));
 const other=Array.from({length:8},(_,i)=>({...rating(16),author:'other'+i,image:photo(i+100),
  at:i?tea.at+20000+i:tea.at,body:'Другой отзыв',nick:friend.name}));
+async function editedReviews(browser){
+ const edits=[{...rating(1),xpMeta:{first:null}},{...rating(2),xpMeta:{first:null,originalAt:'2026-12-14T11:00:00Z'}}];
+ const {page:p,errors}=await openPage(browser,320,edits);
+ await p.addInitScript(person=>{
+  window.socialRPC=async op=>op==='view'?person:{id:'987654321',items:[person]};
+  window.communityMock=async({op})=>op==='feed'?{data:{friends:[person]}}:{error:'offline'}
+ },{...friend,photos:edits.map(r=>r.image)});
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await p.click('[data-rank-view=friends]');await p.waitForSelector('.feed-review');
+ assert.equal(await p.locator('.feed-review').count(),2);
+ assert.equal(await p.locator('.feed-level').count(),0);
+ await p.locator('.feed-person').first().click();await p.waitForSelector('#peer .mine-row');
+ assert.equal(await p.textContent('#peer .level-line span'),'0 XP');
+ assert.equal(await p.textContent('#peer .level-row small'),'Достижения · 2 из 12');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS edited pre-reset reviews appear in the feed without a new level or friend XP')
+}
 async function run(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[...other,...rows]);
  p.setDefaultTimeout(11000);
@@ -79,5 +96,5 @@ async function run(browser,width){
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{for(const width of [320,390,900])await run(browser,width)}finally{await browser.close()}
+ try{await editedReviews(browser);for(const width of [320,390,900])await run(browser,width)}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
