@@ -25,7 +25,7 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('.account + #achievements .level-row .cup-badge').count(),1);
   assert.equal(await p.locator('#achievements + #demo-cups').count(),1);
   await p.click('#demo-gallery');
-  assert.equal(await p.locator('.cup-tile.locked').count(),9);
+  assert.equal(await p.locator('.cup-tile.locked').count(),14);
   await p.click('#levels-back');
   await p.click('#achievements .level-link');
   await p.click('#achievements-back');
@@ -35,7 +35,7 @@ const assert=require('node:assert/strict');
   await p.waitForSelector('#xp-notice.promoted');
   assert.equal(await p.locator('.cup-dialog').count(),0);
   await p.reload();await ready();assert.equal(await xp(),'40 XP');
-  await p.click('#demo-max');assert.equal(await xp(),'900 XP');
+  await p.click('#demo-max');assert.equal(await xp(),'2000 XP');
   console.log('PASS custom amount, level-up, reload and max');
   // Record stages atomically. The pause between two levels is only 260ms.
   await p.evaluate(()=>{
@@ -58,7 +58,7 @@ const assert=require('node:assert/strict');
   await p.click('#demo-all');
   await p.waitForSelector('.cup-auto[aria-pressed=true]');
   await p.waitForSelector('.cup-auto[aria-pressed=false]',{timeout:150000});
-  const expected=Array.from({length:10},(_,i)=>['playing','still'].map(s=>(i+1)+':'+s)).flat();
+  const expected=Array.from({length:15},(_,i)=>['playing','still'].map(s=>(i+1)+':'+s)).flat();
   assert.deepEqual(await p.evaluate(()=>window.stages),expected);
   assert.deepEqual(await p.evaluate(()=>window.upgrades),[]);
   assert.equal(await p.locator('.cup-art canvas').count(),1);
@@ -70,15 +70,15 @@ const assert=require('node:assert/strict');
   });
   assert.equal(await p.locator('.cup-return,#xp-notice').count(),0);
   await p.waitForSelector('#achievements [data-upgrade]',{state:'detached',timeout:45000});
-  assert.deepEqual(await p.evaluate(()=>window.upgrades),[1,2,3,4,5,6,7,8,9,10]);
+  assert.deepEqual(await p.evaluate(()=>window.upgrades),Array.from({length:15},(_,i)=>i+1));
   assert.equal(await p.evaluate(()=>window.badgeNodes.size),1);
   await p.click('#demo-gallery');
   assert.equal(await p.locator('.cup-tile .awaiting').count(),0);
-  assert.equal(await p.locator('[data-cup]').count(),10);
+  assert.equal(await p.locator('[data-cup]').count(),15);
   await p.click('#levels-back');await p.click('#demo-reset');
   await p.reload();await ready();assert.equal(await xp(),'0 XP');
   await p.click('#demo-watch');await p.waitForSelector('.cup-art[data-playback=playing]');
   assert.deepEqual(errors,[]);
-  console.log('PASS 10 full 3D and badge transitions, final icons, reset and no external requests')
+  console.log('PASS 15 full 3D and badge transitions, final icons, reset and no external requests')
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

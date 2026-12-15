@@ -1,4 +1,4 @@
-// Original 2D illustrations. Coordinates are shared by all ten poses.
+// Original 2D illustrations. Coordinates are shared by all poses.
 // A fractional level redraws the same curves in between their two poses.
 const cupBadges=(()=>{
  'use strict';
@@ -16,7 +16,9 @@ const cupBadges=(()=>{
  }
  function shape(n,d){
   const p=new Path2D();
-  if(n===10){
+  if(n>=11){
+   p.roundRect(d,d,256-2*d,256-2*d,Math.max(4,70-d))
+  }else if(n===10){
    const b=256-d,k=48+d*.55,l=256-k;
    p.moveTo(k,d);p.lineTo(l,d);p.lineTo(b,k);p.lineTo(b,l);p.lineTo(l,b);
    p.lineTo(k,b);p.lineTo(d,l);p.lineTo(d,k);p.closePath()
@@ -54,7 +56,9 @@ const cupBadges=(()=>{
     ['#fff0c7','#f7b468','#9c4929'],['#fffefa','#fbe4b7','#b37748'],
     ['#fff4d3','#ffe8ab','#b37445'],['#ffeed1','#f3ac52','#853c23'],
     ['#9fffff','#149bf5','#102e8d'],['#f5ffff','#00ecff','#0047bc'],
-    ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc']][n];
+    ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc'],
+    ['#ffffff','#aaddec','#46759c'],['#bafbff','#157de7','#082d86'],['#fffbd8','#ff8bb5','#592398'],
+    ['#e1ddff','#44395d','#0d0a22'],['#c4faff','#ff81d3','#412799']][n];
   const [light,mid,dark]=colors;
   const steel=diag('#ffb6fa','#fffbd9','#4cefff','#635aff','#fdaaff','#fff','#73cfff','#3846bd','#e09dff','#ffe8b7','#78f7ff');
   band(4,vertical(mid,dark),n<6?brown:navy,4);
@@ -116,6 +120,14 @@ const cupBadges=(()=>{
    band(18,steel,'#ecfbff',2);
    path('M-5 121L94 -4H132L-5 146ZM162 264L264 123V168L197 264Z','#fff9');
    path('M5 87V60Q6 10 62 6H103M245 190Q240 239 186 243','#ffffff',3)
+  }else if(n>=11){
+   const spectral=diag('#7b48db','#16e6fa','#86ffe2','#ffda67','#ff648b','#ba52ff','#4a85ff');
+   const obsidian=diag('#040721','#49436e','#13102c','#8071a7','#0a0722','#2f2343','#08051f');
+   band(6,n===15?steel:n===14?obsidian:n===13?spectral:diag(dark,light,mid,dark,light),light,2);
+   band(12,n>=14?obsidian:n===13?spectral:diag(mid,dark,mid,light,mid),dark,2);
+   band(17,n===15?steel:n>=13?spectral:vertical(light,mid,light),light,1.8);
+   path('M17 53Q25 16 70 11H129M239 193Q231 235 193 241','#ffffffba',4);
+   path('M31 49Q41 25 68 23M245 74V132','#ffffff97',2)
   }else{
    // Crown, pavilion and alternating triangular reflections of a cut-glass rim.
    const vertices=d=>{
@@ -134,13 +146,15 @@ const cupBadges=(()=>{
    c.strokeStyle='#e2ffff';c.lineWidth=5;c.stroke(outer)
   }
   c.restore();
-  const inset=[0,24,23,21,21,21,22,22,24,24,25][n];
+  const inset=[0,24,23,21,21,21,22,22,24,24,25,24,24,24,24,24][n];
   band(inset-3,n<6?dark:navy,n===9?'#fff':light,2.1);
   const backdrops=[null,['#351f26','#86503c','#ec9a52'],['#452836','#974c35','#ffd18a'],
    ['#692f22','#c8763b','#fff5bc'],['#622d22','#da7839','#ffdc89'],
    ['#603441','#bf5b32','#ffcc7c'],['#052653','#1068a2','#f8c575'],
    ['#001e61','#0068c4','#52f5ff'],['#0b1165','#0535a6','#00ddfe'],
-   ['#210e52','#5429a7','#fa96ff'],['#061b58','#0765a7','#69faff']][n];
+   ['#210e52','#5429a7','#fa96ff'],['#061b58','#0765a7','#69faff'],
+   ['#1a344f','#3977a1','#b7f4ff'],['#031751','#1251ad','#3edaf5'],['#151951','#4445aa','#e677cb'],
+   ['#0f0b20','#372e67','#8a81db'],['#1b1044','#5331a3','#55fcff']][n];
   const [top,deep,floor]=backdrops;
   const well=shape(n,inset);
   c.save();c.clip(well);
@@ -198,6 +212,14 @@ const cupBadges=(()=>{
    case 9:{
     const x=-330+670*u;
     a.moveTo(-400,-4);a.lineTo(x+260,-4);a.lineTo(x,260);a.lineTo(-400,260);a.closePath();break
+   }
+   case 11:a.rect(-3,-3,264*u,262);break;
+   case 12:a.rect(-3,260-267*u,262,267*u);break;
+   case 13:a.arc(128,128,u*195,0,2*pi);break;
+   case 14:a.rect(-3,128-137*u,262,274*u);break;
+   case 15:{
+    const x=-270+540*u;
+    a.moveTo(-5,-5);a.lineTo(x,-5);a.lineTo(x+265,262);a.lineTo(-5,262);a.closePath();break
    }
    case 10:{
     const at=i=>[128+Math.cos(i*pi/12)*365*progress(t,.04+(i%2)*.23,.74+(i%2)*.18),
@@ -281,6 +303,20 @@ const cupBadges=(()=>{
     for(const [x,y,a] of [[41,58,.15],[142,65,.27],[99,149,.4],[216,201,.55]])shine(x,y,24,pulse(a,a+.32));
     break
    }
+   case 11:{
+    const x=256*progress(t,.09,.82);
+    c.globalAlpha=pulse(.12,.85);
+    c.beginPath();c.moveTo(x,7);c.lineTo(x,252);stroke('#ffb585',3);
+    shine(x,141,19);break
+   }
+   case 12:case 13:case 14:case 15:{
+    const u=progress(t,.11,.82);
+    for(let j=0;j<6;j++){
+     const a=j*pi/3+u*pi*(n===13?2:1),r=n===14?15+109*u:98;
+     shine(128+r*Math.sin(a),128+r*Math.cos(a),n===15?19:13,pulse(.11,.87))
+    }
+    break
+   }
    case 10:
     for(let j=0;j<11;j++){
      const u=progress(t,.12+.03*j,.71+.025*j),a=(j+1)*pi/12;
@@ -294,7 +330,7 @@ const cupBadges=(()=>{
   }
   c.restore()
  }
- const duration=n=>[0,1.26,1.72,1.58,1.3,1.51,1.7,1.84,1.52,1.82,2.14][n];
+ const duration=n=>[0,1.26,1.72,1.58,1.3,1.51,1.7,1.84,1.52,1.82,2.14,1.84,1.62,1.91,1.67,2.07][n];
  function paint(canvas,n,t=1){
   const c=canvas.getContext('2d'),side=canvas.width,scale=side/256;
   const u=Math.max(0,Math.min(1,t)),from=Math.max(1,n-1);
@@ -325,6 +361,8 @@ const cupBadges=(()=>{
   const ruined=1-phase(2,.05,.52),clean=phase(3,.1,.76);
   const lid=phase(4,.06,.55),tube=phase(5,.07,.68),base=phase(6,.03,.43),logo=phase(6,.26,.61);
   const paint=phase(7),big=phase(8),metal=phase(9),glass=phase(10,.04,.89);
+  const tall=phase(11,.06,.47),etched=phase(11,.4,.87),blue=phase(12),spectrum=phase(13);
+  const bands=phase(14),film=phase(15,.17,.81);
   const ink='#342438',cream='#fff4d5',dark='#073860';
   c.save();
   c.translate(128,128);c.scale(.845,.845);c.translate(-128,-128);
@@ -367,7 +405,7 @@ const cupBadges=(()=>{
   }
   c.rotate(-.128*ruined+.13*dip);
   const y=-73+15*ruined-9*big,h=78-6*ruined+12*big;
-  const w=86+6*big-3*glass,b=62+10*big-6*glass;
+  const w=86+6*big-3*glass-23*tall,b=62+10*big-6*glass;
   const foot=h+7;
   if(base){
    c.save();c.translate(-300*(1-base),foot);
@@ -378,7 +416,11 @@ const cupBadges=(()=>{
   const wall=new Path2D();
   wall.moveTo(-w,y);
   // Crumpled kraft paper folds back out. The same lower corners form the later facets.
-  function curve(x1,y1,x2,y2,x3,y3){wall.bezierCurveTo(x1,y1,x2,y2,x3,y3)}
+  function curve(x1,y1,x2,y2,x3,y3){
+   // Preserve the vertical tangents of the cylindrical highball.
+   const slide=x=>x*(1-tall)+Math.sign(x)*b*tall;
+   wall.bezierCurveTo(slide(x1),y1,slide(x2),y2,slide(x3),y3)
+  }
   curve(-w+11+39*ruined,y+51,-b-9-24*ruined,h-75,-b-6+11*ruined,h-49);
   curve(-b-4-20*ruined,h-30,-b-4,h-11,-b,h);
   curve(-b+4,h+24-7*glass,b-4,h+24-7*glass,b,h);
@@ -418,10 +460,30 @@ const cupBadges=(()=>{
    path('M-97 -62Q0 -32 97 -62L93 -43Q0 -19 -93 -43Z','#104e8f');
    path('M-93 -44Q0 -17 93 -44M-75 79Q0 101 75 79',null,5,'#c6fbff')
   });
+  const prism=grad(-71,75,65,-48,'#3230a6','#24d6ff','#8342e0','#fc53ad','#ffb04a','#30c5df','#1654dc');
+  const quartz=across(-70,140,'#171627','#5d5071','#151129','#090826','#776e94','#100b24','#241e48');
+  over(tall,()=>{
+   fill(wall,across(-66,132,'#0d5792','#ebffff','#649bb9','#9bcce4','#477da9','#d6ffff','#276999'));
+   over(blue,()=>fill(wall,across(-66,132,'#052775','#229dff','#0354b6','#0869ba','#003279','#3cdfff','#072e86')));
+   over(spectrum,()=>{
+    fill(wall,prism);
+    path('M-80 -51C-19 -99 38 86 79 31V68C25 88 -26 -63 -80 1Z','#350c883c');
+    path('M-73 52Q-33 -6 21 24T85 -12V13Q59 50 12 33T-76 85Z','#afffff52')
+   });
+   path('M-58 -63L-53 78M48 -63V78',null,5,'#fbffffaf');
+   path('M-67 65Q0 88 67 65L67 87Q0 111 -67 87Z','#81eaff7a',4,'#e1ffffda')
+  });
   path('M-76 -96L-58 -86L-42 80L-51 80Z','#fffbe947');
   path('M-62 -40L-57 -12',null,6,'#fffcddc9');
   path('M80 -56L61 90L47 94Q75 12 61 -55Z','#17143326');
   c.restore();fill(wall,null,7,paint>.55?dark:ink);
+  if(bands){
+   for(const side of [-1,1]){
+    c.save();c.translate(0,side*(side>0?77:53)*bands);c.scale(1,bands);
+    path('M-71 -7Q0 9 71 -7V8Q0 26 -71 8Z',quartz,4,'#100d24');
+    path('M-64 -4Q0 9 64 -4',null,2,'#aca6cf');c.restore()
+   }
+  }
   for(const [i,[x,z,r]] of [[-30,-6,-.27],[27,38,.22]].entries()){
    const stick=phase(2,.23+i*.18,.57+i*.19),peel=phase(3,.14+i*.175,.56+i*.16);
    c.save();c.translate(x,z);c.rotate(r);
@@ -452,6 +514,10 @@ const cupBadges=(()=>{
    over(big,()=>fill(cap,tinted,7,dark));
    oval(0,-18,82,18,'#fff0c8',5,'#9b6343');
    over(big,()=>oval(0,-18,82,18,grad(0,-36,0,-1,'#c5ffff','#00d5fc'),5,dark));
+   over(film,()=>{
+    fill(cap,chrome,6,dark);
+    oval(0,-18,82,18,grad(-67,-30,65,-2,'#bbffff','#7169ef','#ff7fb2','#ffe87d','#8ffff8'),4,dark)
+   });
    path('M-87 0Q-43 19 86 0',null,5,cream);
    path('M-64 -19Q-54 -26 -24 -26',null,6,'#fff');
    oval(0,-18,19,7,'#263143');
@@ -463,13 +529,16 @@ const cupBadges=(()=>{
     fill(stem,null,30,ink);fill(stem,null,19,'#fff8dd');
     over(big,()=>{c.lineCap='butt';c.setLineDash([14,12]);fill(stem,null,19,'#207de3')});
     over(metal,()=>fill(stem,null,20,grad(0,-86,0,-25,'#fe94f9','#fffcdf','#45cdff','#903aff','#b5ffff','#ff9798')));
+    over(tall,()=>fill(stem,null,20,grad(-6,-43,12,-36,'#98defc','#faffff','#68a5bd')));
+    over(film,()=>fill(stem,null,20,grad(0,-82,28,-34,'#fe94f9','#fffcdf','#45cdff','#903aff','#b5ffff','#ff9798')));
     path('M-5 -28V-49Q-5 -80 27 -80H49',null,4,'#ffffffcd');
     oval(56,-75,6,12,'#183959',4,ink);c.restore()
    }
    c.restore()
   }
   c.restore();
-  if(logo&&!silhouette){
+  if(logo&&!silhouette&&tall<1){
+   c.save();c.globalAlpha*=1-tall;
    c.save();c.translate(192*(1-logo),14-51*Math.sin(logo*pi));c.rotate(-2.87*(1-logo));
    const grow=1+.101*big+(n===6?.21*hit(.61,.78):0);c.scale(grow,grow);
    over(1-glass,()=>oval(0,0,44,44,'#082c66',5,metal>.5?chrome:cream));
@@ -479,9 +548,16 @@ const cupBadges=(()=>{
    over(metal,()=>fill(sign,null,6,chrome));
    path('M-12 -1Q-6 3 2 0T12 -1L10 15H-10Z','#12edff');
    over(glass,()=>fill(sign,null,6,'#efffff'));
-   c.restore()
+   c.restore();c.restore()
   }
-  over(metal,()=>{gem(-45,2,12);gem(63,y-81,10)});
+  over(etched,()=>{
+   c.beginPath();c.rect(-62,-32,124*etched,80);c.clip();
+   c.textAlign='center';c.font='900 35px "DejaVu Sans",Arial,sans-serif';
+   c.strokeStyle='#102448';c.lineWidth=6;c.strokeText('UDTL',0,17,108);
+   c.fillStyle='#edffff';c.fillText('UDTL',0,17,108);
+   over(film,()=>{c.fillStyle=across(-55,110,'#62fdff','#fd72fa','#ffef96','#70ffff','#fb9fff');c.fillText('UDTL',0,17,108)})
+  });
+  over(metal,()=>{gem(-45,-2-28*tall,12);gem(63,y-81,10)});
   over(glass,()=>{gem(58,45,14);gem(-23,70,7)});
   c.restore()
  }
