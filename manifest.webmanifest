@@ -1,7 +1,7 @@
 {
   "name": "UDTL — Universal Drink Tier List",
   "short_name": "UDTL",
-  "start_url": "./index.html?v=0.57.5",
+  "start_url": "./index.html?v=0.57.6",
   "scope": "./",
   "display": "standalone",
   "background_color": "#030d2e",
