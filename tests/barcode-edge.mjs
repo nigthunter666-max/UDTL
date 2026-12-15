@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const keys={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
-let serve,storage=false;
+let serve,moderator=false;
+const storage=new Set();
 globalThis.Deno={env:{get:k=>keys[k]},serve:callback=>{serve=callback}};
 const media=new Map(),entry={author:'self',name:'Тест',cat:'Вода',image:'a'.repeat(36)};
-const bucket='udtl-drink-codes-v1';
+const bucket='udtl-drink-codes-v1',catalogue='udtl-catalogue-v1';
 const reply=(data,status=200)=>Response.json(data,{status});
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
@@ -24,15 +25,28 @@ globalThis.fetch=async (url,options)=>{
   const jpeg=Buffer.alloc(64);jpeg.set([255,216,255]);
   return new Response(jpeg,{headers:{'content-type':'image/jpeg'}})
  }
+ if(path==='/rest/v1/rpc/udtl_tiers21'){
+  assert.equal(token,'Bearer client');
+  return reply({mod:moderator,entries20:[]})
+ }
  if(token!=='Bearer test-service')throw Error('wrong session');
- if(path==='/storage/v1/bucket/'+bucket)return storage?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
+ if(path.startsWith('/storage/v1/bucket/'))return storage.has(path.split('/').pop())?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
  if(path==='/storage/v1/bucket'&&req.method==='POST'){
-  const {public:pub,id}=await req.json();assert.equal(pub,false);assert.equal(id,bucket);storage=true;return reply({name:bucket})
+  const {public:pub,id}=await req.json();assert.equal(pub,false);assert([bucket,catalogue].includes(id));storage.add(id);return reply({name:id})
  }
  if(path.startsWith('/storage/v1/object/')){
-  const id=path.split(bucket+'/')[1];
+  if(path.endsWith('/list/'+catalogue)){
+   const {prefix}=await req.json();
+   assert.equal(prefix,'pending');
+   return reply([...media.keys()].filter(k=>k.startsWith(catalogue+'/pending/')).map(k=>({name:k.split('/').at(-1)})))
+  }
+  if(req.method==='DELETE'){
+   for(const prefix of (await req.json()).prefixes)media.delete(catalogue+'/'+prefix);
+   return reply([])
+  }
+  const id=path.split('/object/')[1].replace(/^authenticated\//,'');
   if(req.method==='GET'){
-   if(!storage)return reply({message:'Bucket not found',statusCode:'404',code:'NoSuchBucket'},400);
+   if(!storage.has(id.split('/')[0]))return reply({message:'Bucket not found',statusCode:'404',code:'NoSuchBucket'},400);
    if(!media.has(id))return reply({message:'Object not found',statusCode:'404',code:'NoSuchKey'},400);
    return reply(media.get(id));
   }
@@ -48,8 +62,8 @@ const source=readFileSync(moduleUrl,'utf8')
  .replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('./registry.mjs',new URL('./registry.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
-const send=async(op,code)=>{
- const req=new Request('https://mock.test/functions/v1/drink-barcode',{method:'POST',headers:{origin:'https://nigthunter666-max.github.io',authorization:'Bearer client','content-type':'application/json'},body:JSON.stringify({op,code,photo:entry.image})});
+const send=async(op,code,extra={})=>{
+ const req=new Request('https://mock.test/functions/v1/drink-barcode',{method:'POST',headers:{origin:'https://nigthunter666-max.github.io',authorization:'Bearer client','content-type':'application/json'},body:JSON.stringify({op,code,photo:entry.image,...extra})});
  const result=await serve(req);return await result.json()
 };
 assert.deepEqual(await send('lookup','96385074'),{drink:null});
@@ -60,6 +74,23 @@ for(const code of ['96385074','4006381333931']){
  assert.deepEqual(result.drink,drink);assert(result.image.startsWith('/9j/'));
  assert.deepEqual(await send('lookup',code),{drink});
 }
-assert.equal(media.size,2);
+assert.equal([...media.keys()].filter(p=>p.startsWith(bucket+'/codes/')).length,2);
+assert.equal([...media.keys()].filter(p=>p.startsWith(catalogue+'/photos/')).length,1);
 assert.equal((await send('product','96385073')).error,'invalid_code');
 console.log('PASS real Supabase client, isolated simulated transport, first-use private bucket, catalogue registration and lookup')
+
+const missing='4690363226269';
+const sample=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
+assert.deepEqual(await send('suggest',missing,{consent:true,image:sample}),{status:'sent'});
+assert.deepEqual(await send('queue',null,{mod:true}),{error:'forbidden'});
+moderator=true;
+const [row]=(await send('queue')).items;
+assert.equal(row.code,'0'+missing);
+const label={name:'Тестовый образец',cat:'Энергетики'};
+assert.deepEqual(await send('approve',missing,{...label,id:row.id}),{status:'approved'});
+assert.deepEqual(await send('queue'),{items:[]});
+moderator=false;
+const approved=await send('product',missing);
+assert.deepEqual(approved.drink,{udtl:'0'+missing,...label});
+assert(approved.image.startsWith('/9j/'));
+console.log('PASS private catalogue bucket, caller role, proposal, approval, removal and independent image retrieval')

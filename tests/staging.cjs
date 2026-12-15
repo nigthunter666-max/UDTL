@@ -42,7 +42,7 @@ async function run(){
   const first=await visit(375);
   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
   await first.setInputFiles('#scan-photo','tests/fixtures/upca.png');
-  await first.getByText(/доступны только тестовые напитки/).waitFor();
+  await first.getByText(/Товара пока нет в каталоге/).waitFor();
   assert.equal(await first.innerText('#scan-read strong'),'036000291452');
   assert(await first.locator('#scan-action').isHidden());
   await first.click('#scanner .dismiss');await first.click('nav [data-tab="0"]');

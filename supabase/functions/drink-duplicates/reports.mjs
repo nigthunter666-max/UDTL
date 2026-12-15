@@ -1,6 +1,6 @@
 // Canonical names must match the browser before applying moderator decisions.
 const key=x=>x.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,'');
-const categories=new Set([
+export const categories=new Set([
  'Вода','Газированные напитки','Соки','Энергетики','Квас','Морсы','Компоты','Спортивные напитки',
  'Чай','Кофе','Какао','Цикорий',
  'Молоко','Кисломолочные напитки','Растительные напитки',

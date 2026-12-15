@@ -1,4 +1,4 @@
-import {gtin} from '../drink-barcode/registry.mjs';
+import {gtin} from '../drink-barcode/product.mjs';
 import {catalogueEntry} from '../drink-duplicates/reports.mjs';
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 
@@ -46,8 +46,8 @@ async function digest(bytes:Uint8Array){
 // A standard JPEG comment makes even identical thumbnails distinct, without
 // exposing the account or a URL. Byte-identical retries use the same object.
 // The name of the private object is derived solely from the stored preview.
-async function mark(thumb:Uint8Array,actor:string,request:string,off:string){
-  const tag=encode('UDTL59:'+await digest(encode(actor+':'+request))+':OFF:'+off);
+async function mark(thumb:Uint8Array,actor:string,request:string,source:string){
+  const tag=encode('UDTL59:'+await digest(encode(actor+':'+request))+source);
   const bytes=new Uint8Array(thumb.length+4+tag.length);
   bytes.set([255,216,255,254,0,tag.length+2]);
   bytes.set(tag,6);bytes.set(thumb.subarray(2),6+tag.length);
@@ -121,7 +121,7 @@ Deno.serve(async req=>{
     if(lookup.error)return response(503,{error:'registry'});
     const product=catalogueEntry(JSON.parse(await lookup.data.text()));
     const label=catalogueEntry({cat,name});
-    if(!product.off||gtin(product.off)!==code||product.name!==label.name||product.cat!==label.cat||
+    if(gtin(product.off||product.udtl)!==code||product.name!==label.name||product.cat!==label.cat||
        jpeg.length>115000||await digest(jpeg)!==product.sha)return response(403,{error:'product_mismatch'});
     if(cat==='Вода'&&name.startsWith('[UDTL2:')){
       const label=name.match(/^\[UDTL2:([^\]]{2,32})\] /)?.[1];
@@ -135,7 +135,7 @@ Deno.serve(async req=>{
         return response(200,{status:400,error:{code:'P0001',message:'bad_category'}})
     }
     // Never use a caller-supplied preview. The catalogue JPEG is already small.
-    const thumb=await mark(jpeg,user.data.user.id,input.request,product.off);
+    const thumb=await mark(jpeg,user.data.user.id,input.request,product.off?':OFF:'+product.off:':UDTL:'+code);
     const rpc=input.xp===true?'udtl_xp57':'udtl_tiers21';
     const path=await objectPath(thumb);
     const store=await images();

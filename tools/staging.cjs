@@ -28,7 +28,18 @@ function browserClient(drawLabel){
     indexedDB.deleteDatabase('udtl-drafts-v1:staging-user');
     return {}
    }},
-  functions:{invoke:(name,options)=>request('fn',name,options.body,options.signal)},
+  functions:{async invoke(name,options){
+   let body=options.body;
+   if(body instanceof FormData){
+    const data=new Uint8Array(await body.get('photo').arrayBuffer());
+    let raw='';
+    for(let i=0;i<data.length;i+=16384)raw+=String.fromCharCode(...data.subarray(i,i+16384));
+    body={entry:JSON.parse(body.get('entry')),image:btoa(raw)}
+   }
+   const result=await request('fn',name,body,options.signal);
+   if(result.data?.sample)result.data.image=drawLabel('#136fb6','#98cfee','ТЕСТ');
+   return result
+  }},
   rpc:async(name,args)=>{
    const response=await request('rpc',name,args);
    if(args.op==='photo'&&response.data?.label)response.data=drawLabel(...response.data.label);
@@ -64,6 +75,7 @@ function stageHTML(original,drawLabel,revision){
 }
 
 async function createStage(){
+ const catalogue=await require('./staging-catalogue.cjs')();
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
@@ -80,10 +92,12 @@ async function createStage(){
  for(const name of ['media.js','experience.js','cup-levels.js','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/groove.mp3','scanner/v2/reader.mjs','studio/v1/processor.js','studio/v1/ort.wasm.min.js',
-   'studio/v1/ort-wasm-simd-threaded.mjs','studio/v1/ort-wasm-simd-threaded.wasm','studio/v1/u2netp.onnx']){
+   'studio/v1/ort-wasm-simd-threaded.mjs','studio/v1/ort-wasm-simd-threaded.wasm','studio/v1/u2netp.onnx',
+   'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
+   'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
   assets.set('/'+name,read(name))
  }
- assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,version:manifest.start_url.split('v=').pop()}));
+ assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
  const sessions=new Map();
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
@@ -112,10 +126,11 @@ async function createStage(){
    for(const [key,item] of sessions)if(now-item.last>8*3600000)sessions.delete(key);
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{client:fixture().supabase.createClient(),last:now})
+    const client=fixture().supabase.createClient();
+    sessions.set(id,{client,invoke:catalogue.session(client),last:now})
    }
    const item=sessions.get(id);item.last=now;
-   const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.client.functions.invoke(name,{body:args});
+   const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}
  })

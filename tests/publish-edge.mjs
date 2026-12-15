@@ -44,7 +44,7 @@ globalThis.fetch=async (url,options)=>{
 const moduleUrl=new URL('../supabase/functions/publish-rating/index.ts',import.meta.url);
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
 const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2.120.0',sdk)
- .replace('../drink-barcode/registry.mjs',new URL('../drink-barcode/registry.mjs',moduleUrl).href)
+ .replace('../drink-barcode/product.mjs',new URL('../drink-barcode/product.mjs',moduleUrl).href)
  .replace('../drink-duplicates/reports.mjs',new URL('../drink-duplicates/reports.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const fields={name:'Мандарин',cat:'Лимонады',grade:'C',body:'Очень быстро приедается.\nВторую не возьму.'};
@@ -136,3 +136,11 @@ assert.equal((await send({...corrected,name:'[UDTL1:G] Черноголовка 
 assert.equal((await send(corrected)).status,200);
 assert.equal(writes.at(-1).args.name,corrected.name);
 console.log('PASS publishing a corrected label against the original pinned product without relaxing flavour validation')
+delete record.off;
+record.udtl='04006381333931';
+assert.equal((await send({...corrected,code:record.udtl},edited)).status,403);
+assert.equal((await send({...corrected,code:record.udtl,xp:true})).status,200);
+const comment=Buffer.from(writes.at(-1).args.image,'base64').subarray(77,97).toString();
+assert.equal(comment,':UDTL:'+record.udtl);
+assert.equal(writes.at(-1).catalog_photo,true);
+console.log('PASS approved UDTL JPEG pin and correct attribution')

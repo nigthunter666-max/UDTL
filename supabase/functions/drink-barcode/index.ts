@@ -6,8 +6,6 @@ const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
 const storage = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
-const bucket = 'udtl-drink-codes-v1';
-const objects = storage.from(bucket);
 const headers = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -18,35 +16,50 @@ const response = (status:number,data:object)=>Response.json(data,{headers,status
 function missing(error:{message:string,status?:number,statusCode?:string|number}) {
   return ['NoSuchKey','NoSuchBucket','404'].includes(String(error.statusCode)) || error.status===404 || /^(?:Bucket |Object |The resource was )?not found\.?$/i.test(error.message);
 }
-let ready=false;
-async function ensureBucket() {
-  if(ready)return;
-  const {data,error}=await storage.getBucket(bucket);
-  if(error&&!missing(error))throw error;
-  if(!data){
-    await storage.createBucket(bucket,{public:false,fileSizeLimit:2048,allowedMimeTypes:['application/json']});
-    const result=await storage.getBucket(bucket);
-    if(!result.data||result.data.public)throw Error('storage');
-  } else if(data.public)throw Error('storage');
-  ready=true;
-}
-const store = {
-  async read(path:string) {
+function privateFiles(bucket:string,fileSizeLimit:number){
+  const objects=storage.from(bucket);
+  let ready=false;
+  async function ensureBucket(){
+    if(ready)return;
+    const {data,error}=await storage.getBucket(bucket);
+    if(error&&!missing(error))throw error;
+    if(!data){
+      await storage.createBucket(bucket,{public:false,fileSizeLimit,allowedMimeTypes:['application/json']});
+      const result=await storage.getBucket(bucket);
+      if(!result.data||result.data.public)throw Error('storage');
+    }else if(data.public)throw Error('storage');
+    ready=true
+  }
+  async function read(path:string){
     const {data,error}=await objects.download(path,{}, {cache:'no-store'});
     if(error){if(missing(error))return null;throw error}
-    return JSON.parse(await data.text());
-  },
-  async insert(path:string,value:object) {
-    await ensureBucket();
-    const {error}=await objects.upload(path,JSON.stringify(value),{
-      contentType:'application/json',cacheControl:'0',upsert:false
-    });
-    if(!error)return value;
-    const winner=await store.read(path);
-    if(!winner)throw error;
-    return winner;
+    return JSON.parse(await data.text())
   }
-};
+  return {
+    read,
+    async insert(path:string,value:object){
+      await ensureBucket();
+      const {error}=await objects.upload(path,JSON.stringify(value),{
+        contentType:'application/json',cacheControl:'0',upsert:false
+      });
+      if(!error)return value;
+      const winner=await read(path);
+      if(!winner)throw error;
+      return winner
+    },
+    async pending(){
+      await ensureBucket();
+      const {data,error}=await objects.list('pending',{limit:5,sortBy:{column:'created_at',order:'asc'}});
+      if(error)throw error;
+      return data.map(file=>file.name)
+    },
+    async remove(path:string){
+      const {error}=await objects.remove([path]);
+      if(error)throw error
+    }
+  }
+}
+const store={...privateFiles('udtl-drink-codes-v1',2048),files:privateFiles('udtl-catalogue-v1',160000)};
 
 Deno.serve(async req=>{
   if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
@@ -55,13 +68,32 @@ Deno.serve(async req=>{
   const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return response(401,{error:'auth'});
   if(!req.headers.get('content-type')?.startsWith('application/json')||
-    Number(req.headers.get('content-length'))>1024)return response(400,{error:'request'});
+    Number(req.headers.get('content-length'))>160000)return response(400,{error:'request'});
   try {
     const client=createClient(url,anon,{auth,global:{headers:{Authorization:'Bearer '+token}}});
     const session=await client.auth.getUser(token);
     if(!session.data.user||session.error)return response(401,{error:'auth'});
-    const input=await req.json().catch(()=>null);
-    const result=await resolveCode(input,store);
+    const reader=req.body?.getReader();
+    if(!reader)return response(400,{error:'request'});
+    const bytes=new Uint8Array(160000);
+    let used=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(used+value.length>bytes.length){await reader.cancel();return response(413,{error:'request'})}
+      bytes.set(value,used);used+=value.length
+    }
+    let input;
+    try{input=JSON.parse(new TextDecoder().decode(bytes.subarray(0,used)))}catch{return response(400,{error:'request'})}
+    const result=await resolveCode(input,store,{
+      actor:session.data.user.id,
+      async isModerator(){
+        // This call always uses the caller's JWT, never the Storage service key.
+        const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
+        if(error)throw error;
+        return data?.mod===true
+      }
+    });
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

@@ -5,3 +5,6 @@ studio/v1/*.wasm binary linguist-vendored
 studio/v1/*.onnx binary linguist-vendored
 scanner/*/reader.mjs binary linguist-vendored
 vendor/supabase-js/*/supabase.js binary linguist-vendored
+scanner/ocr/*.js binary linguist-vendored
+scanner/ocr/*.gz binary linguist-vendored
+supabase/functions/drink-barcode/catalogue.json linguist-generated
