@@ -132,13 +132,16 @@ async function extremes(browser,names){
    assert.equal(await p.locator('#open-categories').count(),0);
    assert.equal(await p.locator('.collection').count(),names.length);
    const title=p.locator('[data-cat="Газированные напитки"] .collection-title');
-   for(const width of [320,520,800]){
+   for(const width of [320,340,520,800]){
     await p.setViewportSize({width,height:760});
-    assert.equal(await title.evaluate(el=>{
+    for(const font of ['', 'DejaVu Sans'])assert.equal(await title.evaluate((el,font)=>{
+     el.style.fontFamily=font;
      const word=document.createRange();
      word.setStart(el.firstChild,0);word.setEnd(el.firstChild,el.textContent.indexOf(' '));
-     return word.getClientRects().length
-    }),1)
+     const lines=word.getClientRects().length;
+     el.style.removeProperty('font-family');
+     return lines
+    },font),1,'Газированные must fit at '+width+'px with '+(font||'the default font'))
    }
    await p.setViewportSize({width:320,height:760});
    for(const category of ['Цикорий','Газированные напитки','Лимонады','Соджу','Водка','Саке']){
