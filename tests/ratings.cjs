@@ -16,7 +16,7 @@ const old = { ...tea, grade:'F', at:'10', body:'Старая запись' };
 const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'Лёгкий вкус' };
 
 function mock(entries20) {
-  const state = { entries20, tasteVersion:1,canDeleteReview:true, xpNow:Date.UTC(2026,11,16)+3600000, identity:{nick:'Ира'}, archive:[] };
+  const state = { get xpBonus(){return window.mockXPBonus},entries20, tasteVersion:1,canDeleteReview:true, xpNow:Date.UTC(2026,11,16)+3600000, identity:{nick:'Ира'}, archive:[] };
   window.publishRating=row=>state.entries20.unshift(row);
   const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
   window.photoCalls=[];window.inFlight=0;window.peak=0;

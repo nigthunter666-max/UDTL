@@ -4,11 +4,10 @@ import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJP
 import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
 import {gtin,identify,photoURL,archiveURL} from './product.mjs';
-export {catalogueRevision};
 export {trackMisses} from './misses.mjs';
 export {gtin, identify} from './product.mjs';
 const fields='code,product_name_ru,product_name,product_name_en,generic_name,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
-const headers={'User-Agent':'UDTL/0.83 (https://github.com/nigthunter666-max/UDTL)'};
+const headers={'User-Agent':'UDTL/0.82 (https://github.com/nigthunter666-max/UDTL)'};
 async function request(url,limit,photo=false){
   const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(6500)});
   if(res.status===404)return null;

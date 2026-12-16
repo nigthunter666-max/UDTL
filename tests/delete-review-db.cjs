@@ -78,6 +78,16 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  // Roll out the new ledger over a database containing legacy rows.
  const rewards=sql('20261216000000_udtl_reward_history');
  await db.exec('reset role');await db.exec(rewards);await db.exec(rewards);
+ await db.exec(sql('20261216150000_udtl_xp_bonuses'));
+ const grantBonus="insert into udtl_xp.bonuses(account,award_id,points) values('"+a+"',gen_random_uuid(),100)";
+ await db.exec(grantBonus);
+ await db.exec('insert into udtl_xp.bonuses select * from udtl_xp.bonuses on conflict do nothing');
+ await as(a);
+ assert.equal((await call('get')).xpBonus,100);
+ await assert.rejects(db.exec(grantBonus),/permission denied/);
+ await as(b);
+ assert.equal((await call('get')).xpBonus,0);
+ await db.exec('reset role');
  const ready=await status();
  assert.equal(ready.authenticated_execute,true);assert.equal(ready.history,true);
  assert.equal(ready.reports_capability,true);
