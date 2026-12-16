@@ -15,6 +15,14 @@ const pictograms={
  clear:['Водка','Джин','Саке','Соджу','Текила'],spirit:['Ликёры','Виски','Ром','Коньяк','Настойки','Бренди','Алкогольные коктейли']
 };
 export const byCategory=new Map(Object.entries(pictograms).flatMap(([art,cats])=>cats.map(cat=>[cat,art])));
+const sources=[
+ /^https:\/\/lavka\.yandex\.ru\/good\/[a-z\d._%-]+$/i,
+ /^https:\/\/napitki\.ru\/catalog\/items\/[a-z\d._%-]+\/$/i,
+ /^https:\/\/www\.ladogaspb\.ru\/catalog\/[a-z]+\/\d+\/$/i,
+ /^https:\/\/marketplace\.pepsico\.digital\/api\/product\/[1-9]\d*$/,
+ /^https:\/\/vodovoz\.ru\/catalog\/[a-z\d_-]+\/[1-9]\d*\/$/,
+ /^https:\/\/vodaexpress\.ru\/catalog\/(?:voda-v-melkoy-tare|napitki_soki_limonady\/limonady)\/[a-z\d_-]+\/[a-z\d_-]+\/$/
+];
 export const retail=new Map();
 for(const [code,cat,name,source] of records){
  const id=gtin(code),art=byCategory.get(cat);
@@ -22,6 +30,6 @@ for(const [code,cat,name,source] of records){
     name.length>90||catalogueEntry({cat,name}).name!==name||ref({cat,name}).endsWith(':')||
     /[<>]|\[UDTL|https?:|�/i.test(name))throw Error('Check retail label '+code);
  const off='https://world.openfoodfacts.org/product/'+code;
- if(source!==off&&!/^https:\/\/(?:lavka\.yandex\.ru\/good\/[a-z\d._%-]+|napitki\.ru\/catalog\/items\/[a-z\d._%-]+\/|www\.ladogaspb\.ru\/catalog\/[a-z]+\/\d+\/)$/i.test(source))throw Error('Check source '+source);
+ if(source!==off&&!sources.some(pattern=>pattern.test(source)))throw Error('Check source '+source);
  retail.set(id,{code,cat,name,source,art})
 }

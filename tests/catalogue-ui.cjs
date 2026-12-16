@@ -164,6 +164,26 @@ async function run(){
   assert.equal(await p.textContent('h1'),yogurt);
   assert(await p.locator('#edit').isVisible());
   console.log('PASS five Russian-market categories and shared rating on a second yogurt barcode');
+  for(const [code,name,cat] of [
+   ['46007742','Черноголовка Байкал','Газированные напитки'],
+   ['4600286110774','Сенежская негазированная','Вода']
+  ]){
+   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+   await scan(code);
+   assert.equal(await p.textContent('.product-card h2'),name);
+   assert.equal(await p.textContent('.product-cat'),cat);
+   await p.getByText('Иллюстрация UDTL').waitFor()
+  }
+  await require('./scan.cjs').taste(p);
+  await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4600286110477');await p.waitForSelector('.drink-info');
+  assert.equal(await p.textContent('h1'),'Сенежская негазированная');
+  assert(await p.locator('#edit').isVisible());
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4600286001638');
+  assert.equal(await p.textContent('.product-card h2'),'Сенежская газированная');
+  console.log('PASS EAN-8, shared still water rating across sizes and separate sparkling water');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4600494521218');
   assert.equal(await p.textContent('.product-card h2'),'Adrenaline Rush Джуси орандж');
