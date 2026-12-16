@@ -3,6 +3,14 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  const migration=sql('20261215180000_udtl_delete_review');
+ const check=fs.readFileSync(path.join(__dirname,'../tools/review-readiness.sql'),'utf8');
+ const status=async()=>(await db.query(check)).rows[0].udtl_review_status;
+ await db.exec('reset role');
+ const start=await status();
+ assert.equal(start.delete_rpc,false);assert.equal(start.authenticated_execute,false);
+ assert.equal(start.catalogue,true);assert.equal(start.history,false);
+ assert.equal(start.candidates['public.mock'].columns.image,'uuid');
+ assert(!JSON.stringify(start).includes('Улун'));
  const remove=args=>one('select public.udtl_delete_review($1::jsonb) x',[JSON.stringify(args)]);
  const mint=s=>s.entries20.filter(r=>r.name==='Мята');
  const mine=async()=>{
@@ -11,6 +19,8 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  };
  await as(a);await sync();const target=await mine();
  await db.exec('reset role');await db.exec(migration);
+ const pending=await status();
+ assert.equal(pending.delete_rpc,true);assert.equal(pending.bindings.ratings,false);
  await as(a);await assert.rejects(remove(target),/review_storage_unavailable/);
  assert.equal((await call('get')).canDeleteReview,false);
  await db.exec(`reset role;
@@ -68,6 +78,10 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  // Roll out the new ledger over a database containing legacy rows.
  const rewards=sql('20261216000000_udtl_reward_history');
  await db.exec('reset role');await db.exec(rewards);await db.exec(rewards);
+ const ready=await status();
+ assert.equal(ready.authenticated_execute,true);assert.equal(ready.history,true);
+ assert.equal(ready.reports_capability,true);
+ assert.deepEqual(ready.bindings,{ratings:true,comments:true,reactions:true});
  await as(a);
  await assert.rejects(db.exec('select * from udtl_xp.receipts'),/permission denied/);
  await assert.rejects(db.exec("select udtl_xp.udtl_xp57('get')"),/permission denied/);

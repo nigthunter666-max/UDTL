@@ -40,6 +40,7 @@ function mock(entries20) {
         window.writes++;
         if(window.holdRemoval)await window.holdRemoval;
         if(window.mode==='error')return {error:Error('offline')};
+        if(window.mode==='rejected')return {status:400,error:{code:'P0001',message:'private details'}};
         if(window.mode==='unsupported')return {error:{message:'unavailable',code:'PGRST202'}};
         if(window.mode==='stale')return {data:structuredClone({...state,deleted:args.image})};
         if(window.mode==='conflict')return {error:{message:'changed_review',code:'P0001'},status:409};

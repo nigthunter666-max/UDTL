@@ -42,8 +42,23 @@ async function check(browser,width){
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS',width,'single soda ranking, legacy aliases, both reviews, one vote, old bookmarks and exact edit key')
 }
+async function nativeEdit(browser){
+ const row={...tea,cat,name:title,body:'Мандарин'};
+ const {page:p,errors}=await openPage(browser,375,[row]);
+ await p.click('[data-cat]');await p.click('.tile');await edit(p);
+ await p.fill('#body','Правка');
+ await p.evaluate(()=>window.onRatingSave=()=>({status:400,error:{code:'P0001',message:'bad_category'}}));
+ await p.click('#send');await p.getByText(/EDIT-P0001/).waitFor();
+ assert.equal(await p.evaluate(()=>window.writes),1,'an edit must never retry as a new legacy category');
+ await p.evaluate(row=>window.mockRows=[row],{...row,cat:old});
+ await p.click('#send');await p.getByText(/Отзыв изменился/).waitFor();
+ assert.equal(await p.evaluate(()=>window.writes),1,'same display name but a different underlying category');
+ assert.equal(await p.inputValue('#body'),'Правка');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS native soda edit never retries against another category or overwrites a changed key')
+}
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{for(const width of [320,390])await check(browser,width)}finally{await browser.close()}
+ try{await nativeEdit(browser);for(const width of [320,390])await check(browser,width)}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

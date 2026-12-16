@@ -20,7 +20,7 @@ async function rollout(browser,legacyXP){
  assert.equal(await p.locator('.taste-panel').count(),0);
  await p.click('[data-grade=B]');await p.fill('#body','Очень лёгкий вкус.');
  await p.click('#send');await p.click('.tile');
- assert.equal(await p.getAttribute('#delete-review','aria-label'),'Удалить текст отзыва');
+ assert.equal(await p.locator('#delete-review,#clear-review-text').count(),0);
  await p.click('#edit');await p.waitForSelector('.product-card');
  assert.equal(await p.locator('.taste-panel,#scanner').count(),0);
  await p.fill('#body','');
@@ -40,7 +40,10 @@ async function rollout(browser,legacyXP){
  }
  await p.click('.tile');await p.click('#edit');
  assert.equal(await p.locator('#change-category').count(),0);
- await p.click('#delete-review');await p.click('#confirm-removal');
+ assert.equal(await p.locator('#delete-review').count(),0);
+ await p.click('#clear-review-text');
+ assert.equal(await p.textContent('#confirm-removal'),'Удалить текст');
+ await p.click('#confirm-removal');
  await p.waitForSelector('.my-score');
  assert.equal(await p.textContent('.my-score .rank'),'B');
  assert.equal(await p.locator('.review').count(),1);

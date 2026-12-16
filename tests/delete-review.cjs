@@ -10,7 +10,72 @@ async function card(browser,width,entries=rows){
  return ctx
 }
 const writes=page=>page.evaluate(()=>window.writes);
+// Same path as a pre-merge soda review opened from Add → Scan.
+// Each change of server capability requires a new deliberate choice.
+async function compatibility(browser){
+ const row={...mine,cat:'Лимонады',name:'Черноголовка &quot;Мандарин&quot;',grade:'C',body:'Приятный мандариновый вкус'};
+ const {page:p,tab,errors}=await openPage(browser,375,[row]);
+ await require('./scan.cjs').register(p,{'4006381333931':{cat:'Газированные напитки',name:'Черноголовка «Мандарин»'}});
+ await p.addInitScript(()=>{
+  window.noTaste=!sessionStorage.upgraded;
+  window.calls=[];
+  window.onRatingSave=args=>{
+   window.calls.push(args);
+   return {status:400,error:{code:'P0001',message:'private details'}}
+  }
+ });
+ async function scan(){
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await tab(2);await p.click('.scan-start button');await p.setInputFiles('#scan-photo','tests/fixtures/ean13.png');
+  await p.waitForSelector('#to-add');
+  assert.match(await p.innerText('.post-body'),/мандариновый вкус/)
+ }
+ await scan();
+ assert.equal(await p.locator('#delete-review,#clear-review-text').count(),0);
+ await p.click('#edit');
+ assert.equal(await p.locator('#delete-review,#scanner').count(),0);
+ assert.match(await p.innerText('.removal-note'),/Можно удалить только текст/);
+ assert.equal(await writes(p),0);
+ await p.click('#clear-review-text');await p.click('#confirm-removal');
+ await p.locator('#remove-dialog').waitFor({state:'detached'});
+ const error=await p.innerText('#error');
+ assert.match(error,/отклонил удаление текста/);
+ assert.match(error,/CLEAR-P0001/);
+ assert.doesNotMatch(error,/SAVE|упаковк|анкет|private|штрихкод/i);
+ assert.equal(await p.inputValue('#body'),row.body);
+ assert.equal(await p.locator('.review-removal,.post-removed').count(),0);
+ assert.deepEqual(await p.evaluate(()=>window.calls),[{cat:row.cat,name:row.name,body:'',grade:'C',image:null}]);
+ await p.fill('#body','Правка');
+ await p.click('#send');await p.getByText(/EDIT-P0001/).waitFor();
+ assert.equal(await p.inputValue('#body'),'Правка');
+ assert.doesNotMatch(await p.innerText('#error'),/SAVE|упаковк|анкет|private|штрихкод/i);
+ await p.click('#clear-review-text');await p.evaluate(()=>window.noTaste=false);
+ await p.click('#confirm-removal');
+ await p.getByText(/Теперь доступно полное удаление/).waitFor();
+ assert.equal(await writes(p),2);
+ await p.evaluate(()=>sessionStorage.upgraded='yes');
+ await scan();
+ await p.click('#delete-review');await p.evaluate(()=>window.noTaste=true);
+ await p.click('#confirm-removal');await p.getByText(/Полное удаление пока недоступно/).waitFor();
+ assert.equal(await writes(p),0);
+ await p.evaluate(()=>{window.noTaste=false;window.mode='rejected'});
+ await p.click('#delete-review');await p.click('#confirm-removal');
+ await p.getByText(/DELETE-P0001/).waitFor();
+ assert.doesNotMatch(await p.innerText('#error'),/SAVE|упаковк|анкет|private|штрихкод/i);
+ assert.equal(await writes(p),1);
+ assert.equal(await p.locator('.review-removal,.post-removed').count(),0);
+ assert.match(await p.innerText('.post-body'),/мандариновый вкус/);
+ await p.evaluate(()=>window.mode='live');
+ await p.click('#delete-review');await p.click('#confirm-removal');
+ await p.waitForSelector('.post-removed');
+ await p.waitForSelector('.scan-start');
+ assert.equal(await writes(p),2);
+ assert.deepEqual(await p.evaluate(()=>window.calls),[]);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS scanned legacy review: text edit, P0001, server changes, exact key, full deletion without save')
+}
 async function run(browser){
+ await compatibility(browser);
  const {page,errors}=await card(browser,320);
  assert.equal(await page.textContent('.line b'),'73,3 из 100');
  await page.evaluate(()=>{
