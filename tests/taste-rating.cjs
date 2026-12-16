@@ -20,11 +20,15 @@ async function rollout(browser,legacyXP){
  assert.equal(await p.locator('.taste-panel').count(),0);
  await p.click('[data-grade=B]');await p.fill('#body','Очень лёгкий вкус.');
  await p.click('#send');await p.click('.tile');
- assert.equal(await p.locator('#delete-review').count(),0);
+ assert.equal(await p.getAttribute('#delete-review','aria-label'),'Удалить текст отзыва');
  await p.click('#edit');await p.waitForSelector('.product-card');
  assert.equal(await p.locator('.taste-panel,#scanner').count(),0);
- await p.fill('#body','');await p.click('#send');
- assert.match(await p.textContent('#error'),/Удаление пока недоступно/);
+ await p.fill('#body','');
+ assert.equal(await p.textContent('#send'),'Удалить текст отзыва');
+ let prompt;
+ p.once('dialog',d=>{prompt=d.message();return d.dismiss()});await p.click('#send');
+ assert.match(prompt,/Оценка B и фото останутся/);
+ assert.equal(await p.evaluate(()=>window.writes),1);
  await p.fill('#body','После обеда');await p.click('#send');await p.waitForSelector('.tile');
  const direct=await p.evaluate(()=>window.submissions);
  assert.equal(direct.length,2);
@@ -32,15 +36,23 @@ async function rollout(browser,legacyXP){
   assert.equal(rpc,legacyXP?'udtl_tiers21':'udtl_xp57');
   assert.deepEqual(Object.keys(args).sort(),['body','cat','grade','image','name'])
  }
+ await p.click('.tile');await p.click('#edit');
+ assert.equal(await p.locator('#change-category').count(),0);
+ p.once('dialog',d=>d.accept());await p.click('#delete-review');
+ await p.waitForSelector('.my-score');
+ assert.equal(await p.textContent('.my-score .rank'),'B');
+ assert.equal(await p.locator('.review').count(),1);
+ assert.equal(await p.evaluate(()=>window.submissions[2].args.body),'');
+ assert.equal(await p.evaluate(()=>window.submissions[2].args.image),null);
  await tab(2);await p.click('.scan-start button');await p.setInputFiles('#scan-photo','tests/fixtures/ean8.png');
  await p.waitForSelector('.product-card');await p.click('[data-grade=A]');
  await p.click('#send');await p.waitForSelector('.tile[title="Матча"]');
- assert.equal(await p.evaluate(()=>window.writes),3);
- assert.equal(await p.evaluate(()=>window.submissions[2].args.taste),undefined);
+ assert.equal(await p.evaluate(()=>window.writes),4);
+ assert.equal(await p.evaluate(()=>window.submissions[3].args.taste),undefined);
  await p.click('.tile[title="Матча"]');await p.click('#edit');await p.fill('#body','Зелёный');
  await p.evaluate(()=>window.noTaste=false);await p.click('#send');
  await p.getByText(/Теперь нужно оценить вкус/).first().waitFor();
- assert.equal(await p.evaluate(()=>window.writes),3);
+ assert.equal(await p.evaluate(()=>window.writes),4);
  assert.equal(await p.inputValue('#body'),'Зелёный');
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS legacy server',legacyXP?'without XP':'with XP','scan, mismatch, save, edit, upload and safe switchover')
