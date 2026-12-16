@@ -102,6 +102,51 @@ async function checkBackup(db){
  assert.deepEqual(await digest(),expected);
  console.log('PASS private backup, storage guard, corrupt archive rollback, exact temporary restore, access controls and no overwrite');
 }
+async function checkTimestampUpgrade(db,catalogue,rows){
+ // Reproduce the original five migrations on the disposable pre-installation backup.
+ const version='20261216093500_udtl_review_timestamp';
+ const patch=read('supabase/migrations/'+version+'.sql');
+ const baseline=activate.slice(0,activate.indexOf('-- '+version))+
+   activate.slice(activate.indexOf('-- entries20.image and the discussion key'));
+ await db.exec(baseline);
+ await db.exec(catalogue.replace("'at',e.stamp","'at',extract(epoch from e.stamp)*1000"));
+ await db.exec("update udtl_private.entries21 set stamp='2026-12-15 07:55:41.123456+00'");
+ const before=await rows(db);
+ const one=async(s,params=[])=>(await db.query(s,params)).rows[0].v;
+ const author=async()=>{
+  await db.exec('set role authenticated');
+  await one("select set_config('request.jwt.claim.sub',$1,false) v",[a])
+ };
+ const remove=entry=>one('select public.udtl_delete_review($1::jsonb) v',[JSON.stringify(entry)]);
+ const history=async()=>one("select public.udtl_xp57('get')->'xpHistory' v");
+ const acl=()=>one("select proacl::text v from pg_proc where oid='udtl_xp.udtl_delete_review(jsonb)'::regprocedure");
+ const grants=await acl();
+ await author();
+ const entry=(await one("select public.udtl_xp57('get')->'entries20' v")).find(r=>r.author==='self');
+ assert.equal(entry.at,1797321341123.456);
+ await assert.rejects(remove(entry),/changed_review/,'a JSON number loses trailing zeroes in the browser');
+ assert.deepEqual(await history(),[]);
+ await db.exec('reset role');
+ for(let i=0;i<2;i++)assert.equal((await db.exec(patch)).at(-1).rows[0].udtl_review_update,'REVIEW_TIME_OK');
+ assert.equal(await acl(),grants);
+ assert.deepEqual(await rows(db),before);
+ await author();
+ for(const at of [entry.at+0.001,Math.trunc(entry.at),String(entry.at),null]){
+  await assert.rejects(remove({...entry,at}),/changed_review/);
+ }
+ assert.deepEqual(await history(),[]);
+ const saved=await remove(entry);
+ assert.equal(saved.deleted,id);
+ assert.equal(saved.xpHistory.length,1);
+ assert.equal(saved.entries20.length,1);
+ assert.equal(saved.entries20[0].image,second);
+ // The installer must leave a custom implementation untouched.
+ await db.exec("reset role; create or replace function udtl_xp.udtl_delete_review(args jsonb) returns jsonb language sql security definer as $$select '{}'::jsonb$$");
+ await assert.rejects(db.exec(patch),/unexpected_review_implementation/);
+ await db.exec('rollback');
+ assert.deepEqual(await one("select udtl_xp.udtl_delete_review('{}') v"),{});
+ console.log('PASS upgrade from old RPC, exact numeric timestamp, real microsecond conflict, private grants and custom body guard');
+}
 async function test(db){
  const one=async(s,params=[])=>(await db.query(s,params)).rows[0].v;
  const state=async()=>one("select public.udtl_xp57('get') v");
@@ -157,6 +202,7 @@ async function test(db){
  assert.equal(entry.image,id);
  assert.equal((await state()).canDeleteReview,true);
  await assert.rejects(remove({...entry,grade:'S'}),/changed_review/);
+ await assert.rejects(remove({...entry,at:entry.at+'0'}),/changed_review/);
  await role(b);await assert.rejects(remove(entry),/changed_review/);
  await role(a);const result=await remove(entry);
  assert.equal(result.deleted,id);
@@ -193,7 +239,8 @@ async function test(db){
  const recovered=await PGlite.create({loadDataDir:backup});
  try{
    assert.deepEqual(await rows(recovered),original);
-   assert.equal((await recovered.query("select to_regnamespace('udtl_xp') v")).rows[0].v,null)
+   assert.equal((await recovered.query("select to_regnamespace('udtl_xp') v")).rows[0].v,null);
+   await checkTimestampUpgrade(recovered,catalogue,rows)
  }finally{await recovered.close()}
  console.log('PASS recovery from pre-installation backup in disposable database');
 }

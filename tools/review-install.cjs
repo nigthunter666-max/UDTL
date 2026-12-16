@@ -7,10 +7,12 @@ const sources=[
  '20261215010000_udtl_xp_origin',
  '20261215180000_udtl_delete_review',
  '20261215190000_udtl_taste',
- '20261216000000_udtl_reward_history'
+ '20261216000000_udtl_reward_history',
+ '20261216093500_udtl_review_timestamp'
 ];
 function body(name){
- const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations',name+'.sql'),'utf8');
+ const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations',name+'.sql'),'utf8')
+  .replace(/\nselect 'REVIEW_TIME_OK' as udtl_review_update;\s*$/, '\n');
  const match=sql.match(/^begin;\nset local lock_timeout='4s';\n([\s\S]+)\nnotify pgrst,'reload schema';\ncommit;\s*$/m);
  if(!match||!sql.endsWith(match[0])||!/^(?:--[^\n]*\n)*$/.test(sql.slice(0,match.index))||
     /^\s*(begin|commit|rollback|end transaction|start transaction)\s*;/im.test(match[1]))
