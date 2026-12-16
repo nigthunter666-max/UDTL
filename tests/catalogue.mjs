@@ -40,10 +40,10 @@ const rows=await buildIndex(data);
 assert.equal(rows.length,data.stats.codes);
 const searchResults=(query,filters={})=>search(rows,{query,...filters});
 const scanOnly=[...retail.values()].filter(item=>item.unit);
-assert.equal(searchResults('',{ru:true}).total,data.stats.russia-scanOnly.length);
+assert.equal(searchResults('',{ru:true}).total,data.stats.russia-scanOnly.filter(item=>item.market==='RU').length);
 assert(scanOnly.length>0);
-for(const {code,cat,name,unit} of scanOnly){
- assert.deepEqual(searchResults(code,{cat,ru:true}).items,[{code,cat,name}]);
+for(const {code,cat,name,unit,market} of scanOnly){
+ assert.deepEqual(searchResults(code,{cat,ru:true}).items,market==='RU'?[{code,cat,name}]:[]);
  assert.deepEqual(searchResults(gtin(code)).items,[{code,cat,name}]);
  assert(!searchResults(name).items.some(item=>item.code===code));
  assert(!searchResults(code.slice(0,10)).items.some(item=>item.code===code));
@@ -221,8 +221,28 @@ for(const [cat,query,code] of [
  assert(results.items.some(entry=>entry.code===code&&entry.name===name),query);
  assert.deepEqual(searchResults(gtin(code),{ru:true}).items,[{code,cat,name}])
 }
+// A GS1 prefix is not a sales-market tag. Both forms of the same barcode
+// must remain scannable even when the Russian browse filter excludes it.
+for(const [code,market,name] of [
+ ['4607042438738','RU','Добрый Апельсин'],
+ ['4600494313165','RU','Pepsi'],
+ ['4810285003988','BY','Лидский Хлебный'],
+ ['4810065006949','BY','Рогачёв Кефир 2,5%'],
+ ['4600494666544','KZ','Любимый Малиновая нежность'],
+ ['4870055000166','KZ','FoodMaster Кефир 2,5%'],
+ ['4870001157913','KZ','Asu негазированная']
+]){
+ const id=gtin(code),item=retail.get(id);
+ assert.equal(item.market,market,code);
+ const expected=[{code,name,cat:item.cat}];
+ assert.deepEqual(searchResults(code).items,expected);
+ assert.deepEqual(searchResults(id,{ru:true}).items,market==='RU'?expected:[]);
+ assert.equal((await seededProduct(id)).name,name);
+}
 const ratingKey=async code=>ref(await seededProduct(gtin(code)));
 for(const [a,b] of [
+ ['4690502003409','4690502003423'],['4810285003988','4810285004015'],
+ ['4870001157906','4870001157913'],['4870055000166','4870207312154'],
  ['4600682054993','4600682055006'],['4610316843114','5056784907023'],
  ['5449000157959','5449000122186'],['7640157157054','4660676060164'],
  ['5056784918197','5060896621265'],['6974497110167','5056784908228'],
@@ -294,6 +314,8 @@ for(const [a,b] of [
  ['4640001732652','4640001732669'],['4601241028424','4601241028455'],
  ['4670167512515','4670167512560'],['4660114240677','4660114240806'],
  ['4600286110774','4600286001638'],['4610011501913','4610011501937'],
+ ['4690502003409','4690502003416'],['4810285003988','4810285006736'],
+ ['4810065006949','4810065008042'],['4870001157913','4870001157920'],
  ['4600682054993','4600682055020'],['4600494681622','4600494681660'],
  ['5056784917015','5056784915202'],
  ['4600494692543','4600494692567'],['4600494692567','4600494692581'],
@@ -338,9 +360,9 @@ for(let i=0;i<data.blocks.length;i++){
    assert([16,17,18,49].includes(flags));
    assert.equal(!!(flags&32),!!retail.get(id)?.unit);
    assert.equal(file,byCategory.get(cat));
-   assert.equal(!!(flags&1),retail.has(id));
-   if(flags&1){
-    const item=retail.get(id);
+   const item=retail.get(id);
+   assert.equal(!!(flags&1),item?.market==='RU',code);
+   if(item){
     assert.deepEqual([code,cat,name,file],[item.code,item.cat,item.name,item.art])
    }
    assert(!raw&&!label);

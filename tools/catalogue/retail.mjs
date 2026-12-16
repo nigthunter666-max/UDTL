@@ -25,7 +25,10 @@ const sources=[
  /^https:\/\/vodaexpress\.ru\/catalog\/(?:voda-v-melkoy-tare|napitki_soki_limonady\/limonady)\/[a-z\d_-]+\/[a-z\d_-]+\/$/
 ];
 export const retail=new Map();
-for(const [code,cat,name,source] of records){
+// Older rows describe the Russian selection. Keep the optional selection
+// separate from the GS1 prefix, which cannot identify a sales market.
+for(const [code,cat,name,source,market='RU'] of records){
+ if(!['RU','BY','KZ'].includes(market))throw Error('Check market '+code);
  const id=gtin(code),art=byCategory.get(cat);
  if(!id||retail.has(id)||!categories.has(cat)||!Object.hasOwn(illustrations,art)||
     name.length>90||catalogueEntry({cat,name}).name!==name||ref({cat,name}).endsWith(':')||
@@ -34,7 +37,7 @@ for(const [code,cat,name,source] of records){
  // The directory may list an EAN under its zero-padded GTIN-14.
  const barcodeList=number=>'https://barcode-list.ru/barcode/RU/barcode-'+number+'/'+encodeURIComponent('Поиск.htm');
  if(source!==off&&source!==barcodeList(code)&&source!==barcodeList(id)&&!sources.some(pattern=>pattern.test(source)))throw Error('Check source '+source);
- retail.set(id,{code,cat,name,source,art})
+ retail.set(id,{code,cat,name,source,art,market})
 }
 
 // A pack with one known flavour opens its existing drink only on an exact

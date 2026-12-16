@@ -98,7 +98,7 @@ for(const [code,cat,name,file,raw,rotation] of reviewed){
  const id=gtin(code);
  if(!id||!(file==='archive'?archiveURL(code,raw):frontURL(code,file))||reviewedIds.has(id))throw Error('Invalid review '+code);
  reviewedIds.add(id);
- const ru=reviewedInRussia.has(code)||!!markets[code]?.source||retail.has(id);
+ const ru=reviewedInRussia.has(code)||!!markets[code]?.source||retail.get(id)?.market==='RU';
  if(raw!==undefined&&(!Number.isSafeInteger(raw)||raw<1))throw Error('Check archive photo '+code);
  if(rotation!==undefined){
   if(!raw||![3,6,8].includes(rotation))throw Error('Check orientation '+code);
@@ -119,15 +119,16 @@ for(const [code,{label}] of Object.entries(markets)){
 // Apply supplemental data after the original deduplication pass. New
 // guesses cannot displace an existing label or change its rating key.
 const illustrated=new Set(),existingKeys=new Set();
-for(const [id,{code,cat,name,art,unit}] of retail){
+for(const [id,{code,cat,name,art,unit,market}] of retail){
  const current=items.get(id);
  if(current){
   if(unit||current[1]!==cat||current[2]!==name)throw Error('Retail conflict '+code);
-  current[4]=true;continue
+  if(market==='RU')current[4]=true;
+  continue
  }
  if(conflicts.has(id))throw Error('Ambiguous code '+code);
  illustrated.add(id);
- items.set(id,[code,cat,name,art,true,false,true])
+ items.set(id,[code,cat,name,art,market==='RU',false,true])
 }
 for(const [,cat,name] of items.values())existingKeys.add(ref({cat,name}));
 const ambiguous=new Set(),singleton=new Set();

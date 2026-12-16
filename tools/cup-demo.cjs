@@ -105,14 +105,16 @@ module.exports=function buildCupDemo(html){
  html=html.replaceAll('offline-demo','offline-cups-v55');
  inject("localStorage.removeItem('udtl-library-v1:offline-cups-v55');","localStorage.removeItem('udtl-library-v1:offline-cups-v55');localStorage.removeItem('udtl-demo-cups-xp-v1');");
  inject("лайм.','self'","лайм.'");inject("'COLD','','self'","'COLD'");
- inject('function playerProgress(rows,self=false){','const demoCups=('+cupDemo.toString()+')();\nfunction playerProgress(rows,self=false){');
- inject('const xp=earned+bonus;','const xp=earned+bonus+(self?demoCups.bonus:0);');
+ inject('function playerProgress(rows){','const demoCups=('+cupDemo.toString()+')();\nfunction playerProgress(rows,bonus=demoCups.bonus){');
+ inject('const {totals:xpTotals,tasks,xp}=udtlXP.calculate(eligible,xpClock(),canonical,rows);',
+  'const {totals:xpTotals,tasks,xp:earned}=udtlXP.calculate(eligible,xpClock(),canonical,rows);const xp=earned+bonus;');
+ html=html.replaceAll('playerProgress(ratings)','playerProgress(ratings,0)');
  inject("const ledger=ledgerKeys.map","const ledger=(demoCups.bonus?'<div class=\"xp-sum\"><span class=\"grow\">Опыт в демо</span><b>'+demoCups.bonus+' XP</b></div>':'')+ledgerKeys.map");
  // Keep the profile's own level row and its 3D button in place.
  inject(`id="achievements" class="surface level-card">'+row+`,`id="achievements" class="surface level-card">'+row+demoCups.actions()+`);
  inject('identityCard(nick(),state.avatar,progress,true)+shortcuts(lists)',
   'identityCard(nick(),state.avatar,progress,true)+demoCups.markup(progress)+shortcuts(lists)');
  inject("$('profile-level').onclick=$('achievements')","demoCups.bind(from);\n $('achievements')");
- inject('else rank();\ninstallAndroidBack();','else profile();\ninstallAndroidBack();');
+ inject('else rank();\nrefreshDirectory(true);','else profile();\nrefreshDirectory(true);');
  return html
 };

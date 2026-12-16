@@ -297,18 +297,7 @@ node tools/build-demo.cjs cups.html --cups
 
 `workshop/badges.js` рисует и анимирует 2D-значки через Canvas. В приложении нет общего изображения с закрытыми уровнями. Проверки видимости работают в интерфейсе. Код отрисовки хранится в клиентском приложении. Команда `node tools/render-cups.cjs /tmp/udtl-badges.png` создаёт лист иллюстраций для проверки разработчиком.
 
-Three.js r186 (MIT) рисует модель на фоне в цветах активной темы. При смене темы меняются и фон, и отражения в стекле. Звук синтезируется через Web Audio. При просмотре подряд играет музыка из `workshop/groove.mp3`. Если WebGL 2 недоступен, мастерская показывает 2D-значок выбранного уровня. Сборка демо встраивает библиотеку, музыку и модели в HTML.
-
-Версии Three.js и esbuild зафиксированы в `tools/ci`. Для пересборки `workshop/three.min.js` и `workshop/LICENSE-three` выполните команды из корня проекта.
-
-```sh
-npm ci --prefix tools/ci --ignore-scripts --no-audit --no-fund
-node tools/ci/build-three.cjs
-node tools/ci/build-three.cjs --check
-NODE_PATH="$PWD/tools/ci/node_modules" node tests/workshop.cjs --renderer
-```
-
-Список экспортов для мастерской находится в `tools/ci/build-three.cjs`. При обновлении библиотеки поменяйте и версию в адресе скрипта в `index.html`. Тест `--renderer` проверяет 15 моделей, переходы, значки и режим без WebGL 2. Для запуска в WebKit задайте путь к исполняемому файлу в `WEBKIT_PATH`.
+Three.js (MIT) рисует модель на фоне в цветах активной темы. При смене темы меняются и фон, и отражения в стекле. Звук синтезируется через Web Audio. При просмотре подряд играет музыка из `workshop/groove.mp3`. На устройствах без WebGL остаётся плоская иллюстрация. Сборка демо встраивает библиотеку, музыку и модели в HTML.
 
 Для тестов нужны Node.js, Playwright и Chromium. При использовании системного Chromium задайте путь к исполняемому файлу в `CHROMIUM_PATH`.
 
