@@ -103,6 +103,28 @@ for(const [code,cat] of [
 assert.equal((await seededProduct(gtin('3068320103624'))).url,frontURL('3068320103624','front_fr.3.400'));
 assert.equal((await seededProduct(gtin('4600338002521'))).name,'ФрутоНяня Яблоко и слива с мякотью');
 console.log('PASS France-only filter, mixed markets, Russian retail evidence and retained photos');
+// Compare the actual rating keys from the packaged data. Different pack
+// sizes share a rating, while juice, nectar, colour and sweetness matter.
+const sameRating=[
+ ['8600169600220','8600169600251'],
+ ['4607050699947','4610083740227','4610083741262'],
+ ['8594730331609','8594730331616'],
+ ['4670155802765','4670155802802'],
+ ['4620031821595','4620031821601']
+];
+const separateRatings=[
+ ['4670155802802','4650075420362'],
+ ['4620031821595','4620031821670','4620031821236','4620031821625'],
+ ['4620002056841','4620002056858','4620002056865'],
+ ['4630037255775','4630037257892'],
+ ['7808765735945','7808765756230']
+];
+for(const codes of [...sameRating,...separateRatings]){
+ const labels=await exactCodes(data,codes);
+ assert.deepEqual(labels.map(r=>r?.code),codes);
+ assert.equal(new Set(labels.map(ref)).size,sameRating.includes(codes)?1:codes.length,codes.join(', '))
+}
+console.log('PASS single rating for bottle sizes and separate keys for juice, nectar, colour and sweetness');
 const energy={cat:'Энергетики'};
 const zero='4600494666612',silver='4600494699481',original='4600494694202';
 assert(searchResults('Адреналин').items.some(r=>r.code==='4600494223013'));
@@ -421,7 +443,7 @@ const excluded=data.stats.excludedFrance;
 assert(excluded.codes>=excluded.products&&excluded.products>0);
 assert(products.size+excluded.products>=134075);
 assert(codes.size+excluded.codes>=159511);
-assert(products.size>=105604&&codes.size>=126614&&russia>=14493);
+assert(products.size>=105611&&codes.size>=126614&&russia>=14493);
 assert.deepEqual(new Set(data.categories),categories);
 assert.equal(illustrated.size,data.stats.illustrated);
 assert(illustrated.size>0);
