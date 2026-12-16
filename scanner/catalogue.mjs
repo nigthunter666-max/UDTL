@@ -43,8 +43,17 @@ const energyWords=new Map([
  ['оригинал','original'],['пауэр','power'],['энержи','energy'],['бай','by'],['ап','up'],
  ['апельсин','orange'],['экстра','extra'],['яблоки','apples'],['пинк','pink'],
  ['гам','gum'],['виолет','violet'],['пунш','punch'],['червячки','worms'],
- ['раззберри','razzberry'],['разберри','razzberry'],['нейчер','nature']
+ ['раззберри','razzberry'],['разберри','razzberry'],['нейчер','nature'],
+ ['гейм','game'],['мод','mode'],['хр','xp'],['мр','mp'],
+ ['нитро','nitro'],['блю','blue'],['рио','rio'],['монарх','monarch'],
+ ['вайолет','violet'],['pineapple','ananas']
 ].map(([word,alias])=>[spelling(word),alias]));
+// Extra words printed on these specific cans. Never change the stored
+// product name or turn a flavour match into an alias for a different GTIN.
+const energyLabelWords=new Map([
+ ['4600682055020','MP'],
+ ['4600721023560','голубика гранат']
+]);
 function queryKey(term){
  const q=spelling(term).replace(/^litenerzhi/,'litenergy');
  // The campaign name is commonly used without the brand.
@@ -63,7 +72,8 @@ export async function buildIndex({blocks,categories}){
  for(let i=0;i<blocks.length;i+=8){
   for(const part of await Promise.all(blocks.slice(i,i+8).map(unpack))){
    for(const [code,index,name,,flags] of part){
-    rows.push({code,cat:categories[index],name,flags,key:spelling(name)})
+    const cat=categories[index],extra=cat==='Энергетики'&&energyLabelWords.get(code);
+    rows.push({code,cat,name,flags,key:spelling(extra?name+' '+extra:name)})
    }
   }
  }
@@ -77,7 +87,10 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
  const branded=words.some(word=>energyBrands.has(word));
  const related=branded?term.replace(/без\s+сахара/giu,'zero').split(/[\s-]+/).slice(0,6)
-  .map(spelling).filter(Boolean).map(word=>[word,energyWords.get(word)]):null;
+  .map(spelling).filter(Boolean)
+  // spelling() collapses Adrenaline Rush when indexing the full label.
+  .filter((word,i,all)=>!(all[i-1]==='adrenalin'&&(word==='rush'||word==='rash')))
+  .map(word=>[word,energyWords.get(word)]):null;
  const volt=words[0]==='volt';
  const groups=[[],[],[],[]],limit=20;
  let total=0;
@@ -127,7 +140,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.84.1',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.84.4',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
