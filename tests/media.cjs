@@ -94,9 +94,15 @@ async function scheduler(browser){
   await Promise.all([old,update(3)]);
   const fresh=changing.memory.get(first);
   changing.close();
-  return {hot,afterReload,recovered,abort,fresh}
+  Object.defineProperty(navigator,'onLine',{value:false,configurable:true});
+  let downloads=0;
+  const stale=udtlMedia('offline-demo',async()=>'/9j/'+(++downloads));
+  await stale.update({entries20:rows.slice(0,3)});
+  const offline=[downloads,await stale.load(rows[2].image),await stale.load(first),downloads];
+  stale.close();
+  return {hot,afterReload,recovered,abort,fresh,offline}
  });
- assert.deepEqual(results,{hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4'});
+ assert.deepEqual(results,{hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS 200 photos, first covers retained, disk reuse, reconnect in flight and superseded revision')
 }

@@ -101,13 +101,15 @@ function udtlMedia(account,fetchPhoto){
    let data=await disk(id,job.rev);
    if(closed||jobs.get(id)!==job)return;
    if(!data){
-    if(navigator.onLine===false||!job.visible&&navigator.connection?.saveData)return;
+    // The browser may report offline even after a successful rating. Defer
+    // speculative downloads, but let a visible cover reach the photo API.
+    if(!job.visible&&(navigator.onLine===false||navigator.connection?.saveData))return;
     // Reserve room for visible items. A large catalogue must not trigger
     // eviction and re-download of the same background photos every launch.
     if(!job.visible&&(db?used>budget-1000000||saved.size>=1199:memory.size>=180||chars>=ram))return;
     const started=connection;
     data=await transfer(id,job);
-    if(!data&&started!==connection&&jobs.get(id)===job&&navigator.onLine!==false)data=await transfer(id,job);
+    if(!data&&started!==connection&&jobs.get(id)===job&&(job.visible||navigator.onLine!==false))data=await transfer(id,job);
     if(closed||jobs.get(id)!==job||typeof data!=='string')return;
     data=data.replace(/\s/g,'');
     if(!data.startsWith('/9j/')||data.length>1000000)return;

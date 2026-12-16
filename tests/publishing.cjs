@@ -302,6 +302,12 @@ async function staleOffline(browser,mode){
  assert.equal(await p.evaluate(()=>navigator.onLine),false);
  assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.grade,r.body,r.jpeg])),[['Чай',name,'B',body,true]]);
  assert.equal(await p.locator('#upload-queue').count(),0);
+ if(mode==='timer'){
+  await p.click('[data-cat="Чай"]');
+  await p.locator('.tile').filter({hasText:name}).click();
+  await p.getByText(body,{exact:true}).waitFor();
+  await p.waitForFunction(()=>document.querySelector('.drink-main .cover img')?.naturalWidth>0)
+ }
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS stale offline flag, tea with photo and no taste scores, one save:',mode)
 }
