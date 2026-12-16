@@ -1,8 +1,12 @@
 // These use the application with intercepted reads and writes only.
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {openPage,xpTea:tea,other}=require('./ratings.cjs');
+
+// Level 2 advances by at most 90 ms per rendered frame to keep the patch
+// sounds in sync. Software WebGL may need longer to draw all 32 frames.
+const waitForPatches=page=>page.waitForSelector('.cup-art[data-level="2"][data-playback="still"]',{timeout:60000});
 
 async function promotion(browser){
  const {page,tab,errors}=await openPage(browser,390,[other]);
@@ -51,7 +55,7 @@ async function promotion(browser){
  await page.click('#achievements .cup-badge');
  await page.waitForSelector('.cup-art[data-playback="playing"]');
  assert.equal(await history(),'new');
- await page.waitForSelector('.cup-art[data-playback="still"]');
+ await waitForPatches(page);
  // Even while inspecting the finished model the profile still shows the old rim.
  await page.waitForTimeout(720);
  assert.equal(await page.locator('.cup-art canvas').count(),1);
@@ -90,14 +94,15 @@ async function promotion(browser){
  assert.equal(await page.getAttribute('.cup-art','data-playback'),'still');
  await page.click('.cup-replay');
  assert.equal(await page.getAttribute('.cup-art','data-playback'),'playing');
- await page.waitForSelector('.cup-art[data-playback="still"]');
+ await waitForPatches(page);
  await page.click('.dismiss');
  await page.locator('.cup-dialog').waitFor({state:'detached'});
  assert.equal(await replayEffects(),0);
  assert.equal(await history(),'seen');
  await page.click('#achievements .cup-badge');
  await page.click('.cup-auto');
- await page.waitForFunction(()=>document.querySelector('.cup-auto').getAttribute('aria-pressed')==='false');
+ await waitForPatches(page);
+ assert.equal(await page.getAttribute('.cup-auto','aria-pressed'),'false');
  assert.equal(await page.textContent('#cup-name'),'Заплатки');
  await page.click('.cup-view button:first-child');
  assert.equal(await page.textContent('#cup-name'),'Еле живой');
@@ -134,7 +139,7 @@ async function firstView(browser){
  await page.evaluate(k=>localStorage.setItem(k,'new'),key);
  await page.reload();await openGallery();
  assert.equal(await playback(),'playing');
- await page.waitForSelector('.cup-art[data-playback="still"]');
+ await waitForPatches(page);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),'badge');
  assert.equal(await page.locator('.upgrading').count(),0);
  await page.reload();await openGallery();
@@ -163,6 +168,7 @@ async function models(browser){
  for(const name of ['cup-levels.js','workshop/badges.js','workshop/three.min.js','workshop/studio.js']){
   await page.addScriptTag({path:path.join(__dirname,'..',name)})
  }
+ assert.equal(await page.evaluate(()=>THREE.REVISION),'186');
  assert.equal(await page.evaluate(()=>cupLevels.max),15);
  assert.deepEqual(await page.evaluate(()=>Array.from({length:cupLevels.max},(_,i)=>cupLevels.info(i+1).step[0])),
   ['Еле живой','Заплатки','Снова целый','Крышка','Изогнутая трубочка','Знак UDTL',
@@ -181,6 +187,14 @@ async function models(browser){
    const delta=(a,b)=>a.reduce((acc,v,i)=>acc+Math.abs(v-b[i]),0)/a.length;
    s.set(1);
    const first=sample(1);
+   // Invalid emblem samples became flat grey (.79 after tone mapping)
+   // along the rim and bottom of the warm paper cup in WebKit.
+   let grey=0;
+   for(let i=0;i<first.length;i+=4){
+    const r=first[i];
+    if(r>=200&&r<=202&&first[i+1]===r&&first[i+2]===r)grey++
+   }
+   if(grey>20)errors.push('grey patches on paper: '+grey);
    let end=first;
    for(let level=2;level<=cupLevels.max;level++){
     s.set(level);
@@ -252,20 +266,37 @@ async function models(browser){
 async function lockedRoute(browser){
  const {page,errors}=await openPage(browser,320,[other]);
  await page.route('**/evolution-preview.html*',r=>r.fulfill({path:path.join(__dirname,'..','evolution-preview.html')}));
- await page.route('**/workshop/studio.js*',r=>r.fulfill({contentType:'text/javascript',body:'const cupStudio={attach(){throw Error()}};'}));
+ // Leave the actual renderer and workshop loaded. Only WebGL 2 is unavailable.
+ await page.addInitScript(()=>{
+  const get=HTMLCanvasElement.prototype.getContext;
+  window.glRequests=[];
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   if(type.includes('webgl'))window.glRequests.push(type);
+   if(type==='webgl2')return null;
+   return get.call(this,type,...args)
+  }
+ });
  await page.goto('https://udtl.test/evolution-preview.html?level=10');
  await page.waitForSelector('#cup-shelf');
  assert.equal(await page.locator('.cup-grid [data-cup]').count(),1);
  assert.equal(await page.locator('.cup-grid .locked').count(),14);
  await page.click('[data-cup="1"]');
+ assert.deepEqual(await page.evaluate(()=>window.glRequests),['webgl2']);
  assert.equal(await page.locator('.cup-art img').count(),1);
+ assert(await page.locator('.cup-art .level-cup[data-level="1"] img').evaluate(async img=>{
+  await img.decode();return img.currentSrc===cupBadges.image(1)
+ }));
  assert.equal(await page.locator('.cup-controls').count(),0);
  assert(await page.isDisabled('.cup-view button:last-child'));
  assert.deepEqual(errors,[]);await page.close();
  console.log('PASS old deep link cannot reveal locked content and no-WebGL fallback is 2D')
 }
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await promotion(browser);await firstView(browser);await models(browser);await lockedRoute(browser)}
+ const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
+  await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  if(!process.argv.includes('--renderer')){await promotion(browser);await firstView(browser)}
+  await models(browser);await lockedRoute(browser)
+ }
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
