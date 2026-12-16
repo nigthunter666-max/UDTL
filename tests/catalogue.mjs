@@ -16,6 +16,8 @@ const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','seed.mjs','r
 const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
 assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
 assert.equal(data.upperBounds.length,data.blocks.length);
+assert.equal(new Set(data.files).size,data.files.length);
+assert(data.files.length>0&&data.files.every(file=>typeof file==='string'&&file));
 console.log('PASS drink-barcode source size budget',bytes);
 const rows=await buildIndex(data);
 assert.equal(rows.length,data.stats.codes);
@@ -71,6 +73,11 @@ console.log('PASS energy expansion, Cyrillic search, verified exclusions and ret
 // Compare the market filter, local text search and the scan result for each
 // type of label, including an entry missing a name in the upstream snapshot.
 for(const [cat,query,code] of [
+ ['Молоко','добрыня ультрапастеризованное 2,5','4680074536719'],
+ ['Кисломолочные напитки','добрыня кефир 2,5','4630241532396'],
+ ['Вода','корфовская газированная','4607021850018'],
+ ['Энергетики','адреналин зеро','4600494668579'],
+ ['Газированные напитки','черноголовка тархун','4602441013388'],
  ['Молоко','виола 2,5','4640001732652'],
  ['Кисломолочные напитки','вкуснотеево черника','4601751025876'],
  ['Кисломолочные напитки','станция молочная кефир','4607060503111'],
@@ -90,13 +97,18 @@ for(const [cat,query,code] of [
  assert.deepEqual(searchResults(gtin(code),{ru:true}).items,[{code,cat,name}])
 }
 const ratingKey=async code=>ref(await seededProduct(gtin(code)));
-for(const [a,b] of [['4601751025876','4601751026293'],['4610011501432','4610011501388'],
+for(const [a,b] of [
+ ['4630241532396','4630241533188'],['4600494668579','4600494666612'],
+ ['4602441013388','46007759'],['4601751025876','4601751026293'],['4610011501432','4610011501388'],
  ['4601241028424','4601241028660'],['4660114240677','4660114240691'],
  ['4600286110774','4600286110477'],['4600682018971','4600682003106'],
  ['4610011501913','4650075429747'],['4690228006746','4690228004018']]){
  assert.equal(await ratingKey(a),await ratingKey(b))
 }
-for(const [a,b] of [['4640001732652','4640001732669'],['4601241028424','4601241028455'],
+for(const [a,b] of [
+ ['4630241532396','4630241532402'],['4680074536719','4680074536726'],
+ ['4607021850018','4607021850773'],['4602441013333','4602441013388'],
+ ['4640001732652','4640001732669'],['4601241028424','4601241028455'],
  ['4670167512515','4670167512560'],['4660114240677','4660114240806'],
  ['4600286110774','4600286001638'],['4610011501913','4610011501937'],
  ['4690228001116','4607025398424'],['4690228016493','4690228004636']]){
@@ -108,8 +120,9 @@ for(const code of ['4602358256489','4780036864475','4607075949072']){
  assert.equal(searchResults(code).total,0);
  assert.equal(await seededProduct(gtin(code)),null)
 }
-// Retail listings disagree on the flavour or carbonation of these GTINs.
-for(const code of ['4610011502330','4602441000067','4602441014026','4651114320223','4651114320148',
+// Listings disagree on fat content, product type, flavour or carbonation.
+for(const code of ['4600486000035','4600682483380','4607014241939',
+ '4610011502330','4602441000067','4602441014026','4651114320223','4651114320148',
  '4605035008333','4650070760616','4610083743501','8004544011036']){
  assert.equal(searchResults(code).total,0,code);
  assert.equal(await seededProduct(gtin(code)),null,code)
@@ -133,6 +146,7 @@ for(let i=0;i<data.blocks.length;i++){
   if(flags&1)russia++;if(flags&2)inferred++;if(flags&4)reviewed++;
   assert(categories.has(cat)&&name.trim()===name&&name.length>0&&name.length<=100);
   assert(!/[<>]|\[UDTL|&(#?\w+);/i.test(name));
+  assert.equal(typeof file,'string',code);
   if(flags&16){
    assert([16,17,18].includes(flags));
    assert.equal(file,byCategory.get(cat));

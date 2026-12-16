@@ -12,12 +12,13 @@ for(let i=0;i<data.blocks.length;i++)rows.push(...await partition(i));
 rows.sort((a,b)=>(b[4]&1)-(a[4]&1)||a[0].localeCompare(b[0]));
 const csv=createWriteStream(process.argv[2]||'UDTL.csv');
 const escape=value=>'"'+String(value).replace(/^(?=[=+@-])/,"'").replaceAll('"','""')+'"';
-csv.write('\uFEFFШтрихкод;GTIN-14;Категория;Напиток;Ключ UDTL;Россия указана в источнике;Основание;Open Food Facts (ODbL);Фото (CC BY-SA 3.0);Дополнительный источник\r\n');
+csv.write('\uFEFFШтрихкод;GTIN-14;Категория;Напиток;Ключ UDTL;Рынок РФ;Основание;Open Food Facts (ODbL);Фото (CC BY-SA 3.0);Дополнительный источник\r\n');
 for(const [code,index,name,file,flags,raw,label=code] of rows){
  const cat=data.categories[index];
  const source=retail.get(gtin(code))?.source||markets[code]?.source||'';
  const illustrated=flags&16;
  const fields=[code,gtin(code),cat,name,ref({name,cat}),flags&1?'Да':'',
+  source.startsWith('https://barcode-list.ru/')?'Бренд и название в Barcode-list · иллюстрация UDTL':
   illustrated?(flags&1?'Сверка кода · иллюстрация UDTL':flags&2?'По названию · иллюстрация UDTL':'По тегам · иллюстрация UDTL'):flags&8?'Дополнительная упаковка':flags&4?'Сверка с этикеткой':flags&2?'Категория по названию':'Категория по тегам',
   illustrated&&source?'':'https://world.openfoodfacts.org/product/'+label,
   illustrated?'':archiveURL(label,raw)||frontURL(label,file),source];

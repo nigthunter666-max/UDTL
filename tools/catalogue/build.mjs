@@ -149,6 +149,12 @@ for(const [id,row] of proposals){
 }
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
+// The photo field is ignored by the search worker. Intern recurring OFF
+// filenames and illustration keys without moving the fields it reads.
+const frequency=new Map();
+for(const [,[,,,file]] of entries)frequency.set(file,(frequency.get(file)||0)+1);
+const files=[...frequency.keys()].sort((a,b)=>frequency.get(b)-frequency.get(a)).slice(0,512);
+const fileIndex=new Map(files.map((file,i)=>[file,i]));
 // Adjacent GTINs often share the brand, barcode prefix and label language.
 // Group neighbours so gzip can reuse them without decompressing the whole file.
 const blocks=[],upperBounds=[],blockSize=2048;
@@ -160,7 +166,7 @@ for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label)+16*Number(illustrated.has(id));
  if(label)stats.alternate++;
  if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
- const row=[code,categories.indexOf(cat),name,file,flags];
+ const row=[code,categories.indexOf(cat),name,fileIndex.get(file)??file,flags];
  if(raw)row.push(raw);
  if(label)row.push(label);
  blocks.at(-1).push(row);
@@ -174,7 +180,7 @@ const pack=spawnSync(process.env.PYTHON||'python3',[fileURLToPath(new URL('compr
 if(pack.status!==0)throw pack.error||Error(pack.stderr||'Compression failed');
 const encoded=pack.stdout.trim().split('\n');
 if(encoded.length!==blocks.length)throw Error('Incomplete catalogue');
-const text=JSON.stringify({source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
+const text=JSON.stringify({source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,files,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
 console.log(stats,counts,'bytes',Buffer.byteLength(text),'conflicts',conflicts.size);
 if(stats.products<1000)throw Error('Missing or incomplete source dataset');
 // Leave space for function sources and API encoding under the 5 MB limit.

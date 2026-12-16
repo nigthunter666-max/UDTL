@@ -22,7 +22,15 @@ export async function partition(n){
   if(!packed)return [];
   const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
   const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).json()
+  const rows=await new Response(stream).json();
+  for(const row of rows){
+    if(typeof row[3]==='number'){
+      const file=data.files?.[row[3]];
+      if(typeof file!=='string')throw Error('Missing catalogue image reference');
+      row[3]=file
+    }
+  }
+  return rows
 }
 
 // The keys are inclusive GTIN-14 upper bounds. Padding makes lexical order
