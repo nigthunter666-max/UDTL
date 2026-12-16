@@ -11,6 +11,7 @@ assert(!/^commit;/im.test(sql));
 const activate=sql.replace(/^ROLLBACK;$/m,'COMMIT;');
 const {randomUUID,createHash}=require('node:crypto');
 const a=randomUUID(),b=randomUUID(),id=randomUUID(),second=randomUUID(),item=randomUUID();
+const mandarin='Черноголовка Газированный напиток &quot;Мандарин&quot;';
 const setup=`
  create role anon;create role authenticated;
  create schema auth;create table auth.users(id uuid primary key);
@@ -39,8 +40,8 @@ const setup=`
  insert into public.drinks values('${item}','4602441021116');
  insert into public.reviews values(gen_random_uuid(),'${item}');
  insert into udtl_private.entries21(id,uid,cat,title,norm,body,grade,jpeg) values
- ('${id}','${a}','Лимонады','Мандарин','мандарин','Приятный вкус','C','/9j/a'),
- ('${second}','${b}','Лимонады','Мандарин','мандарин','Другой отзыв','B','/9j/b');
+ ('${id}','${a}','Лимонады','${mandarin}',lower('${mandarin}'),'Приятный вкус','C','/9j/a'),
+ ('${second}','${b}','Лимонады','${mandarin}',lower('${mandarin}'),'Другой отзыв','B','/9j/b');
  insert into udtl_private.comments26(id,entry_id,author,body) values
  (1,'${id}','${b}','Первый'),(2,'${second}','${a}','Второй');
  insert into udtl_private.reactions25 values ('${id}','${b}','heart'),('${second}','${a}','heart');
@@ -220,10 +221,13 @@ async function test(db){
  assert.deepEqual(products,original[3]);assert.deepEqual(archive,original[4]);
  await assert.rejects(db.exec("insert into udtl_private.comments26(id,entry_id) values(3,'"+id+"')"),/foreign key/);
  await role(a);
- const post={name:entry.name,cat:entry.cat,grade:'A',body:'Повтор',image:'/9j/new',
-   code:'4602441021116',taste:{sweetness:3,acidity:2,intensity:2,finish:4}};
+ const {cat,name}=result.xpHistory[0];
+ assert.equal(cat,'Лимонады');assert.equal(name,mandarin);
+ const post={name,cat,grade:'C',body:'Повтор',image:'/9j/new',
+   code:'04602441021116',taste:{sweetness:3,acidity:2,intensity:3,finish:3}};
  const repeat=(await save(post)).entries20.find(r=>r.author==='self');
  assert.equal(repeat.xpMeta.repeat,true);assert.notEqual(repeat.image,id);
+ assert.deepEqual(repeat.taste,post.taste);assert.equal(repeat.body,post.body);
  assert.equal((await remove(repeat)).xpHistory.length,1);
  await role(b);assert.deepEqual((await state()).xpHistory,[]);
  const fresh={...post,code:'4006381333931',name:'Персик'};

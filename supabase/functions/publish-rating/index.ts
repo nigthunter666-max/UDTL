@@ -59,6 +59,7 @@ const isJPEG=(b:Uint8Array)=>b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255;
 function reason(error:{message:string,code:string}){
   // Do not forward database exception details, row contents or hints.
   const label=error.message.trim().toLowerCase().replace(/[ -]+/g,'_');
+  if(['invalid_taste','scan_required','invalid_catalogue','unconfirmed'].includes(label))return label;
   if(/^(?:bad|invalid|missing|unknown|unsupported|disallowed)_(?:drink_)?(?:category|cat|grade|tier|name|entry|drink|rating|body|review|text|image|photo|payload|data|input|args|request|item|fields|value)$/.test(label)||
     /^(?:cat|category|category_(?:not_allowed|invalid|unsupported|unknown)|login_required|auth_required|unauthorized|forbidden|rate_limit|limit|photo_required|image_too_large|body_required|invalid)$/.test(label))return label;
   if(['23514','23503','22P02'].includes(error.code)&&/(?:^|[^a-z])cat(?:egory|egories)?(?:[^a-z]|$)/i.test(error.message))return 'category';

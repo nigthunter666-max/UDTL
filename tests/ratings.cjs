@@ -74,6 +74,7 @@ function mock(entries20) {
       if(name!=='udtl_tiers21'&&name!=='udtl_xp57')throw Error('Unexpected RPC');
       if(op==='get'){
         if(window.failReads>0){window.failReads--;return {status:0,error:Error('offline')}}
+        if(window.mockXPHistory)state.xpHistory=window.mockXPHistory;
         const data=structuredClone(state);
         if(name==='udtl_tiers21')delete data.xpNow;
         if(window.mockMod)data.mod=true;

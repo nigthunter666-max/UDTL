@@ -18,7 +18,7 @@ globalThis.fetch=async (url,options)=>{
  if(path==='/auth/v1/user')return who==='Bearer reader'?reply({id:'reader'}):reply({message:'expired'},401);
  if(path.startsWith('/storage/v1/')){
   assert.equal(who,'Bearer server');
-  if(path.endsWith('/udtl-drink-codes-v1/codes/'+(record.udtl||'04006381333931')+'.json'))return reply(record);
+  if(path.endsWith('/udtl-drink-codes-v1/codes/'+(record.udtl||record.off.padStart(14,'0'))+'.json'))return reply(record);
   if(path==='/storage/v1/object/list/udtl-community-v1')return reply([{name:'3.json'}]);
   if(path.endsWith('/udtl-community-v1/categories/3.json'))return reply({requests:[{name:'Ласси',status:'approved'},{name:'Фреш',status:'pending'}]});
   if(path==='/storage/v1/bucket/udtl-rating-photos-v1')return bucket?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
@@ -87,14 +87,16 @@ assert.equal(marked.subarray(6,13).toString(),'UDTL59:');
 assert.equal(marked.subarray(77,95).toString(),':OFF:'+record.off);
 assert.deepEqual(marked.subarray(-(jpeg.length-2)),jpeg.subarray(2));
 assert.deepEqual(writes,[{op:'save',args:{...fields,code:'04006381333931',image:marked.toString('base64')}}]);
-for(const [message,label] of [['bad_entry','bad_entry'],['invalid_category','invalid_category'],['private data in exception','rejected']]){
+const reasons=['bad_entry','invalid_category','invalid_taste','scan_required','invalid_catalogue','unconfirmed'];
+for(const [message,label] of [...reasons.map(m=>[m,m]),['private data in exception','rejected'],['invalid_taste: private row','rejected']]){
  answer=()=>reply({message,code:'P0001',details:'private row'},400);
  assert.deepEqual(await (await send()).json(),{status:400,error:{code:'P0001',message:label}})
 }
 answer=()=>{throw Error('offline')};
 const failed=await (await send()).json();
 assert.equal(failed.status,0);
-assert.equal(writes.length,5);
+assert.equal(writes.length,4+reasons.length);
+const baseline=writes.length;
 console.log('PASS publish-rating auth, size, JPEG byte identity, caller permissions, redaction and no write retries');
 
 answer=null;files.clear();
@@ -102,7 +104,7 @@ const pending={...fields,account:'reader',request:'1'.repeat(32)};
 assert.equal((await send({...pending,account:'outsider'})).status,403);
 const concurrent=await Promise.all([send(pending),send(pending)]);
 assert(concurrent.every(r=>r.status===200));
-assert.equal(files.size,1);assert.equal(writes.length,6);
+assert.equal(files.size,1);assert.equal(writes.length,baseline+1);
 assert(writes.at(-1).args.image.length<10000);
 assert.equal(Buffer.from(writes.at(-1).args.image,'base64').subarray(6,13).toString(),'UDTL59:');
 const view=()=>handler(new Request(endpoint,{method:'POST',headers:{origin,authorization:'Bearer reader','Content-Type':'application/json'},body:JSON.stringify({id,op:'original',path:'forged'})}));
@@ -110,14 +112,14 @@ assert.equal((await view()).status,404);
 visible=true;
 assert.deepEqual(Buffer.from(await (await view()).arrayBuffer()),jpeg);
 assert.equal((await (await send(pending)).json()).replay,true);
-assert.equal(writes.length,6);
+assert.equal(writes.length,baseline+1);
 answer=()=>reply({message:'bad_category',code:'P0001'},400);
 await send({...pending,request:'2'.repeat(32)});
 assert.equal(files.size,1);
 answer=()=>{throw Error('offline')};
 const lost={...pending,request:'3'.repeat(32)};
 await send(lost);await send(lost);
-assert.equal(writes.length,8);
+assert.equal(writes.length,baseline+3);
 assert.equal(files.size,2);
 console.log('PASS private originals, thumbnails, concurrent submissions, lost replies, refusals and hidden photos')
 
@@ -125,10 +127,10 @@ answer=null;
 const extra={...pending,cat:'Вода',name:'[UDTL2:Фреш] Апельсин',request:'4'.repeat(32)};
 Object.assign(record,{cat:'Фреш',name:'Апельсин'});
 assert.equal((await (await send(extra)).json()).error.message,'bad_category');
-assert.equal(writes.length,8);
+assert.equal(writes.length,baseline+3);
 Object.assign(record,{cat:'Ласси',name:'Манго'});
 assert.equal((await send({...extra,name:'[UDTL2:Ласси] Манго'})).status,200);
-assert.equal(writes.length,9);
+assert.equal(writes.length,baseline+4);
 console.log('PASS approved dynamic category and rejection before upload for unapproved category')
 Object.assign(record,{cat:'Газированные напитки',name:'Милкис'});
 assert.equal((await send({...fields,name:'[UDTL1:G] Милкис'})).status,200);
@@ -137,11 +139,17 @@ console.log('PASS required GTIN, names, categories, catalogue image digest, stor
 assert.equal((await send({...fields,cat:record.cat,name:record.name,xp:true})).status,200);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS imported images keep their source and do not award personal photo XP')
-Object.assign(record,{cat:'Лимонады',name:'Черноголовка Газированный напиток &quot;Мандарин&quot;'});
+Object.assign(record,{cat:'Лимонады',name:'Черноголовка Газированный напиток &quot;Мандарин&quot;',off:'4602441021116'});
 const corrected={...fields,cat:'Лимонады',name:'[UDTL1:G] Черноголовка «Мандарин»'};
 assert.equal((await send({...corrected,name:'[UDTL1:G] Черноголовка «Вишня»'})).status,403);
 assert.equal((await send(corrected)).status,200);
 assert.equal(writes.at(-1).args.name,corrected.name);
+const previous=record.name;
+Object.assign(record,{cat:'Газированные напитки',name:'Черноголовка «Мандарин»'});
+assert.equal((await send({...fields,name:previous,xp:true})).status,200);
+assert.equal(writes.at(-1).args.name,previous);
+assert.equal(writes.at(-1).args.code,'04602441021116');
+assert.deepEqual(writes.at(-1).args.taste,fields.taste);
 console.log('PASS publishing a corrected label against the original pinned product without relaxing flavour validation')
 delete record.off;
 record.udtl='04006381333931';
