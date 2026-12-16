@@ -54,8 +54,14 @@ async function check(browser){
  assert.equal(await stored(),null);
  await page.emulateMedia({colorScheme:'dark'});
  await palette('dark');
- await change('system','dark');
+ // Pin the already active colour and change the device setting in the same frame.
+ await open('system');
+ assert.deepEqual(await picker.locator('[data-theme-mode=dark]').evaluate(button=>{
+  button.click();
+  return [localStorage.getItem('udtl-theme'),...Array.from(document.querySelectorAll('meta[name=theme-color]'),t=>t.content)]
+ }),['dark','#0e1c2a','#0e1c2a']);
  await page.emulateMedia({colorScheme:'light'});
+ await page.locator('#theme-picker').waitFor({state:'detached'});
  await palette('dark');
  for(const width of [320,375,390,430,470,900]){
   await page.setViewportSize({width,height:760});

@@ -35,11 +35,16 @@ const udtlTheme=(()=>{
   if(!root.style.backgroundColor)tint('');
   changes.dispatchEvent(new Event('change'))
  }
- function apply(value){
+ function apply(value,sheet){
   changes.mode=value==='light'||value==='dark'?value:'system';
   // First paint and a change of preference with identical colours need no animation.
   if(!root.dataset.theme||root.dataset.theme===palette()||reduced.matches||document.hidden||document.getElementById('launch')){
    paint();return
+  }
+  // Commit the preference on tap. Only the visual transition waits for the sheet.
+  if(sheet?.open){
+   sheet.addEventListener('close',()=>apply(changes.mode),{once:true});
+   return
   }
   if(document.startViewTransition){
    document.startViewTransition(paint).ready.catch(()=>{});
@@ -56,8 +61,8 @@ const udtlTheme=(()=>{
  apply(saved);
  system.addEventListener('change',()=>{if(changes.mode==='system')apply('system')});
  window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply(e.newValue)});
- changes.choose=value=>{
-  apply(value);
+ changes.choose=(value,sheet)=>{
+  apply(value,sheet);
   try{
    if(changes.mode==='system')localStorage.removeItem(key);
    else localStorage.setItem(key,changes.mode)
@@ -8633,8 +8638,7 @@ function chooseTheme(){
   if(!option||dialog.classList.contains('closing'))return;
   const mode=option.dataset.themeMode;
   markTheme(mode);
-  // Capture the unobscured profile only after the sheet has left the screen.
-  dialog.addEventListener('close',()=>udtlTheme.choose(mode),{once:true})
+  udtlTheme.choose(mode,dialog)
  };
  present(dialog)
 }
