@@ -6159,7 +6159,7 @@ function confirmRemoval(d,own,draftId){
   (drafts.has(draftId)?' Черновик правок тоже удалится.':'')+'</p>'+
   '<p class="retain-xp">Опыт сохранится. За повторный отзыв об этом напитке XP не начисляется.</p></div>'+
   '<button type="button" class="dismiss" autofocus>Отмена</button>'+
-  '<button type="button" id="confirm-removal">Подтвердить удаление</button></div>';
+  '<button type="button" id="confirm-removal">Удалить</button></div>';
  shell.append(dialog);
  try{
   const ctx=dialog.querySelector('canvas').getContext('2d');

@@ -24,6 +24,7 @@ async function run(browser){
   document.querySelector('#confirm-removal').click()
  });
  const question=await page.innerText('#remove-dialog');
+ assert.equal(await page.textContent('#confirm-removal'),'Удалить');
  assert.match(question,/отзыв и оценку/);assert.match(question,/Комментарии и реакции/);
  assert.match(question,/Опыт сохранится/);assert.doesNotMatch(question,/исчезнет/);
  assert(await page.locator('#remove-dialog .dismiss').evaluate(b=>b===document.activeElement));
