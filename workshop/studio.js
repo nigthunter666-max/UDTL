@@ -262,7 +262,8 @@ const frag=`
    if(torn>.001 && hole<torn)discard;
    vec3 paper=vec3(.943,.805,.613)-vec3(.091,.091,.072)*(1.-U.y);
    vec3 worn=pow(texture2D(kraft,U).rgb,vec3(.45455));
-   c=mix(paper,worn,soil);
+   // Warm natural fibres still show through the damaged outer layer.
+   c=mix(paper,worn,soil*.88);
    c+=.041*(texture2D(kraft,U*vec2(1.,.98)).r-.351);
    float fibre=(1.-smoothstep(torn+.009,torn+.086,hole))*torn;
    c=mix(c,vec3(.974,.808,.559),fibre);
@@ -272,6 +273,8 @@ const frag=`
    vec3 azure=mix(vec3(.011,.171,.423),vec3(.029,.452,.773),U.y);
    azure=mix(azure,vec3(.057,.745,.962),1.-smoothstep(wave-.004,wave+.004,U.y));
    azure=mix(azure,vec3(.041,.44,.837),1.-smoothstep(wave-.084,wave-.079,U.y));
+   float foil=1.-smoothstep(.002,.006,abs(U.y-wave-.024));
+   azure=mix(azure,vec3(.58,.93,1.),foil*.76);
    c=mix(c,azure,dye);
    shine=mix(.125,.548,dye);
    ao=1.-.204*exp(-31.*(1.-U.y))-.337*exp(-30.*U.y);
@@ -395,6 +398,11 @@ const frag=`
     glass=mix(glass,wall,polish);
    }
    col=mix(col,glass,etch);
+   // Cool rim from the right softbox. Use the actual view normal, so
+   // the reflection travels over the facets when the user turns the cup.
+   float rim=pow(1.-facing,3.)*smoothstep(.25,.91,n.x);
+   float panel=strip(r,normalize(vec3(.94,.15,-.31)),vec2(.085,.91),.27);
+   col+=vec3(.24,.56,.94)*(rim*.46+panel*(.04+.15*etch))*(1.-alpha);
    ao=mix(ao,.98,etch);
    if(!gl_FrontFacing)col=mix(c,vec3(.035,.388,.485),polish);
   #endif
@@ -1006,17 +1014,26 @@ function pigment(mat,value){
  mat.uniforms.tint.value.set(value).convertLinearToSRGB()
 }
 function stand(parent){
- const plate=group(parent),edge=finish('#d5b999',.612),pad=finish('#ead4b5',.36),line=finish('#ae8061');
+ const plate=group(parent),edge=finish('#d5b999',.612),pad=finish('#ead4b5',.36),line=finish('#ae8061',.91);
+ const enamel=new T.Color('#06347e'),marine=new T.Color('#10547f'),foil=new T.Color('#70d3ff'),
+  silver=new T.Color('#bbf5ff'),porcelain=new T.Color('#1194c9');
  const rows=[[0,.001],[1.091,.001]];
  arc(rows,1.091,.075,.08,.074,-pi/2,pi/2,18);
  rows.push([.976,.149],[0,.149]);
  lathe(plate,edge,rows);
- round(plate,line,1.131,.108,.031,.023);
+ // One turned brass collar with two chamfers and 48 shallow flutes.
+ // Reuse the plate's existing draw call and the obsidian transition.
+ const collar=lathe(plate,line,[[1.153,.047],[1.176,.059],[1.177,.074],
+  [1.177,.101],[1.169,.114],[1.15,.122]],192);
+ sculpt(collar,(p,u)=>{
+  const cut=.0048*(1-Math.cos(tau*48*u));
+  p.x*=1-cut;p.z*=1-cut
+ });
  lathe(plate,pad,[[1.03,.14],[.99,.155],[.945,.162],[0,.162]]);
  return {plate,paint(c,g){
-  edge.uniforms.tint.value.set('#c49f77').lerp(new T.Color('#06347e'),c).lerp(new T.Color('#10547f'),g).convertLinearToSRGB();
-  line.uniforms.tint.value.set('#f1d8ac').lerp(new T.Color('#34efff'),c).lerp(new T.Color('#a7f7ff'),g).convertLinearToSRGB();
-  pad.uniforms.tint.value.set('#eccb99').lerp(new T.Color('#1194c9'),c).convertLinearToSRGB()
+  edge.uniforms.tint.value.set('#c49f77').lerp(enamel,c).lerp(marine,g).convertLinearToSRGB();
+  line.uniforms.tint.value.set('#f1d8ac').lerp(foil,c).lerp(silver,g).convertLinearToSRGB();
+  pad.uniforms.tint.value.set('#eccb99').lerp(porcelain,c).convertLinearToSRGB()
  }}
 }
 // The mesh is sampled with matching rings at each key shape. The same
@@ -1218,7 +1235,7 @@ function paperCup(root,thumb,backdrop){
   base.plate.visible=landed>0;
   base.plate.position.x=-4.31*(1-landed)-.088*spring(6,.427);
   base.plate.scale.set(.833+.167*growth,1,.833+.167*growth);
-  base.plate.rotation.y=-.67*wave(14,.055,.284,.584);
+  base.plate.rotation.y=-.54*(1-landed)-.67*wave(14,.055,.284,.584);
   base.paint(color,glassify);
   const badge=ease(6,.537,.846);
   sticker(ease(6,.318,.537),badge);
@@ -1576,44 +1593,31 @@ function dispose(root){
 function waveStudio(dark){
  const image=document.createElement('canvas');image.width=image.height=1280;
  const c=image.getContext('2d');c.scale(1.28,1.28);
+ // A seamless studio sweep. Keep the floor and light panels in the same
+ // texture used by the glass, including when the account theme changes.
  const sky=c.createLinearGradient(0,0,0,1000);
- gradient(sky,dark?[[0,'#0c203c'],[.52,'#13558b'],[.73,'#267aaa'],[.8,'#155385'],[1,'#0d284c']]:
-  [[0,'#98cffb'],[.52,'#bdeeff'],[.746,'#f3fcff'],[.82,'#d7f0ff'],[1,'#9bcef9']]);
+ gradient(sky,dark?[[0,'#061329'],[.4,'#102e65'],[.69,'#1c5e9c'],[.82,'#17345e'],[1,'#060f24']]:
+  [[0,'#a2c6fc'],[.42,'#d4ebff'],[.7,'#f8fcff'],[.83,'#d2e4ff'],[1,'#90b5ed']]);
  c.fillStyle=sky;c.fillRect(0,0,1000,1000);
- function glow(x,y,r,color){
-  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
-  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ function softbox(x,y,w,h,angle,color){
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(w,h);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  gradient(g,[[0,color],[.42,color.slice(0,7)+'73'],[1,color.slice(0,7)+'00']]);
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
  }
- glow(479,458,518,dark?'#33caff9a':'#ffffffeb');
- glow(788,115,550,dark?'#154f867d':'#539ef76e');
- function ribbon(a,b,c1,d,e,f,light,shade){
-  c.save();
-  const g=c.createLinearGradient(0,0,1000,0);
-  gradient(g,[[0,light],[.57,shade],[1,light]]);
-  c.beginPath();c.moveTo(-50,a);c.bezierCurveTo(b,c1,d,e,1050,f);
-  c.lineTo(1050,760);c.lineTo(-50,760);c.closePath();
-  c.fillStyle=g;c.fill();c.restore()
+ softbox(275,192,185,760,.68,dark?'#3473e089':'#ffffffd4');
+ softbox(825,415,315,524,.58,dark?'#0879bd94':'#84d8ffe6');
+ softbox(486,604,495,405,0,dark?'#50d2ef96':'#fffffffa');
+ softbox(490,820,516,148,0,dark?'#5ea7f6bd':'#ffffffef');
+ // Soft grazing light on the tabletop. These ellipses stay still while
+ // the cast shadow tracks the cup, including the jump onto its coaster.
+ for(const [w,h,a] of [[370,76,.43],[399,83,.19],[497,108,.14]]){
+  const edge=c.createLinearGradient(500-w,0,500+w,0);
+  gradient(edge,[[0,'#ffffff00'],[.16,'#ebffff'],[.5,'#b3daff29'],[.84,'#eeffff'],[1,'#ffffff00']]);
+  c.beginPath();c.ellipse(500,826,w,h,0,0,tau);
+  c.lineWidth=2.8;c.strokeStyle=edge;c.globalAlpha=a;c.stroke()
  }
- ribbon(326,284,754,698,165,210,dark?'#34cffa34':'#fcffff48','#87e7ff08');
- ribbon(545,352,2,532,867,607,dark?'#2688ff45':'#339dff32','#065cb407');
- ribbon(601,471,845,745,380,477,dark?'#2aaee453':'#ffffff6b','#ffffff08');
- for(let i=0;i<16;i++){
-  c.beginPath();c.moveTo(-80,308+i*8);c.bezierCurveTo(250,820-i*9,693,82+i*13,1060,242+i*5);
-  c.strokeStyle=dark?'#8feaff21':'#ffffff48';c.lineWidth=1.6;c.stroke()
- }
- // Metallic blue bounce below the horizon. No hard edge under a growing base.
- const floor=c.createLinearGradient(0,577,0,1000);
- gradient(floor,dark?[[0,'#399fdf00'],[.435,'#286a9c'],[1,'#091d39']]:
-  [[0,'#e1faff00'],[.385,'#eafaff'],[1,'#81b5ec']]);
- c.fillStyle=floor;c.fillRect(0,577,1000,423);
- c.save();c.translate(485,822);c.scale(1,.32);
- glow(0,0,547,dark?'#94ddffab':'#ffffffdd');c.restore();
- for(const [x,y,r] of [[126,175,26],[86,232,11],[821,401,12],[913,379,34],[841,129,9],[64,529,18],[897,580,8]]){
-  const g=c.createRadialGradient(x-r*.28,y-r*.36,0,x,y,r);
-  gradient(g,[[0,'#ffffff27'],[.69,'#74e6ff07'],[.97,'#bcfaff57'],[1,'#ffffff55']]);
-  c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=g;c.fill();
-  c.beginPath();c.arc(x,y,r*.752,3.54,4.52);c.lineCap='round';c.lineWidth=r*.139;c.strokeStyle='#ffffff91';c.stroke()
- }
+ c.globalAlpha=1;
  return image
 }
 function create(canvas,size=820,thumb=false,ratio=1,environment=null){
@@ -1667,6 +1671,15 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
    const tall=ramp(x,10.052,10.485);
    target+=.221*tall;view+=.22*tall;
    tilt=.228+.15*uncovered+.057*small-.054*tall;
+   if(!thumb){
+    // Drive the small focus move from the visible pose, including reverse
+    // playback. Both end poses are exact even after an interrupted seek.
+    const phase=x-Math.floor(x);
+    const focus=bump(phase,.075,.53,.98);
+    const glass=ramp(x,8.05,9);
+    tilt+=focus*(.018+.025*glass);
+    view*=1-focus*(.014+.027*glass)
+   }
    if(!thumb)view+=.134*bump(x,5.013,5.21,5.57)
   }else{
    const pull=(current===62?1.991:current===12||current===21||current===30?1.245:.642)*move;

@@ -160,13 +160,11 @@ const cupBadges=(()=>{
   const well=shape(n,inset);
   c.save();c.clip(well);
   c.fillStyle=gradient(c.createRadialGradient(114,185,18,125,166,164),[floor,deep,top]);c.fillRect(0,0,256,256);
-  if(n>5){
-   for(let j=0;j<9;j++){
-    c.save();c.translate(128,142);c.rotate(.698*j+.15*n);
-    path('M0 0L-16 -160L14 -160Z','#ccffff16');c.restore()
-   }
-  }
-  path('M0 198Q116 158 256 193V260H0Z',grad(0,172,0,236,'#fff0',floor+'90',deep+'54'));
+  // The same side light and elliptical stage as the large 3D viewer.
+  c.fillStyle=grad(38,33,122,87,'#fff0','#ffffff2a','#fff0');c.fillRect(0,0,256,256);
+  c.fillStyle=grad(0,168,0,236,'#fff0',floor+'90',deep+'54');c.fillRect(0,168,256,88);
+  c.beginPath();c.ellipse(128,202,99,19,0,0,2*pi);
+  c.strokeStyle='#e2f5ff61';c.lineWidth=2;c.stroke();
   c.save();c.translate(128,210);c.scale(1,.19);
   c.fillStyle=gradient(c.createRadialGradient(0,0,2,0,0,99),['#140b33a8','#140b3355','#160b3000']);
   c.fillRect(-120,-120,240,240);c.restore();
@@ -424,6 +422,8 @@ const cupBadges=(()=>{
     oval(0,8,105,23,obsidian,7,'#0c1027');
     oval(0,0,105,21,obsidian,4,'#757ca1')
    });
+   c.beginPath();c.ellipse(0,7,96+9*big,23,0,.15,pi-.15);
+   c.strokeStyle=across(-100,200,'#fff2','#fff','#fff5','#fff','#fff3');c.lineWidth=2.8;c.stroke();
    oval(0,0,81+9*big,15,'#65312066');c.restore()
   }
   const wall=new Path2D();
