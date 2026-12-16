@@ -5,7 +5,7 @@ const {openPage,tea,other}=require('./ratings.cjs');
 
 async function fit(p){
  const overflow=await p.evaluate(()=>Array.from(document.querySelectorAll(
-  'main,.picker-list,dialog,.results-head,.leader,.rank-head,.rank-views'
+  'main,.picker-list,dialog,.results-head,.leader,.rank-head,.rank-views,.category-row,.category-row .grow'
  )).filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className||el.tagName));
  assert.deepEqual(overflow,[]);
 }
@@ -142,6 +142,24 @@ async function extremes(browser,names){
  for(const filled of [false,true]){
   const rows=filled?names.map((cat,i)=>({...tea,cat,name:'Напиток '+i,at:Date.UTC(2026,2,1)})):[];
   const {page:p,tab,errors}=await openPage(browser,320,rows);
+  if(filled){
+   // The artwork must work offline, including for the last, offscreen category.
+   const cards=p.locator('.category-row');
+   assert.equal(await cards.count(),names.length);
+   const art=await cards.evaluateAll(async rows=>{
+    const sources=rows.map(row=>getComputedStyle(row.querySelector('.category-still')).backgroundImage);
+    for(const src of new Set(sources)){
+     if(!src.startsWith('url("data:image/svg+xml,'))throw Error('Missing local category illustration');
+     const img=new Image();img.src=src.slice(5,-2);await img.decode()
+    }
+    return Object.fromEntries(rows.map((row,i)=>[row.dataset.cat,sources[i]]))
+   });
+   assert.notEqual(art['Чай'],art['Кофе']);
+   for(const width of [320,390,680,900]){
+    await p.setViewportSize({width,height:760});await fit(p)
+   }
+   await p.setViewportSize({width:320,height:760})
+  }
   await tab(1);await fit(p);
   if(filled){
    assert.equal(await p.locator('#open-categories').count(),0);
