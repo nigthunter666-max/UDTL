@@ -19,16 +19,26 @@ async function run(browser){
    for(const record of list)for(const el of record.addedNodes)if(el.classList?.contains('review-removal'))window.effects++
   }).observe(document.body,{childList:true,subtree:true})
  });
- let question;
- page.once('dialog',d=>{question=d.message();return d.dismiss()});
- await page.click('#delete-review');
- assert.match(question,/отзыв и оценку A/);assert.match(question,/комментарии и реакции/);
- assert.doesNotMatch(question,/исчезнет/);assert.equal(await writes(page),0);
+ await page.evaluate(()=>{
+  document.querySelector('#delete-review').click();
+  document.querySelector('#confirm-removal').click()
+ });
+ const question=await page.innerText('#remove-dialog');
+ assert.match(question,/отзыв и оценку/);assert.match(question,/Комментарии и реакции/);
+ assert.match(question,/Опыт сохранится/);assert.doesNotMatch(question,/исчезнет/);
+ assert(await page.locator('#remove-dialog .dismiss').evaluate(b=>b===document.activeElement));
+ assert(await page.locator('#remove-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth));
+ assert.equal(await writes(page),0);
+ await page.keyboard.press('Escape');
+ await page.locator('#remove-dialog').waitFor({state:'detached'});
+ await page.click('#delete-review');await page.click('#remove-dialog .dismiss');
+ await page.locator('#remove-dialog').waitFor({state:'detached'});
+ assert.equal(await writes(page),0);
  for(const [mode,expected] of [
   ['unsupported','пока недоступно'],['stale','не подтвердил'],['conflict','изменился'],['error','не подтвердил']
  ]){
   await page.evaluate(m=>window.mode=m,mode);
-  page.once('dialog',d=>d.accept());await page.click('#delete-review');
+  await page.click('#delete-review');await page.click('#confirm-removal');
   await page.waitForFunction(t=>document.getElementById('error')?.textContent.includes(t),expected);
   assert.equal(await page.locator('.review').count(),3);
   assert.equal(await page.textContent('.line b'),'73,3 из 100')
@@ -36,7 +46,7 @@ async function run(browser){
  assert.equal(await writes(page),4);
  assert.equal(await page.evaluate(()=>window.effects),0);
  await page.evaluate(()=>window.mode='lost');
- page.once('dialog',d=>d.accept());await page.click('#delete-review');
+ await page.click('#delete-review');await page.click('#confirm-removal');
  await page.locator('#delete-review').waitFor({state:'detached'});
  assert.equal(await page.evaluate(()=>window.effects),0,'skip motion when motion is reduced');
  assert.equal(await writes(page),5,'no automatic retry after lost acknowledgment');
@@ -66,7 +76,7 @@ async function run(browser){
   }
   if(mode==='grade')assert.equal(await page.getAttribute(button,'aria-label'),'Удалить оценку');
   if(mode==='changed')await page.evaluate(()=>window.mode='changed');
-  page.once('dialog',d=>d.accept());await page.click(button);
+  await page.click(button);await page.click('#confirm-removal');
   if(mode==='changed'){
    await page.getByText('Отзыв изменён в другой вкладке').waitFor();
    assert.equal(await writes(page),0)

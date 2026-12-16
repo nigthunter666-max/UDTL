@@ -164,9 +164,9 @@ async function save(browser){
  assert.equal(await p.locator('#xp-notice').count(),0);
  await profile(p,tab,2,70,30,2);
  await tab(0);await p.click('[data-cat]');await p.click('.tile');
- p.once('dialog',d=>d.accept());await p.click('#delete-review');
+ await p.click('#delete-review');await p.click('#confirm-removal');
  await p.waitForSelector('#delete-review',{state:'detached'});
- await profile(p,tab,1,0,40,0);
+ await profile(p,tab,2,70,30,0);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS confirmed writes, stale response, multiple rewards, edits and removal')
 }

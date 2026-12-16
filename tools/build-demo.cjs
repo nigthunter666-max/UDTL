@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 function installDemo(reports,xpExample,postExample,community,sandbox) {
   const actor=sandbox?'staging-user':'offline-demo';
-  const state = {tasteVersion:1,canDeleteReview:true,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
+  const state = {xpHistory:[],tasteVersion:1,canDeleteReview:true,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   let serial=0;
   const id = () => '00000000-0000-4000-8000-' + String(++serial).padStart(12, '0');
@@ -153,6 +153,15 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     if(c.status==='friend')card.photos=state.entries20.filter(r=>r.author===c.author).map(r=>r.image);
     return card
   }
+  // The isolated fixture has one signed-in participant per session.
+  const claimed=new Map();
+  const stamp=r=>r.cat+':'+key(r.name);
+  function retain(r){
+    if(r.xpMeta?.repeat||state.xpHistory.some(x=>stamp(x)===stamp(r)))return;
+    const match=/^По сравнению с «([^»]{1,100})»\s+([\s\S]*)$/u.exec(r.body);
+    const comparisonId=match&&(match[2].match(/\p{L}/gu)||[]).length>=20?key(match[1]):undefined;
+    state.xpHistory.push({cat:r.cat,name:r.name,at:r.at,xpMeta:r.xpMeta,reviewed:!!r.body?.trim(),comparisonId})
+  }
   function handle(name,p) {
     if(name==='udtl_social35')return friends(p);
     if(name==='udtl_discuss26')return discussion(p);
@@ -162,6 +171,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       const row=matches[0];
       if(matches.length!==1||row.author!=='self'||row.cat!==cat||row.name!==title||
          row.grade!==grade||(row.body||'').trim()!==body||(row.at??null)!==at)throw Error('changed_review');
+      retain(row);
       state.entries20.splice(state.entries20.indexOf(row),1);
       threads.delete(image);media.delete(image);
       return structuredClone({...state,xpNow:Date.now(),deleted:image})
@@ -183,6 +193,12 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       const meta=prev?.xpMeta||{first:prev?null:Date.now(),originalAt:prev?.at,added:!same.length,
         shared:!prev&&contacts.some(c=>c.status==='friend'&&same.some(r=>r.author===c.author))};
       const next={...rating,taste,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
+      if(prev?.body&&!a.body)retain(prev);
+      const gtin=code?.padStart(14,'0');
+      if(!prev&&!claimed.has(gtin))claimed.set(gtin,stamp(next));
+      if(state.xpHistory.some(x=>stamp(x)===stamp(next))||(!prev&&claimed.get(gtin)!==stamp(next))){
+        Object.assign(next.xpMeta,{repeat:true,first:null,originalAt:null})
+      }
       if(prev)Object.assign(prev,next);else state.entries20.push(next);
     }else if(op==='hide'){
       state.entries20=state.entries20.filter(r=>r.image!==a.id);

@@ -1,4 +1,4 @@
-// Inputs are the current, canonical ratings of ONE participant. Calendar
+// Inputs are the unique current or retained ratings of ONE participant. Calendar
 // rewards use the server's first-save time, never a mutable edit timestamp.
 const udtlXP=(()=>{
  const thresholds=[0,40,100,180,270,370,480,600,740,900,1080,1280,1500,1740,2000];
@@ -29,7 +29,7 @@ const udtlXP=(()=>{
    totals.drinks++;
    const n=(counts.get(cat)||0)+1;
    counts.set(cat,n);totals.depth=Math.max(totals.depth,n);
-   if(r.body?.trim())totals.reviews++;
+   if(r.retained?.reviewed||r.body?.trim())totals.reviews++;
    const meta=r.xpMeta;
    if(meta?.own===true)totals.photos++;
    if(meta?.added===true)totals.added++;
@@ -42,7 +42,7 @@ const udtlXP=(()=>{
   }
   totals.categories=counts.size;
   for(const {cat,d,r} of rows){
-   const ref=comparison(r.body);
+   const ref=r.retained?.comparisonId?{name:r.retained.comparisonId,length:20}:comparison(r.body);
    if(!ref||ref.length<20)continue;
    const other=canonical(cat,ref.name);
    if(other.cat!==cat||other.id===d.id||!rated.has(cat+':'+other.id))continue;

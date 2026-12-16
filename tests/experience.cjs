@@ -56,3 +56,11 @@ const afterReset=xp.calculate([fresh],monday,canonical,[fresh,item('Б','Чай'
 assert.equal(afterReset.totals.comparisons,1);
 assert.equal(afterReset.totals.drinks,1);
 console.log('PASS thresholds, 240 → 500 → 900 XP, daily/weekly rollover, streaks, duplicates and pair comparisons');
+
+// A receipt replaces a removed post without reconstructing the review text.
+const kept=({cat,d,r})=>({cat,d,r:{xpMeta:r.xpMeta,retained:{reviewed:!!r.body,comparisonId:xp.comparison(r.body)?.name}}});
+assert.deepEqual(calc(rows.map(kept)),calc(rows));
+const mix=[item('А','Чай',monday,xp.comparePrefix('Б')+desc,{own:true,added:true,shared:true}),item('Б','Чай',monday)];
+assert.deepEqual(calc(mix.map(kept)),calc(mix));
+assert.deepEqual(calc([mix[0],kept(mix[1])]),calc(mix));
+console.log('PASS retained review, category, calendar, media, social and comparison XP');

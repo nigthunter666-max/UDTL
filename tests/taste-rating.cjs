@@ -25,8 +25,10 @@ async function rollout(browser,legacyXP){
  assert.equal(await p.locator('.taste-panel,#scanner').count(),0);
  await p.fill('#body','');
  assert.equal(await p.textContent('#send'),'Удалить текст отзыва');
- let prompt;
- p.once('dialog',d=>{prompt=d.message();return d.dismiss()});await p.click('#send');
+ await p.click('#send');
+ const prompt=await p.innerText('#remove-dialog');
+ await p.click('#remove-dialog .dismiss');
+ await p.locator('#remove-dialog').waitFor({state:'detached'});
  assert.match(prompt,/Оценка B и фото останутся/);
  assert.equal(await p.evaluate(()=>window.writes),1);
  await p.fill('#body','После обеда');await p.click('#send');await p.waitForSelector('.tile');
@@ -38,7 +40,7 @@ async function rollout(browser,legacyXP){
  }
  await p.click('.tile');await p.click('#edit');
  assert.equal(await p.locator('#change-category').count(),0);
- p.once('dialog',d=>d.accept());await p.click('#delete-review');
+ await p.click('#delete-review');await p.click('#confirm-removal');
  await p.waitForSelector('.my-score');
  assert.equal(await p.textContent('.my-score .rank'),'B');
  assert.equal(await p.locator('.review').count(),1);
