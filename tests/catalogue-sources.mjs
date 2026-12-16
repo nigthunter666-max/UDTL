@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {coverage} from '../tools/catalogue/coverage.mjs';
+import catalogue from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
 import {matchCodes,readSelection} from '../tools/catalogue/match.mjs';
 import {retail} from '../tools/catalogue/retail.mjs';
 const a='4690228017834',box='4690228017841',b='4660214330292',c='4607017055434',missing='4690363226269';
@@ -41,3 +43,16 @@ assert.deepEqual(readSelection(header+a+'\t3\n0'+a+'\t4\n'+b+'\t9\r\n'),[
 for(const line of [a+'\t-1',b+'\t0',b+'\t3\tuser','4690363226268\t1',b+'\t999999999999999999'])
  assert.throws(()=>readSelection(header+line),/Invalid/);
 console.log('PASS ranked scan misses, deduplication and plain code selection')
+
+const empty={upperBounds:[],blocks:[],categories:[]};
+const selection=header+a+'\t3\n0'+a+'\t4\n'+missing+'\t9';
+const gain=await coverage(selection,empty,catalogue);
+assert.deepEqual(gain.total,{codes:2,requests:13});
+assert.deepEqual(gain.added,{codes:1,requests:4});
+assert.deepEqual(gain.absent,{codes:1,requests:9});
+assert.deepEqual((await coverage(selection,catalogue,empty)).lost,gain.added);
+assert.deepEqual((await coverage(selection,catalogue,catalogue)).unchanged,gain.added);
+assert.deepEqual((await coverage(selection,catalogue,{...catalogue,categories:catalogue.categories.map(k=>k+'!')})).changed,gain.added);
+await assert.rejects(coverage(a,catalogue,catalogue),/columns/);
+await assert.rejects(coverage(header+a+'\t9007199254740991\n'+missing+'\t1',catalogue,catalogue),/total/);
+console.log('PASS coverage of a fixed request sample, regressions and duplicate scans')

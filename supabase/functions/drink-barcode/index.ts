@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {resolveCode,trackMisses} from './registry.mjs';
+import {resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -70,7 +70,7 @@ const store={...privateFiles('udtl-drink-codes-v1',2048),files:privateFiles('udt
 
 Deno.serve(async req=>{
   if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'X-UDTL-Catalogue':catalogueRevision}});
   if(req.method!=='POST')return response(405,{error:'method'});
   const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return response(401,{error:'auth'});
