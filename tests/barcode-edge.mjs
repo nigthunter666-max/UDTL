@@ -33,6 +33,12 @@ globalThis.fetch=async (url,options)=>{
   return reply({mod:moderator,entries20:[]})
  }
  if(token!=='Bearer test-service')throw Error('wrong session');
+ if(path==='/rest/v1/rpc/udtl_accept_cover'){
+  const {actor,gtin,photo}=await req.json();
+  assert.equal(actor,'person');assert.equal(gtin,'04680232932629');
+  assert.ok(photo.startsWith('/9j/'));
+  return reply({image:photo,points:50,xpBonus:50,photoCount:1})
+ }
  if(path==='/rest/v1/rpc/udtl_barcode_misses'){
   const {op,args}=await req.json();
   rpc.push({op,args});
@@ -69,6 +75,7 @@ const moduleUrl=new URL('../supabase/functions/drink-barcode/index.ts',import.me
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
 const source=readFileSync(moduleUrl,'utf8')
  .replace('npm:@supabase/supabase-js@2.120.0',sdk)
+ .replace('npm:jpeg-js@0.4.4',pathToFileURL(createRequire(import.meta.url).resolve('jpeg-js')).href)
  .replace('./registry.mjs',new URL('./registry.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const preflight=origin=>serve(new Request('https://mock.test/functions/v1/drink-barcode',{method:'OPTIONS',headers:{origin}}));
@@ -149,3 +156,11 @@ const approved=await send('product',missing);
 assert.deepEqual(approved.drink,{udtl:'0'+missing,...label});
 assert(approved.image.startsWith('/9j/'));
 console.log('PASS private catalogue bucket, caller role, proposal, approval, removal and independent image retrieval')
+
+const jpeg=createRequire(import.meta.url)('jpeg-js');
+const shot=jpeg.encode({width:200,height:200,data:Buffer.alloc(200*200*4,120)}).data.toString('base64');
+assert.equal((await send('contribute','04680232932629',{photo:shot,actor:'fake'})).points,50);
+assert.equal((await send('contribute','04680232932629',{photo:small.image})).error,'photo');
+assert.equal((await send('contribute','04680232932629',{photo:'/9j/bad'})).error,'photo');
+assert.equal((await send('contribute','04600494666612',{photo:shot})).error,'ineligible');
+console.log('PASS photo contribution for seeded illustrations only');

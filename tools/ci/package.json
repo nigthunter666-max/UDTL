@@ -4,6 +4,7 @@
   "dependencies": {
     "@electric-sql/pglite": "0.3.14",
     "@supabase/supabase-js": "2.120.0",
+    "jpeg-js": "0.4.4",
     "pg": "8.23.1",
     "playwright": "1.58.2"
   }

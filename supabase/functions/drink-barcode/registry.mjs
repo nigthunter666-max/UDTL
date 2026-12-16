@@ -4,7 +4,7 @@ import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJP
 import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
 import {gtin,identify,photoURL,archiveURL} from './product.mjs';
-export {catalogueRevision};
+export {catalogueRevision,seededProduct};
 export {trackMisses} from './misses.mjs';
 export {gtin, identify} from './product.mjs';
 const fields='code,product_name_ru,product_name,product_name_en,generic_name,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';

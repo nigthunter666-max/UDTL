@@ -13,6 +13,14 @@ module.exports=async function stageCatalogue(){
   samples.set(gtin(code),await encodePhoto(archiveJPEG(code,bytes)))
  }
  function session(client){
+  const covers=new Map();
+  const rpc=client.rpc;
+  client.rpc=async(name,args)=>{
+   if(name==='udtl_read_cover')return {data:{image:covers.get(args.gtin)||null}};
+   const response=await rpc(name,args);
+   if(response.data?.entries20)Object.assign(response.data,{photoCount:covers.size,xpBonus:covers.size*50});
+   return response
+  };
   const mem=new Map();
   const files={
    read:async p=>mem.get(p)||null,
@@ -48,13 +56,27 @@ module.exports=async function stageCatalogue(){
     const expected=catalogueEntry(product),label=catalogueEntry(entry);
     if(expected.name!==label.name||expected.cat!==label.cat||
        (product.sha&&(await files.read('photos/'+product.sha+'.json'))?.image!==image))return {error:'mismatch'};
-    return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image},catalog_photo:true})}
+    // Match the extra JPEG comment on an existing illustrated rating.
+    let preview=image;
+    if(product.udtl&&Buffer.from(image,'base64').subarray(6,15).toString()==='UDTL-ART:'){
+     const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':UDTL:'+gtin(entry.code));
+     preview=Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,
+       Buffer.from(image,'base64').subarray(2)]).toString('base64')
+    }
+    return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image:preview},catalog_photo:true})}
    }
    if(name!=='drink-barcode')return client.functions.invoke(name,{body:args});
    if(['status','suggest','queue','approve','reject','misses'].includes(args.op))return {data:await resolveCode(args,store,context)};
    if(args.op==='lookup')await misses.recheck();
    const code=gtin(args.code);
    if(!code)return {data:{error:'invalid_code'}};
+   if(args.op==='contribute'){
+    if(!(await seededProduct(code))?.art||!args.photo?.startsWith('/9j/')||args.photo.length>145000)return {data:{error:'photo'}};
+    const points=covers.has(code)?0:50;
+    if(points&&[...covers.values()].includes(args.photo))return {data:{error:'duplicate'}};
+    if(points)covers.set(code,args.photo);
+    return {data:{image:covers.get(code),points,xpBonus:covers.size*50,photoCount:covers.size}}
+   }
    const existing=await client.functions.invoke(name,{body:args});
    if(existing.data.drink)return existing;
    const key='codes/'+code+'.json';

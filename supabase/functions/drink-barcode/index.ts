@@ -1,5 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
+import jpeg from 'npm:jpeg-js@0.4.4';
+import {seededProduct,resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -92,6 +93,29 @@ Deno.serve(async req=>{
     }
     let input;
     try{input=JSON.parse(new TextDecoder().decode(bytes.subarray(0,used)))}catch{return response(400,{error:'request'})}
+    if(input?.op==='contribute'){
+      const {code,photo}=input;
+      if(typeof code!=='string'||!/^\d{14}$/.test(code)||!(await seededProduct(code))?.art)
+        return response(400,{error:'ineligible'});
+      let clean;
+      try{
+        if(typeof photo!=='string'||!photo.startsWith('/9j/')||photo.length>145000)throw Error();
+        const raw=atob(photo);
+        if(raw.includes('UDTL-ART:')||raw.includes('UDTL59:'))throw Error();
+        const decoded=jpeg.decode(Uint8Array.from(raw,c=>c.charCodeAt(0)),{
+          useTArray:true,maxResolutionInMP:1,maxMemoryUsageInMB:48,tolerantDecoding:false
+        });
+        if(Math.min(decoded.width,decoded.height)<96||Math.max(decoded.width,decoded.height)>640)throw Error();
+        const bytes=jpeg.encode(decoded,75).data;
+        let binary='';
+        for(const byte of bytes)binary+=String.fromCharCode(byte);
+        clean=btoa(binary);
+        if(clean.length>145000)throw Error()
+      }catch{return response(400,{error:'photo'})}
+      const {data,error}=await service.rpc('udtl_accept_cover',{actor:session.data.user.id,gtin:code,photo:clean});
+      if(error)throw error;
+      return response(200,data)
+    }
     // Deployments may overlap the migration. Queue outages must leave scans usable.
     const defer=typeof EdgeRuntime!=='undefined'?(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task):undefined;
     if(defer&&input?.op==='lookup')defer(misses.recheck().catch(()=>{}));
