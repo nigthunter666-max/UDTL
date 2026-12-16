@@ -4013,6 +4013,43 @@ touchTrack(nav,(t,e)=>{
  visit(i);return true
 },cancelDock);
 
+// Android Back reaches the browser before pointer handlers. Keep one extra
+// entry for the live screen, without storing account data or replaying forms.
+function installAndroidBack(){
+ if(!/Android/i.test(navigator.userAgent))return;
+ let exitTimer;
+ function arm(){
+  clearTimeout(exitTimer);
+  if(history.state?.udtlBack==='armed')return;
+  try{
+   history.replaceState({...history.state,udtlBack:'base'},'');
+   history.pushState({...history.state,udtlBack:'armed'},'')
+  }catch{/* Embedded browsers may restrict session history. */}
+ }
+ arm();
+ // A new interaction cancels the brief window for a second Back to exit.
+ shell.addEventListener('click',arm,{...listen,capture:true});
+ lifetime.signal.addEventListener('abort',()=>clearTimeout(exitTimer),{once:true});
+ window.addEventListener('popstate',event=>{
+  if(event.state?.udtlBack!=='base'||!shell.isConnected)return;
+  cancelGestures();
+  const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
+  const backButton=main.querySelector('[data-screen-back]');
+  if(!dialog&&!busy&&!backButton&&page===0){
+   toast('Нажми «Назад» ещё раз, чтобы выйти');
+   exitTimer=setTimeout(arm,2400);
+   return
+  }
+  arm();
+  if(busy)return;
+  if(dialog){
+   if(dialog.requestClose)dialog.requestClose();
+   else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+  }else if(backButton)backButton.click();
+  else if(page===2&&$('body'))addPage();
+  else visit(0)
+ },listen)
+}
 function visit(i){
  if(i===3&&Date.now()-syncedAt>10000)scheduleSync(0);
  if(i===2&&page===2){markTab(i);return}
@@ -5477,7 +5514,7 @@ function openCategories(){
  dialog.onclose=()=>{dialog.remove();fitWindow()};
  render();present(dialog)
 }
-const back=(text,attr)=>'<button class="back" '+attr+'>‹ '+text+'</button>';
+const back=(text,attr)=>'<button class="back" data-screen-back '+attr+'>‹ '+text+'</button>';
 let hideEmpty=false,listOffset=0;
 function board(name,rankTop=null,top=0){
  const c=(rankTop===null?all:ranking()).find(x=>x.name===name);
@@ -9508,6 +9545,7 @@ appData.avatar?.then(old=>{
 });
 if(location.hash==='#levels')levelGallery(myProgress(),'Достижения',()=>showAchievements(0),2);
 else rank();
+installAndroidBack();
 refreshDirectory(true);
 scheduleUploads();
 return ()=>{
