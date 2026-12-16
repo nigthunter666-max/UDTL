@@ -66,6 +66,13 @@ for(const [query,code] of [
 for(const [query,code] of [['Джинро Чамисуль','8801048951406'],['Леру Чикоре латте','3067140044971']]){
  assert(searchResults(query).items.some(item=>item.code===code),query)
 }
+for(const [query,code] of [
+ ['фанта персик','6954767440576'],['фанта виноград','6954767445175'],
+ ['аква минерале актив цитрус','4600494601538'],['неко дринкс арбуз','4630037754803'],
+ ['Старбакс фраппучино','5711953204074'],['тропи боба матча','8935048620403']
+])assert(searchResults(query,{ru:true}).items.some(item=>item.code===code),query);
+assert.equal(searchResults('фанта персик',{cat:'Чай'}).total,0);
+assert(!searchResults('фанта виноград',{ru:true}).items.some(x=>x.code==='6954767440576'));
 const mandarins=searchResults('черноголовка мандарин',{ru:true}).items;
 for(const code of ['4602441021031','4602441021093','4602441021116','4602441022533','4602441022540']){
  assert(mandarins.some(x=>x.code===code),code)
@@ -77,6 +84,25 @@ assert.equal(searchResults('4602441021117').total,0);
 assert.equal(searchResults('!!!!!').total,0);
 assert.equal(searchResults('',{offset:20}).items[0].name,rows[20].name);
 console.log('PASS local catalogue search, transliteration, flags, paging, category and exact GTIN');
+// Filter only the embedded France-only automatic inventory. Mixed markets,
+// manually read labels and a Russian retailer override remain searchable.
+for(const code of ['3000000011133','3000000017401']){
+ assert.equal(searchResults(code).total,0);
+ assert.equal(await seededProduct(gtin(code)),null)
+}
+for(const code of ['3011932000805','3067140044971'])assert.equal(searchResults(code).total,1);
+for(const [code,cat] of [
+ ['3179732394514','Газированные напитки'],['3068320103624','Вода'],['4600338002521','Соки'],
+ ['4687202152643','Энергетики'],['8935048620403','Чай'],['4640205260166','Газированные напитки'],
+ ['5711953204074','Кофе'],['4607038707367','Молоко'],['8606108261194','Пиво'],['4673737049701','Медовуха'],
+ ['8021425757203','Вермут'],['4606779301605','Молочные коктейли']
+]){
+ assert.equal(searchResults(code,{cat,ru:true}).items[0]?.code,code);
+ assert.equal((await seededProduct(gtin(code)))?.cat,cat,code)
+}
+assert.equal((await seededProduct(gtin('3068320103624'))).url,frontURL('3068320103624','front_fr.3.400'));
+assert.equal((await seededProduct(gtin('4600338002521'))).name,'ФрутоНяня Яблоко и слива с мякотью');
+console.log('PASS France-only filter, mixed markets, Russian retail evidence and retained photos');
 const energy={cat:'Энергетики'};
 const zero='4600494666612',silver='4600494699481',original='4600494694202';
 assert(searchResults('Адреналин').items.some(r=>r.code==='4600494223013'));
@@ -329,10 +355,16 @@ for(const code of ['4602358256489','4780036864475','4607075949072']){
  assert.equal(searchResults(code).total,0);
  assert.equal(await seededProduct(gtin(code)),null)
 }
+// Two sellers assign different flavours to this Czech package. Retain
+// its original OFF label without claiming Russian retail availability.
+assert.equal(searchResults('8593868004126').items[0]?.name,'Staropramen Cool Grep');
+assert.equal(searchResults('8593868004126',{ru:true}).total,0);
 // Listings disagree on fat content, product type, flavour or carbonation.
 for(const code of ['4600486000035','4600682483380','4607014241939',
  '4610011502330','4602441000067','4602441014026','4651114320223','4651114320148',
- '4605035008333','4650070760616','4610083743501','8004544011036']){
+ '4605035008333','4650070760616','4610083743501','8004544011036',
+ '4600338006673','4602441014293','4607017551219','4630065251916','4650075424643',
+ '4650075424667','4650259903995','4670113583002','8936121111900']){
  assert.equal(searchResults(code).total,0,code);
  assert.equal(await seededProduct(gtin(code)),null,code)
 }
@@ -383,8 +415,13 @@ assert.equal(products.size,data.stats.products);
 assert.equal(alternate,data.stats.alternate);
 assert.equal(reviewed,data.stats.reviewed);
 assert.deepEqual([russia,inferred,reviewed],[data.stats.russia,data.stats.inferred,samples.length]);
-assert(products.size>=105892);
-assert(codes.size>122383&&russia>1862);
+// The old global floor included France-only imports. Verify the input
+// coverage AND the retained packages and unique rating keys independently.
+const excluded=data.stats.excludedFrance;
+assert(excluded.codes>=excluded.products&&excluded.products>0);
+assert(products.size+excluded.products>=134075);
+assert(codes.size+excluded.codes>=159511);
+assert(products.size>=105604&&codes.size>=126614&&russia>=14493);
 assert.deepEqual(new Set(data.categories),categories);
 assert.equal(illustrated.size,data.stats.illustrated);
 assert(illustrated.size>0);

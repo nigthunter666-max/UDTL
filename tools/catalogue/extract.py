@@ -48,7 +48,8 @@ def extract(file, groups, output):
                 continue
             tags = data['categories_tags'][i] or []
             lang = data['lang'][i]
-            ru = 'en:russia' in (data['countries_tags'][i] or [])
+            markets = data['countries_tags'][i] or []
+            ru = 'en:russia' in markets
             ordinary = ru or lang == 'ru' or code.startswith('46') or drink.search(' '.join(tags))
             names = {p['lang']: p['text'].strip() for p in (data['product_name'][i] or []) if p['text'] and p['text'].strip()}
             # Keep unnamed Russian labels for exact manual matches. The
@@ -86,6 +87,8 @@ def extract(file, groups, output):
                           title=names.get('ru') or names.get('main') or names.get('en') or names.get(lang),
                           quantity=data['quantity'][i], ru=ru,
                           photo=photo)
+            if set(markets) == {'en:france'}:
+                record['franceOnly'] = True
             if supplement:
                 record['supplementOnly'] = True
             elif not ordinary:

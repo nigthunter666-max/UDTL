@@ -31,11 +31,15 @@ async function screens(browser,width){
  const names=['Вода','Кисломолочные напитки','Кофе','Чай'];
  assert.deepEqual(await categories(),names);
  assert.deepEqual(await all('[data-cat] small'),['1 напиток','1 напиток','1 напиток','2 напитка']);
+ // Count only current votes. The earlier edit for the same author is excluded.
+ assert.equal(await p.textContent('[data-cat="Чай"] .category-data span'),'3 оценки');
  assert.equal(await p.locator('.winner,.medal,.score,[data-cat] .meter').count(),0);
  await p.click('[data-cat="Чай"]');
  assert.equal(await p.textContent('.board-head'),'2 напитка');
  assert.deepEqual(await all('.tile .medal'),['1','2']);
  assert.deepEqual(await all('.tile small'),['90','0']);
+ assert.deepEqual(await all('.tile-data span'),['2 оценки','1 оценка']);
+ assert.equal(await p.locator('.board-heading .category-still').count(),1);
  await p.click('#to-rank');
  await fit();
  await p.click('[data-scope="1"]');
@@ -46,10 +50,15 @@ async function screens(browser,width){
  await p.click('[data-cat="Чай"]');
  assert.equal(await p.locator('.tile').count(),1);
  assert.equal(await p.textContent('.tile small'),'80');
+ assert.equal(await p.locator('.tile-data span').count(),0,'No global counts on a personal board');
  await p.click('.tile');
  assert.equal(await p.textContent('.line b'),'90 из 100');
  assert.equal(await p.textContent('.my-score .rank'),'A');
  assert.deepEqual(await all('.legend b'),['1','1','0','0','0','0']);
+ assert.deepEqual(await all('.legend .rated i'),['S','A']);
+ assert.equal(await p.locator('.distribution span').count(),2);
+ assert.ok(await p.evaluate(()=>document.querySelector('.legend').getBoundingClientRect().bottom<=
+  document.querySelector('.review .byline').getBoundingClientRect().top));
  assert.equal(await p.locator('.review').count(),2);
  await picture('.cover');await picture('.review .sample');
  await fit();

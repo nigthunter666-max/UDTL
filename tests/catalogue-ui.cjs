@@ -29,6 +29,8 @@ async function run(){
   await p.click('nav [data-tab="2"]');
   assert(!assets.some(a=>a.endsWith('catalogue.json')||a.endsWith('.onnx')));
   assert(await p.locator('#my-requests').isHidden());
+  assert.deepEqual(await p.locator('.scan-help strong').allTextContents(),['Штрихкод','QR и Data Matrix']);
+  assert.equal(await p.locator('.scan-beam').evaluate(e=>e.getAnimations().length),0);
   await shot('add');
   await p.click('#browse-drinks');
   const search=p.locator('#drink-search');
@@ -42,8 +44,21 @@ async function run(){
   await search.locator('select').selectOption({label:'Газированные напитки'});
   await p.waitForFunction(()=>[...document.querySelectorAll('#drink-search [data-code]')].every(b=>b.innerText.includes('Черноголовка')&&b.innerText.includes('Газированные напитки'))&&document.querySelector('#drink-search [data-code]'));
   await search.locator('input').blur();await shot('search');
-  await search.locator('select').selectOption('');
-  await search.getByText('Рынок РФ').click();
+  await search.locator('input').fill('черноголовка мандарин');
+  await search.locator('select').selectOption('Чай');
+  await search.getByText('Сбросить фильтры').click();
+  assert.equal(await search.locator('select').inputValue(),'');
+  assert.equal(await search.getByText('Рынок РФ').getAttribute('aria-pressed'),'false');
+  assert.equal(await search.locator('input').first().inputValue(),'черноголовка мандарин');
+  await search.locator('[data-code="4602441021116"]').waitFor();
+  // During debounce, the previous results must not open the wrong scanner.
+  await search.evaluate(d=>{
+   const input=d.querySelector('input');
+   input.value='фанта персик';input.dispatchEvent(new Event('input'));
+   d.querySelector('[data-code="4602441021116"]').click()
+  });
+  assert.equal(await p.locator('#scanner').count(),0);
+  await search.locator('[data-code="6954767440576"]').waitFor();
   await search.locator('input').fill('адреналин');
   await search.locator('[data-code="4600494223013"]').click();
   await p.waitForSelector('#scanner');

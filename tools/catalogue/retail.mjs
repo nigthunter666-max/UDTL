@@ -20,6 +20,7 @@ const sources=[
  /^https:\/\/lavka\.yandex\.ru\/good\/[a-z\d._%-]+$/i,
  /^https:\/\/napitki\.ru\/catalog\/items\/[a-z\d._%-]+\/$/i,
  /^https:\/\/www\.ladogaspb\.ru\/catalog\/[a-z]+\/\d+\/$/i,
+ /^https:\/\/www\.ladogaspb\.ru\/catalog\/(?:vodka|wine|whiskey|strong|cognac|champagne|liqueurs|other|gin|rum)\/[a-z0-9_-]+\/$/,
  /^https:\/\/marketplace\.pepsico\.digital\/api\/product\/[1-9]\d*$/,
  /^https:\/\/vodovoz\.ru\/catalog\/[a-z\d_-]+\/[1-9]\d*\/$/,
  /^https:\/\/vodaexpress\.ru\/catalog\/(?:voda-v-melkoy-tare|napitki_soki_limonady\/limonady)\/[a-z\d_-]+\/[a-z\d_-]+\/$/

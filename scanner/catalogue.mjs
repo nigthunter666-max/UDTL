@@ -2,8 +2,9 @@
 // the worker. Search spelling must never define the identity of a rating.
 const latin=['a','b','v','g','d','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya'];
 function spelling(s){
- return s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
-  // Common Cyrillic spellings of Latin names. Never rewrite a saved name.
+ const base=s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
+ // Skip the Cyrillic aliases for labels already written in Latin script.
+ const label=/[а-я]/.test(base)?base
   .replace(/энерджи|енерджи/g,'energy').replace(/монстр(?=$|[^а-я])/g,'monster')
   .replace(/(?<![а-яa-z])(?:ашку[дd]и|ашкьюди|нqd)(?![а-яa-z])/gu,'hqd')
   .replace(/(?<![а-яa-z])бай(?=\s+баста)/gu,'by')
@@ -13,7 +14,8 @@ function spelling(s){
   .replace(/джастер/g,'juster').replace(/грин(?=$|[^а-я])/g,'green').replace(/буст/g,'boost')
   .replace(/джин[ -]?ро/g,'jinro').replace(/чамисуль?/g,'chamisul')
   .replace(/(?<![а-я])леру(?=$|[^а-я])/g,'leroux').replace(/чикоре[ -]?латте/g,'chicoreelatte')
-  .replace(/[а-я]/g,c=>latin[c.charCodeAt(0)-1072]).replace(/[^\p{L}\p{N}]+/gu,'')
+  .replace(/[а-я]/g,c=>latin[c.charCodeAt(0)-1072]):base;
+ return label.replace(/[^\p{L}\p{N}]+/gu,'')
   .replace(/adrenaline?(?:rash|rush)?/g,'adrenalin').replace(/redbull?/g,'redbull')
   .replace(/dobr(?:iy|yi|yy|y)/g,'dobry').replace(/koka|coca/g,'coca')
   .replace(/sodzh[au]/g,'soju').replace(/kola/g,'cola').replace(/sprait|sprayt/g,'sprite').replace(/bezsahara/g,'zero')
@@ -54,6 +56,31 @@ const energyLabelWords=new Map([
  ['4600682055020','MP'],
  ['4600721023560','голубика гранат']
 ]);
+// Search-only spellings for foreign labels common on the Russian market.
+// Expand a whole brand at the start of the query. A lone flavour or a GTIN
+// must never be translated, and these aliases don't define rating keys.
+const labelNames=[
+ ['аква минерале','Aqua Minerale'],['аква панна','Acqua Panna'],
+ ['сан бенедетто','San Benedetto'],['сан пеллегрино','San Pellegrino'],
+ ['боржоми','Borjomi'],['перье','Perrier'],['эвиан','Evian'],
+ ['старбакс','Starbucks'],['старбар','StarBar'],['лаймон фреш','Laimon Fresh'],
+ ['неко дринкс','Neko Drinks'],['тропи боба','Tropi Boba'],['фанта','Fanta']
+].map(([label,brand])=>[spelling(label),spelling(brand)]);
+const labelFlavours=new Map([
+ ['персик','Peach'],['виноград','Grape'],['яблоко','Apple'],['апельсин','Orange'],
+ ['клубника','Strawberry'],['вишня','Cherry'],['ананас','Pineapple'],
+ ['матча','Matcha'],['фраппучино','Frappuccino'],['фрапучино','Frappuccino']
+].map(([word,label])=>[spelling(word),spelling(label)]));
+function labelQuery(term){
+ if(!/[а-яё]/i.test(term))return null;
+ const parts=term.split(/[\s-]+/).map(spelling).filter(Boolean);
+ for(let count=Math.min(2,parts.length);count>0;count--){
+  const start=parts.slice(0,count).join('');
+  const pair=labelNames.find(([local,brand])=>start===local||start===brand);
+  if(pair)return {prefix:pair[1],words:parts.slice(count).map(word=>[word,labelFlavours.get(word)])}
+ }
+ return null
+}
 function queryKey(term){
  const q=spelling(term).replace(/^litenerzhi/,'litenergy');
  // The campaign name is commonly used without the brand.
@@ -63,7 +90,7 @@ function queryKey(term){
  return flavour?'litenergy'+flavour:q
 }
 async function unpack(block){
- const bytes=Uint8Array.from(atob(block),c=>c.charCodeAt(0));
+ const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(block):Uint8Array.from(atob(block),c=>c.charCodeAt(0));
  const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
  return new Response(stream).json()
 }
@@ -71,10 +98,7 @@ export async function buildIndex({blocks,categories}){
  const rows=[];
  for(let i=0;i<blocks.length;i+=8){
   for(const part of await Promise.all(blocks.slice(i,i+8).map(unpack))){
-   for(const [code,index,name,,flags] of part){
-    const cat=categories[index],extra=cat==='Энергетики'&&energyLabelWords.get(code);
-    rows.push({code,cat,name,flags,key:spelling(extra?name+' '+extra:name)})
-   }
+   for(const [code,index,name,,flags] of part)rows.push({code,cat:categories[index],name,flags,key:null})
   }
  }
  // Prefer manually verified labels and products sold in Russia.
@@ -91,6 +115,7 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
   // spelling() collapses Adrenaline Rush when indexing the full label.
   .filter((word,i,all)=>!(all[i-1]==='adrenalin'&&(word==='rush'||word==='rash')))
   .map(word=>[word,energyWords.get(word)]):null;
+ const label=labelQuery(term);
  const volt=words[0]==='volt';
  const groups=[[],[],[],[]],limit=20;
  let total=0;
@@ -106,12 +131,21 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
      if(q.length>=12||!row.code.startsWith(q))continue;
      rank=1
     }
-   }else if(row.key!==q){
+   }else{
+    // Browsing, barcode lookup and filtered-out rows need no transliteration.
+    // Reuse spelling across keystrokes while this search dialog is open.
+    if(row.key===null){
+     const extra=row.cat==='Энергетики'&&energyLabelWords.get(row.code);
+     row.key=spelling(extra?row.name+' '+extra:row.name)
+    }
+    if(row.key===q)rank=0;
     // HQD Voltage is a flavour of HQD, unrelated to the Volt brand.
-    if(volt&&row.key.includes('voltage')&&!row.key.startsWith('volt'))continue;
-    if(row.key.startsWith(q))rank=1;
+    else if(volt&&row.key.includes('voltage')&&!row.key.startsWith('volt'))continue;
+    else if(row.key.startsWith(q))rank=1;
     else if(row.key.includes(q))rank=row.flags&1?1:2;
     else if(words.length>1&&words.every(word=>row.key.includes(word)))rank=3;
+    else if(label&&row.key.startsWith(label.prefix)&&label.words.every(([word,alias])=>
+     row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
     else if(related&&row.cat==='Энергетики'&&related.every(([word,alias])=>
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
     else continue
@@ -140,7 +174,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.84.5',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.88.0',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;

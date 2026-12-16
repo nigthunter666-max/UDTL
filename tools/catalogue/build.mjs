@@ -15,9 +15,12 @@ import {supplement} from './supplement.mjs';
 
 const items=new Map(),conflicts=new Set();
 const proposals=new Map(),rejected=new Set();
+// Multiple source records can normalize to the same GTIN. Only remove
+// automatic imports when every available record names France alone.
+const frenchOnly=new Set(),otherMarkets=new Set();
 function propose(p){
  const id=gtin(p.code);
- if(!id||items.has(id)||retail.has(id)||rejected.has(id))return;
+ if(!id||items.has(id)||rejected.has(id))return;
  const row=supplement(p);
  if(!row)return;
  const prev=proposals.get(id);
@@ -74,6 +77,8 @@ for(const file of process.argv.slice(2)){
  const source=createInterface({input:createReadStream(file),crlfDelay:Infinity});
  for await(const line of source)if(line){
   const p=JSON.parse(line);
+  const id=gtin(p.code);
+  if(id)(p.franceOnly?frenchOnly:otherMarkets).add(id);
   if(!p.supplementOnly)add(p);
   propose(p)
  }
@@ -127,6 +132,13 @@ for(const [id,{code,cat,name,art,unit,market}] of retail){
   continue
  }
  if(conflicts.has(id))throw Error('Ambiguous code '+code);
+ // A matching retailer confirms the market. Don't discard an OFF front
+ // photo just because the category first came from the supplement.
+ const proposed=proposals.get(id);
+ if(!unit&&proposed?.[0]===code&&proposed[1]===cat&&proposed[2]===name&&frontURL(code,proposed[3])){
+  items.set(id,[code,cat,name,proposed[3],market==='RU',false,true]);
+  continue
+ }
  illustrated.add(id);
  items.set(id,[code,cat,name,art,market==='RU',false,true])
 }
@@ -149,6 +161,19 @@ for(const [id,row] of proposals){
  }
  items.set(id,row)
 }
+// Do this after disambiguation: excluding one package must not let an
+// unbranded namesake back in. Keep explicit label reviews and retailer
+// evidence, particularly goods imported into Russia.
+const excludedKeys=new Set();
+let excludedFrance=0;
+for(const id of frenchOnly){
+ if(otherMarkets.has(id)||reviewedIds.has(id)||retail.has(id))continue;
+ const row=items.get(id);
+ if(!row||row[4]||row[8])continue;
+ excludedKeys.add(ref({cat:row[1],name:row[2]}));
+ items.delete(id);illustrated.delete(id);excludedFrance++
+}
+console.log('France-only automatic imports excluded',excludedFrance);
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
 // The photo field is ignored by the search worker. Intern recurring OFF
@@ -176,6 +201,10 @@ for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  upperBounds[blocks.length-1]=id
 }
 stats.products=unique.size;
+// Some drinks have a second package outside France. Count only the
+// rating keys which disappeared entirely, not every excluded package.
+for(const key of unique)excludedKeys.delete(key);
+stats.excludedFrance={codes:excludedFrance,products:excludedKeys.size};
 // Keep standard gzip and the existing row layout for older workers.
 const pack=spawnSync(process.env.PYTHON||'python3',[fileURLToPath(new URL('compress.py',import.meta.url)),String(blocks.length)],{
  input:blocks.map(rows=>JSON.stringify(rows)).join('\n')+'\n',encoding:'utf8',maxBuffer:12_000_000

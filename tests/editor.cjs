@@ -42,7 +42,10 @@ async function boards(browser,width){
  await p.click('.collection');
  assert.equal(await p.locator('.tier-row:visible').count(),6);
  assert.equal(await p.locator('.tile').count(),11);
+ const settle=()=>p.waitForFunction(()=>!document.querySelector('.board').getAnimations({subtree:true}).length);
  await p.click('#hide-empty');
+ assert.equal(await p.locator('.tier-gap[aria-hidden=true]').count(),4);
+ await settle();
  assert.deepEqual(await p.locator('.tier-row:visible .letter').allTextContents(),['S','D']);
  assert.ok(await p.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  const target=p.locator('.tile').last();
@@ -52,7 +55,19 @@ async function boards(browser,width){
  assert.equal(await p.locator('main').evaluate(el=>el.scrollTop),top);
  assert.equal(await p.getAttribute('#hide-empty','aria-pressed'),'true');
  await p.click('#hide-empty');
+ assert.equal(await p.locator('.tier-gap[aria-hidden=false]').count(),4);
+ await settle();
  assert.equal(await p.locator('.tier-row:visible').count(),6);
+ // Reverse the transition twice before it can finish. All six rows must
+ // return to natural height with no stale transforms or empty gaps.
+ const layout=()=>p.locator('.board').evaluate(el=>({
+  height:el.offsetHeight,visible:[...el.querySelectorAll('.tier-row')].filter(row=>
+   getComputedStyle(row).visibility==='visible'&&row.offsetHeight).length
+ }));
+ const open=await layout();
+ for(let i=0;i<4;i++)await p.locator('#hide-empty').press('Enter');
+ await settle();assert.deepEqual(await layout(),open);
+ assert.equal(await p.getAttribute('#hide-empty','aria-pressed'),'false');
  await p.click('#to-lists');await p.click('.collection');
  await p.click('.board-actions [data-add]');
  assert.equal(await p.textContent('#scanner strong'),'Чай');
