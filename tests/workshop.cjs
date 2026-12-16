@@ -77,12 +77,33 @@ async function promotion(browser){
  const first=await badge.evaluate(el=>el.toDataURL());
  await page.waitForTimeout(700);
  assert.notEqual(await badge.evaluate(el=>el.toDataURL()),first);
+ // Check the actual decoded badge and the last animation pose. Separate
+ // canvases in WebKit can encode slightly different PNGs at antialiased
+ // edges, even when getImageData on both poses is identical.
  await page.waitForFunction(()=>{
   const icon=document.querySelector('#achievements .upgrading');
   if(!icon)return false;
   const canvas=icon.querySelector('canvas'),img=icon.querySelector('img');
-  return canvas.style.transform==='none'&&img.currentSrc===canvas.toDataURL()
+  return canvas.style.transform==='none'&&img.complete&&img.naturalWidth===cupBadges.size&&img.currentSrc===cupBadges.image(2)
  });
+ assert.deepEqual(await badge.evaluate(canvas=>{
+  const reference=document.createElement('canvas'),size=cupBadges.size;
+  reference.width=reference.height=size;
+  cupBadges.paint(reference,2,1);
+  const pixels=el=>el.getContext('2d').getImageData(0,0,size,size).data;
+  const final=pixels(canvas),expected=pixels(reference);
+  const exact=final.every((v,i)=>v===expected[i]);
+  // Check decoded pixels against the pose as well. Premultiplication
+  // rounds RGB at translucent edges, so compare on an opaque background.
+  const ctx=reference.getContext('2d');
+  const opaque=image=>{
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.drawImage(image,0,0);
+   return pixels(reference)
+  };
+  const display=opaque(canvas),still=opaque(canvas.parentNode.querySelector('img'));
+  const mean=display.reduce((sum,v,i)=>sum+Math.abs(v-still[i]),0)/display.length;
+  return {exact,matched:mean<.01}
+ }),{exact:true,matched:true});
  await page.evaluate(()=>window.releaseCupImage());
  await badge.waitFor({state:'detached'});
  assert(await page.locator('#achievements .level-cup img').evaluate(img=>img.complete&&img.currentSrc===cupBadges.image(2)));
