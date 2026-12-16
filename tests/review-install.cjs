@@ -9,7 +9,7 @@ assert.equal(sql,require('../tools/review-install.cjs').compile(),'Regenerate to
 assert.equal(sql.match(/^ROLLBACK;$/gm)?.length,1);
 assert(!/^commit;/im.test(sql));
 const activate=sql.replace(/^ROLLBACK;$/m,'COMMIT;');
-const {randomUUID}=require('node:crypto');
+const {randomUUID,createHash}=require('node:crypto');
 const a=randomUUID(),b=randomUUID(),id=randomUUID(),second=randomUUID(),item=randomUUID();
 const setup=`
  create role anon;create role authenticated;
@@ -61,6 +61,47 @@ const setup=`
      'image',e.id::text,'grade',e.grade,'at',e.stamp,'body',e.body))
      from udtl_private.entries21 e where not e.hidden),'[]'::jsonb));
  end $$;`;
+async function checkBackup(db){
+ const snapshot=read('tools/review-backup.sql');
+ const restored=async sql=>{
+  await assert.rejects(db.exec(sql),/backup_checksum_mismatch|backup_restore_mismatch|backup_space_check_required/);
+  await db.exec('rollback');
+  assert.equal((await db.query("select to_regnamespace('udtl_review_backup_0751') v")).rows[0].v,null)
+ };
+ await db.exec('create role service_role bypassrls');
+ await db.query("update udtl_social.members set nickname='Private',photos=array[$1::text] where account=$2",[id,a]);
+ await restored(snapshot.replace('>450000000','>0'));
+ await restored(snapshot.replace('-- Начало проверки архива',"update udtl_review_backup_0751.archive set sha='broken' where part=1;"));
+ await restored(snapshot.replace('-- Сверка в обе стороны',"update pg_temp.restored_entries set jpeg='damaged'; -- Сверка в обе стороны"));
+ const status=(await db.exec(snapshot)).at(-1).rows[0];
+ assert.equal(status.udtl_review_backup,'BACKUP_OK');
+ assert.deepEqual(['total_rows','reviews','comments','reactions','photo_lists'].map(k=>Number(status[k])),[7,2,2,2,1]);
+ assert(!JSON.stringify(status).includes(a));
+ const exported=(await db.query(read('tools/review-backup-export.sql'))).rows;
+ assert.equal(exported.length,7);
+ for(const [index,row] of exported.entries()){
+  assert.equal(Number(row.part),index+1);
+  assert.equal(Number(row.total_rows),exported.length);
+  assert.match(row.payload,/^[A-Za-z0-9+/]+=*$/);
+  const bytes=[row.part,row.kind,row.payload].join(':');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha);
+  const data=JSON.parse(Buffer.from(row.payload,'base64'));
+  if(row.kind==='photos')assert.deepEqual(data,{account:a,photos:[id]});
+  if(row.kind==='entry'&&data.id===id)assert.equal(data.jpeg,'/9j/a');
+ }
+ const digest=async()=> (await db.query("select sha from udtl_review_backup_0751.archive order by part")).rows;
+ const expected=await digest();
+ assert.equal((await db.query("select to_regclass('pg_temp.restored_entries') temp")).rows[0].temp,null);
+ for(const role of ['anon','authenticated','service_role']){
+  await db.exec('set role '+role);
+  await assert.rejects(db.query('select * from udtl_review_backup_0751.archive'),/permission denied/);
+  await db.exec('reset role')
+ }
+ await assert.rejects(db.exec(snapshot),/backup_already_exists/);
+ await db.exec('rollback');
+ assert.deepEqual(await digest(),expected);
+ console.log('PASS private backup, storage guard, corrupt archive rollback, exact temporary restore, access controls and no overwrite');
+}
 async function test(db){
  const one=async(s,params=[])=>(await db.query(s,params)).rows[0].v;
  const state=async()=>one("select public.udtl_xp57('get') v");
@@ -101,6 +142,8 @@ async function test(db){
  assert.equal(await one("select to_regnamespace('udtl_removal') v"),null);
  assert.deepEqual(await rows(db),original);
  console.log('PASS dependency, cascade, FK, photo mapping and social column checks, rehearsal rolls back all DDL');
+ await checkBackup(db);
+ assert.deepEqual(await rows(db),original);
  const backup=await db.dumpDataDir('gzip');
  assert.equal(await paste(activate),'INSTALLED');
  assert.deepEqual(await rows(db),original);
@@ -123,6 +166,8 @@ async function test(db){
  await assert.rejects(remove(entry),/changed_review/);
  await db.exec('reset role');
  const [reviews,comments,reactions,products,archive]=await rows(db);
+ assert.equal(Number(await one("select count(*) v from udtl_review_backup_0751.archive")),7);
+ assert.deepEqual(await one("select photos v from udtl_social.members where account=$1",[a]),[]);
  assert.deepEqual(reviews,original[0].filter(r=>r.id===second));
  assert.deepEqual(comments,original[1].filter(r=>r.entry_id===second));
  assert.deepEqual(reactions,original[2].filter(r=>r.entry_id===second));
