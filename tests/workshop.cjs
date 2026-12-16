@@ -167,7 +167,7 @@ async function models(browser){
  assert.deepEqual(await page.evaluate(()=>Array.from({length:cupLevels.max},(_,i)=>cupLevels.info(i+1).step[0])),
   ['Еле живой','Заплатки','Снова целый','Крышка','Изогнутая трубочка','Знак UDTL',
    'Фирменный синий','Больше объёма','Радужный хром','Гранёное стекло',
-   'Бирюзовое стекло','Синее стекло','Морская глубина','Обсидиан','Хроматический блеск']);
+   'Бирюзовое стекло','Синее стекло','Морская глубина','Обсидиан','Горный хрусталь']);
   const seams=await page.evaluate(()=>{
    const image=document.createElement('canvas'),s=cupStudio.create(image,142);
    const preview=document.createElement('canvas');
@@ -195,9 +195,8 @@ async function models(browser){
      };
      const straw=change(16,10),lid=change(32,5),emblem=change(54,9);
      const letters=change(66,4),plate=change(86,5);
-     if(emblem>.25)errors.push('etched cup '+level);
-     if(level===14&&(straw>.25||lid<1||letters>.25||plate<1))errors.push('obsidian lid and coaster');
-     if(level===15&&(straw<.1||lid>.25||letters<.1||plate>.25))errors.push('iridescent straw and letters')
+     if(level===14&&(straw>.25||lid<1||emblem>.25||letters>.25||plate<1))errors.push('obsidian lid and coaster');
+     if(level===15&&(straw<.1||lid>.25||emblem<.1||letters<.1||plate>.25))errors.push('crystal emblem, letters and straw')
     }
     end=to
    }

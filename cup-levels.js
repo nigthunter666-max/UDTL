@@ -28,11 +28,11 @@ const cupLevels=(()=>{
   ['Синее стекло','Поймал цвет с иконки UDTL. Если поднести к окну, небо станет на пару тонов синее.'],
   ['Морская глубина','У края — бирюза, у дна — глубокий синий. Словно смотришь с пирса в воду.'],
   ['Обсидиан','Крышку и подставку выточили из обсидиана. Когда-то это стекло было лавой.'],
-  ['Хроматический блеск','Поверни стаканчик. Видишь, как переливаются на свету буквы UDTL и трубочка?']
+  ['Горный хрусталь','Знак и буквы UDTL вырезали из хрусталя. Поверни стаканчик и поймай блик на гранях трубочки.']
  ];
  const materials=['Размокший картон','Картон и ткань','Крафт-картон','Пластиковая крышка','Гибкая трубочка',
   'Подставка и наклейка','Синяя краска','Цветной пластик','Хромированное покрытие','Стекло с гравировкой',
-  'Лазерная гравировка','Синее стекло','Дымчатое стекло','Обсидиан','Хроматическое покрытие'];
+  'Лазерная гравировка','Синее стекло','Дымчатое стекло','Обсидиан','Горный хрусталь'];
  // Beyond the first paper cup every row is a shot, indexed by absolute
  // level. The five fields are movement, silhouette, lid, straw and surface.
  // Old states are retained on the way back, including across page boundaries.
@@ -141,7 +141,7 @@ const cupLevels=(()=>{
    const [action,form,cap,pipe,finish]=script.split(' ');
    return {level,i,k,rank,material,tone:colors[0],colors,action,form,cap,pipe,finish,step:[name,description]}
   }
-  const tone=i===1?['#19d9de','#0869ba','#12627b','#242438','#63f7ef'][k]:k<6?colors[0]:k===9?'#60d4f4':colors[1];
+  const tone=i===1?['#19d9de','#0869ba','#12627b','#242438','#b9efff'][k]:k<6?colors[0]:k===9?'#60d4f4':colors[1];
   return {i,k,rank,seriesMaterial:material,material:materials[level-1],tone,colors,step:steps[level-1],level}
  }
  return {info,pageSize,max}

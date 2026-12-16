@@ -97,7 +97,7 @@ const frag=`
  uniform sampler2D kraft, emblem, backdrop;
  uniform vec2 screen;
  uniform float soil, torn, blue, grow, glossLogo, crystal, badge;
- uniform float polish, laser, cobalt, smoke;
+ uniform float polish, laser, cobalt, smoke, relief;
  float nick(vec2 d,float seed){
   float t=atan(d.y,d.x)+seed;
   return length(d)-.078*sin(9.*t)-.071*cos(16.*t)-.054*sin(24.*t+1.6);
@@ -110,16 +110,31 @@ const frag=`
 #ifdef OBSIDIAN
  uniform float obsidian;
 #endif
-#if defined(PAPER) || defined(FILM)
- uniform float film, turnLight;
- // Thin-film colour follows the reflected studio lights, not the printed UVs.
- vec3 iridescence(vec3 r,float facing,float height){
-  float arc=2.61*r.x+1.86*r.y+2.2*(1.-facing)+turnLight+1.4*height;
-  vec3 hue=.51+.49*cos(arc+vec3(.2,2.29,4.27));
-  float window=pow(.5+.5*cos(6.7*r.x-2.8*r.y+.42*turnLight),8.);
-  float gleam=smoothstep(.72,1.,sin(1.43*arc-1.6*r.z));
-  float horizon=.54+.29*smoothstep(-.28,.25,r.y)+.24*cos(7.*r.y+1.6*r.x);
-  return (vec3(.263,.302,.39)+.795*hue)*horizon+.49*window+.25*gleam+.22*pow(1.-facing,2.);
+#ifdef QUARTZ
+ uniform float cut,flash;
+ uniform sampler2D backdrop;
+ // Internal triangular faces redirect the studio light. A moving reflection
+ // follows the camera across the clear crown and the darker bevels.
+ vec3 quartz(vec3 n,vec3 e,vec2 cell){
+  vec2 tile=fract(cell+.19*e.xy);
+  vec2 face=step(vec2(tile.x),vec2(tile.y,1.-tile.y));
+  vec3 plane=normalize(n+vec3((face-.5)*.39,0.));
+  vec3 ray=refract(-e,plane,.647);
+  vec3 reflected=reflect(-e,plane);
+  vec2 sampleUv=clamp(.5+.73*ray.xy+.36*reflected.xy,.015,.985);
+  vec3 sky=pow(texture2D(backdrop,sampleUv).rgb,vec3(.45455));
+  float horizon=smoothstep(-.52,.47,reflected.y-.24*reflected.x);
+  float caustic=.5+.5*cos(8.*reflected.x-3.1*reflected.y);
+  float sparkle=pow(caustic,9.);
+  float edge=pow(1.-clamp(dot(n,e),0.,1.),1.8);
+  vec3 ice=mix(vec3(.12,.43,.64),vec3(.84,.966,1.),.26+.5*horizon+.21*caustic);
+  ice=mix(ice,sky,.27)+vec3(.03,.065,.09);
+  float inset=min(abs(tile.x-tile.y),abs(tile.x+tile.y-1.));
+  ice*=.83+.18*smoothstep(-.21,.66,reflected.y)+.11*sin(cell.y*2.7+reflected.x);
+  ice+=vec3(.21,.32,.38)*exp(-23.*inset)*(.35+.65*caustic);
+  ice=mix(ice,vec3(.058,.266,.433),edge*.97);
+  ice+=vec3(.75,.94,1.)*(.46*sparkle+.32*exp(-19.*abs(reflected.y-.51)));
+  return ice;
  }
 #endif
 #if defined(PAPER) || defined(TUBING)
@@ -370,17 +385,12 @@ const frag=`
    glass+=vec3(.47,.68,.884)*engraving*max(0.,mark.r-emboss);
    if(polish>0.){
     vec3 wall=pressedGlass(n,r,facing,U.y,xy.x);
-    // Keep the entire etched mark. Only the letters below the cup icon
-    // receive the light-sensitive coating in the last upgrade.
     float cursor=laser*1.28-.14-logoUv.x;
     float beam=exp(-107.*abs(cursor))*centre*sin(3.141593*laser);
-    float word=1.-smoothstep(.364,.398,logoUv.y);
-    float chroma=word*smoothstep(-.09,.09,film*1.5-.24-logoUv.x);
     vec3 frost=vec3(.855,.965,1.)+.027*cos(logoUv.y*1361.);
-    vec3 sheen=iridescence(r,facing,U.y);
     wall*=1.-.29*exp(-9.*radius*radius)-.53*groove*centre;
-    wall=mix(wall,mix(frost,sheen+.23,chroma),engraving);
-    wall+=.32*engraving*max(mark.r-emboss,0.);
+    wall=mix(wall,frost,engraving*(1.-relief));
+    wall+=.32*engraving*max(mark.r-emboss,0.)*(1.-relief);
     wall+=vec3(.87,1.29,1.46)*beam*(.62+engraving);
     glass=mix(glass,wall,polish);
    }
@@ -392,8 +402,20 @@ const frag=`
    float band=smoothstep(-.062,.062,metal*1.7-.333-(tubeBand>.5?1.:U.y*.76));
    col=mix(col,mirror(r,facing,U.y),band);
   #endif
-  #ifdef FILM
-   col=mix(col,iridescence(r,facing,L.y)+.16*glint+.16*white,film);
+  #ifdef QUARTZ
+   if(cut>0.){
+    vec3 facet=normalize(cross(dFdx(P),dFdy(P)));
+    #ifdef TUBING
+     vec2 cell=vec2(U.x*8.,U.y*4.2);
+     float pos=U.y;
+    #else
+     vec2 cell=vec2(L.x*5.+.6*L.y,L.y*5.6);
+     float pos=.45+L.x+.18*(L.y-1.6);
+    #endif
+    vec3 gem=quartz(facet,e,cell);
+    float sweep=exp(-17.*abs(pos-1.5*flash+.25))*sin(3.141593*flash);
+    col=mix(col,gem+vec3(.96,1.26,1.46)*sweep,cut);
+   }
   #endif
   #ifdef OBSIDIAN
    float vein=sin(21.*L.x+7.*L.y+5.*sin(4.*L.z-6.*L.x));
@@ -650,7 +672,7 @@ function tube(parent,info,wide){
  round(tip,finish(vanilla,.7),r-.014,0,.014);
  lathe(tip,finish(info.colors[2],.22),[[r-.027,0],[r-.027,-.17],[.001,-.19]],64);
  lathe(tip,finish('#601b26',.09),[[r-.028,-.047],[0,-.047]],64);
- function bend(amount){
+ function bend(amount,faceted=false){
   const rows=[];
   const a=(spec?.[2]??silhouettes[info.i][9])*amount,start=info.pipe==="stub"?.242:.403,span=info.pipe==="stub"?.292:.43;
   let x,y,b;
@@ -664,11 +686,22 @@ function tube(parent,info,wide){
   point(-.75,r);point(-.19,r);
   for(let j=0;j<=94;j++){
    const d=j/94;
-   point(start+span*d,r+(wide?.005+.011*amount:0)*Math.pow(Math.sin(d*pi*8),2))
+   point(start+span*d,r+(!faceted&&wide?.005+.011*amount:0)*Math.pow(Math.sin(d*pi*8),2))
   }
-  point(long,r);shell.reshape(rows);tip.position.set(x,y,0);tip.rotation.z=-b
+  point(long,r);shell.reshape(rows);tip.position.set(x,y,0);tip.rotation.z=-b;
+  if(faceted){
+   // Cut an octagonal section normal to the centreline, including the elbow.
+   sculpt(shell,(p,u,d)=>{
+    const theta=tau*(u-.5),bend=clamp((d-start)/span)*a;
+    const delta=theta-Math.round(8*theta/tau)*tau/8;
+    const dr=r*(1.053*Math.cos(pi/8)/Math.cos(delta)-1);
+    p.x+=dr*Math.sin(theta)*Math.cos(bend);
+    p.y-=dr*Math.sin(theta)*Math.sin(bend);
+    p.z+=dr*Math.cos(theta)
+   })
+  }
  }
- frame.rotation.y=-.44;bend(0);return {frame,bend}
+ frame.rotation.y=-.44;bend(0);return {frame,bend,shell}
 }
 function roller(parent,wide){
  const arm=group(parent),rotor=group(arm);
@@ -828,7 +861,7 @@ function buckle(p,u,t){
  p.y=y-.242*t-.156*s*t+.071*Math.sin(4*a+.57)*t+.048*centre*Math.sin(6*a+2*t)
   +.021*bell(t,.115)*(1+Math.sin(4*a))-.075*top*gap(.89,.215)-.316*notch
 }
-// The initial ten levels share a persistent wall, a rolled edge, and one
+// The first fifteen levels share a persistent wall, a rolled edge, and one
 // timeline. Rewinding traverses the same surfaces in the opposite direction.
 function stampMark(){
  return paint(768,768,(c,w,h)=>{
@@ -846,6 +879,45 @@ function stampMark(){
   c.font='900 148px "DejaVu Sans",Arial,sans-serif';c.textAlign='center';c.fillStyle='#f00';c.lineWidth=4;
   c.strokeText('UDTL',0,208);c.fillText('UDTL',0,208)
  })
+}
+// Bevelled solids, in the same 768-unit coordinates as stampMark. Wrap
+// each piece around the tapered glass and sink its back into the flutes.
+function rockCrystal(parent,profile,backdrop,flash){
+ const shapes=[];
+ function outline(points){
+  const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,-y)));
+  shape.closePath();shapes.push(shape);return shape
+ }
+ // Bent straw, cap, rim, glass and wave of the cup emblem.
+ outline([[26,-165],[74,-293],[132,-303],[134,-291],[82,-282],[39,-165]]);
+ outline([[-141,-170],[-136,-193],[-116,-214],[-93,-221],[93,-221],[116,-214],[136,-193],[141,-170],
+  [127,-170],[121,-189],[108,-202],[88,-207],[-88,-207],[-108,-202],[-121,-189],[-127,-170]]);
+ outline([[-161,-168],[161,-168],[161,-154],[-161,-154]]);
+ outline([[-144,-155],[-111,19],[-100,45],[-78,54],[78,54],[100,45],[111,19],[144,-155],
+  [130,-155],[97,17],[89,34],[73,40],[-73,40],[-89,34],[-97,17],[-130,-155]]);
+ outline([[-100,-62],[-51,-50],[0,-55],[59,-76],[100,-70],[82,16],[70,21],[-70,21],[-82,16]]);
+ // UDTL. The counter of the D is an opening through the crystal.
+ outline([[-210,101],[-186,101],[-186,170],[-180,183],[-165,187],[-150,183],[-144,170],[-144,101],
+  [-120,101],[-120,171],[-125,189],[-140,202],[-166,207],[-191,202],[-205,189],[-210,171]]);
+ const d=outline([[-93,101],[-47,101],[-21,106],[-2,124],[4,153],[-2,182],[-21,200],[-47,205],[-93,205]]);
+ const hole=new T.Path();
+ hole.moveTo(-69,-120);hole.lineTo(-69,-186);hole.lineTo(-51,-186);
+ hole.quadraticCurveTo(-22,-186,-22,-153);hole.quadraticCurveTo(-22,-120,-51,-120);hole.closePath();
+ d.holes.push(hole);
+ outline([[17,101],[112,101],[112,120],[77,120],[77,205],[52,205],[52,120],[17,120]]);
+ outline([[132,101],[158,101],[158,185],[207,185],[207,205],[132,205]]);
+ const geo=new T.ExtrudeGeometry(shapes,{depth:78,bevelSegments:1,bevelThickness:6,bevelSize:4,curveSegments:5});
+ const {position}=geo.attributes;
+ for(let j=0;j<position.count;j++){
+  const a=position.getX(j)*1.597/768;
+  const h=profile.H*(.518+position.getY(j)/(768*1.794));
+  const radius=profile.wall((h-profile.rounding)/(profile.H-profile.rounding))+.0021*(position.getZ(j)-49);
+  position.setXYZ(j,radius*Math.sin(a),h,radius*Math.cos(a))
+ }
+ geo.computeVertexNormals();
+ const stone=finish('#d6fcff',1,'QUARTZ');
+ Object.assign(stone.uniforms,{cut:{value:1},backdrop:{value:backdrop},flash});
+ return mesh(parent,geo,stone)
 }
 // Shared landing instants drive adhesion, cup recoil and the two cloth sounds.
 const firstPatch=.56,secondPatch=.884;
@@ -968,11 +1040,11 @@ function paperCup(root,thumb,backdrop){
  });
  const stains=wearMap(paper);paper.dispose();
  const mark=stampMark();
- const film={value:0},turnLight={value:0};
+ const relief={value:0},flash={value:0};
  mat.side=T.DoubleSide;
  const uniforms=mat.uniforms;
  for(const key of ['soil','torn','blue','grow','glossLogo','crystal','polish','laser','cobalt','smoke','badge'])uniforms[key]={value:0};
- Object.assign(uniforms,{film,turnLight,kraft:{value:stains},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
+ Object.assign(uniforms,{relief,kraft:{value:stains},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
  const normal={H:1.885,top:.989,base:.715,rounding:.105,wall:t=>.715+.274*t+.025*Math.sin(pi*t)};
  const sticker=transferMark(main,mark,normal);
  const large={H:2.49,top:1.147,base:.897,rounding:.158,wall:t=>.897+.25*t+.047*Math.sin(pi*t)};
@@ -1032,15 +1104,32 @@ function paperCup(root,thumb,backdrop){
   o.material.uniforms.metal={value:0};o.material.uniforms.colorFill={value:0};
   o.material.uniforms.tubeBand={value:o===pipe.children[0]?0:1}
  });
- const lidStone={value:0},plateStone={value:0},strawFilm={value:0};
+ const lidStone={value:0},plateStone={value:0},cutStem={value:0};
  function obsidian(m,amount){
   m.defines.OBSIDIAN=1;m.uniforms.obsidian=amount
  }
  for(const m of ringMats)obsidian(m,lidStone);
  base.plate.traverse(o=>{if(o.material)obsidian(o.material,plateStone)});
  for(const m of tubeMats.slice(0,2)){
-  m.defines.FILM=1;
-  Object.assign(m.uniforms,{turnLight,film:strawFilm})
+  m.defines.QUARTZ=1;
+  Object.assign(m.uniforms,{backdrop:{value:backdrop},cut:cutStem,flash})
+ }
+ let jewel,roundTube,cutTube;
+ function crystallize(amount,stem){
+  if(amount>0&&!jewel)jewel=rockCrystal(main,tumbler,backdrop,flash);
+  if(jewel){
+   jewel.visible=amount>0;
+   jewel.position.z=-.16*(1-amount)
+  }
+  relief.value=ramp(amount,.42,.9);
+  if(stem===cutStem.value)return;
+  if(!cutTube){
+   roundTube=sample(straw.shell);
+   straw.bend(1,true);
+   cutTube=sample(straw.shell)
+  }
+  restoreShape(straw.shell,roundTube,cutTube,stem);
+  cutStem.value=stem
  }
  const startLid=['#fff5dc','#bc996e','#fff2d6','#f3d9aa','#dbb991','#503425'];
  const colorLid=['#02539a','#032c65','#21c2e9','#95fbff','#024386','#002042'];
@@ -1063,7 +1152,7 @@ function paperCup(root,thumb,backdrop){
  const sunlight=group(root);
  const flecks=spray(sunlight,'#f3a229','water');
  let lastShape;
- return (level,t,angle,pixels,ratio,night)=>{
+ return (level,t,angle,pixels,ratio)=>{
   const x=level-1+t;
   const ease=(n,a=.09,b=.796)=>ramp(x,n-1+a,n-1+b);
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
@@ -1076,7 +1165,8 @@ function paperCup(root,thumb,backdrop){
   const laser=ease(11,.438,.935),cobalt=ease(12,.075,.879),smoke=ease(13,.081,.896);
   plateStone.value=ease(14,.067,.516);lidStone.value=ease(14,.324,.79);
   const lift=.111*wave(14,.255,.519,.79)-.021*spring(14,.79);
-  film.value=ease(15,.082,.518);strawFilm.value=ease(15,.417,.774);
+  crystallize(ease(15,.049,.368),ease(15,.354,.72));
+  flash.value=ease(15,.639,.985);
   const shape=damage>0?[ruined,smooth,1-damage]:growth<1?[smooth,big,growth]:glassify<1?[big,cut,glassify]:[cut,polished,polish];
   const shapeTime=polish===1?11:x;
   if(shapeTime!==lastShape){
@@ -1092,10 +1182,9 @@ function paperCup(root,thumb,backdrop){
    +tau*ease(7,.099,.797)+.241*wave(8,.04,.367,.933)-.562*wave(9,.08,.372,.913)
    +.767*wave(10,.129,.421,.884)-.334*wave(10,.437,.748,.998)-.83*wave(11,.04,.272,.535)
    +.565*wave(12,.051,.451,.96)+tau*ease(13,.059,.938)+.366*wave(14,.05,.402,.868)
-   -.625*wave(15,.18,.55,.819)+.51*wave(15,.559,.791,.998),
+   -.844*wave(15,.147,.49,.79)+.518*wave(15,.506,.784,.998),
    -.076*wave(1,.073,.382,.847)+.049*spring(2,.477));
   main.scale.y=1-.047*spring(4,.586)-.02*spring(5,.654)+.036*spring(8,.716);
-  turnLight.value=3.7*Math.sin(main.rotation.y)+.89*Math.cos(main.rotation.y)+(night?1.32:0);
   lip.position.y=H;lip.scale.set(width/ref.top,1,width/ref.top);
   roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#93653e'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color('#17c5d6'),polish).convertLinearToSRGB();
   const m=1-ease(2,.107,.194);
@@ -1563,7 +1652,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   root.rotation.y=thumb?-.193:-.106;
   if(current<=introBeats.length){
    const x=current-1+u;
-   rig(current,u,angle,pixels,ratio,palette.matches);
+   rig(current,u,angle,pixels,ratio);
    const uncovered=1-ramp(x,3.021,3.65),small=1-ramp(x,4.027,4.74);
    const expand=ramp(x,7.114,7.789);
    view=thumb?3.528+.198*(1-uncovered)+.867*(1-small)+.543*expand+.31*(1-ramp(x,1,1.44)):3.935+.244*(1-uncovered)+.573*(1-small)+.408*expand;
@@ -1707,10 +1796,11 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
   if(level===12)sweep(.085,.856,245,1430,.098,'sine');
   if(level===13)sweep(.09,.87,910,6740,.109);
   if(level===14)sweep(.145,.595,317,1780,.129);
-  if(level===15)sweep(.18,.84,1850,8900,.112);
+  if(level===15)sweep(.335,.72,2100,6820,.067);
   introBeats[level-1].forEach((at,j)=>{
    const t=(reverse?1-at:at)*duration,f=pitches[j],pan=.4*Math.cos(j*pi);
-   note(t,.84,f*1.008,f,.123,'sine',.006,pan);
+   if(level===15)note(t,1.21,.5*f,.5*f,.057,'sine',.003,-pan);
+   note(t,level===15?1.32:.84,f*1.008,f,.123,'sine',.006,pan);
    note(t,.59,f*2.7,f*2.7,.027,'sine',.005,pan);
    if(level===14)click(t,f*.71,1.3,pan)
   });

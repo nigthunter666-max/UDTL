@@ -58,7 +58,7 @@ const cupBadges=(()=>{
     ['#9fffff','#149bf5','#102e8d'],['#f5ffff','#00ecff','#0047bc'],
     ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc'],
     ['#c3ffff','#19d9de','#035878'],['#bafbff','#157de7','#082d86'],['#86f4ff','#117992','#0f2144'],
-    ['#e1ddff','#44395d','#0d0a22'],['#ceffff','#5e628d','#13152b']][n];
+    ['#e1ddff','#44395d','#0d0a22'],['#ecfdff','#68aacf','#0a3060']][n];
   const [light,mid,dark]=colors;
   const steel=diag('#ffb6fa','#fffbd9','#4cefff','#635aff','#fdaaff','#fff','#73cfff','#3846bd','#e09dff','#ffe8b7','#78f7ff');
   band(4,vertical(mid,dark),n<6?brown:navy,4);
@@ -123,9 +123,10 @@ const cupBadges=(()=>{
   }else if(n>=11){
    const deep=diag('#112540','#198b9c','#acefff','#047994','#0f284c','#1294a6');
    const obsidian=diag('#040721','#49436e','#13102c','#8071a7','#0a0722','#2f2343','#08051f');
-   band(6,n>=14?obsidian:n===13?deep:diag(dark,light,mid,dark,light),light,2);
+   const quartz=diag('#365e89','#edffff','#74abcc','#fff','#417da9','#c5ffff','#749fc7','#f9ffff','#4586b7');
+   band(6,n===15?quartz:n===14?obsidian:n===13?deep:diag(dark,light,mid,dark,light),light,2);
    band(12,n>=14?obsidian:n===13?deep:diag(mid,dark,mid,light,mid),dark,2);
-   band(17,n===15?diag(light,mid,light):n>=13?deep:vertical(light,mid,light),light,1.8);
+   band(17,n===15?quartz:n>=13?deep:vertical(light,mid,light),light,1.8);
    path('M17 53Q25 16 70 11H129M239 193Q231 235 193 241','#ffffffba',4);
    path('M31 49Q41 25 68 23M245 74V132','#ffffff97',2)
   }else{
@@ -309,11 +310,17 @@ const cupBadges=(()=>{
     c.beginPath();c.moveTo(x,7);c.lineTo(x,252);stroke('#b5fdff',3);
     shine(x,141,19);break
    }
-   case 12:case 13:case 14:case 15:{
+   case 15:{
+    for(const [x,y,a] of [[105,177,.13],[139,138,.28],[131,66,.49],[162,40,.64]]){
+     shine(x,y,21,pulse(a,a+.29))
+    }
+    break
+   }
+   case 12:case 13:case 14:{
     const u=progress(t,.11,.82);
     for(let j=0;j<6;j++){
      const a=j*pi/3+u*pi*(n===13?2:1),r=n===14?15+109*u:98;
-     shine(128+r*Math.sin(a),128+r*Math.cos(a),n===15?19:13,pulse(.11,.87))
+     shine(128+r*Math.sin(a),128+r*Math.cos(a),13,pulse(.11,.87))
     }
     break
    }
@@ -362,7 +369,8 @@ const cupBadges=(()=>{
   const lid=phase(4,.06,.55),tube=phase(5,.07,.68),base=phase(6,.03,.43),logo=phase(6,.26,.61);
   const paint=phase(7),big=phase(8),metal=phase(9),glass=phase(10,.04,.89);
   const pressed=phase(11,.06,.47),etched=phase(11,.4,.87),blue=phase(12),smoke=phase(13);
-  const plateStone=phase(14,.067,.516),lidStone=phase(14,.324,.79),film=phase(15,.17,.81);
+  const plateStone=phase(14,.067,.516),lidStone=phase(14,.324,.79);
+  const quartz=phase(15,.049,.368),facets=phase(15,.354,.72);
   const ink='#342438',cream='#fff4d5',dark='#073860';
   c.save();
   c.translate(128,128);c.scale(.845,.845);c.translate(-128,-128);
@@ -531,7 +539,12 @@ const cupBadges=(()=>{
     over(big,()=>{c.lineCap='butt';c.setLineDash([14,12]);fill(stem,null,19,'#207de3')});
     over(metal,()=>fill(stem,null,20,grad(0,-86,0,-25,'#fe94f9','#fffcdf','#45cdff','#903aff','#b5ffff','#ff9798')));
     over(pressed,()=>fill(stem,null,20,grad(-6,-43,12,-36,'#98defc','#faffff','#68a5bd')));
-    over(film,()=>fill(stem,null,20,grad(0,-82,28,-34,'#fe94f9','#fffcdf','#45cdff','#903aff','#b5ffff','#ff9798')));
+    over(facets,()=>{
+     fill(stem,null,20,grad(0,-83,21,-24,'#4279a2','#f7ffff','#60a6ce','#d7feff','#4485ab'));
+     path('M-10 -25L8 -42L-9 -52ZM10 -51L-3 -67L16 -64ZM22 -84L36 -65L49 -84Z','#deffff');
+     path('M10 -20L8 -42L-2 -32ZM-3 -67L16 -64L21 -83ZM23 -66L36 -65L22 -84Z','#32618c');
+     path('M-8 -52L8 -42L-8 -24M14 -63L22 -84L36 -65L48 -83',null,2,'#efffff')
+    });
     path('M-5 -28V-49Q-5 -80 27 -80H49',null,4,'#ffffffcd');
     oval(56,-75,6,12,'#183959',4,ink);c.restore()
    }
@@ -549,6 +562,14 @@ const cupBadges=(()=>{
    over(metal,()=>fill(sign,null,6,chrome));
    path('M-12 -1Q-6 3 2 0T12 -1L10 15H-10Z','#12edff');
    over(glass,()=>fill(sign,null,6,'#efffff'));
+   over(quartz,()=>{
+    c.save();c.translate(2,3);fill(sign,null,7,'#082340');c.restore();
+    fill(sign,null,7,grad(-18,-24,17,17,'#5797c8','#fff','#90c6eb','#eaffff','#76b9ef'));
+    fill(sign,null,2,'#fff');
+    path('M-12 -1L0 3L12 -1L10 15H-10Z','#9cd8f7');
+    path('M-12 -1L0 3L-10 15ZM0 3L12 -1L10 15Z','#fff');
+    path('M-10 15L0 3L4 15Z','#346998')
+   });
    c.restore();c.restore()
   }
   over(etched,()=>{
@@ -556,10 +577,15 @@ const cupBadges=(()=>{
    c.textAlign='center';c.font='900 27px "DejaVu Sans",Arial,sans-serif';
    c.strokeStyle='#102448';c.lineWidth=6;c.strokeText('UDTL',0,52,92);
    c.fillStyle='#edffff';c.fillText('UDTL',0,52,92);
-   over(film,()=>{c.fillStyle=across(-55,110,'#62fdff','#fd72fa','#ffef96','#70ffff','#fb9fff');c.fillText('UDTL',0,52,92)})
+   over(quartz,()=>{
+    c.fillStyle='#336488';c.fillText('UDTL',2,55,92);
+    c.fillStyle=grad(-9,33,-6,53,'#fff','#95dafa','#fff','#76bbec','#ecffff');
+    c.fillText('UDTL',0,52,92)
+   })
   });
   over(metal,()=>{gem(-45,-2-28*pressed,12);gem(63,y-81,10)});
   over(glass,()=>{gem(58,45,14);gem(-23,70,7)});
+  over(facets,()=>{gem(-4,y-56,11);gem(23,-13,10);gem(-35,32,8)});
   c.restore()
  }
  // Never put a full badge behind a filter. The profile only receives the
