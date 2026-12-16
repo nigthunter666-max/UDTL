@@ -35,17 +35,14 @@ const udtlTheme=(()=>{
   if(!root.style.backgroundColor)tint('');
   changes.dispatchEvent(new Event('change'))
  }
- function apply(value,sheet){
+ function apply(value){
   changes.mode=value==='light'||value==='dark'?value:'system';
   // First paint and a change of preference with identical colours need no animation.
   if(!root.dataset.theme||root.dataset.theme===palette()||reduced.matches||document.hidden||document.getElementById('launch')){
    paint();return
   }
-  // Commit the preference on tap. Only the visual transition waits for the sheet.
-  if(sheet?.open){
-   sheet.addEventListener('close',()=>apply(changes.mode),{once:true});
-   return
-  }
+  // The open slider drives its own continuous transition, including device changes.
+  if(document.getElementById('theme-picker')?.open){paint();return}
   if(document.startViewTransition){
    document.startViewTransition(paint).ready.catch(()=>{});
    return
@@ -61,8 +58,8 @@ const udtlTheme=(()=>{
  apply(saved);
  system.addEventListener('change',()=>{if(changes.mode==='system')apply('system')});
  window.addEventListener('storage',e=>{if(e.key===key||e.key===null)apply(e.newValue)});
- changes.choose=(value,sheet)=>{
-  apply(value,sheet);
+ changes.choose=value=>{
+  apply(value);
   try{
    if(changes.mode==='system')localStorage.removeItem(key);
    else localStorage.setItem(key,changes.mode)
@@ -959,29 +956,56 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 @media(prefers-reduced-motion:no-preference){
  #theme svg{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .24s}
 }
-.theme-options{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
- overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gap) 8px
+/* Scrub the surfaces under the picker without committing a preference mid-gesture. */
+@supports (color:color-mix(in srgb,red,blue)){
+:root.theme-scrub{
+ --sky:color-mix(in srgb,#eff6fc,#0e1c2a var(--night));
+ --contrast:min(100%,calc(var(--night) * 2.2),calc((100% - var(--night)) * 3.2))
 }
-.theme-options button{
- display:flex;flex-direction:column;gap:10px;padding:7px 7px 12px;text-align:left;
- border-radius:21px;border:2px solid transparent;box-shadow:var(--panel-shadow);font-size:16px;line-height:1.2
+.theme-scrub body{
+ --paper:color-mix(in srgb,#fff,#182939 var(--night));
+ --ice:color-mix(in srgb,#e1f1ff,#214360 var(--night));
+ --line:color-mix(in srgb,#dae6f2,#2c445b var(--night));
+ --ink:color-mix(in srgb,#172e47,black var(--contrast));
+ --dim:color-mix(in srgb,#516883,black var(--contrast));
+ --blue:color-mix(in srgb,#0869ba,#001020 var(--contrast))
 }
-.theme-options button[aria-pressed=true]{border-color:var(--blue)}
-.theme-options .theme-label{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline:5px;width:100%}
-.theme-check{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--dim)}
-.theme-check svg{width:16px;height:16px;stroke-width:3;visibility:hidden}
-[aria-pressed=true] .theme-check{background:var(--blue);color:var(--paper);border-color:var(--blue)}
-[aria-pressed=true] .theme-check svg{visibility:visible}
-.theme-sky{width:100%;border-radius:13px;display:block;background:linear-gradient(#68c5ff,#eafaff 79%);color:#0086db}
-[data-theme-mode=dark] .theme-sky{background:linear-gradient(#10244b,#3369a6);color:#081f49}
+.theme-scrub.night-ink body{
+ --ink:color-mix(in srgb,#edf5ff,white var(--contrast));
+ --dim:color-mix(in srgb,#b3c6d9,white var(--contrast));
+ --blue:color-mix(in srgb,#83cdff,white var(--contrast))
+}
+.theme-scrub #shell{--panel-edge:color-mix(in srgb,#ffffffdb,#afdcff1c var(--night))}
+}
+.theme-options{overflow-y:auto;overscroll-behavior:contain;padding:7px var(--gap) 8px}
+.theme-landscape{position:relative;cursor:grab;overflow:hidden;border-radius:999px;isolation:isolate;
+ touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+ background:#58b7f4;box-shadow:0 6px 12px #164c801a,0 1px 2px #164c801c}
+.theme-landscape:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.theme-landscape:active{cursor:grabbing}
+.theme-landscape::after{content:'';position:absolute;inset:0;border-radius:inherit;
+ box-shadow:inset 0 2px 6px #082c5a45,inset 0 -1px 1px #fff5,inset 0 0 0 1px #09294b20}
+.theme-landscape svg{display:block;width:100%;height:auto;pointer-events:none}
+.theme-labels{display:flex;align-items:center;justify-content:space-between;margin:1px 0 8px}
+.theme-labels button{background:none;color:var(--dim);font-size:16px;line-height:1;width:31.76%;padding:0;min-height:44px}
+.theme-labels button[aria-pressed=true]{color:var(--blue)}
+.theme-labels svg{width:38px;height:16px;color:var(--dim);opacity:.65}
 .theme-options [data-theme-mode=system]{
- grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:13px 14px;min-height:74px
+ display:flex;align-items:center;gap:12px;padding:13px 14px;min-height:72px;text-align:left;
+ border-radius:21px;box-shadow:var(--panel-shadow);font-size:16px;line-height:1.2
 }
 .theme-device{flex:none;background:var(--ice);color:var(--blue);border-radius:13px;width:40px;height:40px;display:grid;place-items:center}
 .theme-device svg{width:24px;height:24px;stroke-width:1.7}
 .theme-options small{display:block;font-size:13px;line-height:1.3;margin-top:3px}
-@media(max-height:400px){.theme-sky{max-height:clamp(82px,26dvh,106px)}}
+.theme-auto{flex:none;display:block;width:44px;padding:3px;background:var(--line);border-radius:20px}
+.theme-auto::before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #001c4050}
+[aria-pressed=true] .theme-auto{background:#087ada}
+[aria-pressed=true] .theme-auto::before{transform:translateX(18px)}
+@media(prefers-reduced-motion:no-preference){
+ .theme-auto::before{transition:transform .24s ease}
+ .theme-auto{transition:background-color .24s ease}
+}
+@media(max-height:400px){.theme-landscape,.theme-labels{max-width:330px;margin-inline:auto}}
 .look-toolbar .back{padding:9px 0}
 #style-save{width:auto;min-height:42px;margin:0;padding:8px 16px;font-size:15px}
 #style-save:disabled{background:var(--ice);color:var(--blue);opacity:.84}
@@ -8608,38 +8632,191 @@ udtlTheme.addEventListener('change',()=>{
  }
  markTheme(udtlTheme.mode)
 },listen);
-function themeSky(night){
- const sky=night?
-  '<path fill="#fff5cb" d="M92 12a17 17 0 1 0 17 22A18 18 0 0 1 92 12Z"/>'+
-  '<path fill="#e1faff" d="m31 16 1.5 4.5L37 22l-4.5 1.5L31 28l-1.5-4.5L25 22l4.5-1.5ZM132 26l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>'+
-  '<g fill="white"><circle cx="56" cy="12" r="1.2"/><circle cx="19" cy="39" r="1"/><circle cx="62" cy="34" r="1.6"/><circle cx="121" cy="12" r="1"/></g>':
-  '<circle cx="56" cy="30" r="23" fill="#ffffec66"/><circle cx="56" cy="30" r="16" fill="#ffdb72"/>'+
-  '<path fill="#fff" opacity=".8" d="M94 29a7 7 0 0 1 7-7 11 11 0 0 1 21-1 8 8 0 0 1 10 8ZM9 41a6 6 0 0 1 6-5 9 9 0 0 1 17 0 6 6 0 0 1 6 5Z"/>';
- return '<svg class="theme-sky" aria-hidden="true" viewBox="0 0 160 80" preserveAspectRatio="xMidYMid slice">'+sky+
-  '<path fill="currentColor" opacity=".34" d="M0 56Q24 42 64 54T160 46V80H0Z"/>'+
-  '<path fill="currentColor" opacity=".6" d="M0 50Q28 49 67 62T160 56V80H0Z"/>'+
-  '<path fill="currentColor" d="M0 70Q28 78 87 64T160 60V80H0Z"/></svg>'
+// The sky, the moving disc and the lake share a single timeline. No assets
+// are downloaded when the panel opens, including on an offline launch.
+function themeLandscape(){
+ const star=(x,y,r)=>`<path transform="translate(${x} ${y}) scale(${r})" d="M0-1Q.1-.1 .8 0Q.1.1 0 1Q-.1.1-.8 0Q-.1-.1 0-1"/>`;
+ const trees=(x,y,h)=>`<path transform="translate(${x} ${y}) scale(${h/20})" d="M0-20l-3 8h1.7l-3 6h2L-6 0H6L2.3-6h2l-3-6H3Z"/>`;
+ return `<svg viewBox="0 0 340 108" aria-hidden="true" focusable="false">
+  <defs>
+   <linearGradient id="skyDay" x2="0" y2="1"><stop stop-color="#269df1"/><stop offset=".68" stop-color="#bff3ff"/></linearGradient>
+   <linearGradient id="skyDusk" x2="0" y2="1"><stop stop-color="#6857bf"/><stop offset=".34" stop-color="#f38a98"/><stop offset=".68" stop-color="#ffcf83"/></linearGradient>
+   <linearGradient id="skyNight" x2=".28" y2="1"><stop stop-color="#080f3c"/><stop offset=".52" stop-color="#283885"/><stop offset=".83" stop-color="#677ad0"/></linearGradient>
+   <radialGradient id="skySun" cx=".34" cy=".2" r=".82"><stop stop-color="#fff68a"/><stop offset=".6" stop-color="#ffcf32"/><stop offset="1" stop-color="#ff9822"/></radialGradient>
+   <radialGradient id="skyMoon" cx=".3" cy=".19" r=".82"><stop stop-color="#fffef2"/><stop offset=".76" stop-color="#daeaff"/><stop offset="1" stop-color="#9ab4eb"/></radialGradient>
+   <linearGradient id="skyLake" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".36"/><stop offset="1" stop-color="#1357a4" stop-opacity=".3"/></linearGradient>
+   <linearGradient id="skyBeam"><stop stop-color="#fff3aa" stop-opacity="0"/><stop offset="1" stop-color="#fff2b0" stop-opacity=".72"/></linearGradient>
+  </defs>
+  <path fill="url(#skyDay)" d="M0 0h340v108H0z"/>
+  <path fill="url(#skyDusk)" opacity="var(--dusk)" d="M0 0h340v108H0z"/>
+  <path fill="url(#skyNight)" opacity="var(--stars)" d="M0 0h340v108H0z"/>
+  <g fill="#fff" opacity="var(--stars)">
+   ${[[42,25,4],[84,42,3],[117,13,3],[149,32,5],[200,19,3],[234,9,2],[250,31,3],[22,49,2]].map(a=>star(...a)).join('')}
+   ${Array.from({length:38},(_,i)=>`<circle cx="${12+i*73%314}" cy="${4+i*37%52}" r="${.45+i%4*.18}" opacity="${.33+i%5*.15}"/>`).join('')}
+   <path opacity=".75" d="M72 30l33-16-31 18z"/><circle cx="73" cy="31" r="1.6"/>
+  </g>
+  <g class="sky-clouds" fill="white" opacity="var(--clouds)">
+   <path d="M107 31q2-6 11-6a13 13 0 0 1 25-2q11-3 15 8zM266 39q1-6 10-6a15 15 0 0 1 29-3q10-2 14 9z"/>
+   <path opacity=".6" d="M73 44q2-5 9-5a9 9 0 0 1 16-2q6-1 10 7zM197 21q4-5 9-4a9 9 0 0 1 17 1q8-1 10 3z"/>
+  </g>
+  <g fill="none" stroke="#235389" stroke-width="1.6" stroke-linecap="round" opacity="var(--clouds)">
+   <path d="M166 24q4 0 6 4 2-4 6-4m3-8q3 0 4.5 3 2-3 5-3"/>
+  </g>
+  <path fill="var(--far)" d="M0 62l32-12 30 10 35-18 25 15 17-5 30 18 42-23 27 9 28-14 40 14 34-15v41H0z"/>
+  <path fill="var(--near)" d="M0 56q33-11 60 6t48 3q18-6 36 4t45 0q20-10 42-5t51-8q28-14 58 2v22H0z"/>
+  <path fill="var(--lake)" d="M0 75H340V108H0z"/><path fill="url(#skyLake)" d="M0 75H340V108H0z"/>
+  <g fill="none" stroke="#d8f8ff" opacity=".55" stroke-linecap="round" stroke-width="1.4">
+   <path d="M68 79h18m6 0h9m-29 7h35m7-5h22m69 0h13m-10 6h25m-56 12h32m8-3h4m-70-11h14m-55 12h24"/>
+  </g>
+  <g fill="var(--shore)">
+   <path d="M0 80l25-5 33-1 14 4 19 3 10 4H0zM340 79H198l13-5 12-1 8-7 12-2 18 6 42-12 37 2z"/>
+   ${[[20,80,25],[31,79,31],[43,81,18],[62,80,13],[230,73,11],[254,73,16],[265,74,20],[276,74,11],[302,71,22],[323,69,32]].map(a=>trees(...a)).join('')}
+  </g>
+  <g transform="translate(238 43)">
+   <path fill="url(#skyBeam)" opacity="var(--stars)" d="M0 2L-98-12V16L0 6Z"/>
+   <path fill="#fff9e3" d="M-3 8H3L5 27H-5Z"/><path fill="#ee604a" d="M-3.5 13h7l.5 5h-8zM-4.5 22h9l.5 5H-5Z"/>
+   <path fill="#18375c" d="M-5 7H5v2H-5zM-4 2h8v5h-8z"/><path fill="#fff8b6" d="M-2.5 3h5v4h-5z"/>
+   <path fill="#e24f42" d="M-6 2l6-5 6 5z"/>
+  </g>
+  <path fill="var(--forest)" d="M0 85q55-8 80 7l25 6 35 10H0zM340 79l-31 2-31 15-54 12h116z"/>
+  <g fill="var(--forest)">${[[60,96,23],[75,99,16],[86,100,10],[283,97,14],[306,93,26],[319,93,17]].map(a=>trees(...a)).join('')}</g>
+  <g class="sky-reflection" fill="none" stroke="var(--glow)" stroke-linecap="round" stroke-width="2.4" opacity="var(--evening)">
+   <path d="M-13 82H14M-23 87H6m5 0h7M-10 92H9m-25 5h18m5 0h3m-14 6h9"/>
+  </g>
+  <g class="sky-disc">
+   <circle r="53" fill="var(--glow)" opacity=".15"/><circle r="44" fill="var(--glow)" opacity=".25"/>
+   <circle cy="2" r="35" fill="#123572" opacity=".22"/>
+   <circle r="35" fill="url(#skySun)"/><circle r="35" fill="#ff8546" opacity="var(--evening)"/>
+   <g opacity="var(--moon)">
+    <circle r="35" fill="url(#skyMoon)"/>
+    <g fill="#7799cf" opacity=".33">
+     <circle cx="-16" cy="-12" r="7"/><circle cx="13" cy="-20" r="4"/>
+     <circle cx="12" cy="12" r="9"/><circle cx="-13" cy="20" r="4"/><circle cx="0" cy="-3" r="2.6"/>
+    </g>
+   </g>
+   <circle r="34" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="2"/>
+  </g>
+ </svg>`
 }
 function chooseTheme(){
  const dialog=detailSheet('theme-picker','Тема приложения',$('theme'),'theme-options');
  if(!dialog)return;
  const options=dialog.querySelector('.theme-options');
- const check='<span class="theme-check" aria-hidden="true">'+glyph('M5 12l5 5L19 7')+'</span>';
  const device=glyph('M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3ZM10 18.5h4');
- options.innerHTML=['light','dark','system'].map(mode=>{
-  const label=mode==='system'?
-   '<span class="theme-device">'+device+'</span><span class="grow">'+themeNames.system+'<small>Тема меняется автоматически</small></span>'+check:
-   themeSky(mode==='dark')+'<span class="theme-label">'+themeNames[mode]+check+'</span>';
-  return '<button data-theme-mode="'+mode+'" data-dismiss>'+label+'</button>'
- }).join('');
+ options.innerHTML='<div class="theme-landscape" role="slider" tabindex="0" aria-label="Тема приложения" aria-valuemin="0" aria-valuemax="1">'+themeLandscape()+'</div>'+
+  '<div class="theme-labels"><button data-theme-mode="light">День</button>'+
+   '<svg aria-hidden="true" viewBox="0 0 38 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3L2 8l5 5M2 8h34M31 3l5 5-5 5"/></svg>'+
+   '<button data-theme-mode="dark">Ночь</button></div>'+
+  '<button data-theme-mode="system"><span class="theme-device">'+device+'</span><span class="grow">'+themeNames.system+
+   '<small>Тема меняется автоматически</small></span><span class="theme-auto" aria-hidden="true"></span></button>';
  markTheme(udtlTheme.mode);
+ const slider=options.querySelector('.theme-landscape'),root=document.documentElement;
+ const canMix=CSS.supports('color','color-mix(in srgb,red,blue)');
+ const disc=slider.querySelector('.sky-disc'),reflection=slider.querySelector('.sky-reflection'),clouds=slider.querySelector('.sky-clouds');
+ let position=Number(udtlTheme.dark),drag,frame;
+ function resetPreview(){
+  root.classList.remove('theme-scrub','night-ink');
+  root.style.removeProperty('--night')
+ }
+ function draw(p){
+  position=p;
+  const x=54+232*p,evening=1-Math.abs(2*p-1);
+  const set=(name,value)=>slider.style.setProperty('--'+name,value);
+  const mix=(day,dusk,night)=>!canMix?(evening>.5?dusk:p<.5?day:night):
+   'color-mix(in srgb,'+(p<.5?day:night)+','+dusk+' '+evening*100+'%)';
+  set('dusk',Math.min(1,2*p));
+  set('stars',Math.max(0,2*p-1));
+  set('clouds',Math.max(0,1-p*1.6));
+  set('evening',evening);
+  set('moon',clamp((p-.52)/.38,0,1));
+  set('glow',mix('#fff0a0','#ffdb98','#c6ecff'));
+  set('far',mix('#76bfdb','#dc7980','#424d96'));
+  set('near',mix('#369fc2','#a25779','#253578'));
+  set('lake',mix('#38bce4','#e07883','#30428a'));
+  set('shore',mix('#177e92','#60366a','#17275c'));
+  set('forest',mix('#095775','#392756','#08163c'));
+  disc.setAttribute('transform','translate('+x+' '+(51+12*evening)+')');
+  reflection.setAttribute('transform','translate('+x+' 0)');
+  clouds.setAttribute('transform','translate('+(-38*p)+' 0)');
+  const dark=drag?p>=.5:udtlTheme.dark;
+  slider.setAttribute('aria-valuenow',dark?'1':'0');
+  slider.setAttribute('aria-valuetext',dark?'Ночь':'День');
+  if(p===Number(udtlTheme.dark)){resetPreview();return}
+  root.style.setProperty('--night',p*100+'%');
+  root.classList.add('theme-scrub');
+  root.classList.toggle('night-ink',p>=.59)
+ }
+ function settle(){
+  cancelAnimationFrame(frame);
+  const from=position,to=Number(udtlTheme.dark);
+  if(from===to||!canMove()){draw(to);return}
+  const start=performance.now(),duration=180+380*Math.abs(to-from);
+  function step(now){
+   const t=clamp((now-start)/duration,0,1);
+   if(t===1||!canMove()){draw(to);return}
+   draw(from+(to-from)*t*t*(3-2*t));
+   frame=requestAnimationFrame(step)
+  }
+  step(start)
+ }
+ function sync(){if(!drag)settle()}
+ udtlTheme.addEventListener('change',sync);
+ function select(mode){
+  if(!drag&&!dialog.classList.contains('closing'))udtlTheme.choose(mode)
+ }
  options.onclick=e=>{
-  const option=e.target.closest('[data-theme-mode]');
-  if(!option||dialog.classList.contains('closing'))return;
-  const mode=option.dataset.themeMode;
-  markTheme(mode);
-  udtlTheme.choose(mode,dialog)
+  const mode=e.target.closest('[data-theme-mode]')?.dataset.themeMode;
+  if(mode)select(mode==='system'&&udtlTheme.mode==='system'?(udtlTheme.dark?'dark':'light'):mode)
  };
+ slider.onkeydown=e=>{
+  let mode;
+  if(['Home','ArrowLeft','ArrowDown'].includes(e.key))mode='light';
+  else if(['End','ArrowRight','ArrowUp'].includes(e.key))mode='dark';
+  else if(e.key===' '||e.key==='Enter')mode=udtlTheme.dark?'light':'dark';
+  else return;
+  e.preventDefault();
+  select(mode)
+ };
+ slider.onclick=e=>{
+  // A click without pointer events can be generated by assistive technology.
+  if(!e.detail)select(udtlTheme.dark?'light':'dark')
+ };
+ slider.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||drag||dialog.classList.contains('closing'))return;
+  cancelAnimationFrame(frame);
+  slider.setPointerCapture(e.pointerId);
+  const {left,width}=slider.getBoundingClientRect();
+  // Preserve the grab point on the disc. A drag on the sky follows the finger directly.
+  const scale=width/340,offset=e.clientX-left-(54+232*position)*scale;
+  drag={id:e.pointerId,x:e.clientX,mid:left+width/2,travel:232*scale,offset:Math.abs(offset)<44*scale?offset:0}
+ };
+ slider.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(!drag.moved&&Math.abs(e.clientX-drag.x)<4)return;
+  drag.moved=true;
+  draw(clamp(.5+(e.clientX-drag.mid-drag.offset)/drag.travel,0,1))
+ };
+ slider.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const night=drag.moved?position>=.5:e.clientX>=drag.mid;
+  drag=null;
+  select(night?'dark':'light')
+ };
+ slider.onpointercancel=slider.onlostpointercapture=e=>{
+  if(drag?.id!==e.pointerId)return;
+  drag=null;
+  settle()
+ };
+ function cleanup(){
+  cancelAnimationFrame(frame);
+  drag=null;
+  resetPreview();
+  udtlTheme.removeEventListener('change',sync);
+  lifetime.signal.removeEventListener('abort',cleanup)
+ }
+ dialog.addEventListener('close',cleanup,{once:true});
+ lifetime.signal.addEventListener('abort',cleanup,{once:true});
+ draw(position);
  present(dialog)
 }
 function profileMarkup(){

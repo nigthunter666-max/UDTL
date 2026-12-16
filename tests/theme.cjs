@@ -25,6 +25,8 @@ async function check(browser){
  const change=async (from,mode,expected=mode)=>{
   await open(from);
   await picker.locator('[data-theme-mode="'+mode+'"]').tap();
+  assert(await picker.isVisible());
+  await picker.getByRole('button',{name:'Закрыть'}).tap();
   await picker.waitFor({state:'detached'});
   await palette(expected)
  };
@@ -61,7 +63,8 @@ async function check(browser){
   return [localStorage.getItem('udtl-theme'),...Array.from(document.querySelectorAll('meta[name=theme-color]'),t=>t.content)]
  }),['dark','#0e1c2a','#0e1c2a']);
  await page.emulateMedia({colorScheme:'light'});
- await page.locator('#theme-picker').waitFor({state:'detached'});
+ await picker.getByRole('button',{name:'Закрыть'}).tap();
+ await picker.waitFor({state:'detached'});
  await palette('dark');
  for(const width of [320,375,390,430,470,900]){
   await page.setViewportSize({width,height:760});
@@ -96,6 +99,78 @@ async function check(browser){
  await page.close();
  console.log('PASS theme picker, cancel, system sync, manual override, status bar and narrow layouts')
 }
+async function slider(browser){
+ const {page,tab,errors}=await openPage(browser,320,[tea]);
+ await tab(3);
+ await page.tap('#theme');
+ const track=page.getByRole('slider',{name:'Тема приложения'});
+ const stored=()=>page.evaluate(()=>localStorage.getItem('udtl-theme'));
+ const value=()=>track.getAttribute('aria-valuetext');
+ const automatic=page.locator('[data-theme-mode=system]');
+ const preview=()=>page.evaluate(()=>document.documentElement.classList.contains('theme-scrub'));
+ const check=async (name,mode)=>{
+  assert.equal(await value(),name);
+  assert.equal(await stored(),mode);
+  assert.equal(await automatic.getAttribute('aria-pressed'),String(mode===null));
+  assert.equal(await preview(),false)
+ };
+ await check('День',null);
+ const box=await track.boundingBox(),y=box.y+box.height/2;
+ const x=p=>box.x+box.width*(54+232*p)/340;
+ const go=p=>page.mouse.move(x(p),y);
+ await go(0);
+ await page.mouse.down();
+ await go(.5);
+ assert.equal(await stored(),null);
+ assert(await preview());
+ assert(await track.evaluate(el=>Number(el.style.getPropertyValue('--evening'))>.98));
+ await go(1);
+ await page.mouse.up();
+ await check('Ночь','dark');
+ await track.tap({position:{x:36,y:40}});
+ await check('День','light');
+ await track.focus();
+ for(const [key,name,mode] of [['ArrowRight','Ночь','dark'],['Home','День','light'],['End','Ночь','dark'],['ArrowLeft','День','light']]){
+  await page.keyboard.press(key);
+  await check(name,mode)
+ }
+ await automatic.tap();
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.locator('html[data-theme=dark]').waitFor({state:'attached'});
+ await check('Ночь',null);
+ await automatic.tap();
+ await page.emulateMedia({colorScheme:'light'});
+ await check('Ночь','dark');
+ if(browser.browserType().name()==='chromium'){
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p==null?[]:[{x:x(p),y}]});
+  await touch('touchStart',1);
+  await touch('touchMove',.1);
+  await page.locator('html.theme-scrub').waitFor({state:'attached'});
+  assert(await preview());
+  assert.equal(await stored(),'dark');
+  await touch('touchCancel');
+  await check('Ночь','dark');
+  await touch('touchStart',1);
+  await touch('touchMove',.35);
+  await touch('touchEnd');
+  await check('День','light')
+ }
+ // Dismissing in the middle of a drag must clear the temporary surface colours.
+ const before=await stored();
+ await go(before==='dark'?1:0);
+ await page.mouse.down();
+ await go(.45);
+ assert(await preview());
+ await page.keyboard.press('Escape');
+ await track.waitFor({state:'detached'});
+ await page.mouse.up();
+ assert.equal(await stored(),before);
+ assert.equal(await preview(),false);
+ assert.deepEqual(errors,[]);
+ await page.close();
+ console.log('PASS day/night slider, live preview, touch, keyboard, interrupted gestures and device toggle')
+}
 async function motion(browser){
  const {page,tab,errors}=await openPage(browser,320,[tea]);
  await tab(3);
@@ -110,23 +185,29 @@ async function motion(browser){
   };
   return true
  });
- const choose=async option=>{
-  await page.tap('#theme');
-  await page.tap('[data-theme-mode="'+option+'"]');
-  await page.locator('#theme-picker').waitFor({state:'detached'})
- };
- // The first change uses the reduced-motion preference of this fixture.
+ await page.tap('#theme');
+ const choose=option=>page.tap('[data-theme-mode="'+option+'"]');
+ const idle=()=>page.waitForFunction(()=>!document.documentElement.classList.contains('theme-scrub'));
+ // Reduced motion still allows direct manipulation, but snaps instantly on tap.
  await choose('dark');
- assert.equal(await page.evaluate(()=>window.themeAnimations.length),0);
+ assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('theme-scrub')),false);
+ assert.equal(await page.locator('.theme-landscape').getAttribute('aria-valuenow'),'1');
  await page.emulateMedia({reducedMotion:'no-preference'});
+ await choose('light');
+ await page.waitForFunction(()=>Number(document.querySelector('.theme-landscape').style.getPropertyValue('--evening'))>.15);
+ await choose('dark');
+ await idle();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('udtl-theme')),'dark');
+ await choose('system');
+ await idle();
+ assert.equal(await page.locator('.theme-landscape').getAttribute('aria-valuenow'),'0');
+ assert.equal(await page.evaluate(()=>window.themeAnimations.length),0,'picker should not freeze the page to take snapshots');
+ await page.tap('#theme-picker .dismiss');
+ await page.locator('#theme-picker').waitFor({state:'detached'});
+ // When the picker is closed, follow changes of device theme with the normal page fade.
  if(native){
-  await choose('light');
-  await page.waitForFunction(()=>window.themeAnimations.length===1);
-  await page.evaluate(()=>Promise.all(window.themeAnimations));
-  await choose('system');
-  assert.equal(await page.evaluate(()=>window.themeAnimations.length),1,'same colours should not flash');
   await page.emulateMedia({colorScheme:'dark'});
-  await page.waitForFunction(()=>window.themeAnimations.length===2);
+  await page.waitForFunction(()=>window.themeAnimations.length===1);
   await page.evaluate(()=>Promise.all(window.themeAnimations))
  }
  await page.evaluate(()=>{
@@ -135,7 +216,7 @@ async function motion(browser){
    if(e.target===document.body&&e.propertyName==='background-color')window.faded=true
   })
  });
- await choose('light');
+ await page.emulateMedia({colorScheme:native?'light':'dark'});
  await page.waitForFunction(()=>window.faded&&!document.documentElement.classList.contains('theme-fade'));
  assert.deepEqual(errors,[]);
  await page.close();
@@ -144,5 +225,5 @@ async function motion(browser){
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await check(browser);await motion(browser)}finally{await browser.close()}
+ try{await check(browser);await slider(browser);await motion(browser)}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
