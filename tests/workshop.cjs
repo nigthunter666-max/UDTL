@@ -17,7 +17,7 @@ async function promotion(browser){
  assert.equal(await page.locator('#achievements canvas').count(),0);
  await page.click('#achievements .cup-badge');
  assert.equal(await page.textContent('#cup-name'),'Еле живой');
- assert.match(await page.textContent('.cup-change'),/Смят в гармошку/);
+ assert.match(await page.textContent('.cup-change'),/Ну куда это годится\?/);
  assert(await page.isDisabled('.cup-view button:last-child'));
  assert.equal(await page.locator('.cup-auto').count(),0);
  const firstIcon=await page.getAttribute('#achievements .level-cup img','src');
