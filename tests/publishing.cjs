@@ -44,7 +44,9 @@ async function prepare(browser,cat,name,body,legacy=true){
     if(window.lost==='after')state.entries20.unshift({...args,author:'self',image:'d'.repeat(36),at:Date.now()});
     return {status:0,error:{message:'TypeError: Failed to fetch',code:''}}
    }
-   sessionStorage.setItem('saved',JSON.stringify({...args,image:'c'.repeat(36),author:'self',at:Date.now()}))
+   // ratings.cjs dates edits at this epoch plus the write count. The
+   // reloaded original must predate them regardless of the runner's clock.
+   sessionStorage.setItem('saved',JSON.stringify({...args,image:'c'.repeat(36),author:'self',at:Date.UTC(2026,11,16)}))
   };
   if(sessionStorage.saved)window.mockRows=[JSON.parse(sessionStorage.saved),{cat:'Лимонады',name:'Милкис',image:'b'.repeat(36),grade:'F',author:'other',at:10}]
  },{legacy,cat,name});
