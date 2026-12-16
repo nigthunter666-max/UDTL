@@ -41,7 +41,9 @@ const energyWords=new Map([
  ['стронг','strong'],['манго','mango'],['локо','loco'],['ультра','ultra'],['панч','punch'],
  ['пасифик','pacific'],['экзотик','exotic'],['классик','classic'],['зеро','zero'],
  ['оригинал','original'],['пауэр','power'],['энержи','energy'],['бай','by'],['ап','up'],
- ['апельсин','orange'],['экстра','extra'],['яблоки','apples'],['пинк','pink']
+ ['апельсин','orange'],['экстра','extra'],['яблоки','apples'],['пинк','pink'],
+ ['гам','gum'],['виолет','violet'],['пунш','punch'],['червячки','worms'],
+ ['раззберри','razzberry'],['разберри','razzberry'],['нейчер','nature']
 ].map(([word,alias])=>[spelling(word),alias]));
 function queryKey(term){
  const q=spelling(term).replace(/^litenerzhi/,'litenergy');
@@ -125,7 +127,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.84.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.84.1',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
