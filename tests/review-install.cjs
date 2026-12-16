@@ -1,0 +1,156 @@
+// Test the exact SQL Editor paste on a disposable recreation of the three
+// observed relations. The old RPC is a fixture, not the live implementation.
+const {PGlite}=require('@electric-sql/pglite');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const sql=read('tools/review-install.sql');
+assert.equal(sql,require('../tools/review-install.cjs').compile(),'Regenerate tools/review-install.sql');
+assert.equal(sql.match(/^ROLLBACK;$/gm)?.length,1);
+assert(!/^commit;/im.test(sql));
+const activate=sql.replace(/^ROLLBACK;$/m,'COMMIT;');
+const {randomUUID}=require('node:crypto');
+const a=randomUUID(),b=randomUUID(),id=randomUUID(),second=randomUUID(),item=randomUUID();
+const setup=`
+ create role anon;create role authenticated;
+ create schema auth;create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql stable as $$
+ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ create table public.profiles(id uuid primary key references auth.users);
+ create table public.telegram_accounts(user_id uuid primary key references public.profiles on delete cascade);
+ create table public.drinks(id uuid primary key,barcode text unique);
+ create table public.reviews(id uuid primary key,drink_id uuid references public.drinks on delete cascade);
+ create schema udtl_private;
+ create table udtl_private.people21(uid uuid primary key references public.profiles on delete cascade);
+ create table udtl_private.entries21(
+   id uuid primary key default gen_random_uuid(), uid uuid references udtl_private.people21 on delete cascade,
+   cat text, title text,norm text,body text,grade text,jpeg text,hidden boolean default false,
+   stamp timestamptz default clock_timestamp(),unique(uid,cat,norm));
+ create table udtl_private.comments26(
+   id bigint primary key,entry_id uuid references udtl_private.entries21(id) on delete cascade,
+   author uuid references auth.users on delete cascade, body text,hidden boolean,created timestamptz);
+ create table udtl_private.reactions25(
+   entry_id uuid references udtl_private.entries21(id) on delete cascade,
+   actor uuid references auth.users on delete cascade,kind text,primary key(entry_id,actor));
+ insert into auth.users values('${a}'),('${b}');
+ insert into public.profiles select id from auth.users;
+ insert into public.telegram_accounts select id from auth.users;
+ insert into udtl_private.people21 select id from auth.users;
+ insert into public.drinks values('${item}','4602441021116');
+ insert into public.reviews values(gen_random_uuid(),'${item}');
+ insert into udtl_private.entries21(id,uid,cat,title,norm,body,grade,jpeg) values
+ ('${id}','${a}','Лимонады','Мандарин','мандарин','Приятный вкус','C','/9j/a'),
+ ('${second}','${b}','Лимонады','Мандарин','мандарин','Другой отзыв','B','/9j/b');
+ insert into udtl_private.comments26(id,entry_id,author,body) values
+ (1,'${id}','${b}','Первый'),(2,'${second}','${a}','Второй');
+ insert into udtl_private.reactions25 values ('${id}','${b}','heart'),('${second}','${a}','heart');
+ create function public.udtl_discuss26() returns bigint language sql as $$
+ select count(*) from udtl_private.entries21 e join udtl_private.comments26 c on c.entry_id=e.id
+ join udtl_private.reactions25 r on r.entry_id=e.id $$;
+ create function public.udtl_tiers21(op text,args jsonb default '{}') returns jsonb
+ language plpgsql as $$
+ begin
+   if op='save' then
+     if args->>'body'='' then raise exception 'legacy_save_refused'; end if;
+     insert into udtl_private.entries21 as e(uid,cat,title,norm,body,grade,jpeg)
+     values(auth.uid(),args->>'cat',args->>'name',lower(args->>'name'),args->>'body',args->>'grade',args->>'image')
+     on conflict(uid,cat,norm) do update set grade=excluded.grade,body=excluded.body,stamp=clock_timestamp();
+   end if;
+   return jsonb_build_object('entries20',coalesce((select jsonb_agg(jsonb_build_object(
+     'author',case when e.uid=auth.uid() then 'self' else 'other' end,'cat',e.cat,'name',e.title,
+     'image',e.id::text,'grade',e.grade,'at',e.stamp,'body',e.body))
+     from udtl_private.entries21 e where not e.hidden),'[]'::jsonb));
+ end $$;`;
+async function test(db){
+ const one=async(s,params=[])=>(await db.query(s,params)).rows[0].v;
+ const state=async()=>one("select public.udtl_xp57('get') v");
+ const role=async account=>{
+  await db.exec('reset role;set role authenticated');
+  await one("select set_config('request.jwt.claim.sub',$1,false) v",[account])
+ };
+ const remove=async entry=>one('select public.udtl_delete_review($1::jsonb) v',[JSON.stringify(entry)]);
+ const save=async args=>one("select public.udtl_xp57('save',$1::jsonb) v",[JSON.stringify(args)]);
+ const tables=['udtl_private.entries21','udtl_private.comments26','udtl_private.reactions25','public.drinks','public.reviews'];
+ const rows=async conn=>Promise.all(tables.map(async name=>(await conn.query('select * from '+name+' order by 1')).rows));
+ const failed=async (statement,pattern)=>{
+   await assert.rejects(db.exec(statement),pattern);
+   await db.exec('rollback');
+   assert.equal(await one("select to_regnamespace('udtl_xp') v"),null)
+ };
+ await db.exec(setup);
+ const original=await rows(db);
+ await failed(activate,/missing_auth_or_social_tables/);
+ await db.exec(read('supabase/migrations/20261214000000_udtl_friends.sql'));
+ await db.exec('create table public.dependent(entry_id uuid references udtl_private.entries21 on delete cascade)');
+ await failed(activate,/check_incoming_review_references/);
+ await db.exec('drop table public.dependent');
+ await db.exec("alter table udtl_private.reactions25 drop constraint reactions25_entry_id_fkey");
+ await failed(activate,/check_incoming_review_references/);
+ await db.exec("alter table udtl_private.reactions25 add foreign key(entry_id) references udtl_private.entries21 on delete cascade");
+ const catalogue=setup.slice(setup.indexOf('create function public.udtl_tiers21'))
+   .replace('create function','create or replace function');
+ await db.exec(catalogue.replace("'image',e.id::text","'image',e.jpeg"));
+ await failed(activate,/check_entries20_image_mapping/);
+ await db.exec(catalogue);
+ await db.exec('alter table udtl_social.members rename column photos to unknown_photos');
+ await failed(activate,/check_account_and_social_columns/);
+ await db.exec('alter table udtl_social.members rename column unknown_photos to photos');
+ const paste=async query=>(await db.exec(query)).at(-1).rows[0].udtl_review_update;
+ assert.equal(await paste(sql),'CHECK_OK');
+ assert.equal(await one("select to_regnamespace('udtl_xp') v"),null);
+ assert.equal(await one("select to_regnamespace('udtl_removal') v"),null);
+ assert.deepEqual(await rows(db),original);
+ console.log('PASS dependency, cascade, FK, photo mapping and social column checks, rehearsal rolls back all DDL');
+ const backup=await db.dumpDataDir('gzip');
+ assert.equal(await paste(activate),'INSTALLED');
+ assert.deepEqual(await rows(db),original);
+ await assert.rejects(db.exec(activate),/existing_installation_requires_review/);await db.exec('rollback');
+ const flags=(await db.query(read('tools/review-readiness.sql'))).rows[0].udtl_review_status;
+ assert(flags.delete_rpc&&flags.xp&&flags.history&&flags.authenticated_execute&&flags.reports_capability);
+ assert.deepEqual(flags.bindings,{comments:true,reactions:true,ratings:true});
+ await db.exec('set role anon');await assert.rejects(remove({image:id}),/permission denied/);
+ await role(a);
+ const entry=(await state()).entries20.find(r=>r.author==='self');
+ assert.equal(entry.image,id);
+ assert.equal((await state()).canDeleteReview,true);
+ await assert.rejects(remove({...entry,grade:'S'}),/changed_review/);
+ await role(b);await assert.rejects(remove(entry),/changed_review/);
+ await role(a);const result=await remove(entry);
+ assert.equal(result.deleted,id);
+ assert.equal(result.xpHistory.length,1);
+ assert.equal(result.xpHistory[0].reviewed,true);
+ assert.equal(result.entries20.length,1);assert.equal(result.entries20[0].image,second);
+ await assert.rejects(remove(entry),/changed_review/);
+ await db.exec('reset role');
+ const [reviews,comments,reactions,products,archive]=await rows(db);
+ assert.deepEqual(reviews,original[0].filter(r=>r.id===second));
+ assert.deepEqual(comments,original[1].filter(r=>r.entry_id===second));
+ assert.deepEqual(reactions,original[2].filter(r=>r.entry_id===second));
+ assert.deepEqual(products,original[3]);assert.deepEqual(archive,original[4]);
+ await assert.rejects(db.exec("insert into udtl_private.comments26(id,entry_id) values(3,'"+id+"')"),/foreign key/);
+ await role(a);
+ const post={name:entry.name,cat:entry.cat,grade:'A',body:'Повтор',image:'/9j/new',
+   code:'4602441021116',taste:{sweetness:3,acidity:2,intensity:2,finish:4}};
+ const repeat=(await save(post)).entries20.find(r=>r.author==='self');
+ assert.equal(repeat.xpMeta.repeat,true);assert.notEqual(repeat.image,id);
+ assert.equal((await remove(repeat)).xpHistory.length,1);
+ await role(b);assert.deepEqual((await state()).xpHistory,[]);
+ const fresh={...post,code:'4006381333931',name:'Персик'};
+ for(const owner of [a,b]){
+   await role(owner);
+   const r=(await save(fresh)).entries20.find(x=>x.author==='self'&&x.name===fresh.name);
+   assert(r.xpMeta.first&&!r.xpMeta.repeat);
+   await remove(r);
+   const changed=await save({...fresh,code:'04006381333931',name:'Персик новый'});
+   assert.equal(changed.entries20.find(x=>x.author==='self'&&x.name==='Персик новый').xpMeta.repeat,true);
+ }
+ console.log('PASS entry UUID as image, legacy C review, owner-only removal, no collateral deletions, GTIN credit per user');
+ const recovered=await PGlite.create({loadDataDir:backup});
+ try{
+   assert.deepEqual(await rows(recovered),original);
+   assert.equal((await recovered.query("select to_regnamespace('udtl_xp') v")).rows[0].v,null)
+ }finally{await recovered.close()}
+ console.log('PASS recovery from pre-installation backup in disposable database');
+}
+const db=new PGlite();
+test(db).catch(e=>{console.error(e.message,e.where,e.stack?.slice(0,600));process.exitCode=1}).finally(()=>db.close());
