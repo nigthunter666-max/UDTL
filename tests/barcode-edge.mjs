@@ -71,6 +71,15 @@ const source=readFileSync(moduleUrl,'utf8')
  .replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('./registry.mjs',new URL('./registry.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
+const preflight=origin=>serve(new Request('https://mock.test/functions/v1/drink-barcode',{method:'OPTIONS',headers:{origin}}));
+const version=await preflight('https://nigthunter666-max.github.io');
+assert.equal(version.status,204);
+assert.equal(version.headers.get('x-udtl-catalogue'),(await import('../supabase/functions/drink-barcode/seed.mjs')).catalogueRevision);
+assert.equal(await version.text(),'');
+const denied=await preflight('https://other.invalid');
+assert.equal(denied.status,403);
+assert.equal(denied.headers.get('x-udtl-catalogue'),null);
+assert.equal(rpc.length,0);
 const send=async(op,code,extra={})=>{
  const req=new Request('https://mock.test/functions/v1/drink-barcode',{method:'POST',headers:{origin:'https://nigthunter666-max.github.io',authorization:'Bearer client','content-type':'application/json'},body:JSON.stringify({op,code,photo:entry.image,...extra})});
  const result=await serve(req);return await result.json()
