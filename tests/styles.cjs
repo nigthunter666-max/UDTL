@@ -13,6 +13,37 @@ const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
  document.querySelectorAll('main,.identity,.look-heading,.look-rack,.style-item-label,.style-tabs,.user-code,.look-title,.title-sample,.level-cup'))
  .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[]);
 
+async function profilePhoto(browser){
+ const {page:p,tab,errors}=await openPage(browser,320,[tea]);
+ // Stub only the processor. The app still computes the JPEG key and reuses the real mask cache.
+ await p.route('**/studio/v1/processor.js*',r=>r.fulfill({contentType:'text/javascript',
+  body:'onmessage=({data})=>postMessage({alpha:new Uint8Array(data.width*data.height).fill(160)})'}));
+ await p.addInitScript(row=>{
+  const c=document.createElement('canvas');c.width=150;c.height=210;
+  const ctx=c.getContext('2d');ctx.fillStyle='#ffcb34';ctx.fillRect(0,0,150,210);
+  ctx.fillStyle='#113470';ctx.fillRect(55,10,40,190);
+  window.mockAvatar=c.toDataURL('image/jpeg').split(',')[1];
+  window.mockRows=[{...row,image:window.mockAvatar}]
+ },tea);
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await tab(3);await p.click('#settings');await p.waitForSelector('#preview .big');
+ const src=await p.getAttribute('#preview .big','src');
+ await tab(0);await p.click('[data-cat]');await p.click('.tile');
+ await p.waitForSelector('.drink-main .pack-cut');
+ assert.equal(await p.getAttribute('.drink-main .pack-cut','src'),src);
+ await tab(3);await p.click('#settings');await p.waitForSelector('#preview .big');
+ // A product thumbnail with the same bytes must still pick up the mask.
+ await p.evaluate(async()=>{
+  const img=document.querySelector('#preview img');await img.decode();
+  const control=img.cloneNode();control.className='thumb';document.querySelector('main').append(control)
+ });
+ await p.waitForSelector('main>img.thumb.pack-cut');
+ assert.equal(await p.locator('#preview .pack-cut').count(),0);
+ assert.equal(await p.getAttribute('#preview .big','src'),src);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS profile preview keeps full photo when product mask cached')
+}
+
 async function check(browser,width){
  const {page:p,errors,tab}=await openPage(browser,width,rows);
  const reload=async()=>{
@@ -35,11 +66,21 @@ async function check(browser,width){
   return {data:{style:stored}}
  });
  await p.addInitScript(({friend,peerName,photo,avatar})=>{
-  const peer={id:friend,name:peerName,status:'friend',ticket:'1'};
+  const peer=window.peer={id:friend,name:peerName,status:'friend',ticket:'1'};
+  window.mockAccount=sessionStorage.account;
+  window.offline=!!sessionStorage.styleOffline;
   window.mockAvatar=avatar;
   window.failPhotoId=avatar&&innerWidth===900?avatar:null;
   window.socialRPC=async op=>op==='view'?{...peer,photos:[photo]}:{id:'345678912',items:[peer]};
-  window.styleMock=async input=>window.offline?{error:Error('offline')}:window.styleServer(input)
+  window.styleMock=async input=>{
+   if(window.offline)return {error:Error('offline')};
+   if(input.target&&window.blockStyle)return {error:{context:{status:403}}};
+   if(input.target&&window.holdStyle){
+    await new Promise(resolve=>window.releaseStyle=resolve);
+    return {data:{style:{background:'space',frame:'mint',title:'none',badges:[]}}}
+   }
+   return window.styleServer(input)
+  }
  },{friend,peerName,photo:other.image,avatar:width===320?null:'f'.repeat(36)});
  await reload();await fit(p);
  assert.deepEqual(await pins(),[]);
@@ -107,6 +148,32 @@ async function check(browser,width){
  assert.equal(await p.locator('#peer .frame-crown').count(),1);
  assert.deepEqual(await pins(),['chat']);await fit(p);
  await p.click('#friends-back');await p.waitForSelector('#style-open');assert.deepEqual(await pins(),chosen.badges);
+ if(width===390){
+  // The previous background is present on the first frame of a verified return.
+  const visit=async()=>{await p.click('[data-friend]');await p.waitForSelector('#peer .account')};
+  const back=async()=>{await p.click('#friends-back');await p.waitForSelector('#style-open')};
+  await p.evaluate(()=>window.holdStyle=true);
+  await visit();await p.waitForFunction(()=>!!window.releaseStyle);
+  await p.waitForSelector('#peer .scene-sunset .frame-crown');
+  await p.evaluate(()=>{window.holdStyle=false;window.releaseStyle()});
+  await p.waitForSelector('#peer .scene-space .frame-mint');
+  await back();await p.evaluate(()=>window.offline=true);
+  await visit();assert.equal(await p.locator('#peer .scene-space .frame-mint').count(),1);
+  await back();await p.evaluate(()=>window.peer.ticket='2');
+  await visit();assert.equal(await p.locator('#peer .scene-ocean').count(),1);
+  await back();await p.evaluate(()=>window.offline=false);
+  await visit();await p.waitForSelector('#peer .scene-sunset');await back();
+  await p.evaluate(()=>window.blockStyle=true);
+  await visit();await p.waitForSelector('#peer .scene-ocean');await back();
+  // Reload without the customization service, then switch accounts on this device.
+  await p.evaluate(()=>sessionStorage.styleOffline='1');
+  await reload();await p.waitForSelector('.scene-sunset .frame-amber');
+  assert.deepEqual(await pins(),chosen.badges);
+  await p.evaluate(()=>sessionStorage.account='account-2');
+  await reload();await p.waitForSelector('.scene-ocean');assert.deepEqual(await pins(),[]);
+  await p.evaluate(()=>{delete sessionStorage.account;delete sessionStorage.styleOffline});
+  await reload();await p.waitForSelector('.scene-sunset .frame-amber')
+ }
  if(width===320){
   await p.evaluate(()=>window.offline=true);await p.click('#style-open');await p.waitForSelector('#style-editor .ghost');
   await p.evaluate(()=>window.offline=false);await p.click('#style-editor .ghost')
@@ -115,6 +182,10 @@ async function check(browser,width){
  await p.click('#style-back');await p.waitForSelector('.account.scene-sunset');assert.deepEqual(stored,chosen);
  await p.click('#style-open');await p.click('#style-reset');await p.click('#style-save');
  await p.waitForSelector('#style-open');assert.deepEqual(stored,defaults);assert.deepEqual(await pins(),[]);
+ if(width===390){
+  await p.evaluate(()=>sessionStorage.styleOffline='1');
+  await reload();await p.waitForSelector('.scene-ocean');assert.deepEqual(await pins(),[])
+ }
  assert.equal(calls.filter(r=>r.op==='save').length,2);
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);await p.close();
@@ -123,6 +194,9 @@ async function check(browser,width){
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{for(const width of [320,390,900])await check(browser,width)}
+ try{
+  await profilePhoto(browser);
+  for(const width of [320,390,900])await check(browser,width)
+ }
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
