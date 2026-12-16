@@ -24,7 +24,19 @@ console.log('PASS drink-barcode source size budget',bytes);
 const rows=await buildIndex(data);
 assert.equal(rows.length,data.stats.codes);
 const searchResults=(query,filters={})=>search(rows,{query,...filters});
-assert.equal(searchResults('',{ru:true}).total,data.stats.russia);
+const scanOnly=[...retail.values()].filter(item=>item.unit);
+assert.equal(searchResults('',{ru:true}).total,data.stats.russia-scanOnly.length);
+assert(scanOnly.length>0);
+for(const {code,cat,name,unit} of scanOnly){
+ assert.deepEqual(searchResults(code,{cat,ru:true}).items,[{code,cat,name}]);
+ assert.deepEqual(searchResults(gtin(code)).items,[{code,cat,name}]);
+ assert(!searchResults(name).items.some(item=>item.code===code));
+ assert(!searchResults(code.slice(0,10)).items.some(item=>item.code===code));
+ const pack=await seededProduct(gtin(code)),can=await seededProduct(gtin(unit));
+ assert.equal(pack.udtl,gtin(code));
+ assert.equal(ref(pack),ref(can))
+}
+console.log('PASS single-flavour packs resolve on exact scans with their own GTIN and shared rating');
 assert.equal(searchResults('Милкис').total,searchResults('milkis').total);
 assert(searchResults('milkis').total>0);
 for(const [query,code] of [['Адреналин','4600494694202'],['Adrenaline Rush','4600494694202'],
@@ -69,7 +81,7 @@ for(const [query,code] of [
 // Russian listings that look like beverages by name include tea bags,
 // vapes, confectionery, capsules and seafood.
 for(const code of ['8720608011797','6975069245188','6975069245065','5000159428330','4603671002258','4640057671073',
- '4680232930816','4600135101564','4600508729630','8906133402655']){
+ '4680232931257','4680232930878','4680232930816','4600135101564','4600508729630','8906133402655']){
  assert.equal(searchResults(code).total,0,code);
  assert.equal(await seededProduct(gtin(code)),null)
 }
@@ -104,7 +116,24 @@ for(const [cat,query,code] of [
  ['Молоко','добрыня ультрапастеризованное','4680074539611'],
  ['Вода','жемчужина крыма негазированная','4630171620071'],
  ['Кисломолочные напитки','агрокомплекс кефир','4607070040194'],
- ['Энергетики','lit energy фейхоа','4680232932100'],
+ ['Газированные напитки','lit energy фейхоа','4680232932100'],
+ ['Газированные напитки','лит энерджи фейхоа','4680232932070'],
+ ['Газированные напитки','Lit Energy Blueberry Donut','4680232931080'],
+ ['Газированные напитки','лит энерджи клубника арбуз','4680232931172'],
+ ['Газированные напитки','лит энерджи груша','4680232932544'],
+ ['Газированные напитки','лит энерджи груша','4680232932568'],
+ ['Газированные напитки','лит энерджи яблоко-карамель','4680232932599'],
+ ['Газированные напитки','лит энерджи яблоко-карамель','4680232932612'],
+ ['Энергетики','лит энерджи манго-кокос','4680232930038'],
+ ['Энергетики','лит энерджи классик','4680232930113'],
+ ['Энергетики','лит энерджи оригинал зеро','4680232930175'],
+ ['Энергетики','лит энерджи ориджинал','4680232930564'],
+ ['Энергетики','лит энерджи клубничная жвачка','4680232932148'],
+ ['Энергетики','лит энержи турбо','4680232932506'],
+ ['Энергетики','Лит Энерджи Юдзу-Сушняк','4680232932629'],
+ ['Энергетики','юдзу сушняк','4680232932629'],
+ ['Энергетики','сушняк','4680232932629'],
+ ['Энергетики','лайм-юдзу','4680232932629'],
  ['Газированные напитки','черноголовка чудо колокольчик','46020857'],
  ['Молоко','джанкойское молоко пастеризованное','4610017091371'],
  ['Вода','дончанка негазированная','4627109200474'],
@@ -145,6 +174,11 @@ for(const [a,b] of [
  ['4627109200474','4627109200856'],['4607012070302','4607012070203'],
  ['46020857','4602441009794'],['4680074539611','4680074536719'],
  ['4607070040194','4607070048695'],['4610011501401','4610011501388'],
+ ['4680232932162','4680232932148'],['14680232930035','4680232930038'],
+ ['4680232930038','4680232930144'],['4680232930113','4680232930588'],
+ ['4680232930175','4680232930564'],['4680232932513','4680232932506'],
+ ['4680232932070','4680232932100'],['4680232932544','4680232932568'],
+ ['4680232932599','4680232932612'],
  ['4670016860507','4670016860514'],['4680232930168','4680232930120'],
  ['4607050694355','4607050694379'],['4610001996491','4610001998082'],
  ['4630241532396','4630241533188'],['4600494668579','4600494666612'],
@@ -155,6 +189,8 @@ for(const [a,b] of [
  assert.equal(await ratingKey(a),await ratingKey(b))
 }
 for(const [a,b] of [
+ ['4680232931080','4680232930120'],['4680232931172','4680232932162'],
+ ['4680232932506','4680232930175'],['4680232930113','4680232930175'],
  ['4602441009411','4602441019403'],['4600494666674','4600494600401'],
  ['4602009332111','4602009332128'],['4601642018369','4601642018376'],
  ['4607021853033','4607021850698'],['4607038410922','4607038410144'],
@@ -213,7 +249,8 @@ for(let i=0;i<data.blocks.length;i++){
   assert(!/[<>]|\[UDTL|&(#?\w+);/i.test(name));
   assert.equal(typeof file,'string',code);
   if(flags&16){
-   assert([16,17,18].includes(flags));
+   assert([16,17,18,49].includes(flags));
+   assert.equal(!!(flags&32),!!retail.get(id)?.unit);
    assert.equal(file,byCategory.get(cat));
    assert.equal(!!(flags&1),retail.has(id));
    if(flags&1){

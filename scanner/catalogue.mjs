@@ -17,6 +17,25 @@ function spelling(s){
   .replace(/sodzh[au]/g,'soju').replace(/kola/g,'cola').replace(/sprait|sprayt/g,'sprite').replace(/bezsahara/g,'zero')
   .replace(/adrenalinsilver(?:energy)?/g,'adrenalinzero')
 }
+// LIT prints English names on cans and lists these flavours in Russian.
+// Only expand a branded query. Keep distinct drinks such as Blueberry and
+// Blueberry Donut separate, including when searching across categories.
+const litFlavours=new Map([
+ ['манго кокос','Mango Coconut'],['классик','Classic'],['ориджинал','Original'],
+ ['оригинал','Original'],['оригинал зеро','Original Zero Sugar'],['турбо','Turbo Zero'],
+ ['турбо зеро','Turbo Zero'],['клубничная жвачка','Strawberry Bubblegum'],
+ ['малина','Raspberry'],['персик','Peach Mango'],['черника','Blueberry'],
+ ['цитрусовый удар','Citrus Punch'],['Blueberry Donut','Черничный пончик']
+].map(([alias,name])=>[spelling(alias),spelling(name)]));
+const yuzuNames=new Set(['юдзу сушняк','сушняк'].map(spelling));
+function queryKey(term){
+ const q=spelling(term).replace(/^litenerzhi/,'litenergy');
+ // The campaign name is commonly used without the brand.
+ if(yuzuNames.has(q.replace(/^litenergy/,'')))return spelling('Lit Energy Лайм-юдзу');
+ if(!q.startsWith('litenergy'))return q;
+ const flavour=litFlavours.get(q.slice('litenergy'.length));
+ return flavour?'litenergy'+flavour:q
+}
 async function unpack(block){
  const bytes=Uint8Array.from(atob(block),c=>c.charCodeAt(0));
  const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
@@ -36,13 +55,15 @@ export async function buildIndex({blocks,categories}){
  return rows
 }
 export function search(rows,{query='',cat='',ru=false,offset=0}){
- const term=query.trim(),q=spelling(term),number=/^[0-9\s-]+$/.test(term);
+ const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
  const code=number?q.padStart(14,'0'):'';
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
  const groups=[[],[],[],[]],limit=20;
  let total=0;
  for(const row of rows){
   if(ru&&!(row.flags&1)||cat&&cat!==row.cat)continue;
+  // Single-flavour packs should not duplicate cans in browse or prefix results.
+  if((row.flags&32)&&(!number||row.code.padStart(14,'0')!==code))continue;
   let rank=0;
   if(term){
    if(!q)continue;
@@ -68,7 +89,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.81.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.82.0',import.meta.url))
     .then(res=>res.json()).then(buildIndex);
    const rows=await snapshot;
    self.postMessage({...search(rows,data),id:data.id})

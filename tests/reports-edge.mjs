@@ -186,7 +186,15 @@ console.log('PASS pins on extended categories use the public category and name')
 {
  const normalization=src=>src.slice(src.indexOf('const sodaCategory='),src.indexOf('\n}',src.indexOf('function catalogueEntry(row)'))+2).replaceAll('export function','function');
  assert.equal(normalization(web),normalization(edge));
- const {reports,catalogueEntry}=await import('../supabase/functions/drink-duplicates/reports.mjs');
+ const {reports,catalogueEntry,catalogueRefs}=await import('../supabase/functions/drink-duplicates/reports.mjs');
+ const feijoa={cat:'Энергетики',name:'Lit Energy Фейхоа'};
+ const soda={...feijoa,cat:'Газированные напитки'};
+ assert.deepEqual(catalogueEntry(feijoa),soda);
+ assert.equal(feijoa.cat,'Энергетики');
+ assert.equal(ref(feijoa),ref(soda));
+ assert.equal(catalogueRefs([])('Энергетики:litenergyфейхоа'),ref(soda));
+ assert.equal(catalogueEntry({...feijoa,name:'Lit Energy Blueberry'}).cat,'Энергетики');
+ assert.equal(catalogueEntry({...feijoa,name:'Фейхоа'}).cat,'Энергетики');
  const oldFanta={...first,cat:'Лимонады',name:'Фанта',author:'self'};
  const equivalent={...oldFanta,name:'[UDTL1:G] Fanta',author:'friend',image:'n'.repeat(36)};
  assert.equal(ref(catalogueEntry(oldFanta)),ref(catalogueEntry(equivalent)));

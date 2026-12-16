@@ -119,10 +119,10 @@ for(const [code,{label}] of Object.entries(markets)){
 // Apply supplemental data after the original deduplication pass. New
 // guesses cannot displace an existing label or change its rating key.
 const illustrated=new Set(),existingKeys=new Set();
-for(const [id,{code,cat,name,art}] of retail){
+for(const [id,{code,cat,name,art,unit}] of retail){
  const current=items.get(id);
  if(current){
-  if(current[1]!==cat||current[2]!==name)throw Error('Retail conflict '+code);
+  if(unit||current[1]!==cat||current[2]!==name)throw Error('Retail conflict '+code);
   current[4]=true;continue
  }
  if(conflicts.has(id))throw Error('Ambiguous code '+code);
@@ -164,7 +164,8 @@ for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  unique.add(ref({cat,name}));
  stats.codes++;if(code.startsWith('46'))stats.ean46++;if(ru)stats.russia++;if(inferred)stats.inferred++;
  counts[cat]=(counts[cat]||0)+1;
- const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label)+16*Number(illustrated.has(id));
+ const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label)+16*Number(illustrated.has(id))
+  +32*Number(!!retail.get(id)?.unit);
  if(label)stats.alternate++;
  if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
  const row=[code,categories.indexOf(cat),name,fileIndex.get(file)??file,flags];

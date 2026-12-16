@@ -1,6 +1,7 @@
 import {categories,catalogueEntry,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import {gtin} from '../../supabase/functions/drink-barcode/product.mjs';
 import illustrations from '../../supabase/functions/drink-barcode/illustrations.json' with {type:'json'};
+import scanOnly from './scan-only.json' with {type:'json'};
 import records from './retail.json' with {type:'json'};
 
 // Only the offline tools see retailer URLs. Neither the camera nor the
@@ -34,4 +35,15 @@ for(const [code,cat,name,source] of records){
  const barcodeList=number=>'https://barcode-list.ru/barcode/RU/barcode-'+number+'/'+encodeURIComponent('Поиск.htm');
  if(source!==off&&source!==barcodeList(code)&&source!==barcodeList(id)&&!sources.some(pattern=>pattern.test(source)))throw Error('Check source '+source);
  retail.set(id,{code,cat,name,source,art})
+}
+
+// A pack with one known flavour opens its existing drink only on an exact
+// scan. Keep the actual GTIN for photo verification. Never derive a unit
+// code by stripping a prefix or recomputing a check digit.
+for(const [code,unit,source] of scanOnly){
+ const id=gtin(code),item=retail.get(gtin(unit));
+ if(!id||retail.has(id)||!item||item.unit||item.code!==unit)throw Error('Check scan alias '+code);
+ const directory='https://barcode-list.ru/barcode/RU/barcode-'+code+'/'+encodeURIComponent('Поиск.htm');
+ if(source!==directory&&source!=='https://napitki.ru/catalog/sport_i_energetiki/energiticheskie_napitki/brand/lit_energy/')throw Error('Check source '+source);
+ retail.set(id,{...item,code,unit,source})
 }

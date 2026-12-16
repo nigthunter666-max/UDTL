@@ -18,7 +18,8 @@ for(const [code,index,name,file,flags,raw,label=code] of rows){
  const source=retail.get(gtin(code))?.source||markets[code]?.source||'';
  const illustrated=flags&16;
  const fields=[code,gtin(code),cat,name,ref({name,cat}),flags&1?'Да':'',
-  source.startsWith('https://barcode-list.ru/')?'Бренд и название в Barcode-list · иллюстрация UDTL':
+  flags&32?'Только по полному коду · иллюстрация UDTL':
+  illustrated&&source.startsWith('https://barcode-list.ru/')?'Бренд и название в Barcode-list · иллюстрация UDTL':
   illustrated?(flags&1?'Сверка кода · иллюстрация UDTL':flags&2?'По названию · иллюстрация UDTL':'По тегам · иллюстрация UDTL'):flags&8?'Дополнительная упаковка':flags&4?'Сверка с этикеткой':flags&2?'Категория по названию':'Категория по тегам',
   illustrated&&source?'':'https://world.openfoodfacts.org/product/'+label,
   illustrated?'':archiveURL(label,raw)||frontURL(label,file),source];

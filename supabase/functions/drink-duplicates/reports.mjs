@@ -49,7 +49,12 @@ function storageLabel(row){
  return row
 }
 const sodaCategory='Газированные напитки';
-const publicCategory=cat=>cat==='Лимонады'?sodaCategory:cat;
+// The old LIT Feijoa card was filed under energy drinks. Accept its
+// displayed name and its saved ID without changing the stored review.
+function publicCategory(cat,name){
+ if(cat==='Лимонады'||(cat==='Энергетики'&&/^lit\s*energy\s*фейхоа$/iu.test(name)))return sodaCategory;
+ return cat
+}
 // The provider sometimes returns HTML entities, even in JSON. Decode text only.
 // The browser must still escape the result when rendering it.
 const catalogueEntities=new Map(Object.entries({
@@ -78,7 +83,7 @@ function catalogueName(cat,value){
 }
 export function catalogueEntry(row){
  if(typeof row?.name!=='string')return row;
- const label=storageLabel(row),cat=publicCategory(label.cat),name=catalogueName(cat,label.name);
+ const label=storageLabel(row),cat=publicCategory(label.cat,label.name),name=catalogueName(cat,label.name);
  if(cat===row.cat&&name===row.name)return row;
  return {...row,cat,name}
 }
@@ -88,7 +93,7 @@ export function catalogueRefs(rows){
  const old=new Map();
  for(const raw of rows){
   if(typeof raw?.name!=='string')continue;
-  const label=storageLabel(raw.storage||raw),cat=publicCategory(label.cat);
+  const label=storageLabel(raw.storage||raw),cat=publicCategory(label.cat,label.name);
   const name=catalogueName(cat,label.name);
   if(name!==label.name)old.set(cat+':'+drinkId(cat,label.name),cat+':'+drinkId(cat,name))
  }
@@ -96,13 +101,13 @@ export function catalogueRefs(rows){
   if(typeof source!=='string')return source;
   const i=source.indexOf(':');
   if(i<1)return source;
-  const cat=publicCategory(source.slice(0,i)),id=cat+':'+drinkId(cat,source.slice(i+1));
+  const cat=publicCategory(source.slice(0,i),source.slice(i+1)),id=cat+':'+drinkId(cat,source.slice(i+1));
   return old.get(id)||id
  }
 }
 
 export function ref(drink){
- const cat=publicCategory(drink.cat);
+ const cat=publicCategory(drink.cat,drink.name);
  return cat+':'+drinkId(cat,catalogueName(cat,drink.name))
 }
 const publicView=s=>({version:s.version,links:s.links});
