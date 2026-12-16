@@ -54,7 +54,11 @@ for(const {code,cat,name,unit} of scanOnly){
 console.log('PASS single-flavour packs resolve on exact scans with their own GTIN and shared rating');
 assert.equal(searchResults('Милкис').total,searchResults('milkis').total);
 assert(searchResults('milkis').total>0);
-for(const [query,code] of [['Адреналин','4600494694202'],['Adrenaline Rush','4600494694202'],
+for(const query of ['Адреналин','Adrenaline Rush']){
+ // Both photo-backed originals are now included in the Russian market.
+ assert.deepEqual(searchResults(query).items.slice(0,2).map(item=>item.code),['4600494223013','4600494694202'],query)
+}
+for(const [query,code] of [
  ['добрый мультифрукт','4607042434891'],['dobry multifrukt','4607042434891'],
  ['04602441021116','4602441021116']]){
  assert.equal(searchResults(query).items[0].code,code,query)
@@ -88,6 +92,28 @@ for(const query of ['адреналин зеро','Адреналин без с�
 }
 assert(searchResults('',energy).total>=7416);
 assert(searchResults('',{...energy,ru:true}).total>=98);
+const localEnergy={...energy,ru:true};
+for(const [query,code] of [
+ ['адреналин стронг','4600494601491'],['адреналин юдзу','4600494681660'],
+ ['монстр манго локо','5060639125425'],['блэк монстр','5060335632906'],
+ ['бёрн без сахара арбуз','5060895745184'],['берн голд раш','5060895747041'],
+ ['торнадо шторм','7640157151564'],['торнадо макс шторм','4660676060614'],
+ ['вольт зеро','4600721026936'],['Volt манго','4600721023584'],
+ ['ашкуди вишня','4640273940052'],['HQD без сахара','4640273940335'],
+ ['АшкуDи гранат','4640273940977'],['НQD лимон','4640273940373'],
+ ['бай баста черешня','4630300711656'],['By Баста голубая малина','4630300710208'],
+ ['флеш лимонная вафля','4600682057055'],['флэш ап экзотик','4600682035466']
+]){
+ const item=searchResults(query,localEnergy).items.find(row=>row.code===code);
+ assert(item,query);
+ assert.equal(item.name,(await seededProduct(gtin(code))).name)
+}
+assert(!searchResults('Вольт малина',localEnergy).items.some(item=>item.name.includes('HQD')));
+assert.deepEqual(searchResults('HQD Voltage',localEnergy).items.map(item=>item.code),['4640273940434']);
+for(const c of ['4630300710833','4630300710840','4630300710871','4600721026820']){
+ assert.equal(searchResults(c,localEnergy).total,0)
+}
+console.log('PASS Russian energy brands, aliases, flavours and non-drink exclusions');
 for(const [query,code] of [
  ['лит энерджи','4680232930564'],['горилла грин буст','4650243874201'],
  ['монстр энерджи bad apple','0070847901464'],['флэш mango','4600682036425'],
@@ -178,6 +204,10 @@ for(const [cat,query,code] of [
 }
 const ratingKey=async code=>ref(await seededProduct(gtin(code)));
 for(const [a,b] of [
+ ['4600494681660','4600494681677'],['5060639125425','5060639128518'],
+ ['5060466510869','5060608742110'],['7640157150390','7640157150550'],
+ ['4600721023546','4600721023553'],['4640273940977','4640273940984'],
+ ['4630300710345','4630300710215'],['4600682000280','4600682619055'],
  ['4600494519444','4600494519475'],['4602441011346','4602441011339'],
  ['4601751009265','4601751009241'],['4601751010506','4601751008299'],
  ['4600494694233','4600494694325'],['4601593000437','4601593000444'],
@@ -208,6 +238,10 @@ for(const [a,b] of [
  assert.equal(await ratingKey(a),await ratingKey(b))
 }
 for(const [a,b] of [
+ ['4600494697883','4600494697906'],['4606791005789','5060335632906'],
+ ['5060895745184','5060608742615'],['7640157150390','4660676060614'],
+ ['4600721023508','4600721026936'],['4640273940021','4640273940335'],
+ ['4630300710185','4630300710178'],['4600682036531','4600682030331'],
  ['4601751003119','4601751003096'],['4601751008299','4601751008312'],
  ['4600494000409','4600494000171'],['4600494519475','4600494600074'],
  ['4602441011346','4602441001163'],['4601751009241','4601751009289'],

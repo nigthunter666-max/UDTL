@@ -5,6 +5,8 @@ function spelling(s){
  return s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
   // Common Cyrillic spellings of Latin names. Never rewrite a saved name.
   .replace(/энерджи|енерджи/g,'energy').replace(/монстр(?=$|[^а-я])/g,'monster')
+  .replace(/(?<![а-яa-z])(?:ашку[дd]и|ашкьюди|нqd)(?![а-яa-z])/gu,'hqd')
+  .replace(/(?<![а-яa-z])бай(?=\s+баста)/gu,'by')
   .replace(/фл[еэ]ш(?:[ -]?ап)?/g,m=>m.length>4?'flashup':'flash')
   .replace(/драйв(?:[ -]?ми)?/g,m=>m.length>5?'driveme':'drive')
   .replace(/(?<![а-я])берн(?=$|[^а-я])/g,'burn').replace(/рокстар/g,'rockstar')
@@ -28,6 +30,19 @@ const litFlavours=new Map([
  ['цитрусовый удар','Citrus Punch'],['Blueberry Donut','Черничный пончик']
 ].map(([alias,name])=>[spelling(alias),spelling(name)]));
 const yuzuNames=new Set(['юдзу сушняк','юджу сушняк','юзу сушняк','сушняк'].map(spelling));
+// A label can combine the Latin brand with a Russian flavour, or vice versa.
+// Only expand words in branded energy searches, never in rating or GTIN keys.
+const energyBrands=new Set(['adrenalin','monster','burn','tornado','volt','hqd','basta','flash','flashup']);
+const energyWords=new Map([
+ ['шторм','storm'],['сторм','storm'],['айс','ice'],['айсберри','iceberry'],
+ ['кофе','coffee'],['актив','active'],['скилл','skill'],['макс','max'],['батл','battle'],
+ ['кокос','coconut'],['кактус','cactus'],['бабл','bubble'],['арбуз','watermelon'],
+ ['банан','banana'],['блэк','black'],['блек','black'],['голд','gold'],['раш','rush'],
+ ['стронг','strong'],['манго','mango'],['локо','loco'],['ультра','ultra'],['панч','punch'],
+ ['пасифик','pacific'],['экзотик','exotic'],['классик','classic'],['зеро','zero'],
+ ['оригинал','original'],['пауэр','power'],['энержи','energy'],['бай','by'],['ап','up'],
+ ['апельсин','orange'],['экстра','extra'],['яблоки','apples'],['пинк','pink']
+].map(([word,alias])=>[spelling(word),alias]));
 function queryKey(term){
  const q=spelling(term).replace(/^litenerzhi/,'litenergy');
  // The campaign name is commonly used without the brand.
@@ -58,6 +73,10 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
  const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
  const code=number?q.padStart(14,'0'):'';
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
+ const branded=words.some(word=>energyBrands.has(word));
+ const related=branded?term.replace(/без\s+сахара/giu,'zero').split(/[\s-]+/).slice(0,6)
+  .map(spelling).filter(Boolean).map(word=>[word,energyWords.get(word)]):null;
+ const volt=words[0]==='volt';
  const groups=[[],[],[],[]],limit=20;
  let total=0;
  for(const row of rows){
@@ -73,9 +92,13 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
      rank=1
     }
    }else if(row.key!==q){
+    // HQD Voltage is a flavour of HQD, unrelated to the Volt brand.
+    if(volt&&row.key.includes('voltage')&&!row.key.startsWith('volt'))continue;
     if(row.key.startsWith(q))rank=1;
     else if(row.key.includes(q))rank=row.flags&1?1:2;
     else if(words.length>1&&words.every(word=>row.key.includes(word)))rank=3;
+    else if(related&&row.cat==='Энергетики'&&related.every(([word,alias])=>
+     row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
     else continue
    }
   }
@@ -102,7 +125,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.83.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.84.0',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
