@@ -3,6 +3,9 @@ const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const {openPage,tea}=require('./ratings.cjs');
 
+// The role disappears as soon as the dialog is hidden. Cleanup runs in
+// the queued close event, which removes the panel from the DOM.
+const closed=page=>page.locator('#theme-picker').waitFor({state:'detached'});
 async function check(browser){
  const {page,tab,errors}=await openPage(browser,320,[tea]);
  const stored=()=>page.evaluate(()=>localStorage.getItem('udtl-theme'));
@@ -27,7 +30,7 @@ async function check(browser){
   await picker.locator('[data-theme-mode="'+mode+'"]').tap();
   assert(await picker.isVisible());
   await picker.getByRole('button',{name:'Закрыть'}).tap();
-  await picker.waitFor({state:'detached'});
+  await closed(page);
   await palette(expected)
  };
  await palette('light');
@@ -37,7 +40,7 @@ async function check(browser){
  await tab(3);
  await open('system');
  await page.keyboard.press('Escape');
- await picker.waitFor({state:'detached'});
+ await closed(page);
  assert.equal(await stored(),null);
  await change('system','light');
  assert.equal(await stored(),'light');
@@ -64,7 +67,7 @@ async function check(browser){
  }),['dark','#0e1c2a','#0e1c2a']);
  await page.emulateMedia({colorScheme:'light'});
  await picker.getByRole('button',{name:'Закрыть'}).tap();
- await picker.waitFor({state:'detached'});
+ await closed(page);
  await palette('dark');
  for(const width of [320,375,390,430,470,900]){
   await page.setViewportSize({width,height:760});
@@ -163,7 +166,7 @@ async function slider(browser){
  await go(.45);
  assert(await preview());
  await page.keyboard.press('Escape');
- await track.waitFor({state:'detached'});
+ await closed(page);
  await page.mouse.up();
  assert.equal(await stored(),before);
  assert.equal(await preview(),false);
@@ -203,7 +206,7 @@ async function motion(browser){
  assert.equal(await page.locator('.theme-landscape').getAttribute('aria-valuenow'),'0');
  assert.equal(await page.evaluate(()=>window.themeAnimations.length),0,'picker should not freeze the page to take snapshots');
  await page.tap('#theme-picker .dismiss');
- await page.locator('#theme-picker').waitFor({state:'detached'});
+ await closed(page);
  // When the picker is closed, follow changes of device theme with the normal page fade.
  if(native){
   await page.emulateMedia({colorScheme:'dark'});
