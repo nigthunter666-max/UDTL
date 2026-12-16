@@ -37,7 +37,7 @@ async function run(){
    await first.fill('#body','Черновик');await first.click('.cover-invite button');
    await first.click('#cover-dialog .dismiss');
    assert.equal(await first.inputValue('#body'),'Черновик');
-   await first.click('[data-grade=S]');await require('./scan.cjs').taste(first);
+   await first.click('[data-grade=S]');assert.equal(await first.locator('.taste-panel').count(),0);
    await first.click('#send');
    await first.waitForSelector('.tile');
    const tile=first.locator('.tile').filter({hasText:'Лайм-юдзу'});

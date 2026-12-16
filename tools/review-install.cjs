@@ -8,7 +8,8 @@ const sources=[
  '20261215180000_udtl_delete_review',
  '20261215190000_udtl_taste',
  '20261216000000_udtl_reward_history',
- '20261216093500_udtl_review_timestamp'
+ '20261216093500_udtl_review_timestamp',
+ '20261217020000_udtl_optional_taste'
 ];
 function body(name){
  const sql=fs.readFileSync(path.join(__dirname,'../supabase/migrations',name+'.sql'),'utf8')

@@ -165,6 +165,11 @@ assert.equal((await send(legacy)).status,200);
 assert.deepEqual(Object.keys(writes.at(-1).args).sort(),['body','cat','grade','image','name']);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS previous client keeps the original catalogue arguments during rollout')
+assert.equal((await send({...legacy,tasteOptional:true})).status,200);
+assert.deepEqual(Object.keys(writes.at(-1).args).sort(),['body','cat','code','grade','image','name']);
+assert.equal(writes.at(-1).args.code,record.udtl);
+assert.equal((await send({...legacy,tasteOptional:true,taste:{finish:3}})).status,400);
+console.log('PASS verified GTIN without scores, no partial scores or capability flags sent to the RPC')
 
 const white=readFileSync(new URL('./fixtures/catalogue/4600494666612.jpg',import.meta.url));
 Object.assign(record,{name:'Adrenaline Rush Zero Sugar',cat:'Энергетики',udtl:'04600494699481',label:'4600494666612',

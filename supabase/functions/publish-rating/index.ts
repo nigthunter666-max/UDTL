@@ -112,8 +112,8 @@ Deno.serve(async req=>{
     if(typeof cat!=='string'||!cat.trim()||cat.length>100||typeof name!=='string'||!name.trim()||name.length>100||
        typeof grade!=='string'||!/^[SABCDF]$/.test(grade)||typeof body!=='string'||body.length>1200)
       return response(400,{error:'entry'});
-    // During the staged rollout, only the previous catalogue API can accept an
-    // unscored request. The upgraded RPC enforces all four scores on every save.
+    // The database decides whether scores may be omitted. Supplied scores
+    // still require all four axes, including requests from older clients.
     if(taste!==undefined&&(!taste||typeof taste!=='object'||Array.isArray(taste)||Object.keys(taste).length!==4||
        !['sweetness','acidity','intensity','finish'].every(k=>Number.isInteger(taste[k])&&taste[k]>=1&&taste[k]<=5)))
       return response(400,{error:'invalid_taste'});
@@ -155,7 +155,10 @@ Deno.serve(async req=>{
       }
       return response(503,{error:'storage'})
     }
-    const args={cat,name,grade,body,...(taste===undefined?{}:{taste,code}),image:base64(thumb)};
+    // Forward the verified barcode independently of scores on upgraded XP
+    // installations. Pre-taste clients still use the original argument list.
+    const scanned=input.xp===true&&input.tasteOptional===true;
+    const args={cat,name,grade,body,...(taste!==undefined?{taste,code}:scanned?{code}:{}),image:base64(thumb)};
     const {data,error,status}=await client.rpc(rpc,{op:'save',args,...(input.xp===true?{catalog_photo:true}:{})});
     if(error){
       // A transport failure can follow a committed transaction. Keep its file

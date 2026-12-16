@@ -9,12 +9,13 @@ async function reload(p){
  await p.waitForSelector('[data-overview]');
  await p.locator('#launch').waitFor({state:'detached'})
 }
-async function prepare(browser,cat,name,body,legacy=true,{code='4006381333931',history}={}){
+async function prepare(browser,cat,name,body,legacy=true,{code='4006381333931',history,optionalTaste=false}={}){
  const context=await openPage(browser,390,[tea]);
  const {page:p,tab}=context;
  p.setDefaultTimeout(10000);
- await p.addInitScript(({legacy,cat,name,code,history})=>{
+ await p.addInitScript(({legacy,cat,name,code,history,optionalTaste})=>{
   window.mockXPHistory=history;
+  window.optionalTaste=optionalTaste;
   window.barcodeMock=(_,body)=>{
    if(body.code!==code)throw Error('wrong GTIN');
    if(body.op==='product')sessionStorage.cached='true';
@@ -31,6 +32,7 @@ async function prepare(browser,cat,name,body,legacy=true,{code='4006381333931',h
     const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(file)
    });
    if(file.size>115000||args.code!==code||args.account!=='account-1')throw Error('invalid product');
+   if(optionalTaste&&(!args.tasteOptional||'taste' in args))throw Error('wrong taste data after retry');
    window.lastUploadId=args.request;
    window.uploadedBytes=file.size;
    if(window.dropUpload)return {error:Error('network')};
@@ -54,7 +56,7 @@ async function prepare(browser,cat,name,body,legacy=true,{code='4006381333931',h
    sessionStorage.setItem('saved',JSON.stringify({...args,image:'c'.repeat(36),author:'self',at:Date.UTC(2026,11,16)}))
   };
   if(sessionStorage.saved)window.mockRows=[JSON.parse(sessionStorage.saved),{cat:'Лимонады',name:'Милкис',image:'b'.repeat(36),grade:'F',author:'other',at:10}]
- },{legacy,cat,name,code,history});
+ },{legacy,cat,name,code,history,optionalTaste});
  await reload(p);
  await tab(2);
  await p.click('.scan-start button');
@@ -63,7 +65,8 @@ async function prepare(browser,cat,name,body,legacy=true,{code='4006381333931',h
   await p.setInputFiles('#scan-photo','tests/fixtures/'+code+'.png');
   await p.waitForSelector('.product-card')
  }
- await require('./scan.cjs').taste(p);
+ if(optionalTaste)assert.equal(await p.locator('.taste-panel').count(),0);
+ else await require('./scan.cjs').taste(p);
  await p.fill('#body',body);await p.click('[data-grade=C]');
  return context
 }
@@ -180,8 +183,8 @@ async function failure(browser){
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS no second write on permission, rate limit, unrelated validation or lost request, restore draft with photo')
 }
-async function outbox(browser){
- const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус');
+async function outbox(browser,optionalTaste){
+ const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус',!optionalTaste,{optionalTaste});
  await p.evaluate(()=>{window.dropUpload=true});
  await showError(p,/загрузку фото/);
  await p.waitForSelector('#upload-queue');
@@ -214,7 +217,7 @@ async function outbox(browser){
  await p.waitForTimeout(600);
  assert.equal(await p.evaluate(()=>window.calls.length),1);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS offline queue, cancel, edit, restore on reconnect, stable receipt and no duplicate')
+ console.log('PASS offline queue, cancel, edit, restore on reconnect, stable receipt and no duplicate, optional scores:',optionalTaste)
 }
 async function transfers(browser){
  const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус');
@@ -276,7 +279,7 @@ async function lostReply(browser){
   await compatibility(browser,'Газированные напитки','Тархун','Сладкий вкус','Лимонады','[UDTL1:G] ',false);
   await compatibility(browser,'Цикорий','Классический','С молоком','Кофе','[UDTL1:C] ',false);
   await transfers(browser);
-  await outbox(browser);
+  for(const optional of [false,true])await outbox(browser,optional);
   await failure(browser);
   await compatibility(browser,'Газированные напитки','Милкис','Молочная газировка','Лимонады','[UDTL1:G] ');
   await compatibility(browser,'Соджу','Соджа','','Саке','[UDTL1:S] ');

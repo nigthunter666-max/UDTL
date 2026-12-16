@@ -61,7 +61,7 @@ async function run(){
   assert.equal(await p.textContent('.product-cat'),'Энергетики');
   assert.match(await p.getAttribute('.product-card a','href'),/4600494223013$/);
   await shot('adrenaline');
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=A]');await p.click('#send');
   await p.waitForSelector('.tile');
   await scan('4690363226269');
@@ -130,13 +130,13 @@ async function run(){
   assert.equal(await p.textContent('.product-card h2'),'Тестовый лимонад');
   assert.equal(await p.locator('.product-card a').count(),0);
   assert.match(await p.innerText('.product-card'),/Каталог UDTL/);
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4690363226269');await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),'Тестовый лимонад');
   await p.click('#edit');
-  assert.equal(await p.locator('.taste-fields input:checked').count(),4);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await p.click('nav [data-tab="2"]');await p.click('#browse-drinks');
   await search.locator('select').selectOption({label:'Энергетики'});
@@ -148,7 +148,7 @@ async function run(){
   await p.setInputFiles('#scan-photo','tests/fixtures/4650243874201.png');
   assert.equal(await p.textContent('.product-card h2'),'Gorilla Energy Green Boost');
   assert.equal(await p.textContent('.product-cat'),'Энергетики');
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=A]');await p.click('#send');await p.waitForSelector('.tile');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4650243874201');await p.waitForSelector('.drink-info');
@@ -167,13 +167,25 @@ async function run(){
    assert.equal(await p.textContent('.product-card h2'),name);
    assert.equal(await p.textContent('.product-cat'),cat);
    assert((await p.getAttribute('.product-card a','href')).endsWith('/'+code))
+   assert.equal(await p.locator('.taste-panel').count(),0);
+   if(cat==='Молоко'){
+    await p.click('[data-grade=A]');await p.click('#send');await p.waitForSelector('.tile');
+    await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+    await scan(code);await p.waitForSelector('.drink-info');
+    assert.equal(await p.locator('.taste-summary').count(),0);
+    await p.click('#edit');await p.waitForSelector('.product-card');
+    assert.equal(await p.locator('.taste-panel').count(),0);
+    assert.equal(await p.getAttribute('[data-grade=A]','aria-pressed'),'true');
+    assert.equal(await p.inputValue('#body'),'');
+    console.log('PASS milk with only a grade, reload and edit without taste or text')
+   }
   }
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4601751025876');
   const yogurt='Вкуснотеево Питьевой йогурт Черника';
   assert.equal(await p.textContent('.product-card h2'),yogurt);
   assert.equal(await p.textContent('.product-cat'),'Кисломолочные напитки');
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4601751026293');await p.waitForSelector('.drink-info');
@@ -195,7 +207,7 @@ async function run(){
    assert.equal(await p.textContent('.product-cat'),cat);
    await p.getByText('Иллюстрация UDTL').waitFor()
   }
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4600286110477');await p.waitForSelector('.drink-info');
@@ -212,15 +224,15 @@ async function run(){
   await p.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth===192);
   assert.equal(await p.locator('.product-card img.pack-cut').count(),0);
   await shot('market');
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4600494521218');await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),'Adrenaline Rush Джуси орандж');
   await p.click('#edit');
-  assert.equal(await p.locator('.taste-fields input:checked').count(),4);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.getByText('Иллюстрация UDTL').waitFor();
-  console.log('PASS rare categories, artwork attribution, first rating, rescan, taste and edit');;
+  console.log('PASS rare categories, artwork attribution, first rating, rescan and edit without taste fields');;
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await p.click('nav [data-tab="2"]');await p.click('#browse-drinks');
   await search.getByText('Рынок РФ').click();
@@ -233,7 +245,7 @@ async function run(){
   assert.match(await p.getAttribute('.product-card a','href'),/4600494666612$/);
   await p.waitForSelector('.product-card img.pack-cut',{timeout:35000});
   await shot('zero');
-  await require('./scan.cjs').taste(p);
+  assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
   for(const [code,name] of [['4600494666612','Adrenaline Rush Zero Sugar'],['4600494666681','Adrenaline Rush Zero Sugar'],['4600494694202','Adrenaline Rush']]){
    await p.reload();await p.locator('#launch').waitFor({state:'detached'});

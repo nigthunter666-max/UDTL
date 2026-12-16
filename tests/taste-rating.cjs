@@ -62,6 +62,46 @@ async function rollout(browser,legacyXP){
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS legacy server',legacyXP?'without XP':'with XP','scan, mismatch, save, edit, upload and safe switchover')
 }
+async function simple(browser,complete){
+ const {page:p,tab,errors}=await openPage(browser,320,[{...other,taste:sample}]);
+ p.setDefaultTimeout(11000);
+ await register(p,{[code]:{cat:other.cat,name:other.name},'96385074':{cat:'Молоко',name:'Молоко 2,5%',off:'96385074'}});
+ await p.addInitScript(()=>{
+  window.optionalTaste=true;
+  window.sent=[];
+  window.onRatingSave=args=>{window.sent.push(args)}
+ });
+ // A draft started while taste was mandatory must survive the upgrade.
+ await tab(2);await p.click('.scan-start button');await p.setInputFiles('#scan-photo',file);
+ await p.click('#edit');await p.click('[data-grade=B]');await p.fill('#body','Чай с мятой');
+ if(complete)await taste(p,Object.values(sample));
+ else await p.check('.taste-fields input[name=sweetness][value="4"]');
+ await p.waitForFunction(()=>document.querySelector('#draft-status').textContent.includes('сохранён'));
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await tab(2);await require('./scan.cjs').resume(p);
+ assert.equal(await p.locator('.taste-panel').count(),0);
+ assert.equal(await p.inputValue('#body'),'Чай с мятой');
+ assert.equal(await p.getAttribute('[data-grade=B]','aria-pressed'),'true');
+ await p.click('#send');await p.click('.tile');
+ const saved=await p.evaluate(()=>window.sent[0]);
+ assert.equal(saved.code,code);
+ assert.deepEqual(saved.taste,complete?sample:undefined);
+ await p.click('#edit');await p.waitForSelector('.product-card');
+ assert.equal(await p.locator('.taste-panel').count(),0);
+ await p.click('#send');await p.waitForSelector('.drink');
+ assert.equal(await p.evaluate(()=>window.writes),1);
+ await p.click('#edit');await p.click('[data-grade=S]');await p.click('#send');
+ await p.waitForSelector('.tile');
+ assert.deepEqual(await p.evaluate(()=>window.sent[1].taste),complete?sample:undefined);
+ await tab(2);await p.click('.scan-start button');await p.setInputFiles('#scan-photo','tests/fixtures/ean8.png');
+ await p.waitForSelector('.product-card');assert.equal(await p.locator('.taste-panel').count(),0);
+ await p.click('[data-grade=A]');await p.click('#send');await p.waitForSelector('.tile[title="Молоко 2,5%"]');
+ const milk=await p.evaluate(()=>window.sent[2]);
+ assert.equal(milk.tasteOptional,true);assert.equal(milk.code,'96385074');
+ assert.equal(milk.taste,undefined);assert.equal(milk.body,'');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS grade-only milk upload, old draft, edit and no-op, previous scores complete:',complete)
+}
 async function run(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[{...other,taste:sample}]);
  p.setDefaultTimeout(11000);
@@ -115,6 +155,7 @@ async function run(browser,width){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  for(const complete of [false,true])await simple(browser,complete);
   for(const old of [true,false])await rollout(browser,old);
   for(const width of [320,390,900])await run(browser,width)
  }finally{await browser.close()}

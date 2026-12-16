@@ -26,7 +26,7 @@ async function resume(page){
  await page.waitForSelector('.product-card')
 }
 module.exports={scan,resume,taste};
-async function edit(page){
+async function edit(page,{tasteRequired=true}={}){
  const product={cat:await page.textContent('.drink-info small'),name:await page.textContent('h1')};
  const first=await page.textContent('#edit')==='Оценить напиток';
  await page.click('#edit');
@@ -38,7 +38,8 @@ async function edit(page){
  }
  assert.equal(await page.textContent('.product-card h2'),product.name);
  assert.equal(await page.textContent('.product-cat'),product.cat)
- if(!await page.locator('.taste-fields input:checked').count())await taste(page)
+ assert.equal(await page.locator('.taste-panel').count(),tasteRequired?1:0);
+ if(tasteRequired&&!await page.locator('.taste-fields input:checked').count())await taste(page)
 }
 module.exports.edit=edit;
 // Feed a catalogue response to the browser on first load and after reloads.

@@ -103,6 +103,7 @@ async function checkBackup(db){
  assert.deepEqual(await digest(),expected);
  console.log('PASS private backup, storage guard, corrupt archive rollback, exact temporary restore, access controls and no overwrite');
 }
+const optional=read('supabase/migrations/20261217020000_udtl_optional_taste.sql');
 async function checkTimestampUpgrade(db,catalogue,rows){
  // Reproduce the original five migrations on the disposable pre-installation backup.
  const version='20261216093500_udtl_review_timestamp';
@@ -122,6 +123,11 @@ async function checkTimestampUpgrade(db,catalogue,rows){
  const history=async()=>one("select public.udtl_xp57('get')->'xpHistory' v");
  const acl=()=>one("select proacl::text v from pg_proc where oid='udtl_xp.udtl_delete_review(jsonb)'::regprocedure");
  const grants=await acl();
+ const ratingACL=()=>one("select proacl::text v from pg_proc where oid='udtl_xp.udtl_xp57(text,jsonb,boolean)'::regprocedure");
+ const previousACL=await ratingACL();
+ await db.exec(optional);await db.exec(optional);
+ assert.equal(await ratingACL(),previousACL);
+ assert.deepEqual(await rows(db),before);
  await author();
  const entry=(await one("select public.udtl_xp57('get')->'entries20' v")).find(r=>r.author==='self');
  assert.equal(entry.at,1797321341123.456);
@@ -202,6 +208,8 @@ async function test(db){
  const entry=(await state()).entries20.find(r=>r.author==='self');
  assert.equal(entry.image,id);
  assert.equal((await state()).canDeleteReview,true);
+ assert.equal((await state()).tasteVersion,1);
+ assert.equal((await state()).tasteOptional,true);
  await assert.rejects(remove({...entry,grade:'S'}),/changed_review/);
  await assert.rejects(remove({...entry,at:entry.at+'0'}),/changed_review/);
  await role(b);await assert.rejects(remove(entry),/changed_review/);
@@ -228,7 +236,23 @@ async function test(db){
  const repeat=(await save(post)).entries20.find(r=>r.author==='self');
  assert.equal(repeat.xpMeta.repeat,true);assert.notEqual(repeat.image,id);
  assert.deepEqual(repeat.taste,post.taste);assert.equal(repeat.body,post.body);
- assert.equal((await remove(repeat)).xpHistory.length,1);
+ const {taste,...plain}=post;
+ const edit=(await save({...plain,grade:'A'})).entries20.find(r=>r.author==='self');
+ assert.deepEqual(edit.taste,taste);
+ assert.equal((await remove(edit)).xpHistory.length,1);
+ const again=(await save(plain)).entries20.find(r=>r.author==='self');
+ assert.equal(again.taste,undefined);assert.equal(again.xpMeta.repeat,true);
+ await remove(again);
+ const milk={...plain,cat:'Молоко',name:'Молоко 2,5%',code:'4640001732652'};
+ for(const code of [undefined,'4640001732651'])await assert.rejects(save({...milk,code}),/scan_required/);
+ for(const bad of [null,{},[],{...taste,acidity:0},{...taste,finish:6},{...taste,extra:4}]){
+  await assert.rejects(save({...milk,taste:bad}),/invalid_taste/)
+ }
+ const added=(await save(milk)).entries20.find(r=>r.author==='self');
+ assert.equal(added.taste,undefined);assert.equal(added.code,undefined);
+ assert(added.xpMeta.first&&!added.xpMeta.repeat);
+ assert.equal((await state()).entries20.find(r=>r.author==='self').taste,undefined);
+ console.log('PASS optional taste, GTIN, grade edits preserve old answers, no invented values or XP after deletion');
  await role(b);assert.deepEqual((await state()).xpHistory,[]);
  const fresh={...post,code:'4006381333931',name:'Персик'};
  for(const owner of [a,b]){

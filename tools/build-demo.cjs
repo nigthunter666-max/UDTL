@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 function installDemo(reports,xpExample,postExample,community,sandbox) {
   const actor=sandbox?'staging-user':'offline-demo';
-  const state = {xpHistory:[],tasteVersion:1,canDeleteReview:true,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
+  const state = {xpHistory:[],tasteVersion:1,tasteOptional:true,canDeleteReview:true,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   let serial=0;
   const id = () => '00000000-0000-4000-8000-' + String(++serial).padStart(12, '0');
@@ -182,8 +182,8 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     if(op==='save') {
       const prev=state.entries20.find(x=>x.author==='self'&&x.cat===a.cat&&key(a.name)===key(x.name));
       const {taste,code,...rating}=a;
-      if(!['sweetness','acidity','intensity','finish'].every(k=>Number.isInteger(taste?.[k])&&taste[k]>=1&&taste[k]<=5)||
-         Object.keys(taste).length!==4)throw Error('invalid_taste');
+      if(taste!==undefined&&(!['sweetness','acidity','intensity','finish'].every(k=>Number.isInteger(taste?.[k])&&taste[k]>=1&&taste[k]<=5)||
+         Object.keys(taste).length!==4))throw Error('invalid_taste');
       if(!prev&&!code)throw Error('scan_required');
       const image=prev?.image||id();
       if(a.image)media.set(image,a.image);
@@ -192,7 +192,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       const same=state.entries20.filter(r=>r.cat===a.cat&&key(r.name)===key(a.name));
       const meta=prev?.xpMeta||{first:prev?null:Date.now(),originalAt:prev?.at,added:!same.length,
         shared:!prev&&contacts.some(c=>c.status==='friend'&&same.some(r=>r.author===c.author))};
-      const next={...rating,taste,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
+      const next={...rating,taste:taste??prev?.taste,image,author:'self',at:Date.now(),xpMeta:{...meta,own:a.image?!p.catalog_photo:!!meta.own}};
       if(prev?.body&&!a.body)retain(prev);
       const gtin=code?.padStart(14,'0');
       if(!prev&&!claimed.has(gtin))claimed.set(gtin,stamp(next));
