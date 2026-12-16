@@ -33,6 +33,24 @@ const assert=require('node:assert/strict');
   await p.fill('#demo-amount','13');await p.click('#demo-grant button');
   assert.equal(await xp(),'13 XP');
   assert.ok(await model.evaluate(el=>el===document.querySelector('#demo-model')&&el.width>0));
+  // Previewing locked artwork in the demo cannot grant a level or mark a
+  // future reward as seen. The ordinary gallery must still show the locks.
+  const history=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('udtl-cup-view-'))
+   .sort().map(k=>[k,localStorage.getItem(k)]));
+  const before=await history();
+  await p.click('#demo-browse');
+  assert.equal(await p.locator('[data-sample]').count(),15);
+  await p.click('[data-sample="15"]');
+  await p.waitForSelector('.cup-art[data-level="15"][data-playback="still"]');
+  assert.equal(await p.textContent('#cup-name'),'Горный хрусталь');
+  await p.click('.sample-fill button:last-child');
+  assert.equal(await p.textContent('.sample-fill [aria-pressed=true]'),'Полный');
+  await p.click('.dismiss');await p.waitForSelector('.cup-dialog',{state:'detached'});
+  assert.deepEqual(await history(),before);
+  await p.click('#demo-return');assert.equal(await xp(),'13 XP');
+  await p.click('#demo-gallery');
+  assert.equal(await p.locator('.cup-tile.locked').count(),14);
+  await p.click('#levels-back');
   await p.click('#demo-next');assert.equal(await xp(),'40 XP');
   await p.waitForSelector('#xp-notice.promoted');
   assert.equal(await p.locator('.cup-dialog').count(),0);

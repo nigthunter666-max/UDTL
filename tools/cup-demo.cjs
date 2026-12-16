@@ -58,6 +58,42 @@ function cupDemo(){
    '<button class="primary" id="demo-watch">'+play+(reduced()?'Рассмотреть':'Анимация')+'</button>'+
    '<button id="demo-gallery" class="ghost">'+grid+'Галерея</button></div>'
  }
+ // The collection is a contact sheet, independent of the earned gallery.
+ // Use the real model player without touching the visitor's XP or badges.
+ function collection(){
+  const max=cupLevels.max;
+  const tiles=Array.from({length:max},(_,i)=>{
+   const level=i+1,name=cupName(level);
+   return '<button class="surface cup-tile" data-sample="'+level+'" aria-label="Уровень '+level+'. '+name+'">'+
+    levelCup(level,max,false)+'<span class="cup-number">'+level+'</span><span class="cup-title">'+name+'</span>'+
+    '<small>'+levelStart(level)+' XP</small></button>'
+  });
+  show(3,back('К демо с XP','id="demo-return"')+'<section id="demo-collection">'+
+   '<h1>Стаканчики</h1><p>Выбери уровень и поверни стаканчик пальцем. Опыт в демо сохранится.</p>'+
+   (reduced()?'':'<button id="demo-series" class="primary">'+play+'Смотреть все '+max+' подряд</button>')+
+   '<div class="cup-grid">'+tiles.join('')+'</div></section>',1);
+  $('demo-return').onclick=()=>profile();
+  for(const tile of $('demo-collection').querySelectorAll('[data-sample]')){
+   tile.onclick=()=>cupPreview(myProgress(),Number(tile.dataset.sample),tile,'sample')
+  }
+  const series=$('demo-series');
+  if(series)series.onclick=()=>cupPreview(myProgress(),1,series,'sample-series')
+ }
+ function fillControl(dialog,player){
+  const row=dialog.querySelector('.cup-goal');
+  row.classList.add('sample-fill');
+  row.setAttribute('role','group');row.setAttribute('aria-label','Наполнение стаканчика');
+  const values=['Пустой','Половина','Полный'];
+  const select=i=>{
+   Array.from(row.children).forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+   player.preview(i/2)
+  };
+  values.forEach((text,i)=>{
+   const button=document.createElement('button');
+   button.textContent=text;button.onclick=()=>select(i);row.append(button)
+  });
+  select(0)
+ }
  function markup(p){
   const remaining=max-p.xp,full=p.next===null;
   const amount=full?0:p.next-p.xp;
@@ -67,11 +103,13 @@ function cupDemo(){
   const all=full?(reduced()?'<small>Чтобы посмотреть анимации, отключи уменьшение движения на устройстве.</small>':'<button class="primary" id="demo-all">'+play+'Смотреть все '+cupLevels.max+'</button>'):
    '<button id="demo-max">Открыть все '+cupLevels.max+'<b>+'+remaining+' XP</b></button>';
   return '<section id="demo-cups" class="surface"><div class="demo-heading">'+xpCoin+'<h2>Опыт в демо</h2>'+
-   '<button id="demo-reset">'+undo+'Сбросить</button></div>'+manual+next+all+'</section>'
+   '<button id="demo-reset">'+undo+'Сбросить</button></div>'+manual+next+all+
+   '<button id="demo-browse" class="ghost">'+grid+'Все стаканчики без XP</button></section>'
  }
  function bind(from){
   const p=myProgress();
   display(p);
+  $('demo-browse').onclick=collection;
   const top=()=>main.scrollTop;
   function grant(value){
    if(!Number.isSafeInteger(value)||value<1||value>max-p.xp)return;
@@ -100,7 +138,7 @@ function cupDemo(){
    profile(0,from);toast('Опыт в демо сброшен')
   }
  }
- return {get bonus(){return bonus},stage,actions,markup,bind}
+ return {get bonus(){return bonus},stage,actions,markup,bind,collection,fillControl}
 }
 const css=`
 #demo-layout{display:flex;flex-direction:column;max-width:460px;margin:auto}
@@ -164,6 +202,20 @@ const css=`
 #demo-cups b{font-variant-numeric:tabular-nums}
 #demo-next b,#demo-max b{margin-left:auto}
 #demo-cups #demo-max{color:var(--blue);background:transparent;padding-bottom:7px;font-size:15px}
+#demo-browse{width:100%;margin-top:7px}
+#demo-collection{max-width:760px;margin:auto}
+#demo-collection h1{margin:0 0 6px}
+#demo-collection p{color:var(--dim);font-size:15px;line-height:1.4;margin:0 0 16px}
+#demo-series{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 16px;min-height:48px}
+#demo-series svg{width:18px;height:18px;stroke:none;fill:currentColor}
+#demo-collection .cup-tile{grid-column:auto;grid-template-columns:100%;grid-template-rows:auto 1fr auto;gap:5px;padding:12px 3px}
+#demo-collection .level-cup{grid-row:1;width:min(78%,103px);margin:2px auto}
+#demo-collection .cup-title{align-self:center;line-height:1.12;font-size:clamp(12px,3.54vw,15px)}
+#demo-collection small{align-self:center;font-size:12px;color:var(--dim)}
+#demo-collection .cup-number{color:var(--blue);background:var(--ice)}
+.cup-dialog .sample-fill{display:grid;grid-template-columns:1fr 1.24fr 1fr;border-radius:16px;background:var(--ice);padding:3px}
+.sample-fill button{background:transparent;color:var(--dim);font-size:clamp(12px,3.55vw,15px);font-weight:650;min-height:42px;padding:3px 1px;border-radius:13px}
+.sample-fill button[aria-pressed=true]{color:var(--blue);background:var(--paper);box-shadow:0 2px 6px #03173516}
 #demo-grant{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin:10px 0 0}
 #demo-grant label{margin:0;min-width:0;display:flex;align-items:center;border-radius:15px;border:1px solid var(--panel-edge);padding:0 12px;color:var(--dim);font-weight:750}
 #demo-grant label:focus-within{outline:2px solid var(--blue)}
@@ -195,6 +247,18 @@ module.exports=function buildCupDemo(html){
  inject('identityCard(nick(),state.avatar,progress,true)+shortcuts(lists)',
   `'<div id="demo-layout">'+identityCard(nick(),state.avatar,progress,true)+demoCups.markup(progress)+'</div>'+shortcuts(lists)`);
  inject("$('profile-level').onclick=$('achievements')","demoCups.bind(from);\n $('achievements')");
- inject('else rank();\ninstallAndroidBack();','else profile();\ninstallAndroidBack();');
+ inject('else rank();\ninstallAndroidBack();',
+  "else if(new URLSearchParams(location.search).get('collection')==='1')demoCups.collection();\nelse profile();\ninstallAndroidBack();");
+ // Only the offline --cups bundle recognises the two sample modes.
+ inject('const limit=Math.min(p.level,myProgress().level,cupLevels.max);',
+  "const sample=mode==='sample'||mode==='sample-series';\n const limit=sample?cupLevels.max:Math.min(p.level,myProgress().level,cupLevels.max);");
+ inject("if(!reverse&&cupView(ended)!=='seen')","if(!sample&&!reverse&&cupView(ended)!=='seen')");
+ inject("dialog.querySelector('.cup-goal').innerHTML=",
+  "if(!sample)dialog.querySelector('.cup-goal').innerHTML=");
+ inject('onEnd:advance,progress:p});syncSound();',
+  'onEnd:advance,progress:sample?null:p});syncSound();\n  if(sample)demoCups.fillControl(dialog,studio);');
+ inject("if(mode==='series'&&auto&&!motion.matches)","if((mode==='series'||mode==='sample-series')&&auto&&!motion.matches)");
+ inject("else render(false,mode==='replay'||cupView(level)!=='seen',opening)",
+  "else render(false,sample||mode==='replay'||cupView(level)!=='seen',opening)");
  return html
 };
