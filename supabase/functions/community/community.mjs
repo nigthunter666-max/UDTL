@@ -15,7 +15,7 @@ async function update(store,path,initial,change){
  return {error:'busy'}
 }
 const empty={requests:[]};
-const maxCupLevel=15;
+const maxCupLevel=20;
 export async function community(body,{actor,store,catalog,social}){
  const {op}=body||{};
  if(op==='sync'){

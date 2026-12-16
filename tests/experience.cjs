@@ -8,14 +8,14 @@ function item(id,cat,first,body='',flags={}){
  return {cat,d:{id},r:{at:Date.UTC(2031,1,1),xpMeta:{first,...flags},body}}
 }
 const calc=(rows,now=monday+day*2)=>xp.calculate(rows,now,canonical);
-const thresholds=[0,40,100,180,270,370,480,600,740,900,1080,1280,1500,1740,2000];
+const thresholds=[0,40,100,180,270,370,480,600,740,900,1080,1280,1500,1740,2000,2280,2580,2900,3240,3600];
 for(const [i,n] of thresholds.entries()){
  assert.equal(xp.levelStart(i+1),n);
  assert.equal(xp.levelAt(n).level,i+1);
  assert.equal(xp.levelAt(n).next,thresholds[i+1]??null);
  if(i)assert.equal(xp.levelAt(n-1).level,i)
 }
-assert.equal(xp.levelAt(25275).level,15);
+assert.equal(xp.levelAt(25275).level,20);
 const rows=[];
 for(let i=0;i<3;i++){
  const cat=['Молоко','Соки','Какао'][i];

@@ -45,7 +45,7 @@ async function reset(browser){
  await p.click('#xp-open');
  assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['0 XP','0 XP','0 XP']);
  await p.click('.xp-all');
- assert.equal(await p.locator('.cup-tile.locked').count(),14);
+ assert.equal(await p.locator('.cup-tile.locked').count(),19);
  assert.equal(await p.locator('.cup-tile.locked img,.cup-tile.locked canvas').count(),0);
  assert.equal(await p.evaluate(()=>window.writes),0);
  await tab(0);await p.click('[data-cat]');
@@ -97,7 +97,7 @@ async function existing(browser){
  assert.equal(await p.locator('#xp-levels .cup-lock').count(),1);
  assert(!(await p.innerText('#xp-levels')).includes('Крышка'));
  await p.click('.xp-all');await fit(p);
- assert.equal(await p.locator('.cup-tile').count(),15);
+ assert.equal(await p.locator('.cup-tile').count(),20);
  assert.equal(await p.locator('[data-cup]').count(),3);
  assert.equal(await p.getAttribute('.cup-tile[aria-current]','data-cup'),'3');
  assert.equal(await p.textContent('.cup-tile:nth-child(4) small'),'180 XP');
@@ -191,7 +191,7 @@ async function complete(browser){
  for(const cat of ['Кофе','Какао','Лимонады','Молоко','Смузи','Энергетики','Молочные коктейли'])rows.push({...tea,cat});
  const {page:p,tab,errors}=await openPage(browser,900,rows);
  await profile(p,tab,12,1360,140,12);
- assert.equal(await p.textContent('.level-material'),'Синее стекло');
+ assert.equal(await p.textContent('.level-material'),'Гранёный хайбол');
  await p.click('#levels-open');await fit(p);await p.click('#levels-back');
  await p.click('#xp-open');await fit(p);
  assert.equal(await p.textContent('.xp-balance b'),'1360 XP');
@@ -199,51 +199,51 @@ async function complete(browser){
  assert.deepEqual(errors,[]);await p.close();console.log('PASS all medals, previous activity, desktop')
 }
 async function allCups(browser){
- const rows=Array.from({length:98},(_,i)=>({...tea,name:'Чай '+i,at:tea.at+i+1}));
+ const rows=Array.from({length:178},(_,i)=>({...tea,name:'Чай '+i,at:tea.at+i+1}));
  const {page:p,tab,errors}=await openPage(browser,320,rows);
  await tab(3);await p.click('.level-link');await p.click('#levels-open');await fit(p);
  const items=await p.locator('.cup-tile').evaluateAll(nodes=>nodes.map(el=>({
   level:+el.dataset.cup,art:el.querySelector('img')?.src,status:el.querySelector('small').textContent
  })));
- assert.equal(items.length,15);
- assert.equal(new Set(items.map(x=>x.art)).size,15);
+ assert.equal(items.length,20);
+ assert.equal(new Set(items.map(x=>x.art)).size,20);
  items.forEach(({level,art,status},i)=>{
   assert.equal(level,i+1);assert(art.startsWith('data:image/png'));
-  assert.equal(status,level===15?'Твой уровень':'Открыт')
+  assert.equal(status,level===20?'Твой уровень':'Открыт')
  });
  await p.click('[data-cup="9"]',webgl);await p.click('.cup-view button:last-child',webgl);await fit(p);
  assert.equal(await p.textContent('#cup-name'),'Гранёное стекло');
- for(const name of ['Бирюзовое стекло','Синее стекло','Морская глубина','Обсидиан','Горный хрусталь']){
+ for(const name of ['Стеклянная трубочка','Гранёный хайбол','Гравировка','Аметист','Графит','Серебряное сияние','Рубиновое пламя','Платиновая филигрань','Сапфировый витраж','Корона UDTL']){
   await p.click('.cup-view button:last-child',webgl);await fit(p);
   assert.equal(await p.textContent('#cup-name'),name)
  }
  assert.equal(await p.textContent('.cup-goal b'),'Максимальный уровень');
  assert(await p.isDisabled('.cup-view button:last-child'));
  assert.equal(await p.evaluate(()=>window.writes),0);
- assert.deepEqual(errors,[]);await p.close();console.log('PASS 15 earned 2D illustrations and gallery limit')
+ assert.deepEqual(errors,[]);await p.close();console.log('PASS 20 earned 2D illustrations and gallery limit')
 }
 async function maximum(browser){
  // One category and one 20 XP rating per drink, no reviews.
- for(const count of [98,167,9998]){
+ for(const count of [178,223,9998]){
   const rows=Array.from({length:count},(_,i)=>({...tea,name:'Напиток '+i,at:tea.at+i+1}));
   const {page:p,tab,errors}=await openPage(browser,320,rows);
   await tab(3);
-  assert.equal(await p.textContent('#achievements .level-line b'),'Уровень 15');
+  assert.equal(await p.textContent('#achievements .level-line b'),'Уровень 20');
   assert.equal(await p.textContent('#achievements .level-line span'),count*20+40+' XP');
   assert.equal(await p.textContent('#achievements small'),'Максимальный уровень');
   assert.equal(await p.locator('#achievements .meter i').evaluate(el=>el.style.width),'100%');
   await p.click('#profile-level');await p.click('#xp-open');await fit(p);
   assert.equal(await p.textContent('#xp-levels b'),'Максимальный уровень');
-  assert.equal(await p.getAttribute('#xp-levels .level-cup','data-level'),'15');
+  assert.equal(await p.getAttribute('#xp-levels .level-cup','data-level'),'20');
   await p.click('.xp-all');await fit(p);
-  assert.equal(await p.getAttribute('.cup-tile[aria-current]','data-cup'),'15');
-  assert.equal(await p.locator('.cup-tile').count(),15);
-  await p.click('[data-cup="15"]',webgl);
+  assert.equal(await p.getAttribute('.cup-tile[aria-current]','data-cup'),'20');
+  assert.equal(await p.locator('.cup-tile').count(),20);
+  await p.click('[data-cup="20"]',webgl);
   assert.equal(await p.textContent('.cup-goal b'),'Максимальный уровень');
   assert(await p.isDisabled('.cup-view button:last-child'));
   assert.deepEqual(errors,[]);await p.close()
  }
- console.log('PASS level 15 at threshold and beyond, retained XP, full meter, no level 16')
+ console.log('PASS level 20 at threshold and beyond, retained XP, full meter, no level 21')
 }
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):

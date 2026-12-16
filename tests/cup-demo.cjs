@@ -25,17 +25,37 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('.account + #achievements .level-row .cup-badge').count(),1);
   assert.equal(await p.locator('#achievements + #demo-cups').count(),1);
   await p.click('#demo-gallery');
-  assert.equal(await p.locator('.cup-tile.locked').count(),14);
+  assert.equal(await p.locator('.cup-tile.locked').count(),19);
   await p.click('#levels-back');
   await p.click('#achievements .level-link');
   await p.click('#achievements-back');
+  const model=await p.waitForSelector('#demo-stage:not(.flat) #demo-model');
   await p.fill('#demo-amount','13');await p.click('#demo-grant button');
   assert.equal(await xp(),'13 XP');
+  assert.ok(await model.evaluate(el=>el===document.querySelector('#demo-model')&&el.width>0));
+  // Previewing locked artwork in the demo cannot grant a level or mark a
+  // future reward as seen. The ordinary gallery must still show the locks.
+  const history=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('udtl-cup-view-'))
+   .sort().map(k=>[k,localStorage.getItem(k)]));
+  const before=await history();
+  await p.click('#demo-browse');
+  assert.equal(await p.locator('[data-sample]').count(),20);
+  await p.click('[data-sample="20"]');
+  await p.waitForSelector('.cup-art[data-level="20"][data-playback="still"]');
+  assert.equal(await p.textContent('#cup-name'),'Корона UDTL');
+  await p.click('.sample-fill button:last-child');
+  assert.equal(await p.textContent('.sample-fill [aria-pressed=true]'),'Полный');
+  await p.click('.dismiss');await p.waitForSelector('.cup-dialog',{state:'detached'});
+  assert.deepEqual(await history(),before);
+  await p.click('#demo-return');assert.equal(await xp(),'13 XP');
+  await p.click('#demo-gallery');
+  assert.equal(await p.locator('.cup-tile.locked').count(),19);
+  await p.click('#levels-back');
   await p.click('#demo-next');assert.equal(await xp(),'40 XP');
   await p.waitForSelector('#xp-notice.promoted');
   assert.equal(await p.locator('.cup-dialog').count(),0);
   await p.reload();await ready();assert.equal(await xp(),'40 XP');
-  await p.click('#demo-max');assert.equal(await xp(),'2000 XP');
+  await p.click('#demo-max');assert.equal(await xp(),'3600 XP');
   console.log('PASS custom amount, level-up, reload and max');
   // Record stages atomically. The pause between two levels is only 260ms.
   await p.evaluate(()=>{
@@ -58,7 +78,7 @@ const assert=require('node:assert/strict');
   await p.click('#demo-all');
   await p.waitForSelector('.cup-auto[aria-pressed=true]');
   await p.waitForSelector('.cup-auto[aria-pressed=false]',{timeout:150000});
-  const expected=Array.from({length:15},(_,i)=>['playing','still'].map(s=>(i+1)+':'+s)).flat();
+  const expected=Array.from({length:20},(_,i)=>['playing','still'].map(s=>(i+1)+':'+s)).flat();
   assert.deepEqual(await p.evaluate(()=>window.stages),expected);
   assert.deepEqual(await p.evaluate(()=>window.upgrades),[]);
   assert.equal(await p.locator('.cup-art canvas').count(),1);
@@ -70,15 +90,15 @@ const assert=require('node:assert/strict');
   });
   assert.equal(await p.locator('.cup-return,#xp-notice').count(),0);
   await p.waitForSelector('#achievements [data-upgrade]',{state:'detached',timeout:45000});
-  assert.deepEqual(await p.evaluate(()=>window.upgrades),Array.from({length:15},(_,i)=>i+1));
+  assert.deepEqual(await p.evaluate(()=>window.upgrades),Array.from({length:20},(_,i)=>i+1));
   assert.equal(await p.evaluate(()=>window.badgeNodes.size),1);
   await p.click('#demo-gallery');
   assert.equal(await p.locator('.cup-tile .awaiting').count(),0);
-  assert.equal(await p.locator('[data-cup]').count(),15);
+  assert.equal(await p.locator('[data-cup]').count(),20);
   await p.click('#levels-back');await p.click('#demo-reset');
   await p.reload();await ready();assert.equal(await xp(),'0 XP');
   await p.click('#demo-watch');await p.waitForSelector('.cup-art[data-playback=playing]');
   assert.deepEqual(errors,[]);
-  console.log('PASS 15 full 3D and badge transitions, final icons, reset and no external requests')
+  console.log('PASS 20 full 3D and badge transitions, final icons, reset and no external requests')
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -25,7 +25,7 @@ const social=async(op,id,ticket)=>{
 };
 const fit=async p=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('main,dialog,.feed-card,.proposal,.category-form,.rank-views,.member-actions')]
  .filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className||n.tagName)),[]);
-const saved='udtl-library-v1:account-1',view='udtl-cup-view-v2:account-1:2',glass='udtl-cup-view-v2:account-1:15',ref='Чай:зеленыйчай';
+const saved='udtl-library-v1:account-1',view='udtl-cup-view-v2:account-1:2',glass='udtl-cup-view-v2:account-1:20',ref='Чай:зеленыйчай';
 const reload=async p=>{await p.reload();await p.locator('#launch').waitFor({state:'detached'});await p.waitForSelector('[data-overview]')};
 async function capture(p,name){
  await fit(p);
