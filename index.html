@@ -9450,8 +9450,9 @@ async function saveRating(args,stored,catalogPhoto,{entries20,xpHistory,tasteOpt
 // Ordinary drafts, existing reviews and destructive edits are never replayed.
 let retryTimer,retrying='',sendingDraft='';
 // Android browsers can keep reporting offline after the API is reachable.
-// The hint is for display only. Always verify against the real catalogue.
-let transferOffline=navigator.onLine===false;
+// Mount follows a successful catalogue read, even when the flag is stale.
+// Only a subsequent offline event or failed check should change the badge.
+let transferOffline=false;
 const retryDelays=[5000,15000,45000,120000,300000];
 const transferStatus=$('transfer-status');
 const queuedDrinks=()=>[...drafts].filter(([,d])=>d.pending).sort((a,b)=>a[1].pending.next-b[1].pending.next);

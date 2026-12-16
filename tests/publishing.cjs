@@ -307,6 +307,9 @@ async function staleOffline(browser,mode){
   await p.locator('.tile').filter({hasText:name}).click();
   await p.getByText(body,{exact:true}).waitFor();
   await p.waitForFunction(()=>document.querySelector('.drink-main .cover img')?.naturalWidth>0)
+  await reload(p);
+  assert.equal(await p.evaluate(()=>navigator.onLine),false);
+  assert(await p.locator('#transfer-status').isHidden())
  }
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS stale offline flag, tea with photo and no taste scores, one save:',mode)
