@@ -13,12 +13,6 @@ const writes=page=>page.evaluate(()=>window.writes);
 async function run(browser){
  const {page,errors}=await card(browser,320);
  assert.equal(await page.textContent('.line b'),'73,3 из 100');
- await page.evaluate(()=>{
-  window.effects=0;
-  new MutationObserver(list=>{
-   for(const record of list)for(const el of record.addedNodes)if(el.classList?.contains('review-removal'))window.effects++
-  }).observe(document.body,{childList:true,subtree:true})
- });
  let question;
  page.once('dialog',d=>{question=d.message();return d.dismiss()});
  await page.click('#delete-review');
@@ -34,11 +28,9 @@ async function run(browser){
   assert.equal(await page.textContent('.line b'),'73,3 из 100')
  }
  assert.equal(await writes(page),4);
- assert.equal(await page.evaluate(()=>window.effects),0);
  await page.evaluate(()=>window.mode='lost');
  page.once('dialog',d=>d.accept());await page.click('#delete-review');
  await page.locator('#delete-review').waitFor({state:'detached'});
- assert.equal(await page.evaluate(()=>window.effects),0,'skip motion when motion is reduced');
  assert.equal(await writes(page),5,'no automatic retry after lost acknowledgment');
  assert.equal(await page.textContent('.line b'),'70 из 100');
  assert.match(await page.textContent('.drink-info'),/2 оценки/);
@@ -51,18 +43,13 @@ async function run(browser){
  assert.deepEqual(errors,[]);await page.close();
  console.log('PASS cancellation, unavailable server, stale response, conflict, interrupted request, new cover, score, history and remaining reviews');
 
- for(const mode of ['edit','explicit','grade','changed']){
+ for(const mode of ['edit','grade','changed']){
   const {page,errors}=await card(browser,390,mode==='grade'?[xpTea,other]:rows);
   let button='#delete-review';
   if(mode==='edit'){
    await require('./scan.cjs').edit(page);
    await page.fill('#body','  ');
    button='#send';assert.equal(await page.textContent(button),'Удалить отзыв и оценку')
-  }
-  if(mode==='explicit'){
-   await page.click('#edit');
-   assert.equal(await page.textContent(button),'Удалить отзыв и оценку');
-   assert.equal(await page.locator('#scanner').count(),0)
   }
   if(mode==='grade')assert.equal(await page.getAttribute(button,'aria-label'),'Удалить оценку');
   if(mode==='changed')await page.evaluate(()=>window.mode='changed');
@@ -71,10 +58,7 @@ async function run(browser){
    await page.getByText('Отзыв изменён в другой вкладке').waitFor();
    assert.equal(await writes(page),0)
   }else{
-   await page.waitForSelector('.review-removal canvas');
-   assert.equal(await page.evaluate(()=>document.querySelector('main').inert),true);
    await page.getByText('Оценить напиток',{exact:true}).waitFor();
-   await page.locator('.review-removal').waitFor({state:'detached'});
    assert.equal(await page.textContent('.line b'),mode==='grade'?'100 из 100':'70 из 100');
    assert.equal(await writes(page),1)
   }

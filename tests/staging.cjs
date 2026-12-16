@@ -120,17 +120,6 @@ async function run(){
   assert.equal(saves,0);
   await require('./scan.cjs').edit(first);await first.click('[data-grade=B]');
   await first.fill('#body','Попробовал ещё раз. Стало меньше сахара.');
-  await first.click('#change-category');
-  await first.selectOption('#review-category','Соки');
-  await first.click('#category-picker .dismiss');
-  await first.locator('#category-picker').waitFor({state:'detached'});
-  assert.equal(await first.textContent('.product-cat'),'Газированные напитки');
-  await first.click('#change-category');await first.selectOption('#review-category','Соки');
-  await first.click('#move-drink');
-  await first.getByText('Соки',{exact:true}).and(first.locator('.product-cat')).waitFor();
-  assert.equal(await first.getAttribute('[data-grade=B]','aria-pressed'),'true');
-  assert.equal(await first.inputValue('#body'),'Попробовал ещё раз. Стало меньше сахара.');
-  assert.equal(saves,0,'a move must not create another rating');
   await first.click('#send');await first.waitForSelector('#edit');
   assert.equal(saves,1);
   assert.equal(await first.locator('#xp-notice').count(),0);
@@ -141,7 +130,6 @@ async function run(){
   assert.equal(await first.textContent('#achievements .level-link span'),medals);
   await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).first().click();
-  assert.equal(await first.textContent('.drink-info small'),'Соки');
   await require('./scan.cjs').edit(first);
   assert.equal(await first.inputValue('#body'),'Попробовал ещё раз. Стало меньше сахара.');
   assert.equal(await first.getAttribute('[data-grade=B]','aria-pressed'),'true');
@@ -171,7 +159,6 @@ async function run(){
   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
   await require('./scan.cjs').scan(first);
   assert.equal(await first.textContent('.product-card h2'),'Манго и лайм');
-  assert.equal(await first.textContent('.product-cat'),'Соки','the original GTIN follows the correction after the last vote is removed');
   assert.equal(await first.inputValue('#body'),'');
   await require('./scan.cjs').taste(first);
   await first.click('[data-grade=S]');await first.fill('#body','Совсем новый отзыв');

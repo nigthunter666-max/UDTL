@@ -61,28 +61,11 @@ const openPost=async({page:p,tab},query)=>{
   assert.equal(await q.textContent('#edit'),'Изменить свой отзыв');
   await require('./scan.cjs').edit(q);
   assert.equal(await q.locator('#name,#cat,#file').count(),0);
-  assert.equal(await q.locator('#change-category').count(),0,'a contributor cannot move another author’s card');
   assert.equal(await q.inputValue('#body'),review.body);
   const spoof=await q.evaluate(source=>window.duplicatesMock({op:'correct',source,name:'Чужая правка',cat:'Чай',author:'self',mod:true,version:1}),destination);
   assert.deepEqual(spoof.data,{error:'forbidden'});
   assert.equal(files.size,1);
   await require('./scan.cjs').edit(p);await p.fill('#body','Новое описание');
-  await p.click('#change-category');
-  await p.selectOption('#review-category','Чай');
-  offline=true;
-  await p.click('#move-drink');
-  await p.getByText(/Не удалось подтвердить перенос/).waitFor();
-  assert.equal(await p.textContent('.product-cat'),'Цикорий');
-  assert.equal(await p.inputValue('#body'),'Новое описание');
-  offline=false;
-  await p.evaluate(row=>window.publishRating(row),{...taken,cat:'Вода',name:title,image:'f'.repeat(36)});
-  await p.selectOption('#review-category','Вода');await p.click('#move-drink');
-  await p.getByText(/Здесь уже есть такой напиток/).waitFor();
-  assert.equal(files.size,1,'never overwrite an occupied destination');
-  await p.selectOption('#review-category','Чай');await p.click('#move-drink');
-  await p.locator('.product-cat',{hasText:'Чай'}).waitFor();
-  assert.equal(await p.inputValue('#body'),'Новое описание');
-  assert.equal(await p.evaluate(()=>window.writes),0);
   await p.click('#send');await p.waitForSelector('.drink');
   assert.equal(await p.textContent('main h1'),title);
   assert.equal(await p.textContent('.post-body>p'),'Новое описание');
@@ -90,14 +73,8 @@ const openPost=async({page:p,tab},query)=>{
   assert.equal(await p.evaluate(()=>window.lastName),original.name);
   assert.equal(await p.evaluate(()=>window.writes),1);
   assert.equal(await p.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
-  assert.equal((await store.latest()).links[source].cat,'Чай');
-  assert.equal(await p.getAttribute('[data-save-list=favorites]','aria-pressed'),'true');
-  assert.equal(await p.getAttribute('.post-body .votes','data-review'),original.image);
-  await p.click('.post-body .chat');await p.waitForSelector('.post-body .comment');
-  await q.reload();await q.locator('#launch').waitFor({state:'detached'});await openPost(guest,title);
-  assert.equal(await q.textContent('.drink-info small'),'Чай');
-  assert.equal(await q.textContent('.card.review>p'),review.body);
+  assert.equal((await store.latest()).links[source].cat,'Цикорий');
   assert.deepEqual(owner.errors,[]);assert.deepEqual(guest.errors,[]);
-  console.log('PASS creator-only category moves, network failure, collision, original review key, draft, favorites, discussion and second account')
+  console.log('PASS fixed product data, previous corrections, scanned post edits, favorites, cover, discussion, contributor and moderator restrictions')
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

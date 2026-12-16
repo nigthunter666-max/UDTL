@@ -68,7 +68,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.73.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.71.0',import.meta.url))
     .then(res=>res.json()).then(buildIndex);
    const rows=await snapshot;
    self.postMessage({...search(rows,data),id:data.id})
