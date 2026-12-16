@@ -1,7 +1,7 @@
 // Real-time cup workshop. World units: the tabletop is y=0, the front is +z.
 const cupStudio=(()=>{
 'use strict';
-const T=THREE,pi=Math.PI,tau=2*pi;
+const T=globalThis.THREE,pi=Math.PI,tau=2*pi;
 const clamp=t=>Math.max(0,Math.min(1,t));
 function ramp(t,a,b){const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const bump=(t,a,b,c)=>ramp(t,a,b)-ramp(t,b,c);
@@ -1617,7 +1617,11 @@ function waveStudio(dark){
  return image
 }
 function create(canvas,size=820,thumb=false,ratio=1,environment=null){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:thumb,powerPreference:'high-performance'});
+ // r186 requires WebGL 2. Let the viewer show its 2D badge if it is unavailable.
+ const options={antialias:true,alpha:true,preserveDrawingBuffer:thumb,powerPreference:'high-performance'};
+ const context=T&&canvas.getContext('webgl2',options);
+ if(!context)throw Error('WebGL 2 unavailable');
+ const renderer=new T.WebGLRenderer({canvas,context,...options});
  renderer.setSize(size,Math.round(size*ratio),false);
  const camera=new T.PerspectiveCamera(Math.atan(Math.tan(13*pi/180)*ratio)*360/pi,1/ratio,.1,80);
  const scene=new T.Scene();
