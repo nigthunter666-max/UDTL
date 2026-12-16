@@ -5,7 +5,7 @@ case "$1" in
   app) tests=(staging.cjs catalogue-ui.cjs launch.cjs header.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs transitions.cjs) ;;
   community) tests=(community.cjs friend-activity.cjs library.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
   levels) tests=(experience-db.cjs experience-ui.cjs levels.cjs) ;;
-  services) tests=(release.cjs community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs barcode-registry.mjs catalogue.mjs publish-edge.mjs) ;;
+  services) tests=(release.cjs community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue.mjs publish-edge.mjs) ;;
   database)
     # Private Unix socket, no TCP listener or remote database credentials.
     pgtools=${PG_BINDIR:-$(pg_config --bindir)}

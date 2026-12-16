@@ -4,6 +4,7 @@ import data from './catalogue.json' with {type:'json'};
 import {frontURL,gtin,archiveURL} from './product.mjs';
 
 export const catalogueStats=data.stats;
+export const catalogueRevision=data.revision;
 export const packagedPhoto=label=>gtin(label)?data.photos?.[label]:undefined;
 // Some archive JPEGs predate the rotation of the selected OFF cover.
 // Apply a minimal EXIF orientation tag before hashing, without recompressing

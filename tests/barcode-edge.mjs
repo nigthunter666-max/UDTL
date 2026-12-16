@@ -5,7 +5,9 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const keys={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
 let serve,moderator=false;
-const storage=new Set();
+const storage=new Set(),rpc=[],tasks=[];
+globalThis.EdgeRuntime={waitUntil:promise=>tasks.push(promise)};
+async function flush(){await Promise.all(tasks.splice(0))}
 globalThis.Deno={env:{get:k=>keys[k]},serve:callback=>{serve=callback}};
 const media=new Map(),entry={author:'self',name:'Тест',cat:'Вода',image:'a'.repeat(36)};
 const bucket='udtl-drink-codes-v1',catalogue='udtl-catalogue-v1';
@@ -17,6 +19,7 @@ globalThis.fetch=async (url,options)=>{
  if(new URL(req.url).hostname==='world.openfoodfacts.org'){
   assert.equal(token,null);
   const code=path.split('/').pop().split('.')[0];
+  if(code==='4690363226269')return reply({status:0});
   return reply({status:1,product:{code,product_name:'Тест',categories_tags:['en:waters'],
    image_front_url:'https://images.openfoodfacts.org/images/products/'+code+'/front_ru.24.400.jpg'}})
  }
@@ -30,6 +33,12 @@ globalThis.fetch=async (url,options)=>{
   return reply({mod:moderator,entries20:[]})
  }
  if(token!=='Bearer test-service')throw Error('wrong session');
+ if(path==='/rest/v1/rpc/udtl_barcode_misses'){
+  const {op,args}=await req.json();
+  rpc.push({op,args});
+  if(op==='list')return reply([{code:'04690363226269',reason:'not_found',hits:1,day:'2026-12-16'}]);
+  return reply(op==='next'?[]:{})
+ }
  if(path.startsWith('/storage/v1/bucket/'))return storage.has(path.split('/').pop())?reply({public:false}):reply({message:'Bucket not found',statusCode:'404'},400);
  if(path==='/storage/v1/bucket'&&req.method==='POST'){
   const {public:pub,id}=await req.json();assert.equal(pub,false);assert([bucket,catalogue].includes(id));storage.add(id);return reply({name:id})
@@ -96,16 +105,32 @@ assert.notEqual(small.image,white.image);
 assert.deepEqual(await send('product','4600494666681'),small);
 const missing='4690363226269';
 const sample=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
+await flush();
+assert.equal(rpc.filter(q=>q.op==='next').length,1);
+assert.deepEqual(await send('misses',null,{mod:true}),{error:'forbidden'});
+assert(!rpc.some(q=>q.op==='list'));
+assert.deepEqual(await send('product',missing),{error:'not_found'});
+await flush();
+const reports=rpc.filter(q=>q.op==='report');
+assert.equal(reports.length,1);
+assert.deepEqual(Object.keys(reports[0].args).sort(),['code','reason','revision']);
+assert.equal(reports[0].args.code,'0'+missing);
+assert.equal(reports[0].args.reason,'not_found');
 assert.deepEqual(await send('status',missing),{status:'missing'});
 assert.deepEqual(await send('suggest',missing,{consent:true,image:sample}),{status:'sent'});
 assert.deepEqual(await send('status',missing),{status:'pending'});
 assert.deepEqual(await send('product',missing),{error:'pending'});
 assert.deepEqual(await send('queue',null,{mod:true}),{error:'forbidden'});
 moderator=true;
+assert.deepEqual(await send('misses',null,{page:-1}),{error:'invalid'});
+assert.equal((await send('misses')).items[0].code,'0'+missing);
 const [row]=(await send('queue')).items;
 assert.equal(row.code,'0'+missing);
 const label={name:'Тестовый образец',cat:'Энергетики'};
 assert.deepEqual(await send('approve',missing,{...label,id:row.id}),{status:'approved'});
+await flush();
+assert.equal(rpc.filter(q=>q.op==='report').length,1);
+assert(rpc.some(q=>q.op==='resolved'&&q.args.code==='0'+missing));
 assert.deepEqual(await send('queue'),{items:[]});
 moderator=false;
 assert.deepEqual(await send('status',missing),{status:'available',...label});

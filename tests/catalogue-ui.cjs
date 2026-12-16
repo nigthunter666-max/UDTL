@@ -68,6 +68,20 @@ async function run(){
   await p.waitForSelector('#suggest-product');
   assert.equal(await p.innerText('#scan-read strong'),'4690363226269');
   await shot('unknown');
+  // The moderator can triage a failed scan before a user volunteers a photo.
+  await p.click('#scanner .dismiss');await p.click('nav [data-tab="3"]');await p.click('#catalogue-queue');
+  await p.click('#show-misses');
+  await p.waitForSelector('.miss-code');
+  assert.equal(await p.locator('.miss-code').first().innerText(),'4690363226269');
+  assert.equal(await p.locator('.miss-code').count(),1);
+  assert(await p.locator('#misses-list').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot('misses');
+  await p.context().grantPermissions(['clipboard-write','clipboard-read']);
+  await p.click('#copy-misses');
+  await p.waitForFunction(async()=>await navigator.clipboard.readText()==='4690363226269');
+  await p.click('#misses-back');await p.waitForSelector('#show-misses');
+  await scan('4690363226269');
+  await p.waitForSelector('#suggest-product');
   await p.click('#suggest-product');
   assert(await p.locator('#package-request button').isDisabled());
   const sample=await p.evaluate(()=>{
@@ -107,6 +121,8 @@ async function run(){
   assert.equal(calls.filter(r=>r.args?.op==='approve').length,0);
   await p.fill('.drink-review input','Тестовый лимонад');await p.selectOption('.drink-review select',{label:'Газированные напитки'});
   await p.click('.drink-review .primary');await p.getByText('Все заявки рассмотрены.').waitFor();
+  await p.click('#show-misses');
+  await p.getByText('Нет неизвестных кодов.').waitFor();
   await p.click('nav [data-tab="2"]');await p.click('#my-requests');
   await p.getByText('В каталоге · Тестовый лимонад').waitFor();
   await p.click('.request-state button');await p.setInputFiles('#scan-photo','tests/fixtures/4690363226269.png');

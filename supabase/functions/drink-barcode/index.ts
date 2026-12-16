@@ -1,11 +1,18 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {resolveCode} from './registry.mjs';
+import {resolveCode,trackMisses} from './registry.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
-const storage = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
+const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
+const storage = service.storage;
+const misses=trackMisses(async(op:string,args:object)=>{
+  const {data,error}=await service.rpc('udtl_barcode_misses',{op,args});
+  if(error)throw Error('misses');
+  return data
+});
+declare const EdgeRuntime:{waitUntil:(task:Promise<unknown>)=>void};
 const headers = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -85,7 +92,11 @@ Deno.serve(async req=>{
     }
     let input;
     try{input=JSON.parse(new TextDecoder().decode(bytes.subarray(0,used)))}catch{return response(400,{error:'request'})}
+    // Deployments may overlap the migration. Queue outages must leave scans usable.
+    const defer=typeof EdgeRuntime!=='undefined'?(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task):undefined;
+    if(defer&&input?.op==='lookup')defer(misses.recheck().catch(()=>{}));
     const result=await resolveCode(input,store,{
+      misses,defer,
       actor:session.data.user.id,
       async isModerator(){
         // This call always uses the caller's JWT, never the Storage service key.

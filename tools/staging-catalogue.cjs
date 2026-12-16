@@ -4,7 +4,7 @@ const path=require('node:path');
 module.exports=async function stageCatalogue(){
  const {gtin}=await import('../supabase/functions/drink-barcode/product.mjs');
  const {seededProduct,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
- const {resolveCode}=await import('../supabase/functions/drink-barcode/registry.mjs');
+ const {resolveCode,trackMisses}=await import('../supabase/functions/drink-barcode/registry.mjs');
  const {encodePhoto}=await import('../supabase/functions/drink-barcode/photos.mjs');
  const samples=new Map();
  for(const [code] of require('./catalogue/reviewed.json')){
@@ -20,7 +20,24 @@ module.exports=async function stageCatalogue(){
    pending:async()=>[...mem.keys()].filter(k=>k.startsWith('pending/')).map(k=>k.slice(8))
   };
   const store={...files,files};
-  const context={offline:true,actor:'staging-user',isModerator:async()=>true};
+  const unknown=new Map();
+  // Same service contract as the private aggregate, isolated per test session.
+  const misses=trackMisses(async(op,{code,reason,page,revision,found,absent})=>{
+   const now=new Date().toISOString();
+   if(op==='report'){
+    const old=unknown.get(code);
+    if(old?.minute!==now.slice(0,16))unknown.set(code,{code,reason,revision,
+      hits:(old?.hits||0)+1,day:now.slice(0,10),minute:now.slice(0,16)})
+   }
+   if(op==='resolved')unknown.delete(code);
+   if(op==='next')return [...unknown.values()].filter(row=>row.revision!==revision).map(row=>row.code).sort().slice(0,32);
+   if(op==='finish'){
+    for(const id of found)unknown.delete(id);
+    for(const id of absent)if(unknown.has(id))unknown.get(id).revision=revision
+   }
+   if(op==='list')return [...unknown.values()].sort((a,b)=>b.hits-a.hits||b.minute.localeCompare(a.minute)||a.code.localeCompare(b.code)).slice(page*20,page*20+21)
+  });
+  const context={offline:true,actor:'staging-user',isModerator:async()=>true,misses};
   return async(name,args)=>{
    if(name==='publish-rating'&&args.entry){
     const {entry,image}=args;
@@ -31,7 +48,8 @@ module.exports=async function stageCatalogue(){
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image},catalog_photo:true})}
    }
    if(name!=='drink-barcode')return client.functions.invoke(name,{body:args});
-   if(['status','suggest','queue','approve','reject'].includes(args.op))return {data:await resolveCode(args,store,context)};
+   if(['status','suggest','queue','approve','reject','misses'].includes(args.op))return {data:await resolveCode(args,store,context)};
+   if(args.op==='lookup')await misses.recheck();
    const code=gtin(args.code);
    if(!code)return {data:{error:'invalid_code'}};
    const existing=await client.functions.invoke(name,{body:args});
@@ -40,8 +58,7 @@ module.exports=async function stageCatalogue(){
    let entry=await store.read(key);
    if(!entry&&args.op==='product'){
     entry=await seededProduct(code);
-    if(!entry)return {data:{error:await files.read('pending/'+code+'.json')?'pending':'not_found'}};
-    if(entry.art)return {data:await resolveCode(args,store,context)};
+    if(!entry||entry.art)return {data:await resolveCode(args,store,context)};
     const photo=samples.get(entry.label?gtin(entry.label):code);
     if(photo){
      await files.insert('photos/'+photo.sha+'.json',photo);

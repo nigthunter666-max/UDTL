@@ -4,9 +4,10 @@ import {seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.m
 import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
 import {gtin,identify,photoURL,archiveURL} from './product.mjs';
+export {trackMisses} from './misses.mjs';
 export {gtin, identify} from './product.mjs';
 const fields='code,product_name_ru,product_name,product_name_en,generic_name,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
-const headers={'User-Agent':'UDTL/0.76 (https://github.com/nigthunter666-max/UDTL)'};
+const headers={'User-Agent':'UDTL/0.77 (https://github.com/nigthunter666-max/UDTL)'};
 async function request(url,limit,photo=false){
   const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(6500)});
   if(res.status===404)return null;
@@ -17,7 +18,11 @@ async function request(url,limit,photo=false){
   for(;;){
     const {value,done}=await reader.read();
     if(done)break;
-    if(length+value.length>limit){await reader.cancel();return null}
+    if(length+value.length>limit){
+      await reader.cancel();
+      if(!photo)throw Error('catalogue');
+      return null
+    }
     out.set(value,length);length+=value.length
   }
   return out.subarray(0,length)
@@ -57,10 +62,27 @@ function visible(drink){
   if(udtl)return {name,cat,udtl,...(drink.label?{label:drink.label}:{})};
   return off?{name,cat,flavour:catalogueText(flavour),off}:{name,cat}
 }
+// Misses are telemetry, never a prerequisite for scanning or moderation.
+async function note(context,method,code,reason){
+  if(!context?.misses)return;
+  const task=context.misses[method](code,reason).catch(()=>{});
+  if(context.defer)context.defer(task);
+  else await task
+}
 // Existing UDTL links have priority. Only catalogue data can create a new link.
 // The upload service checks the pinned SHA-256 of the exact catalogue JPEG.
 export async function resolveCode(input,store,context) {
-  if(context&&['status','suggest','queue','approve','reject'].includes(input?.op))return catalogueRequest(input,store,context);
+  if(input?.op==='misses'){
+    if(!await context?.isModerator?.())return {error:'forbidden'};
+    if(!context.misses)return {error:'unavailable'};
+    return context.misses.page(input.page)
+  }
+  if(context&&['status','suggest','queue','approve','reject'].includes(input?.op)){
+    const result=await catalogueRequest(input,store,context);
+    if(input.op==='approve'&&['approved','exists'].includes(result.status))
+      await note(context,'resolved',input.code);
+    return result
+  }
   const code=gtin(input?.code);
   if(!code||!['lookup','product','link'].includes(input.op))return {error:'invalid_code'};
   const path='codes/'+code+'.json';
@@ -76,7 +98,12 @@ export async function resolveCode(input,store,context) {
   if(drink?.udtl&&!drink.label&&!drink.art)return {error:'no_photo'};
   const fresh=!drink;
   if(fresh)drink=await seededProduct(code);
-  if(context?.offline&&!drink?.art)return {error:'no_photo'};
+  const unknown=!drink;
+  if(context?.offline&&drink&&!drink.art)return {error:'no_photo'};
+  async function miss(error){
+    if(unknown)await note(context,'report',code,error);
+    return {error}
+  }
   if(fresh&&drink){
     image=await download(drink);
     // A stale export can reference a removed revision. Retry from live metadata.
@@ -85,18 +112,21 @@ export async function resolveCode(input,store,context) {
   if(!drink){
     // A temporary outage in the proposals bucket must not block live lookups.
     if(context&&store.files&&await store.files.read('pending/'+code+'.json').catch(()=>null))return {error:'pending'};
+    if(context?.offline)return miss('not_found');
     const number=code.startsWith('000000')?code.slice(-8):code.startsWith('0')?code.slice(1):code;
     const raw=await request('https://world.openfoodfacts.org/api/v2/product/'+number+'.json?fields='+fields,250000);
-    if(!raw)return {error:'not_found'};
+    if(!raw)return miss('not_found');
     const data=JSON.parse(new TextDecoder().decode(raw));
-    if(data.status!==1)return {error:'not_found'};
+    if(data.status===0)return miss('not_found');
+    if(data.status!==1||gtin(data.product?.code)!==code)throw Error('catalogue');
     drink=identify(data.product,code);
-    if(drink.error)return drink
+    if(drink.error)return miss(drink.error)
   }
   image??=await download(drink);
-  if(!image)return {error:'no_photo'};
+  if(!image)return miss('no_photo');
   if(!drink.sha)drink=await store.insert(path,{...drink,sha:image.sha});
   if(drink.sha!==image.sha)return {error:'changed'};
+  if(unknown)await note(context,'resolved',code);
   if(store.files)await store.files.insert('photos/'+image.sha+'.json',image).catch(()=>{});
   return {drink:visible(drink),image:image.image}
 }

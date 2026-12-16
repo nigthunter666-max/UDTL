@@ -1,6 +1,7 @@
 // Rebuild offline from extract.py output. The review overrides are exact GTINs only.
 import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {gtin,identify,frontURL,archiveURL,drinkableYogurt} from '../../supabase/functions/drink-barcode/product.mjs';
@@ -180,7 +181,8 @@ const pack=spawnSync(process.env.PYTHON||'python3',[fileURLToPath(new URL('compr
 if(pack.status!==0)throw pack.error||Error(pack.stderr||'Compression failed');
 const encoded=pack.stdout.trim().split('\n');
 if(encoded.length!==blocks.length)throw Error('Incomplete catalogue');
-const text=JSON.stringify({source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,files,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
+const revision=createHash('sha256').update(JSON.stringify([categories,files,encoded])).digest('hex');
+const text=JSON.stringify({revision,source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,files,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
 console.log(stats,counts,'bytes',Buffer.byteLength(text),'conflicts',conflicts.size);
 if(stats.products<1000)throw Error('Missing or incomplete source dataset');
 // Leave space for function sources and API encoding under the 5 MB limit.

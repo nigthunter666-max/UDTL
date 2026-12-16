@@ -1,4 +1,5 @@
 import {categories,catalogueText,catalogueEntry} from '../drink-duplicates/reports.mjs';
+import {seededProduct} from './seed.mjs';
 import {gtin} from './product.mjs';
 import {submissionPhoto,storedPhoto} from './photos.mjs';
 
@@ -11,7 +12,7 @@ export async function catalogueRequest(input,store,{actor,isModerator}){
   // A status response never includes unapproved content or a decision ID.
   if(input.op==='status'){
     if(!code)return {error:'invalid_code'};
-    const entry=await store.read(link);
+    const entry=await store.read(link)||await seededProduct(code);
     if(entry){
       const {cat,name}=catalogueEntry(entry);
       return {status:'available',cat,name}

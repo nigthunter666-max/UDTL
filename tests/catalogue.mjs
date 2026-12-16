@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolveCode,gtin} from '../supabase/functions/drink-barcode/registry.mjs';
@@ -12,10 +13,11 @@ import {buildIndex,search} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
-const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','seed.mjs','requests.mjs','photos.mjs','illustrations.json','catalogue.json','../drink-duplicates/reports.mjs'];
+const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','misses.mjs','seed.mjs','requests.mjs','photos.mjs','illustrations.json','catalogue.json','../drink-duplicates/reports.mjs'];
 const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
 assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
 assert.equal(data.upperBounds.length,data.blocks.length);
+assert.equal(data.revision,createHash('sha256').update(JSON.stringify([data.categories,data.files,data.blocks])).digest('hex'));
 assert.equal(new Set(data.files).size,data.files.length);
 assert(data.files.length>0&&data.files.every(file=>typeof file==='string'&&file));
 console.log('PASS drink-barcode source size budget',bytes);
@@ -88,7 +90,12 @@ for(const [cat,query,code] of [
  ['Кисломолочные напитки','биомакс чернослив','4690228017834'],
  ['Вода','новотерская целебная','4601557000046'],
  ['Энергетики','flash ultra energy','4600682025313'],
- ['Газированные напитки','черноголовка байкал','46007742']
+ ['Газированные напитки','черноголовка байкал','46007742'],
+ ['Кисломолочные напитки','черноморский кефир','4670016860514'],
+ ['Молоко','добрыня топлёное','4680074539819'],
+ ['Вода','донские родники негазированная','4627079870400'],
+ ['Энергетики','lit energy blueberry','4680232930168'],
+ ['Газированные напитки','черноголовка кола без сахара','4602441025695']
 ]){
  const {name,cat:category}=await seededProduct(gtin(code));
  assert.equal(category,cat);
@@ -98,6 +105,8 @@ for(const [cat,query,code] of [
 }
 const ratingKey=async code=>ref(await seededProduct(gtin(code)));
 for(const [a,b] of [
+ ['4670016860507','4670016860514'],['4680232930168','4680232930120'],
+ ['4607050694355','4607050694379'],['4610001996491','4610001998082'],
  ['4630241532396','4630241533188'],['4600494668579','4600494666612'],
  ['4602441013388','46007759'],['4601751025876','4601751026293'],['4610011501432','4610011501388'],
  ['4601241028424','4601241028660'],['4660114240677','4660114240691'],
@@ -106,6 +115,8 @@ for(const [a,b] of [
  assert.equal(await ratingKey(a),await ratingKey(b))
 }
 for(const [a,b] of [
+ ['4670016860507','4670016860491'],['4627079870370','4627079870400'],
+ ['4602441025695','4602441009909'],['4680074539819','4680074539833'],
  ['4630241532396','4630241532402'],['4680074536719','4680074536726'],
  ['4607021850018','4607021850773'],['4602441013333','4602441013388'],
  ['4640001732652','4640001732669'],['4601241028424','4601241028455'],
