@@ -125,6 +125,7 @@ async function check(browser,width){
  // Switching system appearance must keep the same choices and use the app's text colours.
  for(const scheme of ['dark','light']){
   await p.emulateMedia({colorScheme:scheme});
+  await p.locator('html[data-theme="'+scheme+'"]').waitFor({state:'attached'});
   assert(await p.locator('.account.scene-sunset').evaluate(card=>{
    const color=sel=>getComputedStyle(card.querySelector(sel)).color;
    return color('.user-code')===color('.stats span')&&color('.identity strong')===color('.stats b')

@@ -1621,13 +1621,15 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
  renderer.setSize(size,Math.round(size*ratio),false);
  const camera=new T.PerspectiveCamera(Math.atan(Math.tan(13*pi/180)*ratio)*360/pi,1/ratio,.1,80);
  const scene=new T.Scene();
- const palette=matchMedia('(prefers-color-scheme: dark)');
- const backdrop=new T.Texture(environment||waveStudio(palette.matches));
+ // The standalone workshop has no app preference and follows the device.
+ const palette=typeof udtlTheme==='undefined'?matchMedia('(prefers-color-scheme: dark)'):udtlTheme;
+ const background=()=>waveStudio(palette.dark??palette.matches);
+ const backdrop=new T.Texture(environment||background());
  backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true;
  if(!thumb)scene.background=backdrop;
  let current,rig,root,spin,lastAngle=0,lastTime;
  function updateTheme(){
-  backdrop.image=waveStudio(palette.matches);backdrop.needsUpdate=true;
+  backdrop.image=background();backdrop.needsUpdate=true;
   if(current)render(lastTime,lastAngle)
  }
  if(!thumb&&!environment)palette.addEventListener('change',updateTheme);

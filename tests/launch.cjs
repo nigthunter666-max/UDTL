@@ -166,6 +166,8 @@ async function safeArea(browser){
  assert.deepEqual(await bounds(),{top:59,content:plain.content+59,height:852,bottom:34});
  for(const colorScheme of ['dark','light']){
   await page.emulateMedia({colorScheme});
+  // matchMedia delivers its change event on the next rendering update.
+  await page.locator('html[data-theme="'+colorScheme+'"]').waitFor({state:'attached'});
   const colors=await page.evaluate(()=>{
    const theme=[...document.querySelectorAll('meta[name=theme-color]')].find(m=>matchMedia(m.media).matches);
    const bg=el=>getComputedStyle(el).backgroundColor;
