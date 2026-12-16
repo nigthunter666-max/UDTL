@@ -236,6 +236,31 @@ async function run(){
   assert.equal(await first.locator('#xp-notice').count(),0);
   await profile(first);assert.equal(await balance(),paid);
   console.log('PASS XP kept after deletion, reload without browser history and re-rating the same barcode');
+  // Start with a pre-merge review. The scanner now returns a different public
+  // spelling, and other drinks already use the native soda category.
+  const code='4602441021116',name='Черноголовка Газированный напиток &quot;Мандарин&quot;';
+  const taste={sweetness:4,acidity:2,intensity:3,finish:3};
+  const image=await first.evaluate(()=>document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]);
+  await rpc('udtl_xp57',{op:'save',catalog_photo:true,args:{cat:'Лимонады',name,code,taste,image,grade:'C',body:'До удаления'}});
+  const refresh=async()=>{await first.reload();await first.locator('#launch').waitFor({state:'detached'})};
+  const mandarin=async()=>{
+   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
+   await first.setInputFiles('#scan-photo','tests/fixtures/'+code+'.png')
+  };
+  await refresh();await profile(first);const credited=await balance();
+  await mandarin();await first.click('#delete-review');await first.click('#confirm-removal');
+  await first.locator('#delete-review').waitFor({state:'detached'});
+  await refresh();await mandarin();
+  assert.equal(await first.textContent('.product-card h2'),'Черноголовка «Мандарин»');
+  assert.match(await first.textContent('#tier-reward'),/Повторная публикация · 0 XP/);
+  await first.click('[data-grade=C]');await require('./scan.cjs').taste(first,Object.values(taste));
+  await first.fill('#body','После удаления');await first.click('#send');await first.waitForSelector('.tile');
+  await refresh();await profile(first);assert.equal(await balance(),credited);
+  const repeated=(await rpc('udtl_xp57',{op:'get',args:{}})).entries20.filter(r=>r.name===name);
+  assert.equal(repeated.length,1);assert.equal(repeated[0].cat,'Лимонады');
+  assert.equal(repeated[0].xpMeta.repeat,true);assert.equal(repeated[0].body,'После удаления');
+  assert.deepEqual(repeated[0].taste,taste);
+  console.log('PASS legacy Mandarin, delete, rescan, publish, preserved original key, taste and balance');
   const second=await visit(320);assert.equal(await profile(second),'Саша');
   await second.click('#requests-shortcut');await second.waitForSelector('[data-social=accept]');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

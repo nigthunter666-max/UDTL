@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 module.exports=async function stageCatalogue(){
  const {gtin}=await import('../supabase/functions/drink-barcode/product.mjs');
+ const {catalogueEntry}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const {seededProduct,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
  const {resolveCode,trackMisses}=await import('../supabase/functions/drink-barcode/registry.mjs');
  const {encodePhoto}=await import('../supabase/functions/drink-barcode/photos.mjs');
@@ -43,7 +44,9 @@ module.exports=async function stageCatalogue(){
     const {entry,image}=args;
     const product=await store.read('codes/'+gtin(entry.code)+'.json');
     if(!product)return client.functions.invoke(name,{body:args});
-    if(product.name!==entry.name||product.cat!==entry.cat||
+    // Compare the public labels just as publish-rating does, but save the raw key.
+    const expected=catalogueEntry(product),label=catalogueEntry(entry);
+    if(expected.name!==label.name||expected.cat!==label.cat||
        (product.sha&&(await files.read('photos/'+product.sha+'.json'))?.image!==image))return {error:'mismatch'};
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image},catalog_photo:true})}
    }
