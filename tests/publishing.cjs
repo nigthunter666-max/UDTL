@@ -17,6 +17,7 @@ async function prepare(browser,cat,name,body,legacy=true,{code='4006381333931',h
   window.mockXPHistory=history;
   window.optionalTaste=optionalTaste;
   window.barcodeMock=(_,body)=>{
+   if(window.failLookup)return {error:Error('offline')};
    if(body.code!==code)throw Error('wrong GTIN');
    if(body.op==='product')sessionStorage.cached='true';
    if(!sessionStorage.cached)return {data:{drink:null}};
@@ -223,17 +224,27 @@ async function transfers(browser){
  const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус');
  const panel=p.locator('#transfer-panel'),status=p.locator('#transfer-status');
  await p.context().setOffline(true);
+ // These RPCs are local mocks, so make the transport fail as well.
+ await p.evaluate(()=>window.failLookup=true);
  await showError(p,/ещё не отправлена/);
  await tab(0);
  assert.match(await status.innerText(),/Без сети · 1/);
  await status.click();
  assert.match(await panel.innerText(),/Мандарин/);
- assert.equal(await panel.locator('.primary').count(),0);
+ assert.equal(await panel.locator('.primary').innerText(),'Повторить');
+ // Outlasting the normal upload retry budget must not discard an offline job.
+ await p.evaluate(()=>window.failReads=12);
+ for(let i=0;i<6;i++){
+  await panel.locator('.primary').click();
+  await panel.locator('.primary').waitFor()
+ }
+ assert.equal(await p.evaluate(()=>window.calls.length),0);
  await panel.locator('.ghost').click();
  assert.match(await panel.innerText(),/Отправка отменена.*в черновиках/);
  await panel.locator('.dismiss').click();
  await panel.waitFor({state:'detached'});
  await p.context().setOffline(false);
+ await p.evaluate(()=>window.failLookup=false);
  await status.waitFor({state:'hidden'});
  await tab(2);await resume(p);
  assert.equal(await p.textContent('.product-card h2'),'Мандарин');
@@ -258,6 +269,42 @@ async function transfers(browser){
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS cross-tab transfer panel, offline cancellation keeps photo, explicit retry keeps receipt')
 }
+async function staleOffline(browser,mode){
+ const name='Greenfield Чай зелёный байховый с листьями мелиссы и мяты и ароматом лимона';
+ const body='Мягкий вкус и аромат мелиссы.';
+ const {page:p,errors}=await prepare(browser,'Чай',name,body,false,{optionalTaste:true});
+ await p.click('[data-grade=B]');
+ // The device reports no internet. The RPCs can recover without an online event.
+ await p.evaluate(mode=>{
+  Object.defineProperty(navigator,'onLine',{value:false,configurable:true});
+  dispatchEvent(new Event('offline'));
+  if(mode!=='direct')window.failReads=2
+ },mode);
+ if(mode==='direct')await publish(p);
+ else{
+  await p.click('#send');
+  await p.waitForSelector('#upload-queue');
+  assert.equal(await p.evaluate(()=>window.calls.length),0);
+  const receipt=(await p.innerText('.error-code')).match(/READ-NET-([0-9A-F]{6})/)[1];
+  if(mode==='manual'){
+   await p.click('#transfer-status');
+   await p.getByRole('button',{name:'Повторить',exact:true}).click();
+   await p.waitForFunction(()=>document.querySelector('#transfer-panel p')?.textContent.includes('Опубликовано'))
+  }else{
+   // Reload with the queued photo still in IndexedDB and no online event.
+   await p.addInitScript(()=>Object.defineProperty(navigator,'onLine',{value:false}));
+   await reload(p)
+  }
+  await p.waitForFunction(()=>window.calls.length===1);
+  assert.equal(await p.evaluate(()=>window.lastUploadId.slice(0,6).toUpperCase()),receipt)
+ }
+ await p.locator('#transfer-status').waitFor({state:'hidden'});
+ assert.equal(await p.evaluate(()=>navigator.onLine),false);
+ assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.cat,r.name,r.grade,r.body,r.jpeg])),[['Чай',name,'B',body,true]]);
+ assert.equal(await p.locator('#upload-queue').count(),0);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS stale offline flag, tea with photo and no taste scores, one save:',mode)
+}
 async function lostReply(browser){
  const {page:p,errors}=await prepare(browser,'Соджу','Соджа','Слива',false);
  await p.evaluate(row=>window.publishRating(row),{...tea,cat:'Соджу',name:'Дыня',author:'other'});
@@ -275,6 +322,7 @@ async function lostReply(browser){
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  for(const mode of ['direct','manual','timer'])await staleOffline(browser,mode);
   await republish(browser);
   await compatibility(browser,'Газированные напитки','Тархун','Сладкий вкус','Лимонады','[UDTL1:G] ',false);
   await compatibility(browser,'Цикорий','Классический','С молоком','Кофе','[UDTL1:C] ',false);
