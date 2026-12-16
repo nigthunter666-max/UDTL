@@ -179,14 +179,16 @@ async function models(browser){
    const preview=document.createElement('canvas');
    preview.width=preview.height=96;
    const ctx=preview.getContext('2d',{willReadFrequently:true});
-   const sample=(t,angle=0)=>{
-    s.render(t,angle);ctx.clearRect(0,0,96,96);ctx.drawImage(image,0,0,96,96);
+   const sample=(t,angle=0,fill=-1)=>{
+    s.render(t,angle,false,fill);ctx.clearRect(0,0,96,96);ctx.drawImage(image,0,0,96,96);
     return ctx.getImageData(0,0,96,96).data
    };
    const errors=[];
    const delta=(a,b)=>a.reduce((acc,v,i)=>acc+Math.abs(v-b[i]),0)/a.length;
    s.set(1);
    const first=sample(1);
+   if(delta(sample(1,0,0),sample(1,0,.5))<.02)errors.push('paper fill');
+   if(delta(first,sample(1))>.25)errors.push('paper reset');
    // Invalid emblem samples became flat grey (.79 after tone mapping)
    // along the rim and bottom of the warm paper cup in WebKit.
    let grey=0;
@@ -215,6 +217,8 @@ async function models(browser){
     end=to
    }
    if(delta(end,sample(1,.51))<1)errors.push('glass rotation');
+   const half=sample(1,0,.5);
+   if(delta(half,sample(1,0,0))<.5||delta(half,sample(1,0,1))<.5)errors.push('glass fill');
    for(let level=15;level>=11;level--){
     s.set(level);
     const start=sample(0);

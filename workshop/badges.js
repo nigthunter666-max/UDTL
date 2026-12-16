@@ -22,9 +22,6 @@ const cupBadges=(()=>{
    const b=256-d,k=48+d*.55,l=256-k;
    p.moveTo(k,d);p.lineTo(l,d);p.lineTo(b,k);p.lineTo(b,l);p.lineTo(l,b);
    p.lineTo(k,b);p.lineTo(d,l);p.lineTo(d,k);p.closePath()
-  }else if(n===1&&d<20){
-   const edge=new Path2D('M26 10L63 6L68 16L74 7L114 8L128 5L143 11L162 8L200 10L209 5L230 10L243 24L246 42L242 58L249 82L242 93L250 112L247 152L239 159L245 164L248 197L245 221L231 239L205 249L159 244L142 249L124 243L108 249L99 238L90 246L53 243L30 246L14 231L9 207L12 170L4 153L11 139L7 112L11 97L4 82L11 66L7 39L14 19Z');
-   const a=(256-2*d)/246;p.addPath(edge,new DOMMatrix([a,0,0,a,128*(1-a),128*(1-a)]))
   }else p.roundRect(d,d,256-2*d,256-2*d,Math.max(4,[0,40,44,48,55,61,55,55,63,61][n]-d));
   return p
  }
@@ -52,7 +49,7 @@ const cupBadges=(()=>{
   c.lineCap=c.lineJoin='round';
   const brown='#512836',navy='#052e65',ice='#ccfbff',outer=shape(n,5);
   const colors=[null,
-    ['#f3c477','#a45834','#4c2423'],['#ffdd9b','#d88447','#602b28'],
+    ['#ffdea3','#ba824a','#644227'],['#ffdd9b','#d88447','#602b28'],
     ['#fff0c7','#f7b468','#9c4929'],['#fffefa','#fbe4b7','#b37748'],
     ['#fff4d3','#ffe8ab','#b37445'],['#ffeed1','#f3ac52','#853c23'],
     ['#9fffff','#149bf5','#102e8d'],['#f5ffff','#00ecff','#0047bc'],
@@ -68,16 +65,11 @@ const cupBadges=(()=>{
   c.restore();
   c.save();c.clip(outer);
   if(n<=3){
-   // Paper fibres and the different thicknesses along the torn edge.
+   // Paper fibres and a narrow, rounded bevel.
    band(9,diag(light,mid,light,mid,dark,mid),dark,2);
    for(let j=0;j<800;j++){
     const x=(j*31.737)%256,y=(j*j*.71+13*j)%256;
     c.fillStyle=j%3?'#5c240b31':'#fffad888';c.fillRect(x,y,j%7+1,.9)
-   }
-   if(n===1){
-    path('M7 25L42 11L21 48L42 29L15 79ZM56 0L70 20L54 33L77 20L72 0ZM252 74L219 98L255 90ZM18 160L5 146L33 141ZM59 223L97 248L110 227L100 256L17 244L7 199L39 229ZM168 242L207 216L177 249Z','#793f2f');
-    path('M5 86L27 63L20 89L34 96L14 93ZM200 7L243 40L217 28L227 51L194 19ZM251 162L218 143L234 169ZM100 247L124 221L119 245Z','#ffdf9a');
-    path('M18 127L11 155L21 151L9 187M115 6L122 16L117 27M216 247L229 233L224 227L246 220','#58312b',4)
    }
    if(n===3){
     path('M14 106V60Q14 15 57 15H166','#fff5cd',4);
@@ -363,7 +355,7 @@ const cupBadges=(()=>{
  function illustrate(c,n,t,silhouette=false){
   const level=n===1?1:n-1+t;
   const phase=(n,a=.1,b=.81)=>progress(level,n-1+a,n-1+b);
-  const ruined=1-phase(2,.05,.52),clean=phase(3,.1,.76);
+  const crushed=1-phase(2,.079,.487),clean=phase(3,.1,.76);
   const lid=phase(4,.06,.55),tube=phase(5,.07,.68),base=phase(6,.03,.43),logo=phase(6,.26,.61);
   const paint=phase(7),big=phase(8),metal=phase(9),glass=phase(10,.04,.89);
   const pressed=phase(11,.06,.47),etched=phase(11,.4,.87),blue=phase(12),smoke=phase(13);
@@ -401,16 +393,17 @@ const cupBadges=(()=>{
   const hit=(a,b)=>Math.sin(pi*progress(t,a,b));
   const dip=n===1?hit(.16,.52):0,snap=n===4?hit(.51,.68):0;
   const scale=1-.126*tube-.035*base+.017*big+(n===8?.064*hit(.44,.8):0);
-  c.translate(128-16*ruined,126+5*ruined+9*lid+19*tube-1*base+5*big);
+  c.translate(128,126+9*lid+19*tube-1*base+5*big);
   c.translate(0,8*dip+4*snap);
   c.scale(scale*(1+.055*dip+.066*snap),scale*(1-.116*dip-.066*snap));
-  if(ruined){
-   c.save();c.translate(41,85);c.scale(ruined,ruined);
-   path('M-65 -6C-60 -25 -4 -28 19 -20C32 -16 57 -23 67 -13C75 -4 57 -3 77 5C96 15 73 24 49 19C22 14 29 32 6 29C-12 27 -3 14 -33 15C-54 15 -82 11 -65 -6','#ff9d22',5,'#733634');
-   oval(67,31,9,5,'#ffb22b',3,'#733634');oval(42,8,13,3,'#fff6b8');oval(77,-25,7,5,'#ffbd38',3,'#733634');c.restore()
-  }
-  c.rotate(-.128*ruined+.13*dip);
-  const y=-73+15*ruined-9*big,h=78-6*ruined+12*big;
+  over(crushed,()=>{
+   path('M-16 80C-18 64 28 59 81 67Q125 67 114 83C107 92 87 85 77 94C57 106 23 98 0 96Q-46 93 -16 80Z',
+    grad(8,67,86,96,'#562316','#b2440c','#fca726'),2,'#843810');
+   path('M31 96Q60 102 77 91M83 72Q102 71 109 78',null,2,'#fff2b0');
+   oval(99,95,6,3,'#e87915',1.7,'#ffd57b');oval(113,90,3,2,'#ffc347')
+  });
+  c.rotate(.044*dip+.089*crushed);
+  const y=-73-9*big+19*crushed,h=78+12*big-6*crushed;
   const w=86+6*big-3*glass-pressed,b=62+10*big-6*glass-6*pressed;
   const obsidian=across(-97,194,'#090d1d','#454360','#141325','#080b1d','#383750','#110d28','#22233c');
   const foot=h+7;
@@ -430,28 +423,28 @@ const cupBadges=(()=>{
   }
   const wall=new Path2D();
   wall.moveTo(-w,y);
-  // Crumpled kraft paper folds back out. The same lower corners form the later facets.
   // Morph the upper two arcs into a rounded shoulder below the collar.
   function curve(from,to){
    wall.bezierCurveTo(...from.map((v,i)=>v+(to[i]-v)*pressed))
   }
-  curve([-w+11+39*ruined,y+51,-b-9-24*ruined,h-75,-b-6+11*ruined,h-49],[-87,-27,-87,-23,-78,-17]);
-  curve([-b-4-20*ruined,h-30,-b-4,h-11,-b,h],[-71,20,-65,75,-60,90]);
+  curve([-w+11+51*crushed,y+51,-b-9-24*crushed,h-75,-b-6+22*crushed,h-49],[-87,-27,-87,-23,-78,-17]);
+  curve([-b-4-22*crushed,h-30,-b-4,h-11,-b,h],[-71,20,-65,75,-60,90]);
   wall.bezierCurveTo(-b+4,h+24-7*glass,b-4,h+24-7*glass,b,h);
-  curve([b+3+13*ruined,h-15,b+4-27*ruined,h-33,b+6+7*ruined,h-52],[65,75,71,20,78,-17]);
-  curve([b+9+21*ruined,h-74,w-8-43*ruined,y+51,w,y],[87,-23,87,-27,88,-82]);
+  curve([b+3+13*crushed,h-15,b+4-27*crushed,h-33,b+6+7*crushed,h-52],[65,75,71,20,78,-17]);
+  curve([b+9+12*crushed,h-74,w-8-56*crushed,y+51,w,y+12*crushed],[87,-23,87,-27,88,-82]);
   wall.closePath();
   fill(wall,face,12,'#fff8eacc');
   c.save();c.clip(wall);
   over(1-clean,()=>{
-   fill(wall,across(-72,147,'#8e4a36','#e5a060','#cc8449','#99492b'));
-   path('M-92 -48Q-37 -29 -17 -49L-28 -11L-42 -23L-49 14L-107 -18Z','#6d30289c');
-   path('M-77 49Q-12 81 53 53L85 28L93 106L-80 102Z','#72392a8c');
-   for(const [x,z,r] of [[-48,27,6],[-37,45,3],[16,-26,5],[37,-3,3],[54,-33,7],[-24,59,5],[4,64,3]])oval(x,z,r,r,'#69362888')
+   fill(wall,across(-82,164,'#935928','#d4a266','#f2ca8d','#d5a261','#ad713d','#e3b478'));
+   path('M-78 54Q-4 82 73 54M-73 62Q-4 90 72 62',null,2.7,'#88522088')
   });
-  over(ruined,()=>{
-   path('M-84 -32L-46 -2L-3 -19L47 -8L21 5L-28 17L-64 4ZM83 16L42 34L-6 28L23 45L70 56Z','#75362ccb');
-   path('M-76 -13L-44 10L0 -4L-24 13L-67 24ZM-70 31L-40 57L-57 71ZM22 7L69 -22L45 5ZM42 51L63 58L44 65Z','#ffd68a')
+  over(crushed,()=>{
+   path('M-83 -36L-54 -17L-8 -31L46 -9L21 6L-25 16L-73 3ZM71 12L27 36L-10 18L13 43L68 62Z','#693019ae');
+   path('M-66 -12L-48 5L-2 -3L-30 15L-73 4ZM-53 40L-33 50L-42 71ZM20 5L63 -20L31 7Z','#ffde98');
+   path('M-74 61Q-12 79 16 56Q24 62 32 33Q38 22 42 45L53 55L79 48V98H-80Z',
+    grad(-52,64,69,65,'#843314','#54200c','#bf530d'));
+   path('M36 37Q30 52 41 59M34 79L52 76',null,3,'#ffb656')
   });
   if(paint){
    c.save();
@@ -494,17 +487,17 @@ const cupBadges=(()=>{
   path('M-62 -40L-57 -12',null,6,'#fffcddc9');
   path('M80 -56L61 90L47 94Q75 12 61 -55Z','#17143326');
   c.restore();fill(wall,null,7,paint>.55?dark:ink);
-  for(const [i,[x,z,r]] of [[-30,-6,-.27],[27,38,.22]].entries()){
+  for(const [i,[x,z,r]] of [[-36,-6,.27],[34,38,-.22]].entries()){
    const stick=phase(2,.23+i*.18,.57+i*.19),peel=phase(3,.14+i*.175,.56+i*.16);
    c.save();c.translate(x,z);c.rotate(r);
    over(1-phase(3,.04,.26),()=>{
-    path('M-16 -7L-9 -16L-2 -12L8 -18L14 -9L21 -4L13 5L16 13L4 10L-6 17L-11 7L-21 4Z','#412435',4,'#ffd891')
+    path('M-14 -4L-8 -8L-4 -5L4 -11L8 -6L16 -4L11 1L12 6L4 5L-4 10L-7 6L-15 5Z','#351c11',3,'#ffd696')
    });
    if(stick>0&&peel<1){
     const shift=(i?1:-1)*(1-stick+peel);
     const arc=Math.sin(pi*(stick+peel));
     c.translate(124*shift,((i?62:-82)*(1-stick))-132*peel-31*arc);
-    c.rotate(shift*1.19);c.scale(1-.48*peel,1+.11*arc);
+    c.rotate(shift*1.19);c.scale(.79-.36*peel,.73+.11*arc);
     const patch=new Path2D();patch.roundRect(-29,-22,58,44,6);
     fill(patch,'#ffdd8a',5,'#703725');
     const seam=new Path2D();seam.roundRect(-22,-15,44,30,4);c.setLineDash([6,5]);fill(seam,null,3,'#a85733')
@@ -513,10 +506,12 @@ const cupBadges=(()=>{
   }
   c.save();c.translate(0,y);
   const lip=new Path2D();lip.moveTo(-w,1);
-  lip.bezierCurveTo(-w,-25-18*ruined,-10,-22,w*.39,-15+10*ruined);
-  lip.bezierCurveTo(w,-11+20*ruined,w+18,-3,w-7,9);
-  lip.bezierCurveTo(35,25-33*ruined,-79,26+7*ruined,-w,1);
-  fill(lip,null,17);fill(lip,grad(0,-14,0,14,'#482335','#a55332'),7,'#ffe1a0');
+  lip.bezierCurveTo(-w,-25-8*crushed,-10,-22,w*.39,-15+13*crushed);
+  lip.bezierCurveTo(w,-11+15*crushed,w+18,-3,w-7,9+4*crushed);
+  lip.lineTo(w-7-19*crushed,9+24*crushed);
+  lip.lineTo(w-7-28*crushed,9+2*crushed);
+  lip.bezierCurveTo(35,25-19*crushed,-79,26+7*crushed,-w,1);
+  fill(lip,null,17);fill(lip,grad(0,-14,0,14,'#60341d','#c38e55'),7,'#ffe1a0');
   if(lid){
    c.save();c.translate(-46*(1-lid),-131*(1-lid)-(n===4?9*hit(.55,.74):0));
    c.rotate(.52*(1-lid));c.scale(w/86,1);

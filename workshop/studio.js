@@ -69,6 +69,9 @@ const vert=`
  #endif
  varying vec3 N,P,L;
  varying vec2 U;
+ #ifdef PAPER
+  varying vec3 localEye;
+ #endif
  void main(){
   vec3 coord=position,norm=normal;U=uv;
   #ifdef FORMING
@@ -78,6 +81,10 @@ const vert=`
   #endif
   vec4 p=modelViewMatrix*vec4(coord,1.);
   P=p.xyz;N=normalMatrix*norm;L=coord;
+  #ifdef PAPER
+   // Transform the view ray into the rotating cup's local frame.
+   localEye=-p.xyz*mat3(modelViewMatrix);
+  #endif
   gl_Position=projectionMatrix*p;
  }`;
 const frag=`
@@ -95,17 +102,21 @@ const frag=`
  #endif
 #ifdef PAPER
  uniform sampler2D kraft, emblem, backdrop;
+ varying vec3 localEye;
+ uniform vec2 drink;
+ uniform float heightOfCup;
  uniform vec2 screen;
- uniform float soil, torn, blue, grow, glossLogo, crystal, badge;
+ uniform float soil, wearAmount, blue, grow, glossLogo, crystal, badge;
  uniform float polish, laser, cobalt, smoke, relief;
- float nick(vec2 d,float seed){
-  float t=atan(d.y,d.x)+seed;
-  return length(d)-.078*sin(9.*t)-.071*cos(16.*t)-.054*sin(24.*t+1.6);
+ uniform float crush;
+ float splitPaper(vec2 q){
+  float t=atan(q.y,q.x+.00001);
+  return length(q)-.13*sin(7.*t)-.06*cos(17.*t+1.6)-.08*sin(4.*t);
  }
- float tears(vec2 p){
-  return min(min(nick((p-vec2(-.405,.632))/vec2(.19,.109),.64),
-    nick((p-vec2(.463,.318))/vec2(.155,.084),1.3)),nick((p-vec2(-2.39,.404))/vec2(.144,.079),2.1));
- }
+#endif
+#ifdef SPILL
+ uniform float ripple;
+ uniform vec2 impact;
 #endif
 #ifdef OBSIDIAN
  uniform float obsidian;
@@ -152,6 +163,65 @@ const frag=`
  uniform float metal, colorFill, tubeBand;
 #endif
 #ifdef PAPER
+ // A sight glass in the paper sleeve gives way to the transparent wall.
+ // Height is measured in cup space. Surface depth depends on the ray chord,
+ // so the far edge stays visible when the camera looks down into the drink.
+ vec3 infusion(vec3 shell,vec3 n,vec3 r,float facing,float glass,float ink){
+  float a=6.2831853*(U.x-.5);
+  float offset=a-.916*badge;
+  offset+=crush*(.472+.054*sin(14.*U.y)+.019*cos(58.*U.y));
+  vec2 metric=vec2(offset,(U.y-.5)*2.);
+  float bezel=length(vec2(metric.x,max(abs(metric.y)-.65,0.)))-.139;
+  float aa=clamp(fwidth(bezel),.003,.045);
+  bezel+=crush*(.04+.013*sin(81.*U.y));
+  float pane=1.-smoothstep(-aa,aa,bezel);
+  float tick=abs(fract(U.y*10.+.5)-.5);
+  float ruler=(1.-smoothstep(.033,.073,tick))*(1.-smoothstep(.041,.062,abs(offset-.211)));
+  ruler*=smoothstep(.12,.2,U.y)*(1.-smoothstep(.8,.88,U.y));
+  vec3 surround=mix(shell,shell*.57,ruler);
+  surround+=.19*exp(-69.*abs(bezel-.038));
+  surround*=1.-.56*exp(-65.*abs(bezel-.012));
+  vec3 empty=vec3(.17,.117,.081)+vec3(.31,.245,.17)*facing;
+  empty=mix(empty,vec3(.044,.15,.25),blue);
+  empty+=vec3(.12,.158,.22)*smoothstep(.02,.135,abs(offset));
+  vec3 clearWall=mix(mix(surround,empty,pane),shell,max(glass,crush));
+  vec3 ray=normalize(localEye);
+  float top=.109+.782*drink.x;
+  float depth=length(L.xz);
+  float bend=dot(L.xz,ray.xz)/max(.3,depth);
+  float wave=drink.y*L.x/heightOfCup;
+  float line=U.y-top-wave;
+  float span=max(.004,1.52*depth*ray.y*max(bend,0.)/heightOfCup)*glass;
+  float dist=line-span;
+  float edge=max(.003,min(.014,fwidth(dist)));
+  float surface=smoothstep(-edge,edge,line);
+  float volume=(1.-smoothstep(-edge,edge,dist))*smoothstep(0.,.04,drink.x);
+  float head=exp(-19.*abs(line));
+  // Amber in the light, blood orange in the thickest part of the drink.
+  vec3 juice=mix(vec3(.71,.184,.029),vec3(1.,.559,.064),.28+.58*head+.12*cos(5.*n.x));
+  juice+=vec3(.34,.306,.059)*exp(-9.*abs(U.y-.142));
+  juice=mix(juice,vec3(1.,.721,.187)+vec3(.13,.25,.07)*bend,.78*surface);
+  juice+=vec3(.54,.65,.37)*(exp(-156.*abs(line))+.55*exp(-96.*abs(dist)));
+  // Microbubbles live in cylindrical coordinates and move with the pour.
+  vec2 uv=vec2(a*5.093,U.y*12.-.48*drink.x);
+  vec2 id=floor(uv);
+  float seed=fract(sin(dot(mod(id,vec2(32.,29.)),vec2(3.38,7.127)))*432.208);
+  float dotR=length(fract(uv)-vec2(.21+.55*seed,.48+.23*sin(49.*seed)));
+  juice+=vec3(.427,.513,.292)*smoothstep(.51,.91,seed)*(1.-smoothstep(.042,.128,dotR))*(1.-surface);
+  float bottom=smoothstep(.058,.107,U.y);
+  vec3 contents=mix(clearWall,juice,volume*bottom*mix(pane,.78,glass)*(1.-.65*ink));
+  // On the torn cup the paper wicks up the drink around the seam. Leave
+  // the ridges of the paper visible through the thin, glossy stream.
+  float wick=exp(-6.*abs(offset))*(1.-smoothstep(-.02,.08,line));
+  vec3 fibres=shell*(1.-vec3(.31,.61,.79)*wick);
+  vec3 stream=fibres*(.63+.77*juice)+.23*juice;
+  stream+=vec3(.65,.53,.26)*exp(-55.*abs(offset+.047))*(.36+.64*facing);
+  contents=mix(contents,mix(fibres,stream,volume*bottom*pane),crush);
+  float gleam=exp(-108.*abs(offset+.082))+.31*exp(-102.*abs(offset-.108));
+  contents+=vec3(.53,.61,.66)*gleam*pane*(1.-glass)*(1.-crush)*(.44+.42*U.y);
+  contents+=glass*volume*(.127+.27*abs(n.x))*shell;
+  return contents;
+ }
  vec3 cutGlass(vec3 n,vec3 e,vec3 r,float facing,float y,float a){
   // The bevels bend the image of the table and trees differently on each face.
   vec2 q=gl_FragCoord.xy/screen;
@@ -258,15 +328,39 @@ const frag=`
   #endif
   #ifdef PAPER
    vec2 xy=vec2((U.x-.5)*6.2831853,U.y);
-   float hole=tears(xy);
-   if(torn>.001 && hole<torn)discard;
-   vec3 paper=vec3(.943,.805,.613)-vec3(.091,.091,.072)*(1.-U.y);
-   vec3 worn=pow(texture2D(kraft,U).rgb,vec3(.45455));
-   // Warm natural fibres still show through the damaged outer layer.
-   c=mix(paper,worn,soil*.88);
-   c+=.041*(texture2D(kraft,U*vec2(1.,.98)).r-.351);
-   float fibre=(1.-smoothstep(torn+.009,torn+.086,hole))*torn;
-   c=mix(c,vec3(.974,.808,.559),fibre);
+   vec3 paper=mix(vec3(.836,.656,.442),vec3(.994,.871,.666),U.y);
+   vec3 kraftPaper=texture2D(kraft,U).rgb;
+   c=mix(paper,pow(kraftPaper,vec3(.45455)),soil*.86);
+   float grain=texture2D(kraft,U*vec2(1.,.98)).g;
+   c+=.071*(grain-.31);
+   // The torn outer sheet exposes the dark liner. A capillary halo
+   // travels further into the paper than the reflective surface film.
+   float a=xy.x, y=xy.y;
+   float cut=min(splitPaper((xy-vec2(-.49,.632))/vec2(.182,.072)),
+                 splitPaper((xy-vec2(.59,.318))/vec2(.143,.064)));
+   float seam=a-.59+.041*sin(32.*y)+.09*(.3-y);
+   float trail=abs(seam)-.083-.039*sin(31.*y+.54);
+   float drip=exp(-47.*abs(seam+.026))*step(y,.304);
+   float overLip=abs(a-.925+.047*sin(16.*y)+.023*sin(43.*y));
+   float streak=(1.-smoothstep(.059,.19,overLip))*smoothstep(.36,.676,y);
+   float runoff=a+.472+.054*sin(14.*y)+.019*cos(58.*y);
+   float wick=exp(-7.*abs(runoff))*(1.-smoothstep(.624,.677,y))*smoothstep(.07,.37,y);
+   float stain=.201+.035*sin(5.*a+.1)+.022*cos(13.*a+1.)+.031*(grain-.31);
+   stain+=.287*exp(-4.3*abs(seam))+.12*exp(-10.*abs(a+.71));
+   float soak=1.-smoothstep(stain-.021,stain+.022,y);
+   soak=max(soak,(1.-smoothstep(.04,.161,trail))*(1.-smoothstep(.316,.38,y)));
+   float film=(1.-smoothstep(-.018,.012,trail))*(1.-smoothstep(.3,.336,y));
+   float soaked=crush*max(max(soak,.92*film),max(streak,smoothstep(.077,.41,wick)));
+   film=max(film,max(smoothstep(.382,.64,wick),smoothstep(.51,.91,streak)));
+   c*=1.-soaked*vec3(.438,.594,.74);
+   c*=1.-.24*crush*exp(-112.*abs(y-stain));
+   c=mix(c,vec3(.594,.221,.042),film*crush*.68);
+   c*=1.-crush*(.113+.46*exp(-99.*abs(y-.902-.043*sin(a*7.))));
+   c=mix(c,vec3(1.,.823,.543),wearAmount*(1.-smoothstep(1.,1.32,cut)));
+   c=mix(c,vec3(.163,.066,.029)+.15*max(0.,-n.y),wearAmount*(1.-smoothstep(.86,1.,cut)));
+   float footLine=exp(-430.*abs(U.y-.087))+.53*exp(-306.*abs(U.y-.107));
+   c*=1.-.36*footLine;
+   c+=.087*exp(-208.*abs(U.y-.076));
    float stripeEdge=fract(.729-U.x+.018*(U.y-.5)+.003*cos(12.*U.y));
    float dye=smoothstep(-.009,.009,blue*1.02-.01-stripeEdge);
    float wave=.203+.048*sin(3.1*xy.x+.5)+.037*cos(xy.x*2.-.42);
@@ -276,12 +370,17 @@ const frag=`
    float foil=1.-smoothstep(.002,.006,abs(U.y-wave-.024));
    azure=mix(azure,vec3(.58,.93,1.),foil*.76);
    c=mix(c,azure,dye);
-   shine=mix(.125,.548,dye);
+   shine=mix(.125+.24*soaked+.51*film*crush,.548,dye);
    ao=1.-.204*exp(-31.*(1.-U.y))-.337*exp(-30.*U.y);
    if(!gl_FrontFacing){
     float light=smoothstep(.52,1.14,U.y);
-    c=mix(vec3(.165,.079,.04),vec3(1.,.802,.534),light);
-    c*=1.-soil*.413;shine=.052;
+    c=mix(vec3(.34,.194,.104),vec3(1.,.89,.726),light);
+    // A tilted high-water mark, with a run from the low side of the rim.
+    float ring=.807+.122*sin(a-.55)+.028*sin(5.*a)+.042*(grain-.31);
+    float inner=(1.-smoothstep(ring-.01,ring+.015,y))+.41*exp(-88.*abs(y-ring));
+    c*=1.-crush*inner*vec3(.16,.42,.68);
+    c+=crush*vec3(.46,.29,.095)*exp(-120.*abs(y-ring+.022))*(.54+.43*sin(13.*a));
+    c*=1.-soil*.112;shine=.052;
     ao=.94;
    }
    vec2 logoUv=vec2(.5+xy.x/(1.217+.04*grow+.34*polish),
@@ -399,14 +498,48 @@ const frag=`
     wall+=vec3(.87,1.29,1.46)*beam*(.62+engraving);
     glass=mix(glass,wall,polish);
    }
+   // The brushed collar grows with the cup. A broader iridescent band
+   // catches the moving light when the chrome finish is applied.
+   float collar=(1.-smoothstep(.021,.029,abs(U.y-.876)))*grow;
+   float ring=exp(-245.*abs(U.y-.848))+.74*exp(-184.*abs(U.y-.912));
+   float grainMetal=.042*sin(U.y*917.)/(1.+289.*fwidth(U.y));
+   vec3 brushed=vec3(.58,.68,.783)*(.79+.65*glint+.314*wide+.32*r.y+grainMetal);
+   float chromeEdge=1.-smoothstep(.0,.064,abs(U.y-.145));
+   col=mix(col,mix(brushed,chrome,glossLogo),collar);
+   col+=vec3(.46,.59,.79)*grow*ring;
+   col=mix(col,chrome,glossLogo*chromeEdge*(1.-alpha));
    col=mix(col,glass,etch);
+   if(drink.x>=0.){
+    vec3 measured=infusion(col,n,r,facing,etch,alpha*stroke);
+    col=mix(col,measured,1.-crush*(1.-smoothstep(.0,.11,drink.x)*.80));
+   }
+   // Broken highlights run around the flutes rather than across the screen.
+   float facetLine=pow(.5+.5*cos(xy.x*mix(14.,12.,polish)),16.);
+   float softbox=strip(r,normalize(vec3(-.69,.2,.696)),vec2(.093,1.07),.255);
+   col+=etch*vec3(.67,.85,1.)*(.46*softbox+facetLine*(.092+.27*edge))*(1.-.65*engraving);
+
    // Cool rim from the right softbox. Use the actual view normal, so
    // the reflection travels over the facets when the user turns the cup.
    float rim=pow(1.-facing,3.)*smoothstep(.25,.91,n.x);
    float panel=strip(r,normalize(vec3(.94,.15,-.31)),vec2(.085,.91),.27);
    col+=vec3(.24,.56,.94)*(rim*.46+panel*(.04+.15*etch))*(1.-alpha);
    ao=mix(ao,.98,etch);
-   if(!gl_FrontFacing)col=mix(c,vec3(.035,.388,.485),polish);
+   col+=crush*vec3(.74,.477,.194)*(drip*.72+film*.37*glint+.54*soaked*white+
+     .76*wick*exp(-65.*abs(runoff-.016))+.73*streak*exp(-68.*abs(overLip-.044)));
+   if(!gl_FrontFacing){
+    col=mix(c,vec3(.035,.388,.485),polish);
+    // Intersect the eye ray with the free surface inside the cup. Using
+    // the back wall as the mask keeps the drink inside every folded edge.
+    vec3 ray=normalize(localEye);
+    float top=heightOfCup*(.109+.782*drink.x)*(1.-.437*crush);
+    float rise=top+drink.y*L.x-L.y;
+    if(drink.x>0.&&rise>0.&&grow<.01&&crush<.005){
+     vec3 hit=L+ray*(rise/max(.001,ray.y-drink.y*ray.x));
+     float caustic=exp(-62.*abs(rise-.026));
+     vec3 tea=mix(vec3(.78,.263,.015),vec3(1.,.681,.136),.51+.376*sin(3.*hit.x-.8*hit.z));
+     col=tea+vec3(.413,.628,.362)*(caustic+.66*exp(-76.*abs(hit.z+.55+.054*cos(10.*hit.x))));
+    }
+   }
   #endif
   #ifdef TUBING
    float band=smoothstep(-.062,.062,metal*1.7-.333-(tubeBand>.5?1.:U.y*.76));
@@ -436,20 +569,24 @@ const frag=`
    rock+=vec3(.44,.55,.72)*exp(-23.*abs(n.x+1.18-2.36*obsidian))*sin(3.141593*obsidian);
    col=mix(col,rock,obsidian);
   #endif
-  #ifdef FOAM
-   vec3 grid=fract(L*36.)-.5;
-   vec3 cell=floor(L*36.);
-   float rand=fract(sin(dot(cell,vec3(57.34,32.87,41.02)))*453.744);
-   col*=.997-.164*(1.-smoothstep(.0,.149+rand*.273,length(grid)))-.061*rand;
-  #endif
-  #ifdef JUICE
-   float w=length(L.xz);
-   float glimmer=smoothstep(.72,1.,sin(L.z*33.+1.8*L.x));
-   col*=vec3(1.,.89,.71)*(.76+.33*smoothstep(-.4,.51,L.z));
-   col+=vec3(.176,.144,.013)*smoothstep(.25,.68,w);
-   col+=vec3(.325,.363,.265)*smoothstep(.0,.5,-L.z)*(.53+.37*glimmer);
-   col+=vec3(.451,.304,.062)*exp(-180.*abs(L.y-.034));
-   col*=.67+.33*smoothstep(-.49,-.13,L.x);
+  #ifdef SPILL
+   // A shallow lens. Its thick centre reflects the cup, and the curled
+   // meniscus catches two studio lights on opposite sides of the pool.
+   float pool=1.-smoothstep(.42,.998,U.y);
+   float reflectedCup=1.-smoothstep(.08,.38,L.x+.14*L.z);
+   float ring=abs(length(L.xz-impact)-.62*ripple);
+   float rippleLight=exp(-68.*ring)*sin(3.141593*ripple);
+   float ribbon=exp(-85.*abs(L.z+.49*L.x-.36+.033*sin(6.*L.x)));
+   float reflection=1.-smoothstep(.015,.142,abs(L.x-.648+.312*L.z));
+   vec3 amber=mix(vec3(.923,.476,.095),vec3(.736,.298,.06),pool);
+   amber*=1.-.48*reflectedCup;
+   amber+=vec3(.037,.099,.149)*reflection;
+   amber+=vec3(.14,.143,.109)*smoothstep(-.37,.2,-L.z);
+   float rim=smoothstep(.78,.94,U.y)*(1.-smoothstep(.967,1.,U.y));
+   float gleam=.23+.72*max(0.,-n.x)+.39*max(0.,n.z);
+   col=amber+vec3(.51,.68,.44)*(ribbon*.56*(1.-reflectedCup)+.48*rippleLight+
+     .71*rim*gleam+.49*glint+.44*white);
+   col*=1.-.49*smoothstep(.971,1.,U.y);
   #endif
   col*=ao;
   vec3 excess=max(col-.79,vec3(0.));
@@ -758,64 +895,23 @@ function ground(parent){
 }
 // Level one. All abrasion is deterministic, so repeated visits, thumbnail
 // renders and the first frame of the restoration have the same scars.
-function wearMap(source){
+// A seamless uncoated stock. Short, lightly biased strokes give the paper
+// a grain without simulating dirt or baking the lighting into the texture.
+function kraftStock(){
  let seed=1171;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
- return paint(2048,832,(c,w,h)=>{
-  c.filter='saturate(.74) sepia(.205) brightness(.906)';
-  c.drawImage(source.image,0,0);c.filter='none'
-  function blot(x,y,rx,ry,col,angle=0){
-   c.save();c.translate(x,y);c.rotate(angle);c.scale(rx,ry);
-   c.fillStyle=gradient(c.createRadialGradient(0,0,0,0,0,1),[[0,col],[1,col.slice(0,7)+'00']]);
-   c.fillRect(-1,-1,2,2);c.restore()
-  }
-  function flake(x,y,rx,ry,a,color){
-   c.save();c.translate(x,y);c.rotate(a);c.beginPath();
-   for(let j=0;j<20;j++){
-    const q=tau*j/20,s=.46+random()*.81;
-    c.lineTo(Math.cos(q)*rx*s,Math.sin(q)*ry*s)
-   }
-   c.fillStyle=color;c.closePath();c.fill();c.restore()
-  }
-  const shade=gradient(c.createLinearGradient(0,0,0,h),[
-   [0,'#361607d7'],[.085,'#78310e56'],[.37,'#65391509'],[.68,'#8033241c'],[.89,'#6a361256'],[1,'#321215d3']]);
-  c.fillStyle=shade;c.fillRect(0,0,w,h);
-  // Coffee wicks down from the rolled rim, pooling at the base.
-  for(const [x,y,length,weight] of [[85,0,252,11],[358,0,321,19],[675,0,375,18],[712,0,264,7],[926,0,171,8],[1214,0,143,12],[1356,0,376,25],[1406,0,268,8],[1826,0,188,12]]){
-   blot(x,y,weight*7,length*.9,'#52240cbc');
-   c.save();c.translate(x,y);c.rotate(.06);
-   c.fillStyle='#51220a86';c.beginPath();c.moveTo(-2*weight,0);
-   c.bezierCurveTo(weight*.41,123,-weight*1.35,length*.91,-weight*.67,length);
-   c.quadraticCurveTo(0,length+weight*1.52,weight*.6,length);
-   c.bezierCurveTo(weight*.65,length*.73,-weight*.26,length*.37,weight*3,0);c.fill();c.restore()
-  }
-  for(let j=0;j<45;j++){
-   const x=random()*w;
-   blot(x,h-25-random()*50,40+random()*172,79+random()*107,'#55200e6c')
-  }
-  for(const [x,y,r] of [[229,288,92],[448,577,149],[766,124,111],[806,577,66],[1185,636,57],[1331,244,126],[1465,604,85],[1696,423,85],[1009,382,24]]){
-   // Torn printed layer, darker kraft fibres with a pale, ragged edge.
-   const a=-.2-random()*.67;
-   for(let j=0;j<36;j++){
-    const px=x+r*(random()-.5)*2,py=y+(px-x)*Math.sin(a)+r*(random()-.5)*1.44;
-    const s=r*(.036+.41*random()),v=s*(.12+random()*.64);
-    flake(px,py,s+4,v+3,a,'#f8deb4ce');flake(px,py+1,s,v,a,'#b68c59')
-   }
-  }
-  for(let j=0;j<42;j++){
-   const x=random()*w,y=random()*h,s=9+random()*56;
-   blot(x,y,s*1.8,s*1.56,'#4e251084');
-   for(let n=0;n<11;n++){
-    const q=random()*tau,d=s*random()*1.7,t=random()**3*9+.83;
-    flake(x+d*Math.cos(q),y+d*Math.sin(q),t,t*.9,0,'#48200e85')
-   }
-  }
-  for(let j=0;j<1150;j++){
-   const x=random()*w,y=random()*h,l=random()**5*73+1.5;
-   flake(x,y,l,.6+random()**3*4.4,random()*2-.93,j%3?'#ffe9bd91':'#54281b83')
+ return paint(1536,704,(c,w,h)=>{
+  c.fillStyle=gradient(c.createLinearGradient(0,0,0,h),[
+   [0,'#deb778'],[.33,'#d7a665'],[.78,'#cf985b'],[1,'#b67c44']]);
+  c.fillRect(0,0,w,h);
+  c.lineCap='round';
+  for(let j=0;j<12500;j++){
+   const x=random()*w,y=random()*h,s=1+9*random()**3;
+   c.strokeStyle=j%3?'#76390832':'#fff3ca87';c.lineWidth=.55+random()*1.8;
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+s,y+(random()-.5)*s*1.25);c.stroke()
   }
   // Multiscale fibres, nearly invisible at the size of the profile icon.
-  for(const [step,opacity] of [[8,.076],[2,.14]]){
+  for(const [step,opacity] of [[8,.121],[2,.26]]){
    const grain=document.createElement('canvas');
    grain.width=w/step;grain.height=h/step;
    const g=grain.getContext('2d'),noise=g.createImageData(grain.width,grain.height);
@@ -846,30 +942,27 @@ function sculpt(obj,displace){
  position.needsUpdate=normal.needsUpdate=true
 }
 const bell=(x,width)=>Math.exp(-((x/width)**2));
-function buckle(p,u,t){
+// Buckle the sheet and rolled rim together. Leave the bottom ring planted.
+function crease(p,u,t){
  const a=tau*(u-.5),s=Math.sin(a),z=Math.cos(a);
  const gap=(angle,width)=>bell(2*Math.sin((a-angle)*.5),width);
- const side=gap(-1.26,.68),right=gap(1.46,.65),rear=gap(-2.87,.88);
- const wrinkle=(at,w)=>bell(t-at,w)-.37*bell(t-at-.082,w*1.4);
- const centre=Math.sin(pi*clamp(t));
- // A large thumbprint on the left, a collapsed shoulder on the right,
- // and diagonal ridges where the wall folded into itself.
- let d=-.39*side*bell(t-.47,.19)-.405*right*bell(t-.64,.167)-.29*rear*bell(t-.385,.22);
- d-=.145*wrinkle(.217+.057*Math.sin(3*a+.3),.032)*(.49+.51*Math.sin(2*a+.41)**2);
- d-=.212*wrinkle(.693-.136*s+.022*Math.sin(4*a),.033)*(.52+.48*Math.cos(a+.59)**2);
- d-=.175*wrinkle(.44+.21*s,.065)*(side+right+rear);
- d-=.115*gap(.64,.153)*bell(t-.72,.24)+.088*gap(-.305-.46*t,.085)*bell(t-.24,.22);
- d+=.04*Math.sin(7*a+4*t)*centre+.03*Math.cos(14*a-8*t)*centre;
- d+=(.043*Math.sin(5*a+.6)+.023*Math.sin(9*a+.21))*(1-.49*centre);
- const top=ramp(t,.72,1);
- d-=.163*top*gap(.89,.22);
- const notch=clamp(1-Math.abs(a-.982)/.112)*ramp(t,.82,1);
- d+=.095*notch;
- const x=p.x+d*s,y=p.y,depth=p.z+d*z;
- p.x=x*(1+.085*centre)-.162*t-.102*Math.sin(pi*t*1.8);
- p.z=depth*(.974-.158*centre-.106*t)+.061*Math.sin(4*t);
- p.y=y-.242*t-.156*s*t+.071*Math.sin(4*a+.57)*t+.048*centre*Math.sin(6*a+2*t)
-  +.021*bell(t,.115)*(1+Math.sin(4*a))-.075*top*gap(.89,.215)-.316*notch
+ const side=gap(-1.39,.65),right=gap(1.38,.73);
+ const fold=(h,w)=>bell(t-h,w)-.48*bell(t-h-.079,w*1.52);
+ const base=ramp(t,.035,.16),mouth=ramp(t,.72,1);
+ const notch=clamp(1-Math.abs(a-.935)/.162)*ramp(t,.776,1);
+ let d=-.432*side*bell(t-.408,.126)-.39*right*bell(t-.634,.176);
+ d-=.36*gap(-2.87,.85)*bell(t-.49,.24);
+ d-=.118*fold(.192+.066*Math.sin(3.*a+.31),.031);
+ d-=.177*fold(.568-.198*s+.033*Math.sin(a*4),.049);
+ d-=.156*fold(.682+.161*s,.036)*(.51+.47*Math.cos(a+.81)**2);
+ d-=.134*gap(.64,.164)*bell(t-.68,.24)+.129*gap(-.305-.46*t,.085)*bell(t-.24,.22);
+ d+=.037*Math.sin(8*a+4*t)+.022*Math.cos(14*a-8*t);
+ d-=.209*mouth*gap(.82,.221);
+ d+=.13*notch;
+ p.x+=(d*s-.164*t-.111*Math.sin(t*5.45))*base;
+ p.z+=(d*z-.19*mouth*p.z+.082*Math.sin(5.1*t))*base;
+ p.y+=(-.31*t-.21*s*t+.064*Math.sin(4*a+.57)*t-.22*notch+
+  .05*Math.sin(pi*t)*Math.sin(6*a+2*t))*base
 }
 // The first fifteen levels share a persistent wall, a rolled edge, and one
 // timeline. Rewinding traverses the same surfaces in the opposite direction.
@@ -990,26 +1083,46 @@ function transferMark(main,mark,profile){
   position.needsUpdate=true;sheet.geometry.computeVertexNormals()
  }
 }
-function spill(parent){
- const drop=group(parent),mat=finish('#cc4909',.93);mat.defines.JUICE=1;
- const rows=[[0,.001],[.917,.001],[.98,.004],[1,.013],[.989,.023],[.954,.032],[.819,.04],[.001,.041]];
- const puddle=lathe(drop,mat,rows);
- sculpt(puddle,(p,u)=>{
+// One closed, low meniscus and three beads, all resting on the tabletop.
+function spiltTea(table){
+ const pool=group(table,.41,.005,.435);
+ const mat=finish('#d37320',.93,'SPILL');
+ const ripple=mat.uniforms.ripple={value:0};
+ const impact=mat.uniforms.impact={value:new T.Vector2()};
+ const shape=[[.993,.001,1],[1,.006,1],[.984,.014,.974],[.953,.019,.926],
+  [.917,.018,.884],[.795,.015,.774],[.59,.015,.59],[.001,.015,0]];
+ const lens=lathe(pool,mat,shape,128);
+ sculpt(lens,(p,u)=>{
   const a=u*tau;
-  const r=1+.101*Math.sin(a*5.0)+.094*Math.sin(a*3.+.5)+.049*Math.sin(a*9);
-  p.x*=r*.795;p.z*=r*.636
+  const r=1+.121*Math.sin(3*a+.9)+.109*Math.sin(5*a+.364)+.043*Math.sin(8*a+.71);
+  p.x=.184+r*.774*p.x-.117*p.z;p.z=.213+r*.53*p.z
  });
- const bright=finish('#ffdf8a',.96);
- for(const [x,z,r] of [[.85,.233,.119],[-.232,.766,.138],[.613,.717,.07],[-.347,-.754,.155],[.932,-.19,.062],[-.81,.36,.065]]){
-  const bead=mesh(drop,new T.SphereGeometry(r,28,14),mat,x,.006,z);bead.scale.y=.39;
-  const glint=mesh(drop,new T.SphereGeometry(r*.2,16,8),bright,x-r*.28,.007+r*.35,z+.094*r);glint.scale.set(1,.217,.65)
+ for(const [x,z,r] of [[1.013,.29,.098],[.51,.867,.061],[.686,.824,.026]]){
+  const bead=lathe(pool,mat,shape,28);
+  bead.position.set(x,0,z);bead.scale.set(r,r*23,r*.91)
  }
- for(const [x,z,w] of [[.23,.339,.126],[.41,.331,.033],[-.38,.389,.072]]){
-  const glint=mesh(drop,new T.SphereGeometry(.041,24,12),bright,x,.045,z);glint.scale.set(w/.041,.087,.592)
- }
- return (a,expansion)=>{
-  drop.position.set(.944*a,0,.432*a);
-  drop.visible=a>0;drop.scale.set(a*(.828+.045*expansion),1,a*(.832-.055*expansion))
+ // Attach the bead to the lower tear before release. After release the
+ // angle is frozen and gravity pulls it to the centre of its own ripple.
+ const liquid=finish('#d4600c',.97);
+ const drop=mesh(table,new T.SphereGeometry(1,24,16),liquid);
+ const start=v(.82*Math.sin(.59),1.885*.318,.82*Math.cos(.59));
+ crease(start,.5+.59/tau,.318);
+ start.z+=.048;
+ const turn=drop.rotation.clone();
+ return (amount,x,angle)=>{
+  const release=.356,land=.439;
+  const held=clamp((x-release)/(land-release));
+  const time=Math.min(x,release);
+  turn.set(0,angle+.38*bump(time,0,.427,.976),-.032*bump(time,.073,.382,.847));
+  drop.position.copy(start).applyEuler(turn);
+  drop.position.y=mix(drop.position.y,.021,held*held);
+  drop.position.z+=.147*held;
+  const bead=.051*ramp(x,.09,release)*(1-ramp(x,land,land+.029));
+  drop.visible=bead>.001;drop.scale.set(bead,bead*(1.55-.76*held),bead);
+  impact.value.set(drop.position.x-pool.position.x,drop.position.z-pool.position.z);
+  ripple.value=ramp(x,land,.796);
+  pool.visible=amount>0;
+  pool.scale.set(amount,Math.sqrt(amount),amount)
  }
 }
 function pigment(mat,value){
@@ -1049,26 +1162,24 @@ function paperCup(root,thumb,backdrop){
  straw.bend(1);
  const shadow=thumb?null:ground(root);
  const mat=finish('#ffffff',.25,'PAPER');
- const table=group(root),base=stand(table);
- const juice=spill(table);
+ const table=group(root),base=stand(table),pool=spiltTea(table);
  add(root,new T.HemisphereLight(0xffefd9,0xc0ad9a,1.71));
  add(root,new T.DirectionalLight(0xffedd7,1.91),-4,5,4);
- const patches=[makePatch(main,-.405,.632,.731,.624,-.22),makePatch(main,.463,.318,.638,.518,.174),makePatch(main,-2.39,.404,.601,.481,.23)];
- const paper=paint(2048,832,(c,w,h)=>{
-  c.fillStyle=gradient(c.createLinearGradient(0,0,0,h),[[0,'#e1ba7a'],[.47,'#d49c60'],[1,'#a16a38']]);c.fillRect(0,0,w,h)
- });
- const stains=wearMap(paper);paper.dispose();
+ const patches=[makePatch(main,-.49,.632,.567,.393,-.24),makePatch(main,.59,.318,.51,.356,.22)];
+ const stock=kraftStock();
  const mark=stampMark();
  const relief={value:0},flash={value:0};
  mat.side=T.DoubleSide;
  const uniforms=mat.uniforms;
- for(const key of ['soil','torn','blue','grow','glossLogo','crystal','polish','laser','cobalt','smoke','badge'])uniforms[key]={value:0};
- Object.assign(uniforms,{relief,kraft:{value:stains},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
+ for(const key of ['crush','soil','wearAmount','blue','grow','glossLogo','crystal','polish','laser','cobalt','smoke','badge'])uniforms[key]={value:0};
+ Object.assign(uniforms,{relief,kraft:{value:stock},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
  const normal={H:1.885,top:.989,base:.715,rounding:.105,wall:t=>.715+.274*t+.025*Math.sin(pi*t)};
  const sticker=transferMark(main,mark,normal);
  const large={H:2.49,top:1.147,base:.897,rounding:.158,wall:t=>.897+.25*t+.047*Math.sin(pi*t)};
  const glass={H:2.538,top:1.113,base:.864,rounding:.072,wall:t=>.864+.243*t+.031*ramp(t,.782,.825)-.025*ramp(t,.861,1)};
  const wall=lathe(main,mat,outline(normal),196);
+ uniforms.drink={value:new T.Vector2(-1,0)};
+ uniforms.heightOfCup={value:normal.H};
  const attributes=['position','normal','uv'];
  function sample(node){
   const geom=node.geometry;
@@ -1083,8 +1194,8 @@ function paperCup(root,thumb,backdrop){
   }
  }
  const smooth=sample(wall);
- sculpt(wall,(p,u,t)=>buckle(p,u,t));
- const ruined=sample(wall);
+ sculpt(wall,crease);
+ const creased=sample(wall);
  wall.reshape(outline(large));const big=sample(wall);
  wall.reshape(outline(glass));
  sculpt(wall,(p,u,t)=>{
@@ -1108,10 +1219,10 @@ function paperCup(root,thumb,backdrop){
  const rim=sample(roll);
  sculpt(roll,(p,u)=>{
   p.x*=normal.top/ref.top;p.z*=normal.top/ref.top;p.y+=normal.H;
-  buckle(p,u,clamp(p.y/normal.H));p.y-=normal.H;
+  crease(p,u,clamp(p.y/normal.H));p.y-=normal.H;
   p.x*=ref.top/normal.top;p.z*=ref.top/normal.top
  });
- const badRim=sample(roll);
+ const bentRim=sample(roll);
  const top=lid.frame,pipe=straw.frame;
  const tubeMats=[];
  const ringMats=[];
@@ -1156,27 +1267,14 @@ function paperCup(root,thumb,backdrop){
  const stroke=roller(root,true).arm;
  const colorRoll=stroke.children[0].children[0].material;
  pigment(colorRoll,'#0872c3');
- const clean=group(root);
- // Two layers of porous foam, both rounded to follow the same footprint.
- function spongeLayer(col,y,h){
-  const foam=finish(col,.124);foam.defines.FOAM=1;
-  const face=lathe(clean,foam,[[0,y],[.927,y],[.982,y+h*.09],[1,y+h*.26],[1,y+h*.74],[.978,y+h*.93],[.932,y+h],[0,y+h]]);
-  sculpt(face,(p,u)=>{
-   const a=tau*u;
-   const d=(Math.sin(a)**6+Math.cos(a)**6)**(-1/6);
-   p.x*=d*.506;p.z*=d*.663
-  })
- }
- spongeLayer('#ffd258',.007,.214);spongeLayer('#009e8f',.219,.071);
- const sunlight=group(root);
- const flecks=spray(sunlight,'#f3a229','water');
  let lastShape;
- return (level,t,angle,pixels,ratio)=>{
+ return (level,t,angle,pixels,ratio,fill,slosh)=>{
   const x=level-1+t;
   const ease=(n,a=.09,b=.796)=>ramp(x,n-1+a,n-1+b);
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
   const spring=(n,b)=>wave(n,b-.052,b,b+.084)-.376*wave(n,b,b+.084,b+.19);
   const damage=1-ease(2,.079,.487);
+  pool(1-ease(2,.035,.343),x,angle);
   const soil=.381*(1-ease(3,.09,.704))+.619*damage;
   const heal=ease(3,.064,.287),wash=ease(7,.099,.797);
   const growth=ease(8,.111,.749),rainbow=ease(9,.156,.768);
@@ -1186,35 +1284,30 @@ function paperCup(root,thumb,backdrop){
   const lift=.111*wave(14,.255,.519,.79)-.021*spring(14,.79);
   crystallize(ease(15,.049,.368),ease(15,.354,.72));
   flash.value=ease(15,.639,.985);
-  const shape=damage>0?[ruined,smooth,1-damage]:growth<1?[smooth,big,growth]:glassify<1?[big,cut,glassify]:[cut,polished,polish];
+  const shape=damage>0?[creased,smooth,1-damage]:growth<1?[smooth,big,growth]:glassify<1?[big,cut,glassify]:[cut,polished,polish];
   const shapeTime=polish===1?11:x;
   if(shapeTime!==lastShape){
-   restoreShape(wall,...shape);restoreShape(roll,badRim,rim,1-damage);lastShape=shapeTime
+   restoreShape(wall,...shape);restoreShape(roll,bentRim,rim,1-damage);lastShape=shapeTime
   }
   const size=key=>mix(mix(mix(normal[key],large[key],growth),glass[key],glassify),tumbler[key],polish);
   const H=size('H'),width=size('top'),foot=size('base');
   const landed=ease(6,.044,.427),insert=wave(6,.012,.233,.456);
   const rise=.16*landed+.368*insert;
   main.position.y=rise;
-  main.rotation.set(0,angle+.145*wave(1,0,.427,.976)-.175*wave(2,.098,.31,.512)+.094*spring(2,firstPatch)-.108*wave(2,secondPatch-.047,secondPatch,1)
+  uniforms.drink.value.set(fill,slosh);
+  uniforms.heightOfCup.value=H;
+  main.rotation.set(0,angle+.38*wave(1,0,.427,.976)-.175*wave(2,.098,.31,.512)+.094*spring(2,firstPatch)-.108*wave(2,secondPatch-.047,secondPatch,1)
    +.306*wave(4,.03,.35,.76)-.22*wave(5,.08,.348,.774)-.267*wave(6,.251,.585,.899)
    +tau*ease(7,.099,.797)+.241*wave(8,.04,.367,.933)-.562*wave(9,.08,.372,.913)
    +.767*wave(10,.129,.421,.884)-.334*wave(10,.437,.748,.998)-.83*wave(11,.04,.272,.535)
    +.565*wave(12,.051,.451,.96)+tau*ease(13,.059,.938)+.366*wave(14,.05,.402,.868)
    -.844*wave(15,.147,.49,.79)+.518*wave(15,.506,.784,.998),
-   -.076*wave(1,.073,.382,.847)+.049*spring(2,.477));
+   -.032*wave(1,.073,.382,.847)+.049*spring(2,.477));
   main.scale.y=1-.047*spring(4,.586)-.02*spring(5,.654)+.036*spring(8,.716);
   lip.position.y=H;lip.scale.set(width/ref.top,1,width/ref.top);
-  roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#93653e'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color('#17c5d6'),polish).convertLinearToSRGB();
-  const m=1-ease(2,.107,.194);
-  juice(m,wave(1,0,.49,1));
-  clean.visible=x>1.003&&x<1.38;
-  clean.position.set(3.426-2.269*wave(2,0,.143,.362),.003,.714-.283*wave(2,.019,.172,.34));
-  clean.rotation.y=.522*wave(2,.081,.217,.364)-.145;
-  flecks(x,.353,.065,.768);
+  roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#ce994f'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color('#17c5d6'),polish).convertLinearToSRGB();
   patches[0](ease(2,.275,firstPatch),ease(3,.306,.656),normal);
   patches[1](ease(2,.547,secondPatch),ease(3,.46,.802),normal);
-  patches[2](ease(2,.395,.671),ease(3,.38,.74),normal);
   const capStage=ease(4,.045,.586);
   top.visible=capStage>0;top.position.set(-1.368*(1-capStage),H+lift+4.41*(1-capStage)-.041*spring(4,.586),0);
   top.scale.set(width/ref.top,1+.145*growth,width/ref.top);
@@ -1247,7 +1340,7 @@ function paperCup(root,thumb,backdrop){
   stroke.scale.set(.917,.949,.917);stroke.rotation.z=-.129;
   if(shadow)shadow(0,insert*.37,mix(foot,base.plate.scale.x*1.14,landed));
   uniforms.screen.value.set(pixels,Math.round(pixels*ratio));
-  for(const [name,value] of Object.entries({soil,torn:1-heal,blue:wash,grow:growth,glossLogo:rainbow,crystal:glassify,polish,laser,cobalt,smoke,badge}))uniforms[name].value=value;
+  for(const [name,value] of Object.entries({crush:damage,soil,wearAmount:1-heal,blue:wash,grow:growth,glossLogo:rainbow,crystal:glassify,polish,laser,cobalt,smoke,badge}))uniforms[name].value=value;
  }
 }
 function model(parent,level,still){
@@ -1637,10 +1730,10 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
  const backdrop=new T.Texture(environment||background());
  backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true;
  if(!thumb)scene.background=backdrop;
- let current,rig,root,spin,lastAngle=0,lastTime;
+ let current,rig,root,spin,lastAngle=0,lastTime,lastFill=-1,lastSlosh=0;
  function updateTheme(){
   backdrop.image=background();backdrop.needsUpdate=true;
-  if(current)render(lastTime,lastAngle)
+  if(current)render(lastTime,lastAngle,false,lastFill,lastSlosh)
  }
  if(!thumb&&!environment)palette.addEventListener('change',updateTheme);
  function set(level){
@@ -1655,7 +1748,9 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   if(!thumb)rig=workshopShot(root,cup,level);
   stand(root).paint(1,1)
  }
- function render(t=1,angle=0,quick=false){
+ function render(t=1,angle=0,quick=false,fill=-1,slosh=0){
+  lastFill=Number.isFinite(fill)&&fill>=0?clamp(fill):-1;
+  lastSlosh=Number.isFinite(slosh)?Math.min(.13,Math.max(-.13,slosh)):0;
   lastAngle=angle;lastTime=t;
   const pixels=quick?Math.min(size,448):size;
   if(canvas.width!==pixels)renderer.setSize(pixels,Math.round(pixels*ratio),false);
@@ -1664,7 +1759,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   root.rotation.y=thumb?-.193:-.106;
   if(current<=introBeats.length){
    const x=current-1+u;
-   rig(current,u,angle,pixels,ratio);
+   rig(current,u,angle,pixels,ratio,lastFill,lastSlosh);
    const uncovered=1-ramp(x,3.021,3.65),small=1-ramp(x,4.027,4.74);
    const expand=ramp(x,7.114,7.789);
    view=thumb?3.528+.198*(1-uncovered)+.867*(1-small)+.543*expand+.31*(1-ramp(x,1,1.44)):3.935+.244*(1-uncovered)+.573*(1-small)+.408*expand;
@@ -1843,21 +1938,13 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
   }else sweep(start,last,pitch*.463,pitch*1.842,.076,'sine')
  }else switch(level){
  case 1:
-  // Two drops of different sizes striking the table.
-  sweep(.039,.374,381,107,.066,'triangle');
-  for(const [j,t] of introBeats[0].entries()){
-   sweep(t-.023,t+.076,339+j*267,1324+j*418,.147,'sine',.37);
-   sweep(t,t+.081,2240,512,.232,'air',.35);
-   sweep(t+.04,t+.164,530,214,.078,'sine',.442)
-  }
+  // A soft drip rings out against the paper rustle.
+  sweep(.439,.511,514,1139,.067,'sine',.24);
+  sweep(.065,.397,580,2070,.07,'air',-.24);
+  sweep(.389,.766,2144,681,.055,'air',.19);
   break;
  case 2:
-  sweep(.011,.287,570,3600,.193,'air',.58);
-  for(let n=0;n<28;n++){
-   const t=.079+.0134*n+.0031*(n%4);
-   sweep(t,t+.024,1150+151*(n%13),588,.32,'air',.31*Math.sin(n))
-  }
-  sweep(.152,.46,94,334,.075,'triangle');
+  sweep(.103,.395,510,2600,.083,'air',-.3);
   for(const [t,p] of [[firstPatch,-.4],[secondPatch,.4]]){
    sweep(t-.141,t,876,5297,.23,'air',p);sweep(t-.008,t+.065,194,61,.19,'sine',p)
   }
@@ -1942,17 +2029,32 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
  }
  return silence
 }
-function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
+function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const scene=create(canvas,size||Math.min(1080,Math.max(640,Math.ceil(canvas.clientWidth*Math.max(1.48,devicePixelRatio)))),false,ratio);
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
+ // Display only. The XP ledger and the thresholds stay in the application.
+ let displayed=-1;
+ function amount(at){
+  if(!progress)return -1;
+  const {start,next,xp,level}=progress;
+  const fraction=next===null?1:clamp((xp-start)/(next-start));
+  if(level===1)return fraction;
+  // Completed cups stay full. The last change reveals the new cup's own
+  // progress, and traversing the same poses in reverse restores the fill.
+  return mix(1,fraction,ramp(at,level-.81,level-.05))
+ }
+ function paint(t,angle,quick,fill,slosh=0){
+  displayed=fill;
+  scene.render(t,angle,quick,fill,slosh)
+ }
  function stop(){
   cancelAnimationFrame(raf);raf=0;stopAudio?.();stopAudio=null;grip=null
  }
- function play(level,animate=true,reverse=false,opening=null){
+ function play(level,animate=true,reverse=false,opening=null,initialFill=null){
   stop();
   const moving=animate&&!reduced.matches;
-  if(moving)unlock();
+  if(moving&&!quiet)unlock();
   const startAngle=Math.atan2(Math.sin(spin),Math.cos(spin));
   // A tap on another early level can interrupt a repair or a paint pass.
   // Seek from the exact visible pose. Give the last step its full timing.
@@ -1960,7 +2062,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
   const from=seek?head:level+(reverse?1:-1);
   value=level;
   if(!moving){
-   scene.set(level);scene.render();head=level;spin=0;return
+   scene.set(level);paint(1,0,false,amount(level));head=level;spin=0;return
   }
   reverse=from>level;
   const step=reverse?level+1:level;
@@ -1971,7 +2073,9 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
   function draw(at,angle,quick=false){
    const key=at===level?level:Math.abs(at-level)<=1?step:Math.max(1,Math.ceil(at));
    head=at;spin=angle;
-   scene.set(key);scene.render(at-key+1,angle,quick)
+   const fill=amount(at);
+   const current=initialFill===null?fill:mix(initialFill,fill,ramp(at,level-1,level-.82));
+   scene.set(key);paint(at-key+1,angle,quick,current)
   }
   draw(from,startAngle);
   // Keep the first frame in place until the dialog has finished opening.
@@ -1993,7 +2097,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
    }
    if(!started&&age>=approach){
     started=true;
-    if(audio&&!muted&&duration>seconds(step)*.91){
+    if(!quiet&&audio&&!muted&&duration>seconds(step)*.91){
      stopAudio=score(audio,noise,step,reverse,0,cues);
      cues?.sort((a,b)=>a.at-b.at)
     }
@@ -2008,6 +2112,29 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
   }
   raf=requestAnimationFrame(frame)
  }
+ // Only the inline demo changes XP with the viewer still mounted. Keep
+ // the current height when another tap interrupts a pour.
+ function update(next){
+  const previous=value;
+  progress=next;
+  if(!previous||next.level!==previous||reduced.matches||document.hidden){
+   const promote=previous>0&&next.level===previous+1&&!document.hidden;
+   play(next.level,promote,false,null,promote?displayed:null);return
+  }
+  const from=displayed,to=amount(value);
+  if(raf&&head!==value)return;
+  stop();
+  if(from===to){paint(1,spin,false,to);return}
+  let start;
+  function pour(now){
+   start??=now;
+   const t=clamp((now-start)/680);
+   const slosh=Math.min(.12,Math.abs(to-from)*.42)*Math.sin(4*pi*t)*(1-t)**2;
+   paint(1,spin,t<1,mix(from,to,ramp(t,0,.81)),slosh);
+   raf=t<1?requestAnimationFrame(pour):0
+  }
+  raf=requestAnimationFrame(pour)
+ }
  function settle(){if(raf)play(value,false)}
  function down(e){
   if(raf||!e.isPrimary)return;
@@ -2015,7 +2142,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
  }
  function move(e){
   if(!grip||!e.isPrimary)return;
-  spin=grip.angle+(e.clientX-grip.x)*tau/canvas.clientWidth;scene.render(1,spin)
+  spin=grip.angle+(e.clientX-grip.x)*tau/canvas.clientWidth;paint(1,spin,false,amount(value))
  }
  function up(){grip=null}
  const listeners=new AbortController(),opt={signal:listeners.signal};
@@ -2031,7 +2158,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1}={}){
   return !muted
  }
  function destroy(){if(dead)return;dead=true;stop();listeners.abort();scene.destroy()}
- return {play,destroy,toggle,get audible(){return !muted},get playing(){return !!raf}}
+ return {play,update,destroy,toggle,get audible(){return !muted},get playing(){return !!raf}}
 }
 // The badge plays after the WebGL scene has been disposed.
 function badgeSound(n,duration){
