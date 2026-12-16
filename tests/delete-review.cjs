@@ -44,14 +44,17 @@ async function run(browser){
   assert.equal(await page.textContent('.line b'),'73,3 из 100')
  }
  assert.equal(await writes(page),4);
- assert.equal(await page.locator('#toast.post-removed').count(),0);
+ assert.equal(await page.locator('.post-removed').count(),0);
  assert.equal(await page.evaluate(()=>window.effects),0);
  await page.evaluate(()=>window.mode='lost');
  await page.click('#delete-review');await page.click('#confirm-removal');
- await page.locator('#delete-review').waitFor({state:'detached'});
+ await page.waitForSelector('#remove-dialog .post-removed');
+ assert.equal(await page.textContent('.post-removed'),'Пост удален');
+ assert.equal(await page.locator('.review-removal').count(),0);
+ await page.locator('#remove-dialog').waitFor({state:'detached'});
  assert.equal(await page.evaluate(()=>window.effects),0,'skip motion when motion is reduced');
  assert.equal(await writes(page),5,'no automatic retry after lost acknowledgment');
- assert.equal(await page.textContent('#toast.post-removed'),'пост дизентигрирован');
+ assert(await page.isHidden('#toast'),'no second message after returning to the drink');
  assert.equal(await page.textContent('.line b'),'70 из 100');
  assert.match(await page.textContent('.drink-info'),/2 оценки/);
  assert.equal(await page.textContent('#edit'),'Оценить напиток');
@@ -89,18 +92,25 @@ async function run(browser){
    await page.keyboard.press('Escape');
    assert(await page.isVisible('#remove-dialog[open][aria-busy=true]'));
    assert(await page.isDisabled('#confirm-removal'));
-   assert.equal(await page.locator('.review-removal,#toast.post-removed').count(),0);
+   assert.equal(await page.locator('.review-removal,.post-removed').count(),0);
    assert(await page.evaluate(()=>document.querySelector('main').contains(window.originalPost)));
    await page.evaluate(()=>{
     const dialog=document.querySelector('#remove-dialog');
     window.handoff={};
+    let shown;
     const observer=new MutationObserver(()=>{
      const post=dialog.querySelector('.toss-post .review');
+     const badge=dialog.querySelector('.post-removed');
+     if(badge&&!shown){
+      shown=performance.now();
+      window.handoff.afterToss=!post&&!!dialog.querySelector('.review-removal')&&document.querySelector('main').inert
+     }
      if(post){
       window.handoff.sameNode=post===window.originalPost;
       window.handoff.samePhoto=!!window.originalPhoto&&post.contains(window.originalPhoto)
      }
      if(dialog.classList.contains('closing')){
+      window.handoff.readable=!!badge&&performance.now()-shown>=1000;
       window.handoff.replaced=!!document.querySelector('main #edit')&&!document.querySelector('main #delete-review');
       window.handoff.covered=dialog.open&&!!dialog.querySelector('.review-removal');
       observer.disconnect()
@@ -116,18 +126,30 @@ async function run(browser){
   }else{
    await page.waitForSelector('.review-removal canvas');
    assert.equal(await page.evaluate(()=>document.querySelector('main').inert),true);
+   if(mode!=='grade'){
+    const badge=page.locator('#remove-dialog .post-removed');
+    await page.waitForFunction(()=>{
+     const result=document.querySelector('#remove-dialog .removal-result');
+     if(!result||getComputedStyle(result).opacity!=='1')return false;
+     const r=result.querySelector('.post-removed').getBoundingClientRect();
+     return Math.abs(r.x+r.width/2-innerWidth/2)<2&&Math.abs(r.y+r.height/2-innerHeight/2)<2
+    });
+    assert.equal(await badge.textContent(),'Пост удален');
+    assert(await page.isHidden('#toast'))
+   }
    await page.getByText('Оценить напиток',{exact:true}).waitFor();
    await page.locator('.review-removal').waitFor({state:'detached'});
    if(mode==='live')assert.deepEqual(await page.evaluate(()=>window.handoff),
-    {sameNode:true,samePhoto:true,replaced:true,covered:true});
-   assert.equal(await page.textContent('#toast'),mode==='grade'?'Оценка удалена':'пост дизентигрирован');
+    {sameNode:true,samePhoto:true,afterToss:true,readable:true,replaced:true,covered:true});
+   if(mode==='grade')assert.equal(await page.textContent('#toast'),'Оценка удалена');
+   else assert(await page.isHidden('#toast'));
    assert.equal(await page.locator('.post-flight,#remove-dialog').count(),0);
    assert.equal(await page.textContent('.line b'),mode==='grade'?'100 из 100':'70 из 100');
    assert.equal(await writes(page),1)
   }
   assert.deepEqual(errors,[]);await page.close()
  }
- console.log('PASS continuous modal, actual post and image, confirmed toast, editor, rating without text and concurrent edit')
+ console.log('PASS continuous modal, actual post and image, centered one-second confirmation before return, editor, rating without text and concurrent edit')
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
