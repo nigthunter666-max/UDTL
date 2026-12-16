@@ -51,6 +51,8 @@ async function review(browser,width,standalone){
  await page.keyboard.insertText('Вкус манго\n'.repeat(12));
  await frame();
  await visible('multiline review after delayed scroll');
+ const hiddenBelow=()=>field.evaluate(input=>input.scrollHeight-input.scrollTop-input.clientHeight);
+ assert(await hiddenBelow()<3,'last line of a pasted review must be visible');
  const pos=()=>page.evaluate(()=>document.querySelector('main').scrollTop);
  const previous=await pos();
  await page.keyboard.insertText('Кислинка');
@@ -66,10 +68,16 @@ async function review(browser,width,standalone){
   await keyboard(338,0);
   await visible('portrait')
  }
+ // If the author edits an earlier line, do not jump to the end.
+ await field.evaluate(input=>{input.setSelectionRange(5,5);input.scrollTop=0});
+ await page.keyboard.insertText('спелого ');
+ await frame();
+ assert.equal(await field.evaluate(input=>input.selectionStart),13);
+ assert(await field.evaluate(input=>input.scrollTop<3),'keep the first line in view');
  await field.evaluate(input=>input.blur());
  await keyboard(760,0);
  assert(await page.locator('nav').isVisible());
- assert.equal(await field.inputValue(),'Вкус манго\n'.repeat(12)+'Кислинка');
+ assert.equal(await field.inputValue(),'Вкус спелого манго\n'+'Вкус манго\n'.repeat(11)+'Кислинка');
  assert.deepEqual(errors,[]);
  await page.close();
  console.log('PASS',width,standalone?'home screen':'browser','review stays visible through keyboard changes')

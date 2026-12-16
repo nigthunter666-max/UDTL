@@ -2770,6 +2770,9 @@ function fitWindow(){
   if(editing&&main.contains(focused)){
    const r=focused.getBoundingClientRect(),m=main.getBoundingClientRect();
    if(review){
+    // WebKit can leave the first line showing after a multiline paste.
+    // Never force an author editing an earlier line back to the end.
+    if(focused.selectionStart===focused.value.length)focused.scrollTop=focused.scrollHeight;
     const top=Math.max(m.top,offset+parseFloat(getComputedStyle(shell).paddingTop));
     const bottom=Math.min(m.bottom,offset+viewport.height);
     const gap=Math.min(40,Math.max(0,(bottom-top-r.height)/2));
