@@ -138,13 +138,32 @@ async function run(){
   await scan('4650243874201');await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),'Gorilla Energy Green Boost');
   console.log('PASS new energy drink, Russian search, mismatched package, first rating and offline rescan')
-  for(const [code,name,cat] of [['3067140044971','Leroux Chicorée Latte','Цикорий'],['4607160292328','Башспирт Белебеевская Перцовая','Настойки']]){
+  for(const [code,name,cat] of [
+   ['3067140044971','Leroux Chicorée Latte','Цикорий'],
+   ['4607160292328','Башспирт Белебеевская Перцовая','Настойки'],
+   ['4640001732652','Viola Elite Молоко 2,5%','Молоко'],
+   ['4660114240677','Архыз Vita негазированная','Вода'],
+   ['4610011501432','Добрый Кола Ваниль','Газированные напитки'],
+   ['4620001318803','Genesis Yellow Star','Энергетики']
+  ]){
    await p.reload();await p.locator('#launch').waitFor({state:'detached'});
    await scan(code);
    assert.equal(await p.textContent('.product-card h2'),name);
    assert.equal(await p.textContent('.product-cat'),cat);
    assert((await p.getAttribute('.product-card a','href')).endsWith('/'+code))
   }
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4601751025876');
+  const yogurt='Вкуснотеево Питьевой йогурт Черника';
+  assert.equal(await p.textContent('.product-card h2'),yogurt);
+  assert.equal(await p.textContent('.product-cat'),'Кисломолочные напитки');
+  await require('./scan.cjs').taste(p);
+  await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4601751026293');await p.waitForSelector('.drink-info');
+  assert.equal(await p.textContent('h1'),yogurt);
+  assert(await p.locator('#edit').isVisible());
+  console.log('PASS five Russian-market categories and shared rating on a second yogurt barcode');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4600494521218');
   assert.equal(await p.textContent('.product-card h2'),'Adrenaline Rush Джуси орандж');

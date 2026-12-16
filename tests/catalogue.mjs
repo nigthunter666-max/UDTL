@@ -68,6 +68,38 @@ for(const code of ['0815154026093','0815154022705','4800611000293','018085400080
  assert.equal((await seededProduct(gtin(code)))?.cat,energy.cat,code)
 }
 console.log('PASS energy expansion, Cyrillic search, verified exclusions and retained barcode links');
+// Compare the market filter, local text search and the scan result for each
+// type of label, including an entry missing a name in the upstream snapshot.
+for(const [cat,query,code] of [
+ ['Молоко','виола 2,5','4640001732652'],
+ ['Кисломолочные напитки','вкуснотеево черника','4601751025876'],
+ ['Кисломолочные напитки','станция молочная кефир','4607060503111'],
+ ['Вода','архыз vita негазированная','4660114240677'],
+ ['Энергетики','из лавки манго кокос','4670167512560'],
+ ['Газированные напитки','добрый кола ваниль','4610011501432']
+]){
+ const {name,cat:category}=await seededProduct(gtin(code));
+ assert.equal(category,cat);
+ const results=searchResults(query,{cat,ru:true});
+ assert(results.items.some(entry=>entry.code===code&&entry.name===name),query);
+ assert.deepEqual(searchResults(gtin(code),{ru:true}).items,[{code,cat,name}])
+}
+const ratingKey=async code=>ref(await seededProduct(gtin(code)));
+for(const [a,b] of [['4601751025876','4601751026293'],['4610011501432','4610011501388'],
+ ['4601241028424','4601241028660'],['4660114240677','4660114240691']]){
+ assert.equal(await ratingKey(a),await ratingKey(b))
+}
+for(const [a,b] of [['4640001732652','4640001732669'],['4601241028424','4601241028455'],
+ ['4670167512515','4670167512560'],['4660114240677','4660114240806']]){
+ assert.notEqual(await ratingKey(a),await ratingKey(b))
+}
+// Condensed milk, cheese sauce labelled as kefir and a battery brand
+// containing "Источник" are not drinks.
+for(const code of ['4602358256489','4780036864475','4607075949072']){
+ assert.equal(searchResults(code).total,0);
+ assert.equal(await seededProduct(gtin(code)),null)
+}
+console.log('PASS Russian-market scans, package grouping, fat content, flavour, sugar and carbonation');
 const codes=new Set(),products=new Set();
 const illustrated=new Map();
 let russia=0,inferred=0,reviewed=0,alternate=0,previous='';
