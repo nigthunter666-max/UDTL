@@ -41,6 +41,19 @@ async function screens(browser,width){
  assert.deepEqual(await all('.tile-data span'),['2 оценки','1 оценка']);
  assert.equal(await p.locator('.board-heading .category-still').count(),1);
  await p.click('#to-rank');
+ if(width===320){
+  await p.click('[data-cat="Кисломолочные напитки"]');
+  const larger=await p.addStyleTag({content:'html{font-size:20px!important}'});
+  const lines=await p.locator('.board-heading h1').evaluate(title=>{
+   const range=document.createRange();
+   range.setStart(title.firstChild,0);range.setEnd(title.firstChild,title.textContent.indexOf(' '));
+   return range.getClientRects().length
+  });
+  assert.equal(lines,1,'Scale the decoration before breaking a word');
+  await fit();
+  await larger.evaluate(el=>el.remove());
+  await p.click('#to-rank')
+ }
  await fit();
  await p.click('[data-scope="1"]');
  assert.deepEqual(await categories(),names.slice(1));

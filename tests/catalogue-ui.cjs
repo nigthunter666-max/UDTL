@@ -37,6 +37,20 @@ async function run(){
   await search.locator('[data-code]').first().waitFor({timeout:30000});
   assert.equal(await search.locator('[data-code]').count(),20);
   assert(await search.evaluate(d=>d.scrollWidth===d.clientWidth));
+  // At large print sizes keep the initial select legible and preserve
+  // the market control's accessible name even when its label is shortened.
+  await p.setViewportSize({width:320,height:660});
+  const enlarged=await p.addStyleTag({content:'html{font-size:20px!important}'});
+  const market=search.getByRole('button',{name:'Рынок РФ'});
+  assert.equal((await market.innerText()).trim(),'РФ');
+  assert(await search.locator('select').evaluate(e=>{
+   const ctx=document.createElement('canvas').getContext('2d');
+   const style=getComputedStyle(e);ctx.font=style.fontSize+' '+style.fontFamily;
+   return e.clientWidth>=ctx.measureText(e.selectedOptions[0].text).width+36
+  }));
+  await enlarged.evaluate(el=>el.remove());
+  await p.setViewportSize({width:390,height:844});
+  await search.locator('.market-label').waitFor();
   await search.getByText('Показать ещё').click();
   await p.waitForFunction(()=>document.querySelectorAll('#drink-search [data-code]').length===40);
   await search.getByText('Рынок РФ').click();

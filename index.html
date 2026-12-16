@@ -710,16 +710,21 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .collection-meta{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--dim);font-weight:540;margin:auto 5px 6px 6px}
 .collection-meta svg{width:16px;height:16px;flex:none}
 #matches .row{border-inline:1px solid var(--panel-edge)}
-.board-heading{display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;gap:12px}
-.board-heading h1{font-size:clamp(1.5rem,6.6vw,2rem);line-height:1.16;margin-bottom:6px;hyphens:auto}
-.board-heading .category-still{width:clamp(76px,29vw,122px);height:90px}
+.board-heading{display:flex;container-type:inline-size;align-items:center;justify-content:space-between;position:relative;isolation:isolate;gap:12px}
+.board-heading .grow{flex:1 0 min-content;max-width:calc(100% - 12px)}
+.board-heading h1{overflow-wrap:break-word;font-size:clamp(1.5rem,6.6vw,2rem);line-height:1.16;margin-bottom:6px;hyphens:auto}
+.board-heading .category-still{flex:0 1 auto;width:clamp(76px,29vw,122px);height:90px}
 .board-heading .category-still::before{inset:-12% 0;background:radial-gradient(ellipse 18% 50% at 82% 50%,color-mix(in srgb,var(--hue) 24%,transparent),transparent)}
 .board-head,.board-actions,.board-actions button{display:flex;align-items:center;gap:8px}
 .board-head,.board-actions{justify-content:space-between;flex-wrap:wrap}
 .board-head{font-size:.9375rem;font-weight:550;color:var(--dim);font-variant-numeric:tabular-nums}
-.board-actions{margin:12px 0 16px}
+.board-actions{margin:12px 0 16px;container-type:inline-size}
 .board-actions button{width:auto;min-height:44px;margin:0;font-size:.9375rem;border-radius:15px;padding:9px 13px}
 .board-actions .primary{margin-left:auto;justify-content:center}
+@container(max-width:16.5rem){
+ .board-heading h1{font-size:1.375rem}
+ .board-actions button{font-size:.875rem}
+}
 #hide-empty{background:none;color:var(--dim);padding-inline:0}
 #hide-empty i{display:flex;align-items:center;flex:none;width:38px;height:24px;border-radius:24px;padding:3px;background:var(--dim)}
 #hide-empty i:after{content:'';display:block;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 4px #0002}
@@ -753,11 +758,12 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  font-size:1rem;font-weight:700;letter-spacing:-.012em;line-height:1.3;text-wrap:pretty;
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere
 }
-.tile-data,.category-data{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--dim);font-size:.875rem;line-height:1.4;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile-data,.category-data{display:flex;column-gap:var(--separator,16px);overflow:hidden;align-items:baseline;flex-wrap:wrap;color:var(--dim);font-size:.875rem;line-height:1.4;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums;margin-top:4px}
 .tile-data>*,.category-data>*{white-space:nowrap}
 .tile-data small{color:var(--blue);font-size:inherit;font-weight:740}
 .tile-data small:after{content:" из 100";color:var(--dim);font-weight:500}
-.tile-data span:before,.category-data span:before{content:"·";padding-inline:6px}
+.tile-data span,.category-data span{position:relative}
+.tile-data span:before,.category-data span:before{content:"·";position:absolute;right:100%;width:var(--separator,16px);text-align:center}
 .tile>svg{width:15px;height:15px;color:var(--dim)}
 .tier-gap{display:grid;grid-template-rows:1fr;overflow:hidden;margin-bottom:12px}
 .tier-row.vacant{align-self:start;align-items:center;gap:14px;margin:0;min-height:0;background:none;color:var(--dim)}
@@ -776,8 +782,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 @media(max-width:370px){
  .tile{padding:10px;gap:9px;grid-template-columns:52px minmax(0,1fr) 10px}
  .tile-title{font-size:.9375rem}
- .tile-data,.category-data{font-size:.8125rem}
- .tile-data span:before,.category-data span:before{padding-inline:4px}
+ .tile-data,.category-data{font-size:.8125rem;--separator:12px}
  .tile .medal{left:5px;top:calc(50% - 31px)}
 }
 @media(min-width:800px){.collections{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -896,10 +901,11 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .catalogue-actions button,.catalogue-filters button,.match-catalogue{display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px;background:var(--ice);color:var(--blue);font-size:15px;font-weight:650;border-radius:16px}
 .catalogue-actions svg{width:20px;height:20px}
 #drink-search{height:min(88dvh,calc(690px + env(safe-area-inset-bottom,0px)))}
-.catalogue-filters{margin:0 16px}
+.catalogue-filters{margin:0 16px;container-type:inline-size}
+@container(max-width:16.5rem){.catalogue-filters .market-label{display:none}}
 .catalogue-filters select{
  flex:1;min-width:0;margin:0;font-size:1rem;min-height:44px;padding:8px 10px;
- background-color:var(--paper);border:1px solid var(--panel-edge);border-radius:14px
+ background-color:var(--paper);border:1px solid var(--panel-edge);border-radius:14px;text-overflow:ellipsis
 }
 .catalogue-filters button{width:auto;flex:none;padding:0 12px;font-size:.875rem;gap:6px;border-radius:14px}
 .catalogue-filters button svg{height:16px;width:16px;border:1.5px solid currentColor;border-radius:5px;stroke:transparent}
@@ -5575,10 +5581,10 @@ function browseDrinks(initial=''){
  dialog.id='drink-search';dialog.setAttribute('aria-labelledby','search-title');
  dialog.innerHTML='<div class="picker-head"><h2 id="search-title">Каталог напитков</h2>'+
   '<button class="dismiss" aria-label="Закрыть" autofocus>'+xIcon+'</button></div>'+
-  '<label class="picker-search">'+searchMark+'<input type="search" enterkeyhint="search" maxlength="90" placeholder="Название, вкус или штрихкод" aria-label="Поиск напитка"></label>'+
+  '<label class="picker-search">'+searchMark+'<input type="search" enterkeyhint="search" maxlength="90" placeholder="Название или код" aria-label="Поиск напитка"></label>'+
   '<div class="catalogue-filters"><select aria-label="Категория"><option value="">Все категории</option>'+
   categories.filter(c=>!approvedNames.has(c)).sort((a,b)=>a.localeCompare(b,'ru')).map(c=>'<option>'+esc(c)+'</option>').join('')+
-  '</select><button aria-pressed="false" title="По данным магазинов, производителей и Open Food Facts или по бренду и названию из справочника штрихкодов">'+glyph('M5 12l5 5L19 7')+'Рынок РФ</button></div>'+
+  '</select><button aria-pressed="false" aria-label="Рынок РФ" title="По данным магазинов, производителей и Open Food Facts или по бренду и названию из справочника штрихкодов">'+glyph('M5 12l5 5L19 7')+'<span class="market-label">Рынок </span>РФ</button></div>'+
   '<small role="status">Загружаем каталог…</small><div class="picker-list"></div>'+
   '<small>Выбери код с упаковки и отсканируй его.<br>UDTL, Barcode-list и Open Food Facts · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a></small>';
  const input=dialog.querySelector('input'),cat=dialog.querySelector('select'),ru=dialog.querySelector('[aria-pressed]');
@@ -5607,7 +5613,7 @@ function browseDrinks(initial=''){
   list.removeAttribute('aria-busy');
   const codes=plural(data.total,'код','кода','кодов').replace(/^\d+/,data.total.toLocaleString('ru-RU'));
   const filtered=cat.value||ru.getAttribute('aria-pressed')==='true';
-  status.textContent=data.total?(input.value.trim()||filtered?'Найдено · ':'В каталоге · ')+codes:'Совпадений нет';
+  status.textContent=data.total?(input.value.trim()||filtered?'Найдено · ':'В поиске · ')+codes:'Совпадений нет';
   if(!data.offset){
    appear?.cancel();
    list.replaceChildren();list.scrollTop=0;
