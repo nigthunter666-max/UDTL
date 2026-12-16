@@ -1,6 +1,6 @@
 import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 
-import {seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.mjs';
+import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.mjs';
 import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
 import {gtin,identify,photoURL,archiveURL} from './product.mjs';
@@ -75,7 +75,8 @@ export async function resolveCode(input,store,context) {
   if(input?.op==='misses'){
     if(!await context?.isModerator?.())return {error:'forbidden'};
     if(!context.misses)return {error:'unavailable'};
-    return context.misses.page(input.page)
+    const page=await context.misses.page(input.page);
+    return page.error?page:{...page,revision:catalogueRevision}
   }
   if(context&&['status','suggest','queue','approve','reject'].includes(input?.op)){
     const result=await catalogueRequest(input,store,context);

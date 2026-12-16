@@ -242,6 +242,51 @@ async function run(){
    assert(await p.locator('#edit').isVisible())
   }
   console.log('PASS Russian Zero search, classic mismatch, white alias credit, saved rating and both variants after reload');
+  // The browser snapshot can be newer than the barcode function.
+  // Emulate an older server without giving the browser a signed product.
+  const failedCode='4680232932629';
+  const misses=[
+   ['0'+failedCode,27,'not_found'],['04690363226269',12,'not_found'],
+   ['00000096385074',9,'no_photo'],['00036000291452',3,'not_found']
+  ].map(([code,hits,reason])=>({code,hits,reason,day:'2026-12-16'}));
+  let old=false,synced=false;
+  await p.route('**/_stage/fn',async route=>{
+   const {args,name}=route.request().postDataJSON();
+   if(name!=='drink-barcode')return route.fallback();
+   const respond=data=>route.fulfill({json:{data}});
+   if(args.op==='misses')return respond(old?{error:'invalid_code'}:{items:misses,more:false,revision:'a'.repeat(64)});
+   if(!synced&&args.code===failedCode){
+    if(args.op==='lookup')return respond({drink:null});
+    if(args.op==='product')return respond({error:'not_found'})
+   }
+   return route.fallback()
+  });
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan(failedCode);
+  await p.getByText(/В каталоге есть «Lit Energy Лайм-юдзу»/).waitFor();
+  assert(await p.locator('#scan-action').isVisible());
+  assert(await p.locator('#suggest-product').isHidden());
+  assert.equal(await p.locator('.product-card').count(),0);
+  await shot('scanner-known');
+  synced=true;
+  await p.click('#scan-action');
+  assert.equal(await p.textContent('.product-card h2'),'Lit Energy Лайм-юдзу');
+  assert.equal(await p.textContent('.product-cat'),'Энергетики');
+  await shot('scanner-synced');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await p.click('nav [data-tab="3"]');await p.click('#catalogue-queue');
+  await p.click('#show-misses');await p.waitForSelector('#copy-priority');
+  assert.match(await p.innerText('#misses-status'),/2 из 4.*различаются/);
+  assert.match(await p.innerText('#misses-list'),/Уже на сайте · Lit Energy Лайм-юдзу/);
+  assert.match(await p.innerText('#misses-list'),/Нет фото/);
+  assert(await p.locator('#misses-actions').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot('misses-focus');
+  await p.click('#copy-priority');
+  await p.waitForFunction(async()=>await navigator.clipboard.readText()==='GTIN\tЗапросы\n4690363226269\t12\n0036000291452\t3');
+  old=true;await p.click('#misses-reload');
+  await p.getByText(/Сканер пока не поддерживает/).waitFor();
+  assert(await p.locator('#copy-priority').isHidden());
+  console.log('PASS scanner disagreement, no duplicate proposal, ranked selection, photo exclusion and legacy server');
   assert.deepEqual(errors,[]);
   console.log('PASS isolated mobile search, required scan, cutout and original, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}

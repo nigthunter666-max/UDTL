@@ -27,7 +27,7 @@ const litFlavours=new Map([
  ['малина','Raspberry'],['персик','Peach Mango'],['черника','Blueberry'],
  ['цитрусовый удар','Citrus Punch'],['Blueberry Donut','Черничный пончик']
 ].map(([alias,name])=>[spelling(alias),spelling(name)]));
-const yuzuNames=new Set(['юдзу сушняк','сушняк'].map(spelling));
+const yuzuNames=new Set(['юдзу сушняк','юджу сушняк','юзу сушняк','сушняк'].map(spelling));
 function queryKey(term){
  const q=spelling(term).replace(/^litenerzhi/,'litenergy');
  // The campaign name is commonly used without the brand.
@@ -85,14 +85,32 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
  const items=groups.flat().slice(offset,offset+limit).map(({code,name,cat})=>({code,name,cat}));
  return {items,total,offset}
 }
+// Cross-check one failed scan or one moderation page. Only unpack the
+// ranges containing those GTINs. Never perform a prefix or name search.
+export async function exactCodes({blocks,upperBounds,categories},codes){
+ const ranges=new Map();
+ return Promise.all(codes.map(async code=>{
+  if(typeof code!=='string'||!/^(?:\d{8}|\d{12,14})$/.test(code))return null;
+  const id=code.padStart(14,'0'),i=upperBounds.findIndex(end=>end>=id);
+  if(i<0)return null;
+  if(!ranges.has(i))ranges.set(i,unpack(blocks[i]));
+  const row=(await ranges.get(i)).find(([number])=>number.padStart(14,'0')===id);
+  return row?{code:row[0],cat:categories[row[1]],name:row[2]}:null
+ }))
+}
 if(typeof self!=='undefined'&&typeof document==='undefined'){
- let snapshot;
+ let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.82.0',import.meta.url))
-    .then(res=>res.json()).then(buildIndex);
-   const rows=await snapshot;
-   self.postMessage({...search(rows,data),id:data.id})
-  }catch{snapshot=null;self.postMessage({id:data.id,error:true})}
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.82.1',import.meta.url))
+    .then(res=>res.json());
+   if(data.codes){
+    const file=await snapshot;
+    self.postMessage({matches:await exactCodes(file,data.codes),revision:file.revision});
+    return
+   }
+   index??=snapshot.then(buildIndex);
+   self.postMessage({...search(await index,data),id:data.id})
+  }catch{snapshot=index=null;self.postMessage({id:data.id,error:true})}
  }
 }

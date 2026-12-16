@@ -56,7 +56,7 @@ async function formats(browser,width){
  await p.setInputFiles('#scan-photo',png('qrurl'));await p.getByText(/Товарный код не найден/).waitFor();
  assert.equal(await p.evaluate(()=>seen.length),0);
  assert(await p.locator('#scan-read').isHidden());
- await p.setInputFiles('#scan-photo',png('ean8'));await p.getByText(/Товара пока нет/).waitFor();
+ await p.setInputFiles('#scan-photo',png('ean8'));await p.getByText(/Сканер не нашёл эту упаковку/).waitFor();
  assert.equal(await p.evaluate(()=>seen.at(-1).code),'96385074');
  assert.equal(await p.innerText('#scan-read strong'),'96385074');
  assert(await p.locator('#scan-action').isHidden());

@@ -6,6 +6,24 @@ import {pathToFileURL} from 'node:url';
 import {publicCode} from '../../supabase/functions/drink-barcode/misses.mjs';
 import {seededProduct} from '../../supabase/functions/drink-barcode/seed.mjs';
 
+// Accept either a plain list of numbers or the moderator's two-column
+// selection. Repeated copies of a page must not inflate demand.
+export function readSelection(text){
+ const raw=text.trim();
+ if(!raw)throw Error('Empty code list');
+ const [header,...lines]=raw.split(/\r?\n/);
+ if(header!=='GTIN\tЗапросы')return raw.split(/\s+/).map(code=>({code}));
+ if(!lines.length)throw Error('Empty selection');
+ const totals=new Map();
+ for(const line of lines){
+  const [number,hits,...extra]=line.split('\t');
+  const code=publicCode(number);
+  if(!code||extra.length||!/^[1-9]\d*$/.test(hits)||!Number.isSafeInteger(+hits))throw Error('Invalid selection row');
+  totals.set(code,Math.max(totals.get(code)||0,+hits))
+ }
+ return [...totals].map(([code,hits])=>({code,hits})).sort((a,b)=>b.hits-a.hits)
+}
+
 export function matchCodes(values){
  const results=new Map();
  for(const number of values){
@@ -60,9 +78,10 @@ export function matchCodes(values){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const [list,...paths]=process.argv.slice(2);
- if(!list||!paths.length)throw Error('Usage: node tools/catalogue/match.mjs codes.txt source [...]');
- const input=readFileSync(list,'utf8').trim().split(/\s+/);
- const matches=matchCodes(input);
+ if(!list)throw Error('Usage: node tools/catalogue/match.mjs codes.txt [source ...]');
+ const input=readSelection(readFileSync(list,'utf8'));
+ const hits=new Map(input.map(item=>[item.code,item.hits]));
+ const matches=matchCodes(input.map(item=>item.code));
  for(const path of paths)await matches.file(path);
- for await(const row of matches.rows())console.log(JSON.stringify(row))
+ for await(const row of matches.rows())console.log(JSON.stringify({...row,hits:hits.get(row.code)}))
 }

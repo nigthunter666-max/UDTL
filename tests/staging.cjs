@@ -49,7 +49,7 @@ async function run(){
   });
   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
   await first.setInputFiles('#scan-photo','tests/fixtures/upca.png');
-  await first.getByText(/Товара пока нет в каталоге/).waitFor();
+  await first.getByText(/Сканер не нашёл эту упаковку/).waitFor();
   assert.equal(await first.innerText('#scan-read strong'),'036000291452');
   assert.ok(lookups.includes('lookup'));
   lookups.length=0;

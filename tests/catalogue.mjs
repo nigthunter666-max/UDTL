@@ -9,7 +9,7 @@ import data from '../supabase/functions/drink-barcode/catalogue.json' with {type
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
 import {retail,byCategory} from '../tools/catalogue/retail.mjs';
 import {supplement} from '../tools/catalogue/supplement.mjs';
-import {buildIndex,search} from '../scanner/catalogue.mjs';
+import {buildIndex,search,exactCodes} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
@@ -21,6 +21,12 @@ assert.equal(data.revision,createHash('sha256').update(JSON.stringify([data.cate
 assert.equal(new Set(data.files).size,data.files.length);
 assert(data.files.length>0&&data.files.every(file=>typeof file==='string'&&file));
 console.log('PASS drink-barcode source size budget',bytes);
+// The diagnostic lookup sees scan-only packaging but never guesses a
+// flavour from the prefix of a shorter valid code.
+const checks=['4680232932629','04680232932629','14680232930035','46007742','4690363226269','468023293'];
+const exact=await exactCodes(data,checks);
+assert.deepEqual(exact.slice(0,4).map(row=>row.code),['4680232932629','4680232932629','14680232930035','46007742']);
+assert.deepEqual(exact.slice(4),[null,null]);
 const rows=await buildIndex(data);
 assert.equal(rows.length,data.stats.codes);
 const searchResults=(query,filters={})=>search(rows,{query,...filters});
@@ -132,6 +138,7 @@ for(const [cat,query,code] of [
  ['Энергетики','лит энержи турбо','4680232932506'],
  ['Энергетики','Лит Энерджи Юдзу-Сушняк','4680232932629'],
  ['Энергетики','юдзу сушняк','4680232932629'],
+ ['Энергетики','Юджу Сушняк','4680232932629'],
  ['Энергетики','сушняк','4680232932629'],
  ['Энергетики','лайм-юдзу','4680232932629'],
  ['Газированные напитки','черноголовка чудо колокольчик','46020857'],

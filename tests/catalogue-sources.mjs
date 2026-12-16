@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {matchCodes} from '../tools/catalogue/match.mjs';
+import {matchCodes,readSelection} from '../tools/catalogue/match.mjs';
 import {retail} from '../tools/catalogue/retail.mjs';
 const a='4690228017834',box='4690228017841',b='4660214330292',c='4607017055434',missing='4690363226269';
 const batch=matchCodes([a,'0'+a,box,b,c,missing]);
@@ -32,3 +32,12 @@ assert.equal(retail.get(id).code,water);
 assert.equal(links[0].candidates[0].url,retail.get(id).source);
 assert.match(retail.get(id).source,/\/barcode-04630171620071\//);
 console.log('PASS isolated supplier, manufacturer, shop and directory matching, duplicate labels and pack warnings')
+
+const header='GTIN\tЗапросы\n';
+assert.deepEqual(readSelection(a+' '+b+'\n'),[{code:a},{code:b}]);
+assert.deepEqual(readSelection(header+a+'\t3\n0'+a+'\t4\n'+b+'\t9\r\n'),[
+ {code:'0'+b,hits:9},{code:'0'+a,hits:4}
+]);
+for(const line of [a+'\t-1',b+'\t0',b+'\t3\tuser','4690363226268\t1',b+'\t999999999999999999'])
+ assert.throws(()=>readSelection(header+line),/Invalid/);
+console.log('PASS ranked scan misses, deduplication and plain code selection')
