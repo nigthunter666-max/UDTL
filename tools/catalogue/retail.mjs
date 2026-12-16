@@ -30,7 +30,8 @@ for(const [code,cat,name,source] of records){
     name.length>90||catalogueEntry({cat,name}).name!==name||ref({cat,name}).endsWith(':')||
     /[<>]|\[UDTL|https?:|�/i.test(name))throw Error('Check retail label '+code);
  const off='https://world.openfoodfacts.org/product/'+code;
- const barcodeList='https://barcode-list.ru/barcode/RU/barcode-'+code+'/'+encodeURIComponent('Поиск.htm');
- if(source!==off&&source!==barcodeList&&!sources.some(pattern=>pattern.test(source)))throw Error('Check source '+source);
+ // The directory may list an EAN under its zero-padded GTIN-14.
+ const barcodeList=number=>'https://barcode-list.ru/barcode/RU/barcode-'+number+'/'+encodeURIComponent('Поиск.htm');
+ if(source!==off&&source!==barcodeList(code)&&source!==barcodeList(id)&&!sources.some(pattern=>pattern.test(source)))throw Error('Check source '+source);
  retail.set(id,{code,cat,name,source,art})
 }

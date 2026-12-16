@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {matchCodes} from '../tools/catalogue/match.mjs';
+import {retail} from '../tools/catalogue/retail.mjs';
 const a='4690228017834',box='4690228017841',b='4660214330292',c='4607017055434',missing='4690363226269';
 const batch=matchCodes([a,'0'+a,box,b,c,missing]);
 assert.throws(()=>matchCodes(['4690363226268']),/Invalid/);
@@ -19,4 +20,15 @@ assert.equal(rows[1].current,null);
 assert.equal(rows[2].current,'Aziano Apple без сахара');
 assert.equal(rows[3].current,'VIPS Клубника-лаванда');
 assert.equal(rows[4].current,null);
+// The directory lists this EAN-13 in its padded form. Retain the source
+// number in the link while matching either scan to the same entry.
+const water='4630171620071',id='0'+water;
+const padded=matchCodes([water,id]);
+padded.card(JSON.stringify(['https://barcode-list.ru/barcode/RU/','вода',[[id,'Жемчужина Крыма']]]));
+const links=await Array.fromAsync(padded.rows());
+assert.equal(links.length,1);
+assert.equal(links[0].code,id);
+assert.equal(retail.get(id).code,water);
+assert.equal(links[0].candidates[0].url,retail.get(id).source);
+assert.match(retail.get(id).source,/\/barcode-04630171620071\//);
 console.log('PASS isolated supplier, manufacturer, shop and directory matching, duplicate labels and pack warnings')
