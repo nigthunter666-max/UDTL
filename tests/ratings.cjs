@@ -38,6 +38,7 @@ function mock(entries20) {
       if(name==='udtl_avatars')return {data:null};
       if(name==='udtl_delete_review'){
         window.writes++;
+        if(window.holdRemoval)await window.holdRemoval;
         if(window.mode==='error')return {error:Error('offline')};
         if(window.mode==='unsupported')return {error:{message:'unavailable',code:'PGRST202'}};
         if(window.mode==='stale')return {data:structuredClone({...state,deleted:args.image})};

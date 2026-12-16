@@ -44,12 +44,14 @@ async function run(browser){
   assert.equal(await page.textContent('.line b'),'73,3 из 100')
  }
  assert.equal(await writes(page),4);
+ assert.equal(await page.locator('#toast.post-removed').count(),0);
  assert.equal(await page.evaluate(()=>window.effects),0);
  await page.evaluate(()=>window.mode='lost');
  await page.click('#delete-review');await page.click('#confirm-removal');
  await page.locator('#delete-review').waitFor({state:'detached'});
  assert.equal(await page.evaluate(()=>window.effects),0,'skip motion when motion is reduced');
  assert.equal(await writes(page),5,'no automatic retry after lost acknowledgment');
+ assert.equal(await page.textContent('#toast.post-removed'),'пост дизентигрирован');
  assert.equal(await page.textContent('.line b'),'70 из 100');
  assert.match(await page.textContent('.drink-info'),/2 оценки/);
  assert.equal(await page.textContent('#edit'),'Оценить напиток');
@@ -61,7 +63,7 @@ async function run(browser){
  assert.deepEqual(errors,[]);await page.close();
  console.log('PASS cancellation, unavailable server, stale response, conflict, interrupted request, new cover, score, history and remaining reviews');
 
- for(const mode of ['edit','explicit','grade','changed']){
+ for(const mode of ['live','edit','explicit','grade','changed']){
   const {page,errors}=await card(browser,390,mode==='grade'?[xpTea,other]:rows);
   let button='#delete-review';
   if(mode==='edit'){
@@ -76,7 +78,38 @@ async function run(browser){
   }
   if(mode==='grade')assert.equal(await page.getAttribute(button,'aria-label'),'Удалить оценку');
   if(mode==='changed')await page.evaluate(()=>window.mode='changed');
+  if(mode==='live')await page.evaluate(()=>{
+   window.holdRemoval=new Promise(resolve=>window.releaseRemoval=resolve);
+   window.originalPost=document.getElementById('delete-review').closest('.review');
+   window.originalPhoto=window.originalPost.querySelector('img[data-photo]')
+  });
   await page.click(button);await page.click('#confirm-removal');
+  if(mode==='live'){
+   await page.waitForFunction(()=>window.writes===1);
+   await page.keyboard.press('Escape');
+   assert(await page.isVisible('#remove-dialog[open][aria-busy=true]'));
+   assert(await page.isDisabled('#confirm-removal'));
+   assert.equal(await page.locator('.review-removal,#toast.post-removed').count(),0);
+   assert(await page.evaluate(()=>document.querySelector('main').contains(window.originalPost)));
+   await page.evaluate(()=>{
+    const dialog=document.querySelector('#remove-dialog');
+    window.handoff={};
+    const observer=new MutationObserver(()=>{
+     const post=dialog.querySelector('.toss-post .review');
+     if(post){
+      window.handoff.sameNode=post===window.originalPost;
+      window.handoff.samePhoto=!!window.originalPhoto&&post.contains(window.originalPhoto)
+     }
+     if(dialog.classList.contains('closing')){
+      window.handoff.replaced=!!document.querySelector('main #edit')&&!document.querySelector('main #delete-review');
+      window.handoff.covered=dialog.open&&!!dialog.querySelector('.review-removal');
+      observer.disconnect()
+     }
+    });
+    observer.observe(dialog,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    window.releaseRemoval()
+   })
+  }
   if(mode==='changed'){
    await page.getByText('Отзыв изменён в другой вкладке').waitFor();
    assert.equal(await writes(page),0)
@@ -85,12 +118,16 @@ async function run(browser){
    assert.equal(await page.evaluate(()=>document.querySelector('main').inert),true);
    await page.getByText('Оценить напиток',{exact:true}).waitFor();
    await page.locator('.review-removal').waitFor({state:'detached'});
+   if(mode==='live')assert.deepEqual(await page.evaluate(()=>window.handoff),
+    {sameNode:true,samePhoto:true,replaced:true,covered:true});
+   assert.equal(await page.textContent('#toast'),mode==='grade'?'Оценка удалена':'пост дизентигрирован');
+   assert.equal(await page.locator('.post-flight,#remove-dialog').count(),0);
    assert.equal(await page.textContent('.line b'),mode==='grade'?'100 из 100':'70 из 100');
    assert.equal(await writes(page),1)
   }
   assert.deepEqual(errors,[]);await page.close()
  }
- console.log('PASS explicit deletion from editor, rating without text and newer review in another tab')
+ console.log('PASS continuous modal, actual post and image, confirmed toast, editor, rating without text and concurrent edit')
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
