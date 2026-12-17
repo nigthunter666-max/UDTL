@@ -2,7 +2,7 @@
 // rewards use the server's first-save time, never a mutable edit timestamp.
 const udtlXP=(()=>{
  const thresholds=[0,40,100,180,270,370,480,600,740,900,1080,1280,1500,1740,2000,2280,2580,2900,3240,3600];
- const rates={drinks:20,reviews:10,categories:40,photos:10,added:30,comparisons:60,shared:30,lucky:20,daily:80,weekly:100,streaks:60};
+ const rates={drinks:20,reviews:10,categories:40,photos:10,added:30,comparisons:60,shared:30,lucky:20,daily:80,weekly:100,streaks:60,challenge:75};
  const goals={daily:3,weekly:10,streaks:3};
  const rotation=['Газированные напитки','Чай','Соки','Кофе','Смузи','Вода','Молочные коктейли','Какао','Морсы','Квас'];
  const day=ms=>Math.floor((ms+3*3600000)/86400000); // Midnight in Moscow
@@ -16,39 +16,58 @@ const udtlXP=(()=>{
   {name:'В деталях',goal:6,detail:'Оцени шесть напитков в одной категории'},
   {name:'Ритм недели',goal:4,detail:'Оценивай напитки в четыре разных дня'}
  ];
- function challenge(rows,now){
-  const current=week(day(now)),weeks=new Map(),stamps=new Map(),seen=new Set();
+ // Every award uses the run at its first confirmed day. Never multiply a
+ // stored balance, count a second rating as a new day, or let edits move a day.
+ const tiers=[1,1.5,2,2.5,3];
+ const multiplier=run=>tiers[Math.min(tiers.length-1,Math.floor(run/goals.streaks))];
+ const reward=(key,factor)=>Math.round(rates[key]*(key==='photos'?1:factor));
+ function calendar(rows,now){
+  const today=day(now),current=week(today),weeks=new Map(),days=new Map();
+  const events=[],seen=new Set();
   for(const {cat,d,r} of rows){
-   const t=r.xpMeta?.first;
-   if(!Number.isSafeInteger(t)||t<=0||t>now||r.xpMeta.repeat)continue;
    const key=cat+':'+d.id;
-   if(seen.has(key))continue;
+   if(seen.has(key)||r.xpMeta?.repeat)continue;
    seen.add(key);
-   const stamp=day(t),w=week(stamp);
-   stamps.set(stamp,Math.min(t,stamps.get(stamp)??t));
-   if(w<challengeStart)continue;
-   if(!weeks.has(w))weeks.set(w,{cats:new Map(),days:new Set(),depth:0});
-   const group=weeks.get(w),n=(group.cats.get(cat)||0)+1;
-   group.cats.set(cat,n);group.depth=Math.max(group.depth,n);group.days.add(stamp)
+   const t=r.xpMeta?.first;
+   const at=Number.isSafeInteger(t)&&t>0&&t<=now?t:0;
+   events.push({cat,d,r,at})
   }
-  function task(w){
-   const i=((w-challengeStart)%3+3)%3,data=weeks.get(w);
-   const count=data?[data.cats.size,data.depth,data.days.size][i]:0;
-   return {...challenges[i],count}
+  events.sort((a,b)=>a.at-b.at);
+  const streakDates=[],wonDays=[];
+  let previous=null,run=0;
+  const task=w=>challenges[((w-challengeStart)%3+3)%3];
+  function progress(w){
+   const q=task(w),group=weeks.get(w);
+   if(!group)return 0;
+   return [group.cats.size,group.depth,group.days.size][challenges.indexOf(q)]
   }
-  const streakDates=[];
-  let previous=null,run=0,won=0;
-  for(const [stamp,at] of [...stamps].sort((a,b)=>a[0]-b[0])){
-   run=previous===stamp-1?run+1:1;
-   if(run>streakDates.length)streakDates.push(at);
-   previous=stamp
+  for(const event of events){
+   if(!event.at)continue;
+   const stamp=day(event.at),w=week(stamp);
+   if(!days.has(stamp)){
+    run=previous===stamp-1?run+1:1;
+    previous=stamp;
+    if(run>streakDates.length)streakDates.push(event.at);
+    days.set(stamp,{run,count:0,factor:multiplier(run)})
+   }
+   const record=days.get(stamp);
+   event.stamp=stamp;record.count++;
+   if(!weeks.has(w))weeks.set(w,{cats:new Map(),days:new Set(),count:0,depth:0});
+   const group=weeks.get(w),n=(group.cats.get(event.cat)||0)+1;
+   group.cats.set(event.cat,n);group.depth=Math.max(group.depth,n);group.days.add(stamp);
+   if(++group.count===goals.weekly)group.weekly=stamp;
+   if(w>=challengeStart&&group.completed===undefined&&progress(w)>=task(w).goal){
+    group.completed=stamp;wonDays.push(stamp)
+   }
   }
-  for(const w of weeks.keys()){
-   const q=task(w);
-   if(q.count>=q.goal)won++
-  }
-  return {...task(current),won,streakDates}
+  const streak=previous===null||previous<today-1?0:run;
+  const daily=days.get(today)?.count||0;
+  const tasks={day:today,category:lucky(today),daily,weekly:weeks.get(current)?.count||0,streak,
+   factor:multiplier(streak),nextFactor:multiplier(streak+Number(!daily))};
+  const quest={...task(current),count:progress(current),won:wonDays.length,streakDates};
+  return {events,days,weeks,wonDays,tasks,quest}
  }
+ function challenge(rows,now){return calendar(rows,now).quest}
  const levelStart=n=>thresholds[n-1];
  function levelAt(xp){
   let level=1;
@@ -60,48 +79,51 @@ const udtlXP=(()=>{
   const found=/^По сравнению с «([^»]{1,100})»\s+([\s\S]*)$/u.exec(text);
   return found?{name:found[1],length:(found[2].match(/\p{L}/gu)||[]).length}:null
  }
- function calculate(rows,now,canonical,history=rows){
-  const today=day(now),counts=new Map(),days=new Map(),weeks=new Map(),rated=new Set(),pairs=new Set();
+ function calculate(rows,now,canonical,history=rows,grants=[]){
+  const {events,days,weeks,wonDays,tasks,quest}=calendar(rows,now);
+  const counts=new Map(),rated=new Set(),pairs=new Set();
   const totals=Object.fromEntries(Object.keys(rates).map(k=>[k,0]));
+  const lastReward={};
+  let xp=0,boost=0;
+  const factor=stamp=>days.get(stamp)?.factor??1;
+  function give(key,stamp){
+   const points=reward(key,factor(stamp));
+   totals[key]++;
+   lastReward[key]=points;
+   boost+=points-rates[key];xp+=points
+  }
   totals.depth=0;
-  // The comparison may reference an older drink. Only a new review earns XP.
   for(const {cat,d} of history)rated.add(cat+':'+d.id);
-  for(const {cat,r} of rows){
-   totals.drinks++;
+  for(const {cat,d,r,stamp} of events){
+   give('drinks',stamp);
    const n=(counts.get(cat)||0)+1;
    counts.set(cat,n);totals.depth=Math.max(totals.depth,n);
-   if(r.retained?.reviewed||r.body?.trim())totals.reviews++;
-   const meta=r.xpMeta;
-   if(meta?.own===true)totals.photos++;
-   if(meta?.added===true)totals.added++;
-   if(meta?.shared===true)totals.shared++;
-   if(!Number.isSafeInteger(meta?.first)||meta.first<=0||meta.first>now)continue;
-   const stamp=day(meta.first),w=week(stamp);
-   if(lucky(stamp)===cat)totals.lucky++;
-   days.set(stamp,(days.get(stamp)||0)+1);
-   weeks.set(w,(weeks.get(w)||0)+1)
-  }
-  totals.categories=counts.size;
-  for(const {cat,d,r} of rows){
+   if(n===1)give('categories',stamp);
+   if(r.retained?.reviewed||r.body?.trim())give('reviews',stamp);
+   if(r.xpMeta?.own===true)give('photos',stamp);
+   if(r.xpMeta?.added===true)give('added',stamp);
+   if(r.xpMeta?.shared===true)give('shared',stamp);
+   if(stamp!==undefined&&lucky(stamp)===cat)give('lucky',stamp);
    const ref=r.retained?.comparisonId?{name:r.retained.comparisonId,length:20}:comparison(r.body);
    if(!ref||ref.length<20)continue;
    const other=canonical(cat,ref.name);
    if(other.cat!==cat||other.id===d.id||!rated.has(cat+':'+other.id))continue;
-   pairs.add(JSON.stringify([cat,...[d.id,other.id].sort()]))
+   const pair=JSON.stringify([cat,...[d.id,other.id].sort()]);
+   if(!pairs.has(pair)){pairs.add(pair);give('comparisons',stamp)}
   }
-  totals.comparisons=pairs.size;
-  let previous=null,run=0;
-  for(const stamp of [...days.keys()].sort((a,b)=>a-b)){
-   if(days.get(stamp)>=goals.daily)totals.daily++;
-   run=previous===stamp-1?run+1:1;
-   if(run%goals.streaks===0)totals.streaks++;
-   previous=stamp
+  for(const [stamp,{count,run}] of days){
+   if(count>=goals.daily)give('daily',stamp);
+   if(run%goals.streaks===0)give('streaks',stamp)
   }
-  for(const count of weeks.values())if(count>=goals.weekly)totals.weekly++;
-  const streak=previous===null||previous<today-1?0:run;
-  const tasks={day:today,category:lucky(today),daily:days.get(today)||0,weekly:weeks.get(week(today))||0,streak};
-  const xp=Object.keys(rates).reduce((sum,k)=>sum+totals[k]*rates[k],0);
-  return {totals,tasks,xp}
+  for(const {weekly} of weeks.values())if(weekly!==undefined)give('weekly',weekly);
+  for(const stamp of wonDays)give('challenge',stamp);
+  // Only dated non-photo grants enter here. Their base is in xpBonus already.
+  for(const {at,points} of grants){
+   if(!Number.isSafeInteger(at)||at<=0||at>now||!Number.isSafeInteger(points)||points<=0)continue;
+   const extra=Math.round(points*factor(day(at)))-points;
+   xp+=extra;boost+=extra
+  }
+  return {totals,tasks,quest,xp,boost,lastReward,dayFactors:new Map([...days].map(([d,r])=>[d,r.factor]))}
  }
- return {rates,goals,challenge,levelStart,levelAt,calculate,comparison,comparePrefix,day,lucky}
+ return {rates,goals,tiers,reward,multiplier,challenge,levelStart,levelAt,calculate,comparison,comparePrefix,day,lucky}
 })();

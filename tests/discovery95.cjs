@@ -91,7 +91,8 @@ async function visit(host,small){
   if(!prior){
    assert.equal(await p.locator('[data-award]').count(),15);
    assert.equal(await p.locator('.photo-medals [data-goal]').count(),5);
-   assert.match(await p.innerText('#open-challenge'),/75 XP/);
+   await p.waitForSelector('#streak-open');
+   assert.match(await p.innerText('#open-challenge'),/XP/);
   }
   await center('.award-grid');await page('awards');
   await click('[data-award=star]');await p.waitForSelector('.award-dialog');await page('star');
@@ -115,6 +116,18 @@ async function visit(host,small){
    await click('#xp-open');await click('#xp-week summary')
   }
   await center('#xp-week');await page('week');
+  if(!prior){
+   await center('#xp-streak');await page('streak');
+   const factor=await p.innerText('.streak-title strong');
+   assert.equal(await p.locator('.streak-steps [aria-current] b').innerText(),factor);
+   assert.equal(await p.locator('.streak-steps span').count(),5);
+   await click('#xp-ledger summary');await center('#xp-ledger');await page('ledger');
+   const sums=await p.locator('.xp-sum b').allTextContents();
+   assert.equal(sums.reduce((sum,t)=>sum+parseInt(t),0),parseInt(balance));
+   assert(sums.includes('2500 XP')&&sums.includes('925 XP'));
+   await click('#xp-calc summary');
+   if(factor==='×1,5')assert.equal(await p.textContent('#xp-total'),'+105 XP')
+  }
   if(!prior){
    await p.waitForLoadState('networkidle');
    await go('?#foryou');await click('[data-prefer="Ягоды"]');

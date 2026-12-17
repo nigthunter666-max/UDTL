@@ -21,7 +21,7 @@ for(let i=0;i<3;i++){
  const cat=['Молоко','Соки','Какао'][i];
  for(let j=0;j<4;j++)rows.push(item(String(4*i+j),j===0||i!==1?cat:'Молоко',monday+i*day,'Отзыв'));
  const p=calc(rows,monday+i*day);
- assert.equal(p.xp,[240,500,900][i]);
+ assert.equal(p.xp,[240,575,1175][i]);
  assert.equal(p.tasks.streak,i+1);
  assert.equal(p.tasks.daily,4);
  assert.equal(p.tasks.weekly,4*(i+1));
@@ -31,9 +31,9 @@ assert.equal(calc(rows).totals.lucky,1);
 assert.equal(calc(rows).totals.streaks,1);
 assert.equal(calc(rows).totals.weekly,1);
 const later=calc(rows,monday+8*day);
-assert.equal(later.xp,900);assert.equal(later.tasks.streak,0);assert.equal(later.tasks.weekly,0);
-assert.equal(calc([...rows].reverse()).xp,900);
-assert.equal(calc(rows.map(v=>({...v,r:{...v.r,grade:'S',at:0}}))).xp,900);
+assert.equal(later.xp,1175);assert.equal(later.tasks.streak,0);assert.equal(later.tasks.weekly,0);
+assert.equal(calc([...rows].reverse()).xp,1175);
+assert.equal(calc(rows.map(v=>({...v,r:{...v.r,grade:'S',at:0}}))).xp,1175);
 assert.equal(calc(rows.slice(0,9)).totals.weekly,0);
 assert.equal(calc([item('1','Чай',monday,'С мятой',{own:true,added:true})]).xp,130);
 assert.equal(calc([item('1','Какао',monday,'',{shared:true})]).xp,90);
@@ -55,7 +55,7 @@ const fresh=review('А','Б');
 const afterReset=xp.calculate([fresh],monday,canonical,[fresh,item('Б','Чай')]);
 assert.equal(afterReset.totals.comparisons,1);
 assert.equal(afterReset.totals.drinks,1);
-console.log('PASS thresholds, 240 → 500 → 900 XP, daily/weekly rollover, streaks, duplicates and pair comparisons');
+console.log('PASS thresholds, 240 → 575 → 1175 XP, daily/weekly rollover, streaks, duplicates and pair comparisons');
 
 // A receipt replaces a removed post without reconstructing the review text.
 const kept=({cat,d,r})=>({cat,d,r:{xpMeta:r.xpMeta,retained:{reviewed:!!r.body,comparisonId:xp.comparison(r.body)?.name}}});
@@ -80,3 +80,44 @@ assert.equal(xp.challenge([...season,...deep],start+7*day).won,2);
 const varied=Array.from({length:4},(_,i)=>item('v'+i,'Соки',start+(14+i)*day));
 assert.equal(xp.challenge([...season,...deep,...varied],start+18*day).won,3);
 console.log('PASS three weekly challenges, Moscow rollover, retained XP, repeats and longest streak');
+
+// Price every award on the day it was first earned, including retrospectively
+// loaded credits. No rating edits, repeats or photo bonuses can stretch a run.
+const run=Array.from({length:15},(_,i)=>item('d'+i,'Тест',start+day*i));
+for(const [n,factor] of [[0,1],[1,1],[2,1],[3,1.5],[4,1.5],[5,1.5],[6,2],[8,2],[9,2.5],[11,2.5],[12,3],[15,3]]){
+ const snapshot=calc(run.slice(0,n),start+day*Math.max(0,n-1));
+ assert.equal(snapshot.tasks.factor,factor);
+ if(n)assert.equal(snapshot.lastReward.drinks,20*factor);
+ assert.equal(xp.reward('photos',factor),10);
+ assert.equal(snapshot.xp,Object.keys(xp.rates).reduce((s,k)=>s+snapshot.totals[k]*xp.rates[k],0)+snapshot.boost)
+}
+const thirdDay=start+day*2;
+const sameCategory=run.slice(0,3);
+assert.equal(calc(sameCategory,thirdDay).xp,200); // 60 + 20 + 30 + 90
+const extended=[...sameCategory,item('four','Тест',thirdDay,'Отзыв',{own:true,added:true,shared:true})];
+const priced=calc(extended,thirdDay);
+assert.equal(priced.xp,345); // 200 + (20 + 10 + 30 + 30) × 1.5 + 10
+assert.equal(priced.lastReward.photos,10);
+assert.equal(priced.lastReward.shared,45);
+assert.equal(priced.lastReward.reviews,15);
+assert.equal(priced.lastReward.added,45);
+assert.equal(priced.lastReward.streaks,90);
+assert.equal(calc(extended.map(kept),thirdDay).xp,priced.xp);
+assert.equal(calc([...extended].reverse(),thirdDay).xp,priced.xp);
+assert.equal(calc([...extended,extended.at(-1),repeat],thirdDay).xp,priced.xp);
+assert.equal(calc(extended,thirdDay+day*2).tasks.factor,1);
+assert.equal(calc(extended,thirdDay+day*2).xp,priced.xp);
+assert.equal(calc([...extended,item('reset','Тест',thirdDay+day*2)],thirdDay+day*2).xp,priced.xp+20);
+assert.equal(calc(run.slice(0,2),thirdDay-1).tasks.nextFactor,1);
+assert.equal(calc(run.slice(0,2),thirdDay).tasks.nextFactor,1.5);
+assert.equal(xp.calculate(extended,thirdDay,canonical,extended,[{at:thirdDay,points:50}]).xp,priced.xp+25);
+const pairAtThird=[...sameCategory,item('cmp','Тест',thirdDay,xp.comparePrefix('d0')+desc)];
+assert.equal(calc(pairAtThird,thirdDay).lastReward.comparisons,90);
+assert.equal(calc([...sameCategory,item('bonus',xp.lucky(xp.day(thirdDay)),thirdDay)],thirdDay).lastReward.lucky,30);
+assert.equal(calc(rows).lastReward.weekly,150);
+assert.equal(calc(rows).lastReward.daily,120);
+assert.equal(calc(rows).lastReward.categories,60);
+assert.equal(calc(rows).lastReward.challenge,75);
+const complete=[...season.slice(0,3),item('extra','Новое',thirdDay)];
+assert.equal(calc(complete,thirdDay).lastReward.challenge,113);
+console.log('PASS ×1 to ×3 for all non-photo credits, once per date, after reset and rounding');

@@ -27,6 +27,7 @@ module.exports=async({db,sql,as,one,a,b})=>{
    insert into udtl_xp.bonuses(account,award_id,points) select account,award_id,50 from winners`);
   await as(id);
   const stats=await rpc('get');
+  assert.deepEqual(stats.otherGrants,[]);
   assert.deepEqual(Object.keys(stats.photoDates).map(Number),[1,5,10,25,50].filter(n=>n<=goal));
   assert.ok(Object.values(stats.photoDates).every(t=>Number.isSafeInteger(t)&&t>0));
   assert.equal(stats.medalXP,bonus);assert.equal(stats.xpBonus,goal*50+bonus);
@@ -46,6 +47,12 @@ module.exports=async({db,sql,as,one,a,b})=>{
  const after=await rpc('get');assert.equal(after.photoPin,0);assert.equal(after.photoPrism,false);
  assert.equal(after.photoDates[50],undefined);
  assert.equal(after.xpBonus,49*50+425);
+ await db.exec(`reset role;insert into udtl_xp.bonuses(account,award_id,points) values('${id}',gen_random_uuid(),50)`);
+ await as(id);
+ const mixed=await rpc('get');
+ assert.equal(mixed.otherGrants.length,1);
+ assert.equal(mixed.otherGrants[0].points,50);assert.ok(mixed.otherGrants[0].at>0);
+ assert.equal(mixed.xpBonus,after.xpBonus+50);
  await db.exec('reset role');
  console.log('PASS photo medals, role restrictions, cumulative XP, reversals, profile visibility and friendship revocation')
 }

@@ -3035,6 +3035,21 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .award-dialog{overflow-x:hidden}
 #shell .replay-award{margin-top:14px}
 @media(prefers-reduced-motion:reduce){#shell .replay-award{display:none}}
+#shell .streak-card{padding:15px;margin-top:14px;text-align:left;border-radius:20px;scroll-margin-block:18px}
+.streak-title,#streak-open{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.04rem;line-height:1.25}
+.streak-title strong,#streak-open strong{font-variant-numeric:tabular-nums;background:light-dark(#fff0cc,#543314);color:light-dark(#894000,#ffd18c);border-radius:14px;padding:5px 12px}
+.streak-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-top:16px;text-align:center}
+.streak-steps span{display:grid;gap:4px;padding:6px 0;align-content:start;color:var(--dim);font-size:.92rem}
+.streak-steps span::before{content:'';height:5px;background:var(--line);border-radius:9px;margin-bottom:4px}
+.streak-steps .reached::before{background:light-dark(#c45608,#ffb14f)}
+.streak-steps span[aria-current]{color:light-dark(#963d00,#ffd18c);font-weight:750}
+.streak-steps small{font-size:.77rem;line-height:1.2;color:inherit}
+#shell .streak-card p{margin:8px 0 6px;font-size:.92rem;line-height:1.4;color:var(--ink);font-weight:620}
+.streak-card>small{font-size:.86rem;color:var(--dim);line-height:1.4}
+#shell #streak-open{width:100%;margin-top:12px;padding:11px 15px;border-radius:18px;font-size:.96rem;text-align:left}
+#streak-open svg{width:19px;height:19px;color:var(--blue)}
+#streak-open strong{margin-left:auto}
+@media(max-width:350px){#shell .streak-card{padding:12px 10px}.streak-steps small{font-size:.72rem}}
 </style><body>
 <main id="box"><div class="crest"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg></div><b>UDTL</b><h1>Тир-листы напитков</h1><p>Отсканируй код напитка и поставь оценку от F до S. Если хочешь, добавь отзыв.</p><div id="telegram-widget" hidden></div><p role="status" id="status">Проверяем доступ…</p><button type="button" id="retry-start" hidden>Повторить загрузку</button><button hidden id="exit">Сменить аккаунт</button><small>Войди через Telegram, чтобы увидеть общий рейтинг.</small></main>
 <style>
@@ -7695,7 +7710,7 @@ function displayMedals(account,stats,own){
 }
 function syncMedals(data){
  if(!Number.isSafeInteger(data?.photoCount)||!Number.isSafeInteger(data?.xpBonus))return;
- for(const key of ['photoCount','photoDates','photoPin','photoPrism','medalXP','xpBonus'])if(Object.hasOwn(data,key))state[key]=data[key];
+ for(const key of ['photoCount','photoDates','otherGrants','photoPin','photoPrism','medalXP','xpBonus'])if(Object.hasOwn(data,key))state[key]=data[key];
  if($('own-code'))displayMedals($('own-code').closest('.account'),state,true);
  refreshPrismOption()
 }
@@ -10467,7 +10482,7 @@ function countsForXP(r){
  return validTime(at)&&at>xpResetAt
 }
 const {goals:xpGoals,levelStart}=udtlXP;
-const xpRates={...udtlXP.rates,challenge:75};
+const xpRates=udtlXP.rates;
 const series=[
  {key:'drinks',label:'Оценённые напитки',goal:n=>n===1?'Оцени первый напиток.':'Оцени '+drinks(n)+'.',tone:'blue',
   steps:[[1,'Дебют','cup'],[5,'Дегустатор','star'],[25,'Коллекционер','trophy']]},
@@ -10516,18 +10531,19 @@ function playerProgress(rows,self=false){
  const credits=self?retainedXP():new Map();
  const history=[...credits.values(),...rows.filter(({cat,d,r})=>!r.xpMeta?.repeat&&!credits.has(drinkKey(cat,d.id)))];
  const eligible=history.filter(({r})=>countsForXP(r));
- const {totals:xpTotals,tasks,xp:earned}=udtlXP.calculate(eligible,xpClock(),canonical,history);
  const bonus=self&&Number.isSafeInteger(state.xpBonus)&&state.xpBonus>0?state.xpBonus:0;
  const photoCount=Number.isSafeInteger(state.photoCount)&&state.photoCount>0&&state.photoCount*50<=bonus?state.photoCount:0;
- const quest=udtlXP.challenge(eligible,xpClock());
- xpTotals.challenge=quest.won;
- const xp=earned+bonus+quest.won*xpRates.challenge;
+ const grants=self&&Array.isArray(state.otherGrants)?state.otherGrants:[];
+ const nonPhoto=bonus-photoCount*50-(self?state.medalXP||0:0);
+ const dated=grants.every(g=>Number.isSafeInteger(g?.points)&&g.points>0)&&grants.reduce((s,g)=>s+g.points,0)===nonPhoto;
+ const {totals:xpTotals,tasks,xp:earned,boost,lastReward,dayFactors,quest}=udtlXP.calculate(eligible,xpClock(),canonical,history,dated?grants:[]);
+ const xp=earned+bonus;
  const totals=ratingTotals(rows);
  const {level,start,next}=udtlXP.levelAt(xp);
  const awards=series.flatMap(({key,steps,goal,tone})=>steps.map(([target,name,icon])=>({
   key,target,name,icon,tone,goal:goal(target),count:totals[key],earned:totals[key]>=target
  })));
- return {totals,xpTotals,tasks,quest,xp,bonus,photoCount,level,start,next,awards,unlocked:awards.filter(a=>a.earned).length}
+ return {totals,xpTotals,tasks,quest,boost,lastReward,dayFactors,xp,bonus,photoCount,level,start,next,awards,unlocked:awards.filter(a=>a.earned).length}
 }
 const awardShapes={
  cup:'<path d="M12 17h24l-3 23H15z" fill="#d4f7ff"/><path d="M16 23q4-3 8 0t8 0l-2 14H18z" fill="#3898ff"/><path d="M24 24l4-16 8-2M10 16h28" stroke-width="4"/><circle cx="22" cy="30" r="2"/>',
@@ -10901,9 +10917,8 @@ const xpLabels={drinks:'Оценки',reviews:'Отзывы',categories:'Кат�
  comparisons:'Сравнения',shared:'С друзьями',lucky:'Категория дня',daily:'Задание дня',weekly:'Задание недели',challenge:'Испытание недели',streaks:'Серия дней'};
 // A self-contained example. Its running total never touches a participant's ledger.
 const xpSteps=['Оценка','Отзыв','Бонус','Итог'];
-const xpExample=[xpRates.drinks,xpRates.reviews,xpRates.categories];
-const xpSampleTotal=xpExample.reduce((sum,n)=>sum+n,0);
-function xpLesson(){
+function xpLesson(xpExample){
+ const xpSampleTotal=xpExample.reduce((sum,n)=>sum+n,0);
  const grades=[...letters].map((letter,i)=>'<i style="--tone:'+tones[i]+'">'+letter+'</i>').join('');
  const pieces=['Оценка','Отзыв','Новая категория'].map((name,i)=>
   '<div>'+name+' <b>+'+xpExample[i]+'</b></div>').join('');
@@ -10921,7 +10936,8 @@ function xpLesson(){
   '<div class="xp-track"><div><b></b><span></span></div><i></i></div>'+
   '<div class="xp-steps" role="group" aria-label="Выбрать шаг">'+steps+'</div></section>'
 }
-function playXpLesson(resume){
+function playXpLesson(resume,xpExample){
+ const xpSampleTotal=xpExample.reduce((sum,n)=>sum+n,0);
  const card=main.querySelector('.xp-lesson'),control=$('xp-play');
  const scenes=[...card.querySelector('.xp-scenes').children],steps=[...card.querySelector('.xp-steps').children];
  const amounts=[...card.querySelector('.xp-amount').children],rails=steps.map(s=>s.querySelector('em'));
@@ -11032,12 +11048,35 @@ function playXpLesson(resume){
   motion.removeEventListener('change',changeMotion)
  }
 }
+const factorLabel=factor=>'×'+String(factor).replace('.',',');
+const streakDays=n=>plural(n,'день','дня','дней');
+function pendingXP(p,key){
+ const t=p.tasks;
+ // Show a completed task at its actual value, and open goals at today's rate.
+ const done=key==='daily'?t.daily>=xpGoals.daily:key==='weekly'?t.weekly>=xpGoals.weekly:
+  key==='challenge'?p.quest.count>=p.quest.goal:key==='streaks'&&t.daily&&t.streak%xpGoals.streaks===0;
+ return done?p.lastReward[key]:udtlXP.reward(key,t.nextFactor)
+}
+function streakPanel(t){
+ const {streak,daily,factor,nextFactor}=t;
+ const next=(Math.floor(streak/xpGoals.streaks)+1)*xpGoals.streaks;
+ const title=streak?'Серия · '+streakDays(streak):'Начни серию';
+ const hint=!daily?(streak?'Продли серию сегодня. Следующая оценка — '+factorLabel(nextFactor)+'.':'Оцени новый напиток сегодня, чтобы начать серию.'):
+  factor===udtlXP.tiers.at(-1)?'Максимальный множитель. Завтра оцени новый напиток, чтобы его сохранить.':
+  'До '+factorLabel(udtlXP.multiplier(next))+' ещё '+streakDays(next-streak)+'. Сегодняшняя оценка засчитана.';
+ return '<section class="surface streak-card" id="xp-streak" aria-label="Множитель опыта">'+
+  '<div class="streak-title"><b>'+title+'</b><strong>'+factorLabel(factor)+'</strong></div>'+
+  '<div class="streak-steps">'+udtlXP.tiers.map((x,i)=>
+   '<span'+(x===factor?' aria-current="step"':'')+' class="'+(x<=factor?'reached':'')+'"><b>'+factorLabel(x)+'</b>'+
+   '<small>'+(i?'День '+i*xpGoals.streaks:'Старт')+'</small></span>').join('')+'</div>'+
+  '<p>'+hint+'</p><small>Множитель действует на весь опыт, кроме фотографий и медалей за них. Пропустишь день — серия начнётся с ×1. Полученный опыт останется.</small></section>'
+}
 function xpChallenges(p){
  const t=p.tasks;
  const task=(key,title,count,desc)=>{
   const goal=key==='challenge'?p.quest.goal:xpGoals[key],done=count>=goal;
   return '<div class="xp-goal'+(done?' complete':'')+'"><div><b>'+title+'</b><strong>'+
-   (done?'✓ ':'')+'+'+xpRates[key]+' XP</strong></div>'+
+   (done?'✓ ':'')+'+'+pendingXP(p,key)+' XP</strong></div>'+
    '<div><span class="grow">'+desc+'</span><span>'+Math.min(count,goal)+' / '+goal+'</span></div>'+
    progressBar(count,goal)+'</div>'
  };
@@ -11048,7 +11087,7 @@ function xpChallenges(p){
    left>0?'Новые оценки сегодня':'Завтра можно снова')+
   '<button id="xp-lucky"><span class="xp-double">×2</span><span class="grow"><small>Выбрать напиток</small><b>'+
    esc(t.category)+'</b></span>'+chevron+'</button>'+
-  '<p>Новая оценка в этой категории даст в два раза больше опыта.</p>'+
+  '<p>За оценку в этой категории — '+pendingXP(p,'drinks')*2+' XP с учётом серии.</p>'+
   '<button id="xp-catalog">Все категории</button></section>'+
   '<details class="surface xp-more" id="xp-week"><summary>Неделя и серия дней'+chevron+'</summary>'+
   task('challenge',p.quest.name,p.quest.count,p.quest.detail)+
@@ -11059,17 +11098,19 @@ function xpChallenges(p){
 }
 function xpGuide(p,backToAwards,top=0,selected=new Set(['drinks','reviews','categories']),backLabel='Достижения',expanded=null){
  const target=p.next===null?p.level:p.level+1;
+ const xpExample=['drinks','reviews','categories'].map(key=>pendingXP(p,key));
  const activities=xpReady()?xpActivities:xpActivities.slice(0,3);
  const choices=activities.map(([key,title,copy,icon,tone])=>{
   const toggle=key!=='drinks',tag=toggle?'button':'div';
   return '<'+tag+' class="surface xp-task xp-'+tone+'"'+(toggle?' id="xp-'+key+'" aria-pressed="'+selected.has(key)+'"':'')+'>'+
-   awardArt({icon,tone,earned:true})+'<span class="grow"><span class="xp-task-title">'+title+' <b>+'+xpRates[key]+' XP</b></span>'+
+   awardArt({icon,tone,earned:true})+'<span class="grow"><span class="xp-task-title">'+title+' <b>+'+pendingXP(p,key)+' XP</b></span>'+
    '<span class="xp-desc">'+copy+'</span></span>'+(toggle?'<span class="xp-switch" aria-hidden="true"></span>':'')+'</'+tag+'>'
  }).join('');
  const ledgerKeys=Object.keys(xpRates).filter(key=>p.xpTotals[key]||['drinks','reviews','categories'].includes(key));
  const color=key=>'xp-'+['blue','amber','mint'][Object.keys(xpRates).indexOf(key)%3];
  const ledger=ledgerKeys.map(key=>'<div class="xp-sum '+color(key)+'"><i></i>'+
   '<span class="grow">'+xpLabels[key]+'</span><span>'+p.xpTotals[key]+' × '+xpRates[key]+'</span><b>'+p.xpTotals[key]*xpRates[key]+' XP</b></div>').join('');
+ const multiplierCredit=p.boost?'<div class="xp-sum xp-amber"><i></i><span class="grow">Множитель серии</span><b>'+p.boost+' XP</b></div>':'';
  const medalXP=Math.min(p.bonus-p.photoCount*50,state.medalXP||0);
  const extra=p.bonus-p.photoCount*50-medalXP;
  const medalCredit=medalXP?'<div class="xp-sum xp-mint"><i></i><span class="grow">Медали за фото</span><b>'+medalXP+' XP</b></div>':'';
@@ -11077,21 +11118,22 @@ function xpGuide(p,backToAwards,top=0,selected=new Set(['drinks','reviews','cate
  const award=extra?'<div class="xp-sum xp-mint"><i></i><span class="grow">Бонус</span><b>'+extra+' XP</b></div>':'';
  const bar=ledgerKeys.map(key=>'<i class="'+color(key)+'" style="flex:'+p.xpTotals[key]*xpRates[key]+'"></i>').join('');
  show(3,back(backLabel,'id="xp-back"')+'<h1>Как получить опыт?</h1>'+
-  '<section class="xp-guide">'+xpLesson()+
-  (xpReady()?xpChallenges(p):'<button class="primary" id="xp-catalog">Выбрать напиток</button>')+
+  '<section class="xp-guide">'+xpLesson(xpExample)+
+  (xpReady()?streakPanel(p.tasks)+xpChallenges(p):'<button class="primary" id="xp-catalog">Выбрать напиток</button>')+
   '<h2>Твой опыт</h2>'+
   '<details class="surface xp-more xp-ledger" id="xp-ledger"><summary><span class="xp-balance"><b>'+p.xp+' XP</b><span>Уровень '+p.level+'</span></span>'+chevron+'</summary>'+
-  '<div class="xp-band" aria-hidden="true">'+bar+(p.bonus?'<i class="xp-mint" style="flex:'+p.bonus+'"></i>':'')+'</div>'+ledger+photoAward+medalCredit+award+'</details>'+
+  '<div class="xp-band" aria-hidden="true">'+bar+(p.boost?'<i class="xp-amber" style="flex:'+p.boost+'"></i>':'')+(p.bonus?'<i class="xp-mint" style="flex:'+p.bonus+'"></i>':'')+'</div>'+ledger+multiplierCredit+photoAward+medalCredit+award+'</details>'+
   '<section class="surface xp-next" id="xp-levels">'+(target>p.level?cupLock:levelBadge(target,p.level))+
   '<button class="grow xp-all"><span class="grow"><b>'+levelCaption(p)+'</b>'+
   '<small>'+(target>p.level?'Уровень '+target:cupName(target))+' · '+levelStart(target)+' XP</small><span>Все уровни</span></span>'+chevron+'</button></section>'+
   '<h2>Сколько даёт оценка?</h2>'+
   '<details class="surface xp-more" id="xp-calc"><summary>Посчитать XP <strong id="xp-total" aria-live="polite"></strong>'+chevron+'</summary>'+
-  '<div id="xp-equation"></div><p class="xp-hint">Пример без заданий и удвоения. Твой опыт не изменится.</p>'+
+  '<div id="xp-equation"></div><p class="xp-hint">Пример для следующей оценки · '+factorLabel(p.tasks.nextFactor)+'. Задания и категория дня не учтены.</p>'+
   '<div class="xp-tasks">'+choices+'</div></details>'+
   '<details class="surface xp-more" id="xp-rules"><summary>Другие бонусы и правила'+chevron+'</summary><div class="xp-notes">'+
-  '<p><b>+60 XP за сравнение.</b> В отзыве сравни два напитка из одной категории. Опиши разницу минимум в 20 букв. Бонус — один раз за пару.</p>'+
-  (xpReady()?'<p><b>+30 XP за оценку с другом.</b> Впервые оцени напиток, который уже оценил друг. Один бонус за напиток.</p>':'')+
+  '<p><b>+'+pendingXP(p,'comparisons')+' XP за сравнение.</b> В отзыве сравни два напитка из одной категории. Опиши разницу минимум в 20 букв. Бонус — один раз за пару.</p>'+
+  (xpReady()?'<p><b>+'+pendingXP(p,'shared')+' XP за оценку с другом.</b> Впервые оцени напиток, который уже оценил друг. Один бонус за напиток.</p>':'')+
+  '<p>Для оценок и отзывов действует множитель в день первой оценки напитка. Для заданий — в день выполнения. Баллы за каждую награду округляются до целого XP. День начинается в полночь по Москве.</p>'+
   '<p>Опыт за один штрихкод каждый получает один раз. При удалении отзыва опыт сохраняется. Повторная публикация не даёт XP.</p>'+
   '<p>XP дают только напитки, которые ты впервые оценил после сброса 15 декабря 2026 года. Старые отзывы можно редактировать. История и медали сохраняются.</p>'+
   '<p>За фото в каталоге даём 50 XP. Медали за 1, 5, 10, 25 и 50 опубликованных фото приносят ещё 25, 50, 100, 250 и 500 XP соответственно. Остальные медали не дают XP. На максимальном уровне опыт продолжает расти.</p></div></details></section>',2);
@@ -11108,13 +11150,13 @@ function xpGuide(p,backToAwards,top=0,selected=new Set(['drinks','reviews','cate
  const timer=xpReady()?setInterval(()=>{
   if(udtlXP.day(xpClock())!==p.tasks.day)reopen()()
  },30000):null;
- const stopLesson=playXpLesson(expanded!==null);
+ const stopLesson=playXpLesson(expanded!==null,xpExample);
  cleanupScreen=()=>{clearInterval(timer);stopLesson()};
  const total=$('xp-total');
  function update(animate){
   const values=[];
   for(const [key] of activities){
-   if(selected.has(key))values.push(xpRates[key]);
+   if(selected.has(key))values.push(pendingXP(p,key));
    if(key!=='drinks')$('xp-'+key).setAttribute('aria-pressed',selected.has(key))
   }
   total.textContent='+'+values.reduce((sum,n)=>sum+n,0)+' XP';
@@ -11355,7 +11397,9 @@ function showAchievements(top,from,history=false){
   '<button id="xp-open">'+xpCoin+'<span>Как получить опыт?'+
     (xpReady()?'<small>Сегодня ×2 за оценки · '+esc(p.tasks.category)+'</small>':'')+'</span>'+chevron+'</button>'+
   '</section>'+
-  (xpReady()?'<button class="surface challenge" id="open-challenge"><span>Испытание недели <b>'+(q.count>=q.goal?'✓ ':'')+'+'+xpRates.challenge+' XP</b></span>'+
+  (xpReady()?'<button class="surface" id="streak-open">'+(p.tasks.streak?'Серия · '+streakDays(p.tasks.streak):'Начни серию')+
+   '<strong>'+factorLabel(p.tasks.factor)+'</strong>'+chevron+'</button>'+
+   '<button class="surface challenge" id="open-challenge"><span>Испытание недели <b>'+(q.count>=q.goal?'✓ ':'')+'+'+pendingXP(p,'challenge')+' XP</b></span>'+
    '<strong>'+q.name+'</strong><span>'+q.detail+' <b>'+Math.min(q.goal,q.count)+'/'+q.goal+'</b></span>'+progressBar(q.count,q.goal)+'</button>':'')+
   '<div class="award-heading">Медали <span>'+collectionStats(p)+'</span></div>'+
   '<div class="scope collection-switch" role="group" aria-label="Медали">'+
@@ -11371,6 +11415,11 @@ function showAchievements(top,from,history=false){
   return ()=>{showAchievements(top,from,history);main.scrollTop=scroll}
  };
  $('xp-open').onclick=()=>xpGuide(myProgress(),returnHere());
+ if($('streak-open'))$('streak-open').onclick=()=>{
+  xpGuide(myProgress(),returnHere());
+  const section=$('xp-streak');
+  section.tabIndex=-1;section.focus({preventScroll:true});section.scrollIntoView({block:'center'})
+ };
  if($('open-challenge'))$('open-challenge').onclick=()=>{
   xpGuide(myProgress(),returnHere());
   const week=$('xp-week');week.open=true;week.scrollIntoView({block:'start'});week.querySelector('summary').focus({preventScroll:true})
@@ -11429,6 +11478,7 @@ function notifyProgress(before,now){
  const extra=['daily','weekly','challenge','streaks','lucky','shared','comparisons','added','photos']
   .filter(key=>now.xpTotals[key]>before.xpTotals[key]).map(key=>xpLabels[key]);
  const streaks=streakGoals.filter(([n])=>now.quest.streakDates.length>=n&&before.quest.streakDates.length<n);
+ if(now.tasks.factor>before.tasks.factor)extra.unshift('Множитель '+factorLabel(now.tasks.factor));
  const prize=[...awards.map(a=>a.name),...streaks.map(x=>x[1]),...extra].join(' · ');
  if(up){
   for(let n=before.level+1;n<=now.level;n++)if(!cupView(n))setCupView(n,'new');
@@ -12765,19 +12815,24 @@ function form(product,draftId,origin=null){
  // Only hint at rewards for the rating and text here. The server confirms
  // social and calendar bonuses when the rating is saved.
  const tierReward=$('tier-reward'),reviewReward=$('review-reward');
- let oldRating=false;
+ let oldRating=false,earningFactor=1;
  function rewardHints(){
   const target=d||canonical(cat,name),prior=myRating(all,target.cat,target.id);
   const credits=retainedXP(),repeat=prior?.xpMeta?.repeat||credits.has(drinkKey(target.cat,target.id));
   oldRating=repeat||!!prior&&!countsForXP(prior);
+  const progress=myProgress();
+  earningFactor=prior?progress.dayFactors.get(udtlXP.day(prior.xpMeta?.first))||1:progress.tasks.nextFactor;
+  const amount=key=>udtlXP.reward(key,earningFactor);
+  reviewReward.textContent='+'+amount('reviews')+' XP';
   reviewReward.hidden=oldRating||!!prior?.body?.trim();
-  tools.querySelector('summary').textContent=oldRating?'Сравнить напитки':'Сравнить напитки · +60 XP';
+  tools.querySelector('summary').textContent=oldRating?'Сравнить напитки':'Сравнить напитки · +'+amount('comparisons')+' XP';
   const group=all.find(c=>c.name===target.cat);
   const first=target.cat&&![...credits.values()].some(e=>e.cat===target.cat&&countsForXP(e.r))&&
    !group?.items.some(item=>item.ratings.some(r=>r.author===me&&countsForXP(r)));
   const double=xpReady()&&!prior&&target.cat===udtlXP.lucky(udtlXP.day(xpClock()));
-  const markup=repeat?'<small>Повторная публикация · 0 XP</small>':oldRating?'<small>Правки этой оценки не дают XP</small>':prior?'':'<span>'+(double?'Оценка ×2':'За оценку +'+xpRates.drinks+' XP')+'</span>'+
-   (first?'<span>Новая категория +'+xpRates.categories+' XP</span>':'');
+  const markup=repeat?'<small>Повторная публикация · 0 XP</small>':oldRating?'<small>Правки этой оценки не дают XP</small>':prior?'':'<span>'+(double?'Оценка ×2':'За оценку')+' +'+(double?2:1)*amount('drinks')+' XP</span>'+
+   (earningFactor>1?'<span>Серия '+factorLabel(earningFactor)+' учтена</span>':'')+
+   (first?'<span>Новая категория +'+amount('categories')+' XP</span>':'');
   if(tierReward.innerHTML!==markup)tierReward.innerHTML=markup
  }
  function compareHint(){
@@ -12792,7 +12847,7 @@ function form(product,draftId,origin=null){
   $('compare-hint').textContent=oldRating?'Можешь добавить сравнение к отзыву. Опыт за него не начисляется.':
    !ref?'Выбери уже оценённый напиток и опиши разницу минимум в 20 букв. Бонус один раз за пару.':
    !compare.value?'Выбери другой напиток из этой категории.':
-   used?'Бонус за эту пару уже учтён.':left?'Осталось букв для сравнения · '+left:'Для бонуса достаточно. За пару можно получить 60 XP один раз.'
+   used?'Бонус за эту пару уже учтён.':left?'Осталось букв для сравнения · '+left:'Для бонуса достаточно. За пару можно получить '+udtlXP.reward('comparisons',earningFactor)+' XP один раз.'
  }
  function compareOptions(){
   rewardHints();
@@ -13063,7 +13118,11 @@ appData.avatar?.then(old=>{
  if(initial){initial.outerHTML=photoMarkup(nick(),state.avatar);loadImages()}
 });
 function openLink(){
- if(location.hash==='#foryou'&&me!=='preview')discover();
+ if(location.hash==='#streak'&&me!=='preview'){
+  xpGuide(myProgress(),()=>showAchievements(0));
+  $('xp-streak')?.scrollIntoView({block:'center'})
+ }
+ else if(location.hash==='#foryou'&&me!=='preview')discover();
  else if(location.hash==='#scans'&&me!=='preview')addPage();
  else if(location.hash==='#awards'&&me!=='preview')showAchievements(0);
  else if(location.hash==='#levels')levelGallery(myProgress(),'Достижения',()=>showAchievements(0),2);
