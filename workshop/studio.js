@@ -3732,7 +3732,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   lastFill=Number.isFinite(fill)&&fill>=0?clamp(fill):-1;
   lastSlosh=Number.isFinite(slosh)?Math.min(.13,Math.max(-.13,slosh)):0;
   lastAngle=angle;lastTime=t;
-  const pixels=quick?Math.min(size,448):size;
+  const pixels=quick?Math.min(size,typeof quick==='number'?quick:448):size;
   if(canvas.width!==pixels)renderer.setSize(pixels,Math.round(pixels*ratio),false);
   const u=clamp(t),move=thumb?0:bump(u,0,.365,.942);
   let view=thumb?5.136:5.16,target=thumb?1.909:1.978,tilt=.228;
@@ -4054,9 +4054,28 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={})
   // progress, and traversing the same poses in reverse restores the fill.
   return mix(1,fraction,ramp(at,level-.81,level-.05))
  }
+ // Sample only consecutive frames of an active movement. Keep the chosen
+ // budget for this viewer, with a much longer recovery than downgrade.
+ // Every still, including the reduced-motion path, uses the original size.
+ const budgets=[224,320,448,640];
+ const limited=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+ let quality=limited?1:2,slow=0,fast=0,lastPaint;
+ function movingSize(now){
+  const elapsed=now-lastPaint;
+  lastPaint=now;
+  if(!document.hidden&&elapsed>0&&elapsed<1000){
+   slow=elapsed>48?slow+1:0;
+   fast=elapsed<24?fast+1:0;
+   if(slow>=3&&quality>0){quality--;slow=0}
+   if(fast>=48&&quality<(limited?2:budgets.length-1)){quality++;fast=0}
+  }else{fast=slow=0}
+  return budgets[quality]
+ }
  function paint(t,angle,quick,fill,slosh=0){
   displayed=fill;
-  scene.render(t,angle,quick,fill,slosh,pull,glint(performance.now()))
+  const now=performance.now();
+  if(!quick)lastPaint=undefined;
+  scene.render(t,angle,quick&&movingSize(now),fill,slosh,pull,glint(now))
  }
  function stop(){
   cancelAnimationFrame(touchFrame);touchFrame=0;turn=null;pull=0;
@@ -4094,7 +4113,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={})
   // Shader compilation or a slow GPU must not skip the short flight of
   // either patch. Dispatch the repair sounds against the displayed poses.
   const cues=step===2||step>10?[]:null;
-  let age=0,last,quick=false,started=false,ready=false;
+  let age=0,last,started=false,ready=false;
   function frame(t){
    if(opening&&(opening.pending||opening.playState==='running')){
     raf=requestAnimationFrame(frame);return
@@ -4113,9 +4132,8 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={})
      cues?.sort((a,b)=>a.at-b.at)
     }
    }
-   if(delta>60&&age>.08)quick=true;
    const at=age<approach?mix(from,contact,age/approach):mix(contact,level,(age-approach)/duration);
-   if(delta>0)draw(at,startAngle*(1-ramp(age,0,.52)),quick);
+   if(delta>0)draw(at,startAngle*(1-ramp(age,0,.52)),true);
    while(stopAudio&&cues?.length&&cues[0].at<=age-approach+.018){
     const cue=cues.shift();cue.play(Math.max(0,approach+cue.at-age))
    }
@@ -4165,7 +4183,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={})
  function touch(now){
   touchFrame=0;
   if(turn&&now-turn.last>=620)turn=null;
-  paint(1,spin,!!grip,amount(value));
+  paint(1,spin,!!(grip||turn),amount(value));
   if(turn)touchFrame=requestAnimationFrame(touch)
  }
  function down(e){

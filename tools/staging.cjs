@@ -59,7 +59,7 @@ function stageHTML(original,drawLabel,revision){
   .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
   .replace(/window\.onTelegramAuth = async [^]*?function mount\(appData\)\{/,
    'function widgetStart(){status.textContent="Перезагрузи тестовую страницу."} function mount(appData){')
-  .replace('<template id="design">','<template id="design"><small id="stage-mark" title="Тестовые данные · '+revision+'">ТЕСТ</small>')
+  .replace('<template id="design">','<template id="design"><div id="stage-mark" role="region" aria-label="Тестовая среда" title="Тестовые данные · '+revision+'">ТЕСТ</div>')
   .replace('<style id="appStyle" media="not all">',match=>match+`
    #stage-mark{z-index:6;pointer-events:none;align-self:center;flex:none;margin-top:3px;
     background:#ffe5a0;color:#663900;font:750 10px/16px system-ui;letter-spacing:.5px;padding:0 6px;border-radius:10px}

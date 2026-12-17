@@ -79,6 +79,16 @@ async function run(){
   await search.locator('input').fill('черноголовка мандарин');
   await p.waitForFunction(()=>document.querySelectorAll('#drink-search [data-code]').length===5);
   assert.equal(await search.locator('.code-heading').count(),1);
+  assert.equal(await search.locator('.same-volume [data-code]').count(),2);
+  assert.match(await search.locator('.same-volume .volume').textContent(),/^500\sмл$/);
+  await search.locator('.peek').click();
+  assert.equal(await p.locator('#package-peek [data-check-pack]').count(),5);
+  assert.equal(await p.locator('#scanner').count(),0);
+  await p.keyboard.press('Escape');
+  await search.locator('input').fill('');
+  await search.locator('[data-recent-query]').first().click();
+  assert.equal(await search.locator('input').inputValue(),'черноголовка мандарин');
+  await p.waitForFunction(()=>document.querySelectorAll('#drink-search [data-code]').length===5&&!document.querySelector('#drink-search .picker-list[aria-busy]'));
   const mandarin=search.locator('[data-code="4602441021116"]');
   assert.equal(await mandarin.locator('.gtin').textContent(),'4602441021116');
   assert.equal(await mandarin.locator('.gtin b').textContent(),'1116');
