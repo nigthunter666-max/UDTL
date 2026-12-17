@@ -15,6 +15,12 @@ const reply=(data,status=200)=>Response.json(data,{status});
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
+ if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
+ if(path==='/rest/v1/rpc/udtl_photo_events'){
+  assert.equal(token,'Bearer client');
+  assert.deepEqual(await req.json(),{seen_ids:[coverId]});
+  return reply({items:[{id:coverId,code:'04680232932629',outcome:'approved',seen:true}]})
+ }
  if(path==='/auth/v1/user'&&token==='Bearer client')return reply({id:'person'});
  if(new URL(req.url).hostname==='world.openfoodfacts.org'){
   assert.equal(token,null);
@@ -33,6 +39,10 @@ globalThis.fetch=async (url,options)=>{
   return reply({mod:moderator,entries20:[]})
  }
  if(token!=='Bearer test-service')throw Error('wrong session');
+ if(path==='/rest/v1/rpc/udtl_published_covers'){
+  assert.deepEqual(await req.json(),{reviewer:'person',after_code:''});
+  return reply(coverOwner?{items:[{code:'04680232932629',image:shot}]}:{error:'forbidden'})
+ }
  if(path==='/rest/v1/rpc/udtl_submit_cover'){
   const body=await req.json();
   assert.deepEqual(Object.keys(body).sort(),['actor','gtin','photo']);
@@ -41,7 +51,12 @@ globalThis.fetch=async (url,options)=>{
   assert.ok(photo.startsWith('/9j/'));
   return reply(coverOwner?{status:'published',image:photo,points:50,xpBonus:50,photoCount:1}:{status:'pending'})
  }
- if(path==='/rest/v1/rpc/udtl_review_cover'){
+ if(path==='/rest/v1/rpc/udtl_replace_cover'){
+  const {actor,expected,photo}=await req.json();
+  assert.equal(actor,'person');assert.equal(expected,'a'.repeat(64));
+  return reply({status:'replaced',image:photo,revision:'b'.repeat(64)})
+ }
+ if(path==='/rest/v1/rpc/udtl_review_cover'||path==='/rest/v1/rpc/udtl_decide_cover'){
   const {reviewer,decision,request_id}=await req.json();
   assert.equal(reviewer,'person');assert.equal(moderator,true);
   if(!coverOwner)return reply({error:'forbidden'});
@@ -84,6 +99,7 @@ globalThis.fetch=async (url,options)=>{
 const moduleUrl=new URL('../supabase/functions/drink-barcode/index.ts',import.meta.url);
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
 const source=readFileSync(moduleUrl,'utf8')
+ .replace('../_shared/moderation.mjs',new URL('../_shared/moderation.mjs',moduleUrl).href)
  .replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('npm:jpeg-js@0.4.4',pathToFileURL(createRequire(import.meta.url).resolve('jpeg-js')).href)
  .replace('./registry.mjs',new URL('./registry.mjs',moduleUrl).href);
@@ -172,14 +188,20 @@ const shot=jpeg.encode({width:200,height:200,data:Buffer.alloc(200*200*4,120)}).
 const coverId='00000000-0000-4000-8000-000000000001';
 for(const op of ['contribute','submit_cover'])
  assert.deepEqual(await send(op,'04680232932629',{photo:shot,actor:'fake',mod:true,coverOwner:true}),{status:'pending'});
-for(const op of ['cover_queue','approve_cover','reject_cover'])
+assert.match((await send('photo_notices',null,{seen:[coverId],actor:'fake'})).items[0].name,/Лайм-юдзу/i);
+assert.equal((await send('photo_notices',null,{seen:['invalid']})).error,'request');
+for(const op of ['cover_queue','approve_cover','reject_cover','published_covers','moderation_counts'])
  assert.deepEqual(await send(op,null,{id:coverId,mod:true,reviewer:'fake'}),{error:'forbidden'});
 moderator=true;
 assert.deepEqual(await send('cover_queue'),{error:'forbidden'});
+assert.deepEqual(await send('published_covers'),{error:'forbidden'});
 assert.deepEqual(await send('submit_cover','04680232932629',{photo:shot}),{status:'pending'});
 coverOwner=true;
+assert.match((await send('published_covers')).items[0].name,/Лайм-юдзу/i);
 const direct=await send('submit_cover','04680232932629',{photo:shot,actor:'fake'});
 assert.equal(direct.status,'published');assert.equal(direct.points,50);
+assert.match(direct.revision,/^[a-f0-9]{64}$/);
+assert.equal((await send('replace_cover','04680232932629',{photo:shot,actor:'fake',revision:'a'.repeat(64)})).status,'replaced');
 assert.ok(direct.image.startsWith('/9j/'));
 assert.match((await send('cover_queue')).items[0].name,/Лайм-юдзу/i);
 assert.equal((await send('approve_cover',null,{id:'invalid'})).error,'request');

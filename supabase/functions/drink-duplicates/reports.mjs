@@ -174,11 +174,11 @@ async function publish(store,state){
 }
 export async function reports(input,store,actor,getCatalogue){
  const op=input?.op;
- if(!['links','report','queue','merge','reject','pin','correct'].includes(op))return {error:'invalid'};
+ if(!['links','report','queue','moderation_count','merge','reject','pin','correct'].includes(op))return {error:'invalid'};
  const state=await store.latest()||snapshot();
  const linksOnly=op==='links'&&(!input.posts||!state.owners);
  const catalogue=linksOnly?{entries20:[]}:await getCatalogue();
- if(['queue','merge','reject'].includes(op)&&catalogue.mod!==true)return {error:'forbidden'};
+ if(['queue','moderation_count','merge','reject'].includes(op)&&catalogue.mod!==true)return {error:'forbidden'};
  if(!Array.isArray(catalogue.entries20))throw Error('catalogue');
  const currentRef=catalogueRefs(catalogue.entries20);
  state.links=Object.fromEntries(Object.entries(state.links).map(([k,v])=>[currentRef(k),catalogueEntry(v)]));
@@ -247,8 +247,9 @@ export async function reports(input,store,actor,getCatalogue){
   const created=await store.insert(path,{a,b,note:note.trim(),date});
   return {status:created?'sent':'pending'}
  }
- if(op==='queue'){
-  const items=[];
+ if(op==='queue'||op==='moderation_count'){
+  const items=[],counting=op==='moderation_count';
+  let count=0;
   for await(const ids of store.batches()){
    const pending=ids.filter(id=>ticketPattern.test(id)&&!state.resolved[id]);
    for(let i=0;i<pending.length&&items.length<20;i+=5){
@@ -259,11 +260,12 @@ export async function reports(input,store,actor,getCatalogue){
      if(a===b||!drinks.has(a)||!drinks.has(b))return null;
      return {id,a:drinks.get(a),b:drinks.get(b),note:row.note,date:row.date}
     }));
-    items.push(...rows.filter(Boolean))
+    if(counting)count+=rows.filter(Boolean).length;
+    else items.push(...rows.filter(Boolean))
    }
    if(items.length>=20)break
   }
-  return {...view(),items:items.slice(0,20)}
+  return counting?{count}:{...view(),items:items.slice(0,20)}
  }
  if(typeof input.id!=='string'||!ticketPattern.test(input.id))return {error:'invalid'};
  if(state.resolved[input.id])return {error:'reviewed'};

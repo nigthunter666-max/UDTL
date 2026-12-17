@@ -42,6 +42,11 @@ export async function community(body,{actor,store,catalog,social}){
    }),store.latest('categories')]);
   return {...data,maxCupLevel,categories:visible(registry||empty)}
  }
+ if(op==='moderation_count'){
+  if((await catalog()).mod!==true)return {error:'forbidden'};
+  const registry=await store.latest('categories')||empty;
+  return {count:registry.requests.filter(r=>r.status==='pending').length}
+ }
  if(['categories','mine','suggest','queue','approve','reject'].includes(op)){
   const review=['queue','approve','reject'].includes(op);
   if(review&&(await catalog()).mod!==true)return {error:'forbidden'};

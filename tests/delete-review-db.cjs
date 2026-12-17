@@ -264,4 +264,5 @@ module.exports=async({db,sql,as,one,call,sync,a,b,c})=>{
  assert.equal(await one("select count(*)::int x from udtl_xp.receipts where gtin='04006381333931'"),2);
  console.log('PASS per-account GTIN rewards, fresh reads, duplicate formats, aliases, independent users, edits and private retained credits')
  console.log('PASS transactional review deletion, access, stale versions, rollback, other votes, comments, reactions, XP, photo links and re-rating')
+ await require('./moderation-db.cjs')({db,sql,as,one,call,a,b,c,submit,review,read,service});
 };

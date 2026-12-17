@@ -13,7 +13,8 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
  '.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel){
- const key='udtl-test-session';
+ const demo=new URLSearchParams(location.search).get('demo')==='moderation';
+ const key='udtl-test-session'+(demo?'-moderation':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -30,6 +31,15 @@ function browserClient(drawLabel){
  }
  const session=testSession();
  const role=new URLSearchParams(location.search).get('as')==='participant'?'participant':'owner';
+ if(demo&&location.hash==='#profile'){
+  const start=Date.now(),timer=setInterval(()=>{
+   const tab=document.querySelector('#shell:not([inert]) nav [data-tab="3"]');
+   if(Date.now()-start>20000){clearInterval(timer);return}
+   if(!tab||document.getElementById('launch')||!document.querySelector('[data-overview]'))return;
+   clearInterval(timer);tab.click();
+   requestAnimationFrame(()=>document.querySelector('#mod-center,#photo-notices')?.scrollIntoView({block:'center'}))
+  },100)
+ }
  async function request(op,name,args,signal,timeout){
   // The live SDK enforces invoke timeouts. Without them an optional sync
   // or duplicate lookup can hold the rating screen indefinitely.
@@ -42,7 +52,7 @@ function browserClient(drawLabel){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':demo?'moderation':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -135,8 +145,8 @@ async function createStage(){
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
- const fixture=()=>{
-  const target={};installDemo(reports,false,false,community,target);
+ const fixture=(queues,role)=>{
+  const target={queues,role};installDemo(reports,false,false,community,target);
   return target
  };
  // Immutable snapshot. A partial edit on disk cannot mix two builds.
@@ -218,16 +228,21 @@ async function createStage(){
    for(const [key,item] of sessions)if(now-item.last>8*3600000)sessions.delete(key);
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{covers:new Map(),proposals:new Map(),last:now})
+    sessions.set(id,{covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
-   // Only the two test roles in this browser share a photo queue and published covers.
+   // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;
    const role=req.headers['x-udtl-test-role']==='participant'?'participant':'owner';
-   if(!sandbox[role]){
-    const client=fixture().supabase.createClient();
-    sandbox[role]={client,invoke:catalogue.session(client,sandbox,role==='owner')}
+   function account(key){
+    if(!sandbox[key]){
+     const client=fixture(sandbox,key).supabase.createClient();
+     sandbox[key]={client,invoke:catalogue.session(client,sandbox,key==='owner')}
+    }
+    return sandbox[key]
    }
-   const item=sandbox[role];
+   if(req.headers['x-udtl-demo']==='moderation')
+    await (sandbox.ready??=catalogue.seed(account('participant').invoke));
+   const item=account(role);
    const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}

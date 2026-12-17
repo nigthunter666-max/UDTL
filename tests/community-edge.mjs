@@ -11,6 +11,7 @@ const reply=(data,status=200)=>Response.json(data,{status});
 const missing=()=>reply({message:'Not found',statusCode:'404'},400);
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname,who=req.headers.get('authorization').slice(7);
+ if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
  if(path==='/auth/v1/user')return who==='invalid'?reply({message:'expired'},401):reply({id:who});
  if(path==='/rest/v1/rpc/udtl_tiers21'&&who!=='server')return reply({
   mod:who==='mod',entries20:who==='hidden'?[]:[{author:who==='writer'?'self':'other',image:photo},...(ambiguous?[{author:'twin',image:photo}]:[])]
@@ -44,7 +45,8 @@ globalThis.fetch=async (url,options)=>{
 };
 const moduleUrl=new URL('../supabase/functions/community/index.ts',import.meta.url);
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
-const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2.120.0',sdk)
+const source=readFileSync(moduleUrl,'utf8')
+ .replace('../_shared/moderation.mjs',new URL('../_shared/moderation.mjs',moduleUrl).href).replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('./community.mjs',new URL('./community.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const send=async(op,body={},who='reader')=>{
@@ -93,6 +95,8 @@ assert.deepEqual((await send('mine',{},'writer')).requests,[]);
 assert.equal((await send('suggest',{...suggestion,name:'ком-бу ча'})).error,'duplicate');
 assert.equal((await send('approve',{id,mod:true})).error,'forbidden');
 assert.equal((await send('queue')).error,'forbidden');
+assert.equal((await send('moderation_count')).error,'forbidden');
+assert.deepEqual(await send('moderation_count',{},'mod'),{count:1});
 assert.deepEqual((await send('categories')).categories,[]);
 assert.equal((await send('queue',{},'mod')).requests[0].id,id);
 assert.deepEqual((await send('approve',{id},'mod')).categories,[suggestion]);

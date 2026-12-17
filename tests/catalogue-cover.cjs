@@ -179,14 +179,30 @@ async function run(){
    assert.doesNotMatch(await first.innerText('#xp-ledger'),/Фото для каталога/);
    const review=async action=>{
     await first.goto(url);await first.locator('#launch').waitFor({state:'detached'});
-    await first.click('nav [data-tab="3"]');await first.click('#cover-queue');
+    await first.click('nav [data-tab="3"]');
+    await first.getByText('На проверке · 1').waitFor();
+    assert.equal(await first.innerText('[data-count=photos]'),'1');
+    await first.click('#cover-queue');
     await first.waitForSelector('#cover-list img');
     assert.match(await first.innerText('#cover-list'),/Лайм-юдзу/i);
     if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/queue.png'});
     await first.click('#cover-list [data-'+action+']');
+    if(action==='reject'){
+     assert(await first.isDisabled('#reject-confirm'));
+     await first.click('#reject-cover .dismiss');
+     await first.waitForSelector('#reject-cover',{state:'detached'});
+     await first.click('#cover-list [data-reject]');
+     await first.click('[data-reason="wrong"]');
+     await first.click('#reject-confirm')
+    }
     await first.getByText(/Нет фото на проверке/).waitFor()
    };
    await review('reject');
+   await first.goto(member);await first.locator('#launch').waitFor({state:'detached'});
+   await first.click('nav [data-tab="3"]');
+   await first.waitForSelector('#photo-notices b:visible');
+   await first.click('#photo-notices');
+   await first.getByText(/Другой напиток или вкус/).waitFor();
    await reopen();await first.click('.cover-invite button');
    assert.equal(await camera(),corrected);await first.click('.publish-cover');
    await first.waitForSelector('.cover-invite.pending');
@@ -198,7 +214,13 @@ async function run(){
    assert.equal(src,corrected);
    assert.equal(await first.locator('.drink-main img').evaluate(img=>getComputedStyle(img).maskImage),'none');
    await first.reload();await first.locator('#launch').waitFor({state:'detached'});
-   await first.click('nav [data-tab="3"]');await first.click('#xp-profile');await first.click('#xp-ledger summary');
+   await first.click('nav [data-tab="3"]');
+   await first.waitForSelector('#photo-notices b:visible');
+   assert.equal(await first.innerText('#photo-notices b'),'1');
+   await first.click('#photo-notices');
+   await first.getByText('Фото одобрено · +50 XP').waitFor();
+   assert(await first.locator('.photo-event').first().evaluate(n=>n.querySelector('h2').clientWidth>200));
+   await first.click('#notices-back');await first.click('#xp-profile');await first.click('#xp-ledger summary');
    assert.match(await first.innerText('#xp-ledger'),/Фото для каталога/);
    await first.click('nav [data-tab="0"]');await first.locator('[data-cat]').filter({hasText:'Энергетики'}).first().click();
    await first.waitForFunction(src=>[...document.querySelectorAll('.tile img')].some(img=>img.src===src),src);
@@ -206,6 +228,31 @@ async function run(){
    await first.getByText('Фото участника UDTL').waitFor();
    assert.equal(await first.getAttribute('.drink-main img','src'),corrected);
    assert.equal(await first.locator('.cover-invite,.photo-light').count(),0);
+   assert.equal(await first.locator('.replace-cover').count(),0);
+   await first.goto(url);await first.locator('#launch').waitFor({state:'detached'});
+   await first.click('nav [data-tab="3"]');await first.getByText('Все заявки рассмотрены').waitFor();
+   await first.click('#published-covers');await first.click('.published-shot .replace-cover');
+   await first.setInputFiles('#cover-gallery',shot);
+   const replacements=[];
+   first.on('request',req=>{
+    if(req.url()===url+'/_stage/fn'&&req.postDataJSON().args.op==='replace_cover')replacements.push(req.postDataJSON().args)
+   });
+   await first.locator('.publish-cover:visible').evaluate(b=>{b.click();b.click()});
+   await first.waitForSelector('#cover-dialog',{state:'detached'});
+   assert.equal(replacements.length,1);
+   assert.equal(await first.getAttribute('.published-shot img','src'),original);
+   await reopen();await first.getByText('Фото участника UDTL').waitFor();
+   assert.equal(await first.getAttribute('.drink-main img','src'),original);
+   await first.goto(url+'/?demo=moderation#profile');
+   await first.getByText('На проверке · 4').waitFor();
+   assert.deepEqual(await first.locator('#mod-center [data-count]').allTextContents(),['1','1','1','1']);
+   await first.click('#telegram-test');
+   await first.waitForSelector('#telegram-preview .telegram-sample');
+   assert.equal(await first.locator('.telegram-sample').count(),4);
+   await first.click('#telegram-preview .dismiss');
+   await first.goto(member+'&demo=moderation#profile');
+   await first.waitForSelector('#photo-notices');
+   assert.equal(await first.locator('#mod-center,#telegram-test').count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
    console.log('PASS camera-only light correction, cancel, unmodified gallery preview, pending privacy, rejection, approval, XP and persistent cover')
   }catch(e){console.error(errors,await first.locator('main').innerText().then(x=>x.slice(0,320)));throw e}

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 function installDemo(reports,xpExample,postExample,community,sandbox) {
-  const actor=sandbox?'staging-user':'offline-demo';
+  const actor=sandbox?(sandbox.role==='participant'?'staging-participant':'staging-user'):'offline-demo';
   const state = {xpHistory:[],tasteVersion:1,tasteOptional:true,canDeleteReview:true,identity: {nick: 'Саша'}, entries20: [], archive: [{name:'Яблочный сок',grade:'A',body:'В меру сладкий.'},{name:'Имбирный лимонад',grade:'B',body:'С лёгкой остротой.'}]};
   const media = new Map(), threads = new Map();
   let serial=0;
@@ -207,17 +207,18 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     }else if(op!=='get')throw Error('Unknown operation');
     return structuredClone({...state,xpNow:Date.now()});
   }
-  state.mod=true;
+  state.mod=sandbox?.role!=='participant';
   const memory=new Map();
+  const shared=path=>path==='categories'&&sandbox?.queues?sandbox.queues.categories:memory;
   const communityStore={
-    latest:async path=>structuredClone(memory.get(path)),
-    async insert(path,value){memory.set(path,structuredClone(value));return true}
+    latest:async path=>structuredClone(shared(path).get(path)),
+    async insert(path,value){shared(path).set(path,structuredClone(value));return true}
   };
   memory.set('contacts',{people:Object.fromEntries(contacts.filter(p=>p.author).map(p=>[p.id,
     state.entries20.filter(r=>r.author===p.author).map(r=>r.image)]))});
-  const reportFiles=new Map();
+  const reportFiles=sandbox?.queues?.reports||new Map();
   const reportStore={
-    approvedCategory:async name=>memory.get('categories')?.requests.some(r=>r.name===name&&r.status==='approved'),
+    approvedCategory:async name=>shared('categories').get('categories')?.requests.some(r=>r.name===name&&r.status==='approved'),
     read:async p=>structuredClone(reportFiles.get(p)||null),
     async latest(){return this.read([...reportFiles.keys()].filter(k=>k.startsWith('decisions/')).sort().at(-1))},
     async insert(p,o){if(reportFiles.has(p))return false;reportFiles.set(p,structuredClone(o));return true},

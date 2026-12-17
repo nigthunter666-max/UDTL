@@ -105,7 +105,9 @@ async function run(){
   assert.equal(art.size,0,'The splash and the ranking do not need editor graphics');
   const lookups=[];
   first.on('request',req=>{
-   if(req.url()===url+'/_stage/fn'&&req.postDataJSON().name==='drink-barcode')lookups.push(req.postDataJSON().args.op)
+   if(req.url()!==url+'/_stage/fn')return;
+   const {name,args}=req.postDataJSON();
+   if(name==='drink-barcode'&&args.op!=='moderation_counts')lookups.push(args.op)
   });
   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
   await first.setInputFiles('#scan-photo','tests/fixtures/upca.png');
@@ -236,7 +238,7 @@ async function run(){
   await require('./scan.cjs').edit(first,{tasteRequired:false});
   assert.equal(await first.inputValue('#body'),'Попробовал ещё раз. Стало меньше сахара.');
   assert.equal(await first.getAttribute('[data-grade=B]','aria-pressed'),'true');
-  assert.deepEqual(lookups,[],'comments and edits must not contact the barcode service');
+  assert.deepEqual(lookups,[],'comments and edits must not trigger a product lookup');
   console.log('PASS comments and edits without scanning, unchanged repost skipped, actual edit retained, no XP after reload without local history');
   await first.click('#to-drink');
   const old=await first.getAttribute('.review .votes','data-review');

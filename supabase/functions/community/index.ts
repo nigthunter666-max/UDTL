@@ -1,11 +1,13 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import {community} from './community.mjs';
+import {notifyOwner} from '../_shared/moderation.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
-const storage = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
+const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
+const storage = service.storage;
 const bucket = 'udtl-community-v1';
 const objects = storage.from(bucket);
 const headers = {
@@ -81,6 +83,9 @@ Deno.serve(async req=>{
       if(result.error||!result.data)throw Error('directory');
       return result.data;
     };
-    return response(200,await community(input,{actor:data.user.id,store,catalog,social}))
+    const result=await community(input,{actor:data.user.id,store,catalog,social});
+    if(input?.op==='suggest'&&result.requests?.[0]?.id&&!result.error)
+      await notifyOwner(service,'category',result.requests[0].id);
+    return response(200,result)
   }catch{return response(503,{error:'offline'})}
 });

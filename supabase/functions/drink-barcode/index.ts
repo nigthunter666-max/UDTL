@@ -1,6 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import {seededProduct,resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
+import {notifyOwner} from '../_shared/moderation.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -55,6 +56,16 @@ function privateFiles(bucket:string,fileSizeLimit:number){
       if(!winner)throw error;
       return winner
     },
+    async countPending(){
+      await ensureBucket();
+      let total=0;
+      for(let offset=0;;offset+=100){
+        const {data,error}=await objects.list('pending',{limit:100,offset,sortBy:{column:'name',order:'asc'}});
+        if(error)throw error;
+        total+=data.filter(file=>/^\d{14}\.json$/.test(file.name)).length;
+        if(data.length<100)return total
+      }
+    },
     async pending(){
       await ensureBucket();
       const {data,error}=await objects.list('pending',{limit:5,sortBy:{column:'created_at',order:'asc'}});
@@ -100,13 +111,43 @@ Deno.serve(async req=>{
       if(error)throw error;
       return data?.mod===true
     }
+    const uuid=(id:unknown)=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+    if(input?.op==='moderation_counts'){
+      if(!await isModerator())return response(200,{error:'forbidden'});
+      const [products,photos]=await Promise.all([
+        store.files.countPending().catch(()=>null),service.rpc('udtl_photo_count',{reviewer:actor})
+      ]);
+      if(!photos.error&&photos.data!==null)await notifyOwner(service);
+      return response(200,{products,photos:photos.error?null:photos.data})
+    }
+    if(input?.op==='photo_notices'){
+      const ids=input.seen??[];
+      if(!Array.isArray(ids)||ids.length>30||!ids.every(uuid))return response(400,{error:'request'});
+      const {data,error}=await client.rpc('udtl_photo_events',{seen_ids:ids});
+      if(error)throw error;
+      for(const row of data.items)row.name=(await seededProduct(row.code))?.name;
+      return response(200,data)
+    }
+    if(input?.op==='published_covers'){
+      if(!await isModerator())return response(200,{error:'forbidden'});
+      const after=input.after??'';
+      if(typeof after!=='string'||(after&&!/^\d{14}$/.test(after)))return response(400,{error:'request'});
+      const {data,error}=await service.rpc('udtl_published_covers',{reviewer:actor,after_code:after});
+      if(error)throw error;
+      if(data.error)return response(200,data);
+      const items=data.items.slice(0,6);
+      for(const row of items)row.name=(await seededProduct(row.code))?.name;
+      return response(200,{items,more:data.items.length>items.length})
+    }
     if(input?.op==='cover_queue'||input?.op==='approve_cover'||input?.op==='reject_cover'){
       if(!await isModerator())return response(200,{error:'forbidden'});
       const decision=input.op==='cover_queue'?'queue':input.op==='approve_cover'?'approve':'reject';
       const id=decision==='queue'?null:input.id;
-      if(decision!=='queue'&&(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))
+      if(decision!=='queue'&&!uuid(id))
         return response(400,{error:'request'});
-      const {data,error}=await service.rpc('udtl_review_cover',{reviewer:actor,decision,request_id:id});
+      const args={reviewer:actor,decision,request_id:id};
+      const {data,error}=decision==='queue'?await service.rpc('udtl_review_cover',args):
+        await service.rpc('udtl_decide_cover',{...args,reason:decision==='reject'?input.reason??'other':null});
       if(error)throw error;
       if(decision==='queue'&&!data.error){
         for(const row of data.items){
@@ -116,8 +157,12 @@ Deno.serve(async req=>{
       }
       return response(200,data)
     }
-    if(input?.op==='submit_cover'||input?.op==='contribute'){
+    if(input?.op==='submit_cover'||input?.op==='contribute'||input?.op==='replace_cover'){
       const {code,photo}=input;
+      const replacing=input.op==='replace_cover';
+      if(replacing&&!await isModerator())return response(200,{error:'forbidden'});
+      if(replacing&&(typeof input.revision!=='string'||!/^[a-f0-9]{64}$/.test(input.revision)))
+        return response(400,{error:'request'});
       if(typeof code!=='string'||!/^\d{14}$/.test(code)||!(await seededProduct(code))?.art)
         return response(400,{error:'ineligible'});
       let clean;
@@ -135,14 +180,22 @@ Deno.serve(async req=>{
         clean=btoa(binary);
         if(clean.length>145000)throw Error()
       }catch{return response(400,{error:'photo'})}
-      const {data,error}=await service.rpc('udtl_submit_cover',{actor,gtin:code,photo:clean});
+      const args={actor,gtin:code,photo:clean};
+      const {data,error}=replacing?await service.rpc('udtl_replace_cover',{...args,expected:input.revision})
+        :await service.rpc('udtl_submit_cover',args);
       if(error)throw error;
+      if(data?.status==='pending')await notifyOwner(service);
+      if(data?.status==='published'){
+        const digest=await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(clean),c=>c.charCodeAt(0)));
+        data.revision=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+      }
       return response(200,data)
     }
     // Deployments may overlap the migration. Queue outages must leave scans usable.
     const defer=typeof EdgeRuntime!=='undefined'?(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task):undefined;
     if(defer&&input?.op==='lookup')defer(misses.recheck().catch(()=>{}));
     const result=await resolveCode(input,store,{misses,defer,actor,isModerator});
+    if(input?.op==='suggest'&&result.status==='sent')await notifyOwner(service,'product',crypto.randomUUID());
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

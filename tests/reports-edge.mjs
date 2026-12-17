@@ -22,6 +22,7 @@ const missing=()=>reply({message:'Not found',statusCode:'404'},400);
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
+ if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
  if(path==='/auth/v1/user')return token==='Bearer invalid'?reply({message:'expired'},401):reply({id:token.slice(7)});
  if(path==='/rest/v1/rpc/udtl_xp57'&&token!=='Bearer server'&&!xp)return reply({code:'PGRST202',message:'Not deployed'},404);
  if(['/rest/v1/rpc/udtl_tiers21','/rest/v1/rpc/udtl_xp57'].includes(path)&&token!=='Bearer server'){
@@ -54,6 +55,7 @@ globalThis.fetch=async (url,options)=>{
 const moduleUrl=new URL('../supabase/functions/drink-duplicates/index.ts',import.meta.url);
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
 const source=readFileSync(moduleUrl,'utf8')
+ .replace('../_shared/moderation.mjs',new URL('../_shared/moderation.mjs',moduleUrl).href)
  .replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('./reports.mjs',new URL('./reports.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
@@ -72,6 +74,8 @@ assert.equal((await send('report',{a,b,note:'Отличается только �
 assert.equal((await send('report',{a:b,b:a},'other')).status,'pending');
 assert.deepEqual(await send('links'),{version:0,links:{}});
 let queue=await mod('queue');
+assert.equal((await send('moderation_count')).error,'forbidden');
+assert.deepEqual(await mod('moderation_count'),{count:1});
 assert.equal(queue.items.length,1);const id=queue.items[0].id;
 assert.equal((await send('merge',{id,keep:a,mod:true})).error,'forbidden');
 assert.equal((await mod('merge',{id,keep:c,version:0})).error,'invalid');

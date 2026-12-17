@@ -1,11 +1,13 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import {reports} from './reports.mjs';
+import {notifyOwner} from '../_shared/moderation.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
-const storage = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
+const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
+const storage = service.storage;
 const bucket = 'udtl-drink-duplicates-v1';
 const objects = storage.from(bucket);
 const headers = {
@@ -108,6 +110,7 @@ Deno.serve(async req=>{
       if(error||!Array.isArray(data?.entries20))throw Error('catalog');
       return data;
     });
+    if(input?.op==='report'&&result.status==='sent')await notifyOwner(service,'duplicate',crypto.randomUUID());
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

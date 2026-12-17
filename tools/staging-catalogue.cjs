@@ -1,9 +1,10 @@
 // Session-local queue and catalogue. Never call external services from staging.
 const fs=require('node:fs');
 const path=require('node:path');
+const revision=image=>require('node:crypto').createHash('sha256').update(Buffer.from(image,'base64')).digest('hex');
 module.exports=async function stageCatalogue(){
  const {gtin}=await import('../supabase/functions/drink-barcode/product.mjs');
- const {catalogueEntry}=await import('../supabase/functions/drink-duplicates/reports.mjs');
+ const {catalogueEntry,ref}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const {seededProduct,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
  const {resolveCode,trackMisses}=await import('../supabase/functions/drink-barcode/registry.mjs');
  const {encodePhoto}=await import('../supabase/functions/drink-barcode/photos.mjs');
@@ -12,19 +13,30 @@ module.exports=async function stageCatalogue(){
   const bytes=fs.readFileSync(path.join(__dirname,'../tests/fixtures/catalogue',code+'.jpg'));
   samples.set(gtin(code),await encodePhoto(archiveJPEG(code,bytes)))
  }
- function session(client,{covers,proposals},owner){
+ const {ownerMessage}=await import('../supabase/functions/_shared/moderation.mjs');
+ function session(client,{covers,proposals,catalog,notices,alerts},owner){
+  function alert(kind){
+   alerts.unshift(ownerMessage([{kind}]));alerts.length=Math.min(15,alerts.length)
+  }
+  function record(row,outcome,reason=null){
+   notices.unshift({id:row.id,code:row.code,name:row.name,created_at:new Date().toISOString(),seen:false,outcome,reason});
+   notices.length=Math.min(30,notices.length)
+  }
   function stats(){
    const photoCount=[...covers.values()].filter(row=>row.owner===owner).length;
    return {coverOwner:owner,photoCount,xpBonus:photoCount*50}
   }
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
-   if(name==='udtl_read_cover')return {data:{image:covers.get(args.gtin)?.image||null,pending:!owner&&proposals.has(args.gtin)}};
+   if(name==='udtl_read_cover'){
+    const image=covers.get(args.gtin)?.image||null;
+    return {data:{image,pending:!owner&&proposals.has(args.gtin),revision:owner&&image?revision(image):undefined}}
+   }
    const response=await rpc(name,args);
    if(response.data?.entries20)Object.assign(response.data,{mod:owner},stats());
    return response
   };
-  const mem=new Map();
+  const mem=catalog;
   const files={
    read:async p=>mem.get(p)||null,
    async insert(p,v){if(!mem.has(p))mem.set(p,v);return mem.get(p)},
@@ -49,7 +61,7 @@ module.exports=async function stageCatalogue(){
    }
    if(op==='list')return [...unknown.values()].sort((a,b)=>b.hits-a.hits||b.minute.localeCompare(a.minute)||a.code.localeCompare(b.code)).slice(page*20,page*20+21)
   });
-  const context={offline:true,actor:'staging-user',isModerator:async()=>owner,misses};
+  const context={offline:true,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
   return async(name,args)=>{
    if(name==='publish-rating'&&args.entry){
     const {entry,image}=args;
@@ -68,37 +80,74 @@ module.exports=async function stageCatalogue(){
     }
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image:preview},catalog_photo:true})}
    }
-   if(name!=='drink-barcode')return client.functions.invoke(name,{body:args});
+   if(name!=='drink-barcode'){
+    const response=await client.functions.invoke(name,{body:args});
+    if(name==='community'&&args.op==='suggest'&&response.data?.requests?.[0])alert('category');
+    if(name==='drink-duplicates'&&args.op==='report'&&response.data?.status==='sent')alert('duplicate');
+    return response
+   }
+   if(args.op==='moderation_counts'){
+    if(!owner)return {data:{error:'forbidden'}};
+    return {data:{photos:proposals.size,products:(await files.pending()).length,testTelegram:alerts}}
+   }
+   if(args.op==='published_covers'){
+    if(!owner)return {data:{error:'forbidden'}};
+    const keys=[...covers.keys()].filter(k=>k>(args.after||'')).sort();
+    const items=await Promise.all(keys.slice(0,6).map(async code=>{
+     const {image}=covers.get(code);
+     return {code,image,revision:revision(image),name:(await seededProduct(code))?.name}
+    }));
+    return {data:{items,more:keys.length>6}}
+   }
+   if(args.op==='photo_notices'){
+    if(!owner)for(const item of notices)if(args.seen?.includes(item.id))item.seen=true;
+    return {data:{items:owner?[]:notices,...stats()}}
+   }
    if(['cover_queue','approve_cover','reject_cover'].includes(args.op)){
     if(!await context.isModerator())return {data:{error:'forbidden'}};
     if(args.op==='cover_queue')return {data:{items:[...proposals.values()].slice(0,5)}};
     const row=[...proposals.values()].find(item=>item.id===args.id);
     if(!row)return {data:{error:'changed'}};
+    if(args.op==='reject_cover'&&!['wrong','blur','privacy','crop','other'].includes(args.reason))return {data:{error:'reason'}};
+    record(row,args.op==='reject_cover'?'rejected':'approved',args.reason);
     proposals.delete(row.code);
     if(args.op==='reject_cover')return {data:{status:'rejected'}};
     covers.set(row.code,{image:row.image,owner:false});
     return {data:{status:'approved'}}
    }
-   if(['status','suggest','queue','approve','reject','misses'].includes(args.op))return {data:await resolveCode(args,store,context)};
+   if(['status','suggest','queue','approve','reject','misses'].includes(args.op)){
+    const data=await resolveCode(args,store,context);
+    if(args.op==='suggest'&&data.status==='sent')alert('product');
+    return {data}
+   }
    if(args.op==='lookup')await misses.recheck();
    const code=gtin(args.code);
    if(!code)return {data:{error:'invalid_code'}};
-   if(args.op==='submit_cover'||args.op==='contribute'){
+   if(['submit_cover','contribute','replace_cover'].includes(args.op)){
     const drink=await seededProduct(code);
     if(!drink?.art||!args.photo?.startsWith('/9j/')||args.photo.length>145000)return {data:{error:'photo'}};
     const saved=covers.get(code);
+    if(args.op==='replace_cover'){
+     if(!owner)return {data:{error:'forbidden'}};
+     if(!saved||args.revision!==revision(saved.image))return {data:{error:'changed'}};
+     if([...covers.values(),...proposals.values()].some(p=>p.image===args.photo))return {data:{error:'duplicate'}};
+     saved.image=args.photo;
+     return {data:{status:'replaced',image:args.photo,revision:revision(args.photo)}}
+    }
     if(owner&&saved?.owner&&saved.image===args.photo)
-     return {data:{status:'published',image:saved.image,points:0,...stats()}};
+     return {data:{status:'published',image:saved.image,revision:revision(saved.image),points:0,...stats()}};
     if(saved)return {data:{error:'filled'}};
     if(!owner&&proposals.has(code))return {data:{status:'pending'}};
     if(!owner&&proposals.size>=5)return {data:{error:'limit'}};
     if([...covers.values(),...proposals.values()].some(p=>p.image===args.photo))
      return {data:{error:'duplicate'}};
     if(owner){
+     if(proposals.has(code))record(proposals.get(code),'other');
      covers.set(code,{image:args.photo,owner});proposals.delete(code);
-     return {data:{status:'published',image:args.photo,points:50,...stats()}}
+     return {data:{status:'published',image:args.photo,revision:revision(args.photo),points:50,...stats()}}
     }
     proposals.set(code,{code,id:crypto.randomUUID(),image:args.photo,name:drink.name,cat:drink.cat});
+    alert('photo');
     return {data:{status:'pending'}}
    }
    const existing=await client.functions.invoke(name,{body:args});
@@ -124,5 +173,12 @@ module.exports=async function stageCatalogue(){
    return {data:await resolveCode(args,store,context)}
   }
  }
- return {session,catalogueStats}
+ async function seed(invoke){
+  const tea=name=>ref({cat:'Чай',name});
+  await invoke('drink-duplicates',{op:'report',a:tea('Зелёный чай с манго'),b:tea('Чёрный чай с персиком'),note:'Проверьте, пожалуйста, вкусы на этикетке'});
+  await invoke('drink-barcode',{op:'submit_cover',code:'04680232932629',photo:samples.get(gtin('4680232930564')).image});
+  await invoke('community',{op:'suggest',name:'Комбуча',section:1});
+  await invoke('drink-barcode',{op:'suggest',code:'04690363226269',consent:true,image:samples.get(gtin('4600494223013')).image})
+ }
+ return {session,catalogueStats,seed}
 }
