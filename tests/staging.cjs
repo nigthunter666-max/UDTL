@@ -87,6 +87,8 @@ async function run(){
   await first.click('#to-activity');
   await card.waitFor();
   await posted.waitFor();
+  assert(await card.locator('.feed-rating').evaluate(el=>el===document.activeElement));
+  assert.equal(await first.locator('.feed-list h3').count(),0);
   await first.reload();await first.locator('#launch').waitFor({state:'detached'});
   await first.click('[data-rank-view=friends]');
   await first.click('[data-feed-scope=friends]');
@@ -259,6 +261,44 @@ async function run(){
   assert.equal(repeated[0].xpMeta.repeat,true);assert.equal(repeated[0].body,'После удаления');
   assert.equal(repeated[0].taste,undefined,'new rating must not inherit deleted answers');
   console.log('PASS legacy Mandarin, delete, rescan, publish, original key and balance, no stale taste');
+  // A board keeps its entry tab and the selected drink across drill-down and back.
+  const desktop=await visit(1440);
+  await desktop.click('nav [data-tab="0"]');
+  await desktop.click('[data-cat="Кофе"]');
+  assert.equal(await desktop.getAttribute('nav [aria-current=page]','data-tab'),'0');
+  await desktop.locator('.tile').first().press('Enter');
+  assert.equal(await desktop.evaluate(()=>document.activeElement.tagName),'H1');
+  const sidebar=desktop.locator('.comparison');
+  assert(await sidebar.isVisible());
+  assert.equal(await desktop.textContent('.drink-info .line b'),'64 из 100');
+  assert.match(await desktop.innerText('.personal-result'),/80/);
+  const next=sidebar.locator('button:not([aria-current])').first();
+  const nextName=await next.locator('span:not(.tier)').last().textContent();
+  await next.press('Enter');
+  assert.equal(await desktop.innerText('main h1'),nextName);
+  assert(await sidebar.locator('[aria-current]').evaluate(el=>el===document.activeElement));
+  await desktop.press('#to-board','Enter');
+  assert.equal(await desktop.innerText('.tile:focus .tile-title'),nextName);
+  await desktop.press('#to-rank','Enter');
+  assert.equal(await desktop.getAttribute('[data-cat]:focus','data-cat'),'Кофе');
+  await desktop.close();
+  const compact=await visit(320);
+  const cdp=await compact.context().newCDPSession(compact);
+  await compact.setViewportSize({width:320,height:640});
+  for(const standard of [16,20,32]){
+   await cdp.send('Page.setFontSizes',{fontSizes:{standard}});
+   await compact.reload();await compact.locator('#launch').waitFor({state:'detached'});
+   await compact.click('nav [data-tab="1"]');
+   await compact.waitForSelector('#category');
+   assert(await compact.locator('nav [data-tab]').evaluateAll(els=>els.length===4&&els.every(el=>{
+    const rect=el.getBoundingClientRect();
+    return el.scrollWidth<=el.clientWidth+1&&rect.bottom<=innerHeight+1&&
+     document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)?.closest('button')===el
+   })));
+   assert(await compact.locator('#category').evaluate(el=>el.clientHeight>=1.25*parseFloat(getComputedStyle(el).fontSize)+8));
+  }
+  await compact.close();
+  console.log('PASS desktop comparison, keyboard return and dock at 100%, 125% and 200%');
   const second=await visit(320);assert.equal(await profile(second),'Саша');
   await second.click('#requests-shortcut');await second.waitForSelector('[data-social=accept]');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

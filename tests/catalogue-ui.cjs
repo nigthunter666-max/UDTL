@@ -57,7 +57,8 @@ async function run(){
   await search.locator('[data-code="'+firstCode+'"]').click();
   await p.locator('#scanner .dismiss').click();
   await p.locator('#scanner').waitFor({state:'detached'});
-  await p.click('#browse-drinks');
+  assert.equal(await search.locator("[data-code]").count(),40);
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.code),firstCode);
   await search.getByText('Рынок РФ').click();
   await search.locator('select').selectOption('Цикорий');
   await search.locator('.preparations summary').click();
@@ -81,6 +82,16 @@ async function run(){
   const mandarin=search.locator('[data-code="4602441021116"]');
   assert.equal(await mandarin.locator('.gtin').textContent(),'4602441021116');
   assert.equal(await mandarin.locator('.gtin b').textContent(),'1116');
+  assert.match(await mandarin.locator(':scope > :first-child').textContent(),/^2\sл$/);
+  await mandarin.scrollIntoViewIfNeeded();
+  const position=await search.locator('.picker-list').evaluate(e=>e.scrollTop);
+  await mandarin.click();await p.click('#return-catalogue');
+  await p.locator('#scanner').waitFor({state:'detached'});
+  assert.equal(await search.locator('input').inputValue(),'черноголовка мандарин');
+  assert.equal(await market.getAttribute('aria-pressed'),'true');
+  assert.equal(await search.locator('select').evaluate(el=>el.selectedOptions[0].text),'Газированные напитки');
+  assert.equal(await search.locator('.picker-list').evaluate(e=>e.scrollTop),position);
+  assert(await mandarin.evaluate(e=>document.activeElement===e));
   assert.match(await mandarin.getAttribute('aria-label'),/Черноголовка.*2\sл.*4602441021116/);
   assert.equal(await search.locator('.picker-list').evaluate(e=>e.getAnimations().length),0);
   await search.locator('input').fill('черноголовка 1116');
@@ -119,7 +130,19 @@ async function run(){
   assert.match(await p.getAttribute('.product-card a','href'),/4600494223013$/);
   await shot('adrenaline');
   assert.equal(await p.locator('.taste-panel').count(),0);
-  await p.click('[data-grade=A]');await p.click('#send');
+  await p.click('#send');
+  assert.equal(await p.innerText('#grade-error'),'Выбери оценку.');
+  assert.equal(await p.isVisible('#toast'),false);
+  await p.click('[data-grade=A]');
+  assert.equal(await p.innerText('#grade-error'),'');
+  assert.equal(await p.innerText('#send'),'Сохранить оценку · A');
+  assert.match(await p.innerText('#meaning'),/80\/100/);
+  assert(await p.locator('#send').evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return r.bottom<=document.querySelector('nav').getBoundingClientRect().top&&
+    document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el
+  }));
+  await p.click('#send');
   await p.waitForSelector('.tile');
   await scan('4690363226269');
   await p.waitForSelector('#suggest-product');

@@ -95,7 +95,7 @@ execFileSync(process.execPath,[path.join(root,'tools/build-demo.cjs'),demo]);
   await page.click('#edit');
   assert.equal(await page.locator('.taste-panel').count(),0);
   await page.click('#send');
-  assert.equal(await page.textContent('#error'),'Выбери оценку.');
+  assert.equal(await page.textContent('#grade-error'),'Выбери оценку.');
   await page.locator('[data-grade=B]').press('Enter');
   await page.click('#send');
   await page.waitForSelector('.drink-info');

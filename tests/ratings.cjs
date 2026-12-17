@@ -203,7 +203,7 @@ async function test(browser,width,rows) {
   if(width===390){
     const face=page.locator('#mood-face');
     await face.waitFor();
-    await page.setViewportSize({width,height:335});
+    await page.setViewportSize({width,height:245});
     const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
     await frames();
     assert.ok(await face.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('main').getBoundingClientRect().bottom));
@@ -236,7 +236,7 @@ async function testCatalogReview(browser,width){
   assert.equal(await page.textContent('h1'),'Оценить напиток');
   await page.fill('#body','Мой отзыв без нового фото');
   await page.click('#send');
-  assert.equal(await page.textContent('#error'),'Выбери оценку.');
+  assert.equal(await page.textContent('#grade-error'),'Выбери оценку.');
   await page.click('[data-grade=C]');
   await page.click('#to-drink');await require('./scan.cjs').edit(page);
   assert.equal(await page.inputValue('#body'),'Мой отзыв без нового фото');

@@ -75,9 +75,9 @@ async function drafts(browser){
  await p.fill('#body','Второй аккаунт');
  await account(p,'account-1');await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'После выхода');
- p.once('dialog',d=>d.dismiss());await p.click('#clear-form');
+ p.once('dialog',d=>d.dismiss());await p.click('.draft-tools summary');await p.click('#clear-form');
  assert.equal(await p.inputValue('#body'),'После выхода');
- p.once('dialog',d=>d.accept());await p.click('#clear-form');
+ p.once('dialog',d=>d.accept());await p.click('.draft-tools summary');await p.click('#clear-form');
  assert.equal(await p.locator('.drafts,#body').count(),0);
  await reload(p);await tab(2);
  assert.equal(await p.locator('.drafts').count(),0);
@@ -85,7 +85,7 @@ async function drafts(browser){
  await p.fill('#body','Моя правка');await reload(p);await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Моя правка');
  assert.equal(await p.locator('#cat').count(),0);
- p.once('dialog',d=>d.accept());await p.click('#clear-form');
+ p.once('dialog',d=>d.accept());await p.click('.draft-tools summary');await p.click('#clear-form');
  assert.equal(await p.evaluate(()=>window.writes),0);
  await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');
  assert.equal(await p.textContent('.my-score .rank'),'A');
@@ -100,7 +100,7 @@ async function drafts(browser){
  await edit(p);await p.fill('#body','Новый отзыв');
  await p.evaluate(()=>window.mode='error');await p.click('#send');
  await p.waitForSelector('#error .error-code');
- assert.match(await p.textContent('#error'),/не подтвердил сохранение.*SAVE-NET/);
+ assert.match(await p.textContent('#error'),/не подтвердил сохранение.*EDIT-NET/);
  await reload(p);await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Новый отзыв');
  await p.click('#send');await p.waitForSelector('.tile');

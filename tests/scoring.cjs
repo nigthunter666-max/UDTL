@@ -59,7 +59,7 @@ async function check(browser,width,height){
  assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
  await open.click();
  assert.equal(await guide.getAttribute('aria-labelledby'),'guide-title');
- assert.equal(await guide.locator('.example-total strong').textContent(),'«Апельсин» на 1-м месте');
+ assert.equal(await guide.locator('.example-total strong').textContent(),'«Апельсин» на 1‑м месте');
  assert.equal(await guide.locator('.calculation').textContent(),'Отрыв в 30 баллов');
  assert.doesNotMatch(await guide.innerText(),/Балл категории|категории делят место/);
  assert.deepEqual(await guide.locator('.guide-drink small b').allTextContents(),['S','B']);
@@ -107,7 +107,7 @@ async function check(browser,width,height){
     (mine?grade:'('+own+' + 100) ÷ 2')+' = '+drink,
     mine?grade:'SSAABB'[i],String(drink),'B','60',
     gap?'Отрыв в '+gap+' баллов':'По 60 баллов',
-    drink===60?'Оба на 1-м месте':drink>60?'«Апельсин» на 1-м месте':'«Вишня» на 1-м месте',1
+    drink===60?'Оба на 1‑м месте':drink>60?'«Апельсин» на 1‑м месте':'«Вишня» на 1‑м месте',1
    ])
   }
  }
@@ -138,7 +138,7 @@ async function check(browser,width,height){
   const {page:p,errors}=await openPage(browser,375,[]);
   await p.click('#open-scoring');
   await p.click('[data-example-grade="D"]');
-  assert.equal(await p.textContent('.example-total strong'),'Оба на 1-м месте');
+  assert.equal(await p.textContent('.example-total strong'),'Оба на 1‑м месте');
   await p.mouse.click(2,2);
   await p.locator('#score-guide').waitFor({state:'detached'});
   assert.equal(await p.locator('[data-cat]').count(),0);

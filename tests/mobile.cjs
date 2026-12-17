@@ -32,7 +32,7 @@ async function drafts(browser){
  await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Черновик 2');
  assert.equal(await p.locator('.taste-fields input:checked').count(),0);
- p.once('dialog',d=>d.accept());await p.click('#clear-form');
+ p.once('dialog',d=>d.accept());await p.click('.draft-tools summary');await p.click('#clear-form');
  assert.equal(await p.locator('.drafts').count(),0);
  await tab(3);await p.click('#settings');
  await p.fill('#name','Варя');await p.setInputFiles('#camera',photo);
