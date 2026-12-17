@@ -4412,7 +4412,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)captureDraf
 // travelling after its live screen has disposed its listeners and saved drafts.
 const easeOut='cubic-bezier(.2,.76,.24,1)',glide='cubic-bezier(.29,.48,.21,1)';
 const playing=new Set();
-const canMove=()=>!keyboardAction&&!reduced()&&!document.hidden&&shell.isConnected&&typeof main.animate==='function';
+const canMove=()=>!reduced()&&!document.hidden&&shell.isConnected&&typeof main.animate==='function';
+// Keyboard navigation skips spatial transitions. Completion feedback can be
+// deferred until a dialog closes and must follow the motion setting itself.
+const canNavigateWithMotion=()=>!keyboardAction&&canMove();
 const shift=(x=0,y=0)=>'translate3d('+x+'px,'+y+'px,0)';
 function tween(el,frames,duration,easing=easeOut,cleanup){
  if(!el?.isConnected||!canMove()){cleanup?.();return null}
@@ -4503,7 +4506,7 @@ function turnPage(direction,tabChange,copy){
  }
 }
 function changeSection(button,selector,render){
- if(!canMove()){render();return}
+ if(!canNavigateWithMotion()){render();return}
  const group=button?.closest('.scope'),previous=group?.querySelector('[aria-pressed=true]');
  // The heading can change from a scope selector to a sort menu, so the
  // number and order of segmented controls isn't stable across renders.
@@ -4854,7 +4857,7 @@ function syncSectionBar(){
  const from=compact?small:large,to=compact?large:small;
  // Sample the currently visible text before cancelling a half-finished move.
  // The destination owns the animation, so it follows further native scrolling.
- const start=canMove()&&from.getBoundingClientRect();
+ const start=canNavigateWithMotion()&&from.getBoundingClientRect();
  const opacity=start&&getComputedStyle(from).opacity;
  sectionMotion?.cancel();sectionMotion=null;
  bar.classList.toggle('compact',next);
@@ -4879,7 +4882,7 @@ function show(i,html,nextDepth=0){
  const tabChange=i!==page,direction=tabChange?Math.sign(i-page):Math.sign(nextDepth-depth);
  if(direction)stopTransition();
  // A confirmed removal already covers the route change with its own reveal.
- const slidePage=direction&&!$('remove-dialog')?.querySelector('.review-removal');
+ const slidePage=direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
  const outgoing=slidePage&&freeze(main);
  leaveScreen();
  page=i;depth=nextDepth;markTab(i);
@@ -4891,7 +4894,7 @@ function show(i,html,nextDepth=0){
   const title=main.querySelector('h1');
   if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
  }
- if(slidePage&&canMove())turnPage(direction,tabChange,outgoing)
+ if(slidePage)turnPage(direction,tabChange,outgoing)
 }
 function toast(t){
  if(!shell.isConnected)return;

@@ -16,7 +16,7 @@ async function fit(p){
 async function profile(p,tab,level,xp,left,earned){
  await tab(3);
  assert.equal(await p.locator('main .cup-badge').count(),1);
- assert.equal(await p.locator('.account + #achievements .cup-badge').count(),1);
+ assert.equal(await p.locator('.account + .shortcuts + #achievements .cup-badge').count(),1);
  assert.equal(await p.locator('#demo-cups,#demo-actions').count(),0);
  assert.equal(await p.textContent('#achievements .level-line b'),'Уровень '+level);
  assert.equal(await p.textContent('#achievements .level-line span'),xp+' XP');

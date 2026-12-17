@@ -244,7 +244,7 @@ module.exports=function buildCupDemo(html){
  inject("const ledger=ledgerKeys.map","const ledger=(demoCups.bonus?'<div class=\"xp-sum\"><span class=\"grow\">Опыт в демо</span><b>'+demoCups.bonus+' XP</b></div>':'')+ledgerKeys.map");
  // Keep the profile's own level row and its 3D button in place.
  inject(`id="achievements" class="surface level-card">'+row+`,`id="achievements" class="surface level-card">'+demoCups.stage()+row+demoCups.actions()+`);
- inject('identityCard(nick(),state.avatar,progress,true)+shortcuts(lists)',
+ inject("identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists))",
   `'<div id="demo-layout">'+identityCard(nick(),state.avatar,progress,true)+demoCups.markup(progress)+'</div>'+shortcuts(lists)`);
  inject("$('profile-level').onclick=$('achievements')","demoCups.bind(from);\n $('achievements')");
  inject('else rank();\ninstallAndroidBack();',

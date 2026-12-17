@@ -85,6 +85,11 @@ async function check(browser,width){
    document.querySelector('.journal-stream').getAnimations().length!==0
  }),false);
  await preference('no-preference');
+ await p.press('nav [data-tab="1"]','Enter');
+ assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('main h1')),true);
+ assert.equal(await p.evaluate(()=>document.querySelector('main').getAnimations().some(animation=>
+  animation.effect.getKeyframes().some(frame=>frame.transform))),false);
+ assert.equal(await p.locator('.motion-layer:not([hidden])').count(),0);
  await p.evaluate(()=>{document.querySelector('nav [data-tab="0"]').click();window.authEvent('SIGNED_OUT')});
  assert.equal(await p.locator('.motion-layer,#shell').count(),0);
  assert.deepEqual(errors,[]);
