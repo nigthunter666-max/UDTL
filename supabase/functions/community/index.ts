@@ -1,6 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import {community} from './community.mjs';
-import {notifyOwner} from '../_shared/moderation.mjs';
+import {notifyOwner,hub} from '../_shared/moderation.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -83,9 +83,19 @@ Deno.serve(async req=>{
       if(result.error||!result.data)throw Error('directory');
       return result.data;
     };
+    const actor=data.user.id;
+    if(input?.op==='reopen'&&!(await hub(service,actor,'role')).owner)return response(200,{error:'forbidden'});
     const result=await community(input,{actor:data.user.id,store,catalog,social});
     if(input?.op==='suggest'&&result.requests?.[0]?.id&&!result.error)
-      await notifyOwner(service,'category',result.requests[0].id);
+      {
+       const ticket=result.requests[0].id;
+       await hub(service,actor,'track',{kind:'category',ticket});
+       await notifyOwner(service,'category',ticket)
+      }
+    if(result.decision){
+     await hub(service,actor,'audit',{kind:'category',...result.decision});
+     delete result.decision
+    }
     return response(200,result)
   }catch{return response(503,{error:'offline'})}
 });

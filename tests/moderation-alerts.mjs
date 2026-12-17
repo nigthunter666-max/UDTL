@@ -1,32 +1,67 @@
 import {strict as assert} from 'node:assert';
-import {deliverAlerts} from '../supabase/functions/_shared/moderation.mjs';
-const items=['photo','category','product','duplicate'].map((kind,id)=>({id,kind,note:'private'}));
-let calls=0,acks=0;
-const service={async rpc(fn,args){
- assert.equal(fn,'udtl_owner_alert');
- if(args.delivered){
-  assert.deepEqual(args.delivered,[0,1,2,3]);acks++;
-  return {data:{}}
- }
- return {data:{chat:'123',items:acks?[]:items}}
-}};
-const transport=async(url,request)=>{
- calls++;
- assert.equal(url,'https://api.telegram.org/bottest/sendMessage');
- assert.equal(request.redirect,'error');
- const {text,chat_id}=JSON.parse(request.body);
- assert.equal(chat_id,'123');
- for(const label of ['Фото напитков','Новые напитки','Заявки на категории','Жалобы на дубли'])assert(text.includes(label+' · 1'));
- assert(!request.body.includes('private'));
- return {ok:true,json:async()=>({ok:true})}
+import {api,callback,dispatch,keyboard} from '../supabase/functions/udtl-notifications/worker.mjs';
+import {reasons,activityAction} from '../supabase/functions/_shared/moderation.mjs';
+const ticket='ac9f024a-7521-4812-afe4-01c9c624e409';
+const owner=['photo','category','product','duplicate','issue'].map((kind,id)=>({id,kind,ticket,code:'04680232932629',image:'/9j/',note:'private'}));
+const member=[{kind:'comment',id:10,chat:'88',note:'private'}];
+const ack=new Set(),requests=[];
+const rpc=async(action,args)=>{
+ if(action==='owner')return {chat:'77',items:owner.filter(x=>!ack.has(x.id))};
+ if(action==='personal')return {items:member.filter(x=>!ack.has(x.id))};
+ assert.equal(action,args.id<10?'owner_ack':'ack');
+ ack.add(args.id)
 };
-const notify=(token='test',send=transport)=>deliverAlerts(service,'photo','submission',token,send);
-await notify('');
-assert.equal(calls,0);
-await assert.rejects(notify('test',async()=>({ok:false})),/telegram/);
-await assert.rejects(notify('test',async()=>({ok:true,json:async()=>({ok:false})})),/telegram/);
-assert.equal(acks,0);
-await notify();await notify();
-assert.equal(calls,1);
-assert.equal(acks,1);
-console.log('PASS private owner summaries, no real sends, retry and delivery acknowledgement');
+const lookup=async()=>({name:'Лайм',cat:'Напитки',art:'can'});
+assert.throws(()=>api(''),/configuration/);
+const send=api('test',async(url,request)=>{
+ assert.equal(request.redirect,'error');
+ const form=request.body instanceof FormData;
+ assert.equal(url,'https://api.telegram.org/bottest/'+(form?'sendPhoto':'sendMessage'));
+ const body=form?Object.fromEntries(request.body):JSON.parse(request.body);
+ assert(!JSON.stringify(body).includes('private'));
+ if(form){
+  assert.equal(body.chat_id,'77');assert.equal(body.protect_content,'true');
+  assert.equal(body.photo.size,3);assert.deepEqual(JSON.parse(body.reply_markup),keyboard(ticket))
+ }else{
+  const path=body.reply_markup.inline_keyboard[0][0].url;
+  assert(path.endsWith(body.chat_id==='88'?'#inbox':'#queue/'+owner.find(o=>path.endsWith(o.kind))?.kind))
+ }
+ requests.push(body);
+ return {ok:true,json:async()=>({ok:true})}
+});
+assert.equal((await dispatch(rpc,api('test',async()=>({ok:false})),lookup)).failed,6);
+assert.equal((await dispatch(rpc,api('test',async()=>({ok:true,json:async()=>({ok:false})})),lookup)).failed,6);
+assert.equal(ack.size,0);
+assert.deepEqual(await dispatch(rpc,send,lookup),{failed:0});
+assert.equal(ack.size,6);
+await dispatch(rpc,send,lookup);assert.equal(requests.length,6);
+for(const [button] of keyboard(ticket,true).inline_keyboard.slice(0,-1)){
+ assert(Buffer.byteLength(button.callback_data)<=64)
+}
+const events=[],answers=[];
+let pending=true;
+const processCallback=async(op,args)=>{
+ events.push(op);
+ if(args.chat!=='77')return {error:'forbidden'};
+ assert.equal(args.ticket,ticket);
+ if(op==='review'){
+  pending=false;
+  if(args.decision==='reject'){assert(['wrong','privacy'].includes(args.reason));return {status:'rejected'}}
+  assert.equal(args.decision,'approve');assert(!args.reason);return {status:'approved'}
+ }
+ assert.equal(op,'check');return {pending}
+};
+const invoke=(action,chat=77,from=chat,type='private')=>callback({id:'cb',from:{id:from},
+ message:{chat:{type,id:chat},message_id:33},data:action+':'+ticket},processCallback,async(method,body)=>answers.push({method,...body}));
+await invoke('approve',77,88);await invoke('approve',77,77,'group');await invoke('unknown');assert(!events.length);
+await invoke('approve',88);assert.equal(answers.at(-1).text,'Только для владельца');
+await invoke('reject');assert.deepEqual(answers.at(-1).reply_markup,keyboard(ticket,true));
+await invoke('back');assert.deepEqual(answers.at(-1).reply_markup,keyboard(ticket));
+assert(!events.includes('review'));
+await invoke('wrong');assert(answers.at(-1).caption.includes(reasons.wrong));
+await invoke('approve');assert.equal(events.filter(x=>x==='review').length,1);
+pending=true;await invoke('approve');assert.match(answers.at(-1).caption,/одобрено/);
+pending=true;await invoke('privacy');assert.equal(answers.at(-1).method,'deleteMessage');
+assert.equal(activityAction({op:'feed',seen:['spoof']}),undefined);
+assert.equal(activityAction({op:'undo',id:'invalid'}),undefined);
+console.log('PASS mock Telegram transport, private callbacks, buttons, owner identity, deduplication, retries and opt-in');

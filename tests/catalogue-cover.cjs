@@ -244,11 +244,11 @@ async function run(){
    await reopen();await first.getByText('Фото участника UDTL').waitFor();
    assert.equal(await first.getAttribute('.drink-main img','src'),original);
    await first.goto(url+'/?demo=moderation#profile');
-   await first.getByText('На проверке · 4').waitFor();
-   assert.deepEqual(await first.locator('#mod-center [data-count]').allTextContents(),['1','1','1','1']);
+   await first.getByText('На проверке · 5').waitFor();
+   assert.deepEqual(await first.locator('#mod-center [data-count]').allTextContents(),['1','1','1','1','1']);
    await first.click('#telegram-test');
    await first.waitForSelector('#telegram-preview .telegram-sample');
-   assert.equal(await first.locator('.telegram-sample').count(),4);
+   assert.equal(await first.locator('.telegram-sample').count(),5);
    await first.click('#telegram-preview .dismiss');
    await first.goto(member+'&demo=moderation#profile');
    await first.waitForSelector('#photo-notices');

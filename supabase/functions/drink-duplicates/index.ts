@@ -1,6 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import {reports} from './reports.mjs';
-import {notifyOwner} from '../_shared/moderation.mjs';
+import {notifyOwner,hub} from '../_shared/moderation.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -97,7 +97,8 @@ Deno.serve(async req=>{
     const session=await client.auth.getUser(token);
     if(!session.data.user||session.error)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
-    const result=await reports(input,store,session.data.user.id,async()=>{
+    const actor=session.data.user.id;
+    const result=await reports(input,{...store,isOwner:async()=>(await hub(service,actor,'role')).owner},actor,async()=>{
       // Use the caller's own session for catalogue operations, never a service role.
       // The optional XP wrapper supplies a server-recorded creation flag for
       // some older shared posts. The legacy catalogue cannot infer that flag.
@@ -111,6 +112,14 @@ Deno.serve(async req=>{
       return data;
     });
     if(input?.op==='report'&&result.status==='sent')await notifyOwner(service,'duplicate',crypto.randomUUID());
+    if(result.issue){
+     const answer=await hub(service,actor,'report',result.issue);
+     return response(200,answer)
+    }
+    if(['edited','merged','rejected','reopened'].includes(result.status)){
+     const name=result.title||(await store.latest())?.restore?.name;
+     await hub(service,actor,'audit',{kind:['merge','reject'].includes(input.op)?'duplicate':'card',name,outcome:result.status,version:result.version})
+    }
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

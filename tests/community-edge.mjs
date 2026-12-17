@@ -11,6 +11,7 @@ const reply=(data,status=200)=>Response.json(data,{status});
 const missing=()=>reply({message:'Not found',statusCode:'404'},400);
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname,who=req.headers.get('authorization').slice(7);
+ if(path==='/rest/v1/rpc/udtl_bot94'||path==='/rest/v1/rpc/udtl_hub94')return reply({status:'ok',owner:false});
  if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
  if(path==='/auth/v1/user')return who==='invalid'?reply({message:'expired'},401):reply({id:who});
  if(path==='/rest/v1/rpc/udtl_tiers21'&&who!=='server')return reply({

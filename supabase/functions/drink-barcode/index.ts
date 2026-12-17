@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import jpeg from 'npm:jpeg-js@0.4.4';
-import {seededProduct,resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
-import {notifyOwner} from '../_shared/moderation.mjs';
+import {seededProduct,missingPage,resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
+import {notifyOwner,hub,activityAction} from '../_shared/moderation.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -112,13 +112,26 @@ Deno.serve(async req=>{
       return data?.mod===true
     }
     const uuid=(id:unknown)=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+    const activity=(op:string,args:object)=>hub(service,actor,op,args);
+    if(input?.op==='missing_photos'){
+      return response(200,await missingPage(input.cursor??0,async(codes:string[])=>(await activity('missing',{codes})).codes,input.term))
+    }
+    if(['feed','settings','history','undo','issues','resolve_issue'].includes(input?.op)){
+      const args=activityAction(input);
+      if(!args)return response(400,{error:'request'});
+      const data=await activity(input.op==='resolve_issue'?'audit':input.op,args);
+      if(input.op==='history'||input.op==='feed')for(const row of data.items||[]){
+        if(row.kind==='photo'&&row.code)row.name=(await seededProduct(row.code))?.name||row.code
+      }
+      return response(200,data)
+    }
     if(input?.op==='moderation_counts'){
       if(!await isModerator())return response(200,{error:'forbidden'});
       const [products,photos]=await Promise.all([
         store.files.countPending().catch(()=>null),service.rpc('udtl_photo_count',{reviewer:actor})
       ]);
-      if(!photos.error&&photos.data!==null)await notifyOwner(service);
-      return response(200,{products,photos:photos.error?null:photos.data})
+      const issues=photos.data==null?null:await activity('issues',{});
+      return response(200,{products,issues:issues?.count,photos:photos.error?null:photos.data})
     }
     if(input?.op==='photo_notices'){
       const ids=input.seen??[];
@@ -146,7 +159,9 @@ Deno.serve(async req=>{
       if(decision!=='queue'&&!uuid(id))
         return response(400,{error:'request'});
       const args={reviewer:actor,decision,request_id:id};
-      const {data,error}=decision==='queue'?await service.rpc('udtl_review_cover',args):
+      const {data,error}=decision==='queue'&&uuid(input.ticket)?
+        {data:await activity('requested_photo',{ticket:input.ticket}),error:null}:
+        decision==='queue'?await service.rpc('udtl_review_cover',args):
         await service.rpc('udtl_decide_cover',{...args,reason:decision==='reject'?input.reason??'other':null});
       if(error)throw error;
       if(decision==='queue'&&!data.error){
@@ -184,7 +199,7 @@ Deno.serve(async req=>{
       const {data,error}=replacing?await service.rpc('udtl_replace_cover',{...args,expected:input.revision})
         :await service.rpc('udtl_submit_cover',args);
       if(error)throw error;
-      if(data?.status==='pending')await notifyOwner(service);
+      if(data?.status==='replaced')await activity('audit',{kind:'photo',code,outcome:'replaced'});
       if(data?.status==='published'){
         const digest=await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(clean),c=>c.charCodeAt(0)));
         data.revision=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
@@ -194,7 +209,7 @@ Deno.serve(async req=>{
     // Deployments may overlap the migration. Queue outages must leave scans usable.
     const defer=typeof EdgeRuntime!=='undefined'?(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task):undefined;
     if(defer&&input?.op==='lookup')defer(misses.recheck().catch(()=>{}));
-    const result=await resolveCode(input,store,{misses,defer,actor,isModerator});
+    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity});
     if(input?.op==='suggest'&&result.status==='sent')await notifyOwner(service,'product',crypto.randomUUID());
     return response(200,result);
   } catch {

@@ -5,7 +5,7 @@ const revision=image=>require('node:crypto').createHash('sha256').update(Buffer.
 module.exports=async function stageCatalogue(){
  const {gtin}=await import('../supabase/functions/drink-barcode/product.mjs');
  const {catalogueEntry,ref}=await import('../supabase/functions/drink-duplicates/reports.mjs');
- const {seededProduct,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
+ const {seededProduct,missingPage,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
  const {resolveCode,trackMisses}=await import('../supabase/functions/drink-barcode/registry.mjs');
  const {encodePhoto}=await import('../supabase/functions/drink-barcode/photos.mjs');
  const samples=new Map();
@@ -13,15 +13,12 @@ module.exports=async function stageCatalogue(){
   const bytes=fs.readFileSync(path.join(__dirname,'../tests/fixtures/catalogue',code+'.jpg'));
   samples.set(gtin(code),await encodePhoto(archiveJPEG(code,bytes)))
  }
+ const {personalMessage}=await import('../supabase/functions/udtl-notifications/worker.mjs');
  const {ownerMessage}=await import('../supabase/functions/_shared/moderation.mjs');
- function session(client,{covers,proposals,catalog,notices,alerts},owner){
-  function alert(kind){
-   alerts.unshift(ownerMessage([{kind}]));alerts.length=Math.min(15,alerts.length)
-  }
-  function record(row,outcome,reason=null){
-   notices.unshift({id:row.id,code:row.code,name:row.name,created_at:new Date().toISOString(),seen:false,outcome,reason});
-   notices.length=Math.min(30,notices.length)
-  }
+ function session(client,room,owner){
+  const {covers,proposals,catalog,notices}=room;
+  const hub=require('./staging-activity.cjs')(room,owner,{personalMessage,ownerMessage,missingPage,seededProduct});
+  const {alert,record,activity}=hub;
   function stats(){
    const photoCount=[...covers.values()].filter(row=>row.owner===owner).length;
    return {coverOwner:owner,photoCount,xpBonus:photoCount*50}
@@ -33,6 +30,9 @@ module.exports=async function stageCatalogue(){
     return {data:{image,pending:!owner&&proposals.has(args.gtin),revision:owner&&image?revision(image):undefined}}
    }
    const response=await rpc(name,args);
+   if(!response.error&&name==='udtl_discuss26'&&(args.op==='add'||args.op==='vote'&&args.val!=='clear'))
+    hub.notice(!owner,{kind:args.op==='add'?'comment':'reaction'});
+   if(!response.error&&name==='udtl_social35'&&args.op==='request')hub.notice(!owner,{kind:'friend'});
    if(response.data?.entries20)Object.assign(response.data,{mod:owner},stats());
    return response
   };
@@ -61,7 +61,7 @@ module.exports=async function stageCatalogue(){
    }
    if(op==='list')return [...unknown.values()].sort((a,b)=>b.hits-a.hits||b.minute.localeCompare(a.minute)||a.code.localeCompare(b.code)).slice(page*20,page*20+21)
   });
-  const context={offline:true,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
+  const context={offline:true,activity,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
   return async(name,args)=>{
    if(name==='publish-rating'&&args.entry){
     const {entry,image}=args;
@@ -82,13 +82,13 @@ module.exports=async function stageCatalogue(){
    }
    if(name!=='drink-barcode'){
     const response=await client.functions.invoke(name,{body:args});
-    if(name==='community'&&args.op==='suggest'&&response.data?.requests?.[0])alert('category');
-    if(name==='drink-duplicates'&&args.op==='report'&&response.data?.status==='sent')alert('duplicate');
-    return response
+    return hub.external(name,args,response)
    }
+   if(['missing_photos','feed','history','settings','issues','undo','resolve_issue'].includes(args.op))
+    return {data:await hub.handle(args,stats)};
    if(args.op==='moderation_counts'){
     if(!owner)return {data:{error:'forbidden'}};
-    return {data:{photos:proposals.size,products:(await files.pending()).length,testTelegram:alerts}}
+    return {data:{photos:proposals.size,products:(await files.pending()).length,issues:hub.count(),testTelegram:hub.telegram()}}
    }
    if(args.op==='published_covers'){
     if(!owner)return {data:{error:'forbidden'}};
@@ -105,7 +105,7 @@ module.exports=async function stageCatalogue(){
    }
    if(['cover_queue','approve_cover','reject_cover'].includes(args.op)){
     if(!await context.isModerator())return {data:{error:'forbidden'}};
-    if(args.op==='cover_queue')return {data:{items:[...proposals.values()].slice(0,5)}};
+    if(args.op==='cover_queue')return {data:{items:[...proposals.values()].sort((a,b)=>Number(b.id===args.ticket)-Number(a.id===args.ticket)).slice(0,5)}};
     const row=[...proposals.values()].find(item=>item.id===args.id);
     if(!row)return {data:{error:'changed'}};
     if(args.op==='reject_cover'&&!['wrong','blur','privacy','crop','other'].includes(args.reason))return {data:{error:'reason'}};
@@ -131,7 +131,7 @@ module.exports=async function stageCatalogue(){
      if(!owner)return {data:{error:'forbidden'}};
      if(!saved||args.revision!==revision(saved.image))return {data:{error:'changed'}};
      if([...covers.values(),...proposals.values()].some(p=>p.image===args.photo))return {data:{error:'duplicate'}};
-     saved.image=args.photo;
+     saved.image=args.photo;hub.audit({kind:'photo',code,name:drink.name,outcome:'replaced'});
      return {data:{status:'replaced',image:args.photo,revision:revision(args.photo)}}
     }
     if(owner&&saved?.owner&&saved.image===args.photo)
@@ -147,7 +147,7 @@ module.exports=async function stageCatalogue(){
      return {data:{status:'published',image:args.photo,revision:revision(args.photo),points:50,...stats()}}
     }
     proposals.set(code,{code,id:crypto.randomUUID(),image:args.photo,name:drink.name,cat:drink.cat});
-    alert('photo');
+    alert('photo',proposals.get(code));
     return {data:{status:'pending'}}
    }
    const existing=await client.functions.invoke(name,{body:args});
@@ -173,7 +173,11 @@ module.exports=async function stageCatalogue(){
    return {data:await resolveCode(args,store,context)}
   }
  }
- async function seed(invoke){
+ async function seed(invoke,room){
+  const {notice}=require('./staging-activity.cjs')(room,false,{personalMessage,ownerMessage,missingPage,seededProduct});
+  for(const kind of ['friend','reaction','comment'])notice(false,{kind});
+
+  await invoke('drink-duplicates',{op:'issue',source:ref({cat:'Чай',name:'Зелёный чай с манго'}),problem:'flavour',note:'На упаковке указано манго и маракуйя. Проверьте вкус.'});
   const tea=name=>ref({cat:'Чай',name});
   await invoke('drink-duplicates',{op:'report',a:tea('Зелёный чай с манго'),b:tea('Чёрный чай с персиком'),note:'Проверьте, пожалуйста, вкусы на этикетке'});
   await invoke('drink-barcode',{op:'submit_cover',code:'04680232932629',photo:samples.get(gtin('4680232930564')).image});

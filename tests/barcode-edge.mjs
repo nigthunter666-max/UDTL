@@ -15,6 +15,7 @@ const reply=(data,status=200)=>Response.json(data,{status});
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
+ if(path==='/rest/v1/rpc/udtl_bot94'||path==='/rest/v1/rpc/udtl_hub94')return reply({status:'ok',owner:false});
  if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
  if(path==='/rest/v1/rpc/udtl_photo_events'){
   assert.equal(token,'Bearer client');

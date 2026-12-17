@@ -107,7 +107,7 @@ async function run(){
   first.on('request',req=>{
    if(req.url()!==url+'/_stage/fn')return;
    const {name,args}=req.postDataJSON();
-   if(name==='drink-barcode'&&args.op!=='moderation_counts')lookups.push(args.op)
+   if(name==='drink-barcode'&&!['moderation_counts','feed'].includes(args.op))lookups.push(args.op)
   });
   await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
   await first.setInputFiles('#scan-photo','tests/fixtures/upca.png');

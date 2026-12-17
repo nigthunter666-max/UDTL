@@ -82,3 +82,27 @@ export function illustrationJPEG({art,udtl}){
   jpeg.set(tag,6);jpeg.set(bytes.subarray(2),6+tag.length);
   return jpeg
 }
+
+// Pages use a stable absolute row cursor; never copy packaging images into the listing.
+export async function missingPage(cursor,exclude,term=''){
+ const query=String(term).trim().toLowerCase().slice(0,64);
+ if(!Number.isSafeInteger(cursor)||cursor<0||cursor>data.blocks.length*10000)throw Error('cursor');
+ const rows=[];
+ let start=Math.floor(cursor/10000),end=start;
+ for(;end<data.blocks.length&&end<start+6;end++){
+  const block=await partition(end);
+  for(let i=end===start?cursor%10000:0;i<block.length;i++){
+   const [off,category,name,,flags]=block[i];
+   if(!(flags&16)||!name||!data.categories[category])continue;
+   const code=off.padStart(14,'0'),cat=data.categories[category];
+   if(query&&!(name+' '+cat+' '+code).toLowerCase().includes(query))continue;
+   rows.push({code,cat,name,next:end*10000+i+1});
+   if(rows.length===100)break
+  }
+  if(rows.length===100)break
+ }
+ const available=rows.length?new Set(await exclude(rows.map(r=>r.code))):new Set();
+ const items=rows.filter(r=>available.has(r.code)).slice(0,12);
+ const next=items.length===12?items.at(-1).next:rows.length===100?rows.at(-1).next:end<data.blocks.length?end*10000:null;
+ return {items,next}
+}

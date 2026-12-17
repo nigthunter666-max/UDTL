@@ -14,7 +14,7 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 
 function browserClient(drawLabel){
  const demo=new URLSearchParams(location.search).get('demo')==='moderation';
- const key='udtl-test-session'+(demo?'-moderation':'');
+ const key='udtl-test-session-094'+(demo?'-moderation':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -35,9 +35,9 @@ function browserClient(drawLabel){
   const start=Date.now(),timer=setInterval(()=>{
    const tab=document.querySelector('#shell:not([inert]) nav [data-tab="3"]');
    if(Date.now()-start>20000){clearInterval(timer);return}
-   if(!tab||document.getElementById('launch')||!document.querySelector('[data-overview]'))return;
-   clearInterval(timer);tab.click();
-   requestAnimationFrame(()=>document.querySelector('#mod-center,#photo-notices')?.scrollIntoView({block:'center'}))
+   if(!tab||document.getElementById('launch')||!document.querySelector('#xp-profile'))return;
+   clearInterval(timer);
+   requestAnimationFrame(()=>document.querySelector(role==='participant'?'#photo-notices':'#mod-center')?.scrollIntoView({block:innerHeight<680?'start':'center'}))
   },100)
  }
  async function request(op,name,args,signal,timeout){
@@ -241,7 +241,7 @@ async function createStage(){
     return sandbox[key]
    }
    if(req.headers['x-udtl-demo']==='moderation')
-    await (sandbox.ready??=catalogue.seed(account('participant').invoke));
+    await (sandbox.ready??=catalogue.seed(account('participant').invoke,sandbox));
    const item=account(role);
    const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))

@@ -22,6 +22,7 @@ const missing=()=>reply({message:'Not found',statusCode:'404'},400);
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
+ if(path==='/rest/v1/rpc/udtl_bot94'||path==='/rest/v1/rpc/udtl_hub94')return reply({status:'ok',owner:false});
  if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
  if(path==='/auth/v1/user')return token==='Bearer invalid'?reply({message:'expired'},401):reply({id:token.slice(7)});
  if(path==='/rest/v1/rpc/udtl_xp57'&&token!=='Bearer server'&&!xp)return reply({code:'PGRST202',message:'Not deployed'},404);

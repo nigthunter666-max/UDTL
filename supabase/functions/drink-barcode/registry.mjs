@@ -132,3 +132,5 @@ export async function resolveCode(input,store,context) {
   if(store.files)await store.files.insert('photos/'+image.sha+'.json',image).catch(()=>{});
   return {drink:visible(drink),image:image.image}
 }
+
+export {missingPage} from './seed.mjs';

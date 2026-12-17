@@ -47,10 +47,12 @@ export async function community(body,{actor,store,catalog,social}){
   const registry=await store.latest('categories')||empty;
   return {count:registry.requests.filter(r=>r.status==='pending').length}
  }
- if(['categories','mine','suggest','queue','approve','reject'].includes(op)){
-  const review=['queue','approve','reject'].includes(op);
-  if(review&&(await catalog()).mod!==true)return {error:'forbidden'};
+ if(['categories','mine','suggest','queue','approve','reject','reopen'].includes(op)){
+  const review=['queue','approve','reject','reopen'].includes(op);
+  const snapshot=review?await catalog():null;
+  if(review&&snapshot.mod!==true)return {error:'forbidden'};
   return update(store,'categories',empty,s=>{
+   let decision;
    const fail=error=>({value:{error}});
    if(op==='suggest'){
     const name=typeof body.name==='string'?body.name.trim().replace(/ +/g,' '):'';
@@ -61,14 +63,18 @@ export async function community(body,{actor,store,catalog,social}){
     const now=Date.now();
     if(s.requests.filter(r=>r.by===actor&&now-r.at<86400000).length>=5)return fail('limit');
     s.requests.unshift({id:crypto.randomUUID(),by:actor,name,section,status:'pending',at:now})
-   }else if(op==='approve'||op==='reject'){
-    const row=s.requests.find(r=>r.id===body.id&&r.status==='pending');
+   }else if(review&&op!=='queue'){
+    const row=s.requests.find(r=>r.id===body.id&&(op==='reopen'?r.status!=='pending':r.status==='pending'));
     if(!row)return fail('changed');
-    row.status=op==='approve'?'approved':'rejected'
+    if(op==='reopen'&&row.status==='approved'&&snapshot.entries20.some(r=>
+      r.cat===row.name||r.name?.startsWith('[UDTL2:'+row.name+'] ')))return fail('in_use');
+    if(op==='reopen'&&s.requests.some(r=>r!==row&&r.status!=='rejected'&&key(r.name)===key(row.name)))return fail('changed');
+    row.status=op==='reopen'?'pending':op==='approve'?'approved':'rejected';
+    decision={ticket:row.id,name:row.name,outcome:row.status==='pending'?'reopened':row.status}
    }
    const requests=op==='categories'?[]:s.requests.filter(r=>review?r.status==='pending':r.by===actor)
      .slice(0,100).map(({id,name,section,status,at})=>({id,name,section,status,at}));
-   return {write:['suggest','approve','reject'].includes(op),value:{categories:visible(s),requests}}
+   return {write:(review&&op!=='queue')||op==='suggest',value:{categories:visible(s),requests,...(decision?{decision}:{})}}
   })
  }
  if(op==='register'){

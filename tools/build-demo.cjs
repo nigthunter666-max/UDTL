@@ -218,6 +218,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     state.entries20.filter(r=>r.author===p.author).map(r=>r.image)]))});
   const reportFiles=sandbox?.queues?.reports||new Map();
   const reportStore={
+    isOwner:async()=>sandbox?.role==='owner',
     approvedCategory:async name=>shared('categories').get('categories')?.requests.some(r=>r.name===name&&r.status==='approved'),
     read:async p=>structuredClone(reportFiles.get(p)||null),
     async latest(){return this.read([...reportFiles.keys()].filter(k=>k.startsWith('decisions/')).sort().at(-1))},

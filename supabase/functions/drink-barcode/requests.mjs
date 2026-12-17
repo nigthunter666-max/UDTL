@@ -5,7 +5,7 @@ import {submissionPhoto,storedPhoto} from './photos.mjs';
 
 // Submitted images never enter the public catalogue until a moderator
 // confirms the exact code, label and category. Store no contributor profile.
-export async function catalogueRequest(input,store,{actor,isModerator}){
+export async function catalogueRequest(input,store,{actor,isModerator,activity}){
   const files=store.files;
   const code=gtin(input.code);
   const path='pending/'+code+'.json',link='codes/'+code+'.json';
@@ -35,6 +35,7 @@ export async function catalogueRequest(input,store,{actor,isModerator}){
       if(i===4)return {error:'limit'}
     }
     const row=await files.insert(path,{code,id,...image});
+    if(row.id===id)await activity?.('track',{kind:'product',ticket:id,code});
     return {status:row.id===id?'sent':'pending'}
   }
   if(!await isModerator())return {error:'forbidden'};
@@ -61,6 +62,7 @@ export async function catalogueRequest(input,store,{actor,isModerator}){
     const saved=await store.insert(link,{udtl:code,name:decision.name,cat:decision.cat,sha:photo.sha});
     status=saved.udtl===code&&saved.sha===row.sha?'approved':'exists'
   }
+  await activity?.('audit',{kind:'product',ticket:row.id,code,name:decision.name||code,outcome:status});
   if((await files.read(path))?.id===row.id)await files.remove(path);
   return {status}
 }

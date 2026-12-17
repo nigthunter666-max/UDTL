@@ -174,7 +174,7 @@ async function publish(store,state){
 }
 export async function reports(input,store,actor,getCatalogue){
  const op=input?.op;
- if(!['links','report','queue','moderation_count','merge','reject','pin','correct'].includes(op))return {error:'invalid'};
+ if(!['links','report','queue','moderation_count','merge','reject','pin','correct','issue','edit_card','restore_card'].includes(op))return {error:'invalid'};
  const state=await store.latest()||snapshot();
  const linksOnly=op==='links'&&(!input.posts||!state.owners);
  const catalogue=linksOnly?{entries20:[]}:await getCatalogue();
@@ -200,6 +200,35 @@ export async function reports(input,store,actor,getCatalogue){
   return data
  }
  if(op==='links')return view();
+ if(['edit_card','issue'].includes(op)&&!validRef(input.source))return {error:'invalid'};
+ if(op==='issue'){
+  const source=canonical(input.source),drink=drinks.get(source),note=input.note||'';
+  if(!drink||!['name','flavour','category','photo'].includes(input.problem)||typeof note!=='string'||note.length>180)return {error:'invalid'};
+  return {issue:{...drink,source,problem:input.problem,note:note.trim()}}
+ }
+ if(op==='restore_card'||op==='edit_card'){
+  if(!await store.isOwner?.())return {error:'forbidden'};
+  if(input.version!==state.version)return {error:'stale'};
+  if(op==='restore_card'){
+   if(!state.restore)return {error:'stale'};
+   const {links,owners,resolved,name}=state.restore;
+   Object.assign(state,{links,owners,resolved});delete state.restore;
+   if(!await publish(store,state))return {error:'stale'};
+   return {...view(),status:'reopened',title:name}
+  }
+  const source=currentRef(input.source),original=drinks.get(source);
+  if(!original)return {error:'stale'};
+  const cat=input.cat,name=typeof input.name==='string'?input.name.trim():'';
+  if(!categories.has(cat)&&!await store.approvedCategory?.(cat)||!key(name)||name.length>100||/[<>\x00-\x1f]|https?:|\[UDTL/i.test(name))return {error:'invalid'};
+  const target={cat,name},dest=ref(target);
+  if(canonical(dest)!==source&&(drinks.has(dest)||state.links[dest]||state.owners?.[dest]))return {error:'occupied'};
+  state.restore={links:structuredClone(state.links),owners:structuredClone(state.owners||{}),resolved:structuredClone(state.resolved),name:original.name};
+  redirect(state,[source,dest],target);
+  if(state.owners?.[source]&&source!==dest){state.owners[dest]=state.owners[source];delete state.owners[source]}
+  groups.set(dest,groups.get(source));
+  if(!await publish(store,state))return {error:'stale'};
+  return {...view(),status:'edited',title:original.name+' → '+name}
+ }
  if(op==='pin'||op==='correct'){
   const source=currentRef(input.source);
   if(!validRef(source)||!groups.has(source))return {error:'stale'};
@@ -230,6 +259,7 @@ export async function reports(input,store,actor,getCatalogue){
    delete state.owners[source];state.owners[dest]=owner;
    groups.set(dest,rows)
   }
+  delete state.restore;
   if(!await publish(store,state))return {error:'stale'};
   return {...view(),status:op==='pin'?'pinned':'corrected'}
  }
@@ -275,6 +305,7 @@ export async function reports(input,store,actor,getCatalogue){
  const a=canonical(report.a),b=canonical(report.b);
  if(a===b)return {error:'stale'};
  if(!drinks.has(a)||!drinks.has(b))return {error:'stale'};
+ state.restore={links:structuredClone(state.links),owners:structuredClone(state.owners||{}),resolved:structuredClone(state.resolved),name:drinks.get(a).name+' / '+drinks.get(b).name};
  if(op==='merge'){
   const idToKeep=currentRef(input.keep);
   if(idToKeep!==a&&idToKeep!==b)return {error:'invalid'};
