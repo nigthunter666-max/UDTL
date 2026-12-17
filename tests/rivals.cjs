@@ -64,13 +64,17 @@ const {createStage}=require('../tools/staging.cjs');
   await tab(1);await click('.race-prefs summary');await ready('[data-pref=invite][aria-checked=true]');
   fail=true;await tab(4);await ready('.retry97');fail=false;await click('.retry97');await ready('.duel-score');
   await tab(3);await tab(4);await tab(2);await ready('.race-list');
+  await p.waitForLoadState('networkidle');
   await p.goto(host+'/index.html#duels');await p.locator('#launch').waitFor({state:'detached'});
   await ready('text=Добавь друга в профиле.');await check('duel-empty');
   assert.equal(await p.locator('#invite97').count(),0);
   // Adjust only the isolated response. The production component, clock and
   // award calculations run unchanged for each milestone and protected date.
   let target=7;
-  await p.route(host+'/_stage/**',async route=>{
+  await p.route(host+'/_stage/rpc',async route=>{
+   // Let photos and settings use their normal transport. In WebKit a pending
+   // intercepted photo can otherwise be aborted by the next date fixture.
+   if(route.request().postDataJSON()?.args?.op!=='get')return route.fallback();
    const response=await route.fetch(),json=await response.json();
    if(Array.isArray(json?.data?.xpHistory)){
     const day=86400000,now=Date.parse('2027-03-19T13:00:00Z')+target*day;
@@ -83,6 +87,7 @@ const {createStage}=require('../tools/staging.cjs');
    await route.fulfill({response,json})
   });
   for(target of (small?[7,0]:[7,14,30,60,100,0])){
+   await p.waitForLoadState('networkidle');
    await p.goto(path+'&streak='+target+'#calendar');
    await p.locator('#launch').waitFor({state:'detached'});
    await p.waitForSelector('.daily-figure');
