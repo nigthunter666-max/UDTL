@@ -33,6 +33,7 @@ const {createStage}=require('../tools/staging.cjs');
   await p.waitForSelector('.daily-log input:enabled');
   assert(await toggle.isChecked());
   assert.equal(await p.locator('.daily-figure b').last().innerText(),'8 дней');
+  assert.match(await p.innerText('.frost-line'),/Заморозки · [0-3] из 3/);
   await check('calendar');
   const prev='.month-heading button:first-child',next='.month-heading button:last-child';
   await click(prev);await click(next);await click(prev);await click(next);

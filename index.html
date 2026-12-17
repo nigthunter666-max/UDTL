@@ -11195,11 +11195,13 @@ const weeklyAward={key:'champion',rank:2,target:1,count:1,icon:'crown',tone:'gol
  name:'Чемпион недели',goal:'Первое место по XP среди друзей'};
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 function calendarView(root,p,backToActivity){
- const {days,frozen,record,enabled,used,protectedYesterday}=p.activity;
+ const {days,frozen,record,enabled,remaining,protectedYesterday}=p.activity;
  const t=p.tasks,today=t.day,current=udtlXP.month(today);
  const first=Math.min(current,udtlXP.month(days.keys().next().value??today));
- const hint=!enabled?'Защита пока недоступна.':protectedYesterday&&!t.daily?'Вчера серию сохранила заморозка. Сегодня нужна новая оценка.':
-  used?'В этом месяце защита уже сработала. Следующая появится 1-го числа.':'Первый пропуск за месяц защищён. Два дня подряд пропускать нельзя.';
+ const hint=!enabled?'Защита пока недоступна.':
+  (protectedYesterday&&!t.daily?'Вчера заморозка сохранила серию. ':'')+
+  (remaining?'За каждый пропуск автоматически тратится одна заморозка. Можно использовать подряд.':'Следующий пропуск прервёт серию.')+
+  ' Каждый месяц с 1-го числа снова доступны три.';
  root.innerHTML='<section class="surface"><div class="daily-stats"><div class="daily-figure">'+
   glyph('M12 22a8 8 0 0 1-7-12l2 2c0-5 5-6 4-10 5 2 6 6 6 9l2-2c4 6 1 13-7 13zm0 0q-6-2 0-9 6 7 0 9')+
   '<span>Серия<b>'+streakDays(t.streak)+'</b></span></div><div class="daily-figure"><span>Рекорд<b>'+streakDays(record)+'</b></span></div></div>'+
@@ -11209,7 +11211,7 @@ function calendarView(root,p,backToActivity){
   '<div class="daily-week" aria-hidden="true">'+weekdays.map(d=>'<span>'+d+'</span>').join('')+'</div>'+
   '<div class="daily-dates"></div><div class="daily-key"><span><i></i>Оценка</span><span>'+iceIcon+'Заморозка</span><span><i></i>Сегодня</span></div>'+
   '<p class="day-caption" role="status"></p></section>'+
-  '<section class="surface"><strong class="frost-line">'+iceIcon+'Заморозка · '+(!enabled?'недоступна':used?'использована':'доступна')+'</strong>'+
+  '<section class="surface"><strong class="frost-line">'+iceIcon+'Заморозки · '+(!enabled?'недоступны':remaining+' из '+udtlXP.protections)+'</strong>'+
   '<p>'+hint+' Заморозка не добавляет день серии и XP.</p>'+
   '<label class="hub-toggle">'+botIcon+'<span>Напоминание в Telegram</span><input type="checkbox" role="switch" aria-describedby="daily-tip" disabled></label>'+
   '<p id="daily-tip">В 14:00 по Москве, если серия активна и сегодня нет новой оценки. Сначала отправь /start боту @UltimateDrinkBot.</p>'+
@@ -11437,7 +11439,7 @@ function streakPanel(t){
   '<div class="streak-steps">'+udtlXP.tiers.map((x,i)=>
    '<span'+(x===factor?' aria-current="step"':'')+' class="'+(x<=factor?'reached':'')+'"><b>'+factorLabel(x)+'</b>'+
    '<small>'+(i?'День '+i*xpGoals.streaks:'Старт')+'</small></span>').join('')+'</div>'+
-  '<p>'+hint+'</p><small>Множитель действует на весь опыт, кроме фотографий и медалей за них. Заморозка защищает один пропуск в месяц. После сброса серии заработанные XP останутся.</small>'+
+  '<p>'+hint+'</p><small>Множитель действует на весь опыт, кроме фотографий и медалей за них. Три заморозки в месяц сохраняют серию при пропусках. После сброса серии заработанные XP останутся.</small>'+
   '<button id="calendar-open">'+calendarIcon+'Календарь активности'+chevron+'</button></section>'
 }
 function xpChallenges(p){

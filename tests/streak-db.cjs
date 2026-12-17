@@ -20,11 +20,21 @@ module.exports=async({db,sql,as,one})=>{
  await as(other);
  assert.deepEqual(await toggle(null),{enabled:false});
  await db.exec('reset role');
+ const run=(offsets,t)=>one("select streak x from udtl_xp.runs96(array(select date '2027-01-29'+i from unnest($1::int[]) i),date '2027-01-29'+$2::int) where stamp=date '2027-01-29'+$2::int",[offsets,t]);
+ assert.equal(await run([0,1,6],6),3);
+ assert.equal(await run([0,1,7],7),1);
+ assert.equal(await run([3,5,7,9],9),4);
+ assert.equal(await run([3,5,7,9,11],11),1);
+ assert.equal(await run([3,4,5,9],9),4);
+ assert.equal(await run([3,4,5],9),3);
+ assert.equal(await run([3,4,5],10),0);
  assert.equal(await risk(),false);
  await add('2027-01-19T13:00Z');
  assert.equal(await risk(),true); // yesterday was protected
  await add('2027-01-16T13:00Z');
- assert.equal(await risk(),false); // protection already used
+ assert.equal(await risk(),true); // two earlier gaps leave one for yesterday
+ await add('2027-01-14T13:00Z');
+ assert.equal(await risk(),false); // all three already used
  await add('2027-01-20T20:59Z');
  assert.equal(await risk(),true);
  assert.equal((await claim(today+' 10:59:59')).items.length,0);

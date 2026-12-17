@@ -135,27 +135,40 @@ console.log('PASS ×1 to ×3 for all non-photo credits, once per date, after res
  assert.equal(skipped.tasks.nextFactor,1.5);
  assert.equal(skipped.xp,pending.xp);
  assert.equal(skipped.activity.frozen.has(stamp+2),true);
- assert.equal(skipped.activity.used,false); // Jan 31 is covered from January.
+ assert.equal(skipped.activity.remaining,3); // Jan 31 is covered from January.
  assert.equal(skipped.activity.protectedYesterday,true);
- assert.equal(activity([0,1],4).tasks.streak,0); // no two consecutive days across months
+ assert.equal(activity([0,1],4).tasks.streak,2);
+ assert.equal(activity([0,1],4).activity.remaining,2); // next date comes out of February
+ assert.equal(activity([0,1],6).activity.remaining,0);
+ assert.equal(activity([0,1],6).tasks.streak,2);
+ assert.equal(activity([0,1],7).tasks.streak,0);
  const kept=activity([0,1,3,3,5],5);
  assert.equal(kept.tasks.streak,4);
  assert.equal(kept.activity.days.size,4);
  assert.equal(kept.activity.days.get(stamp+3).count,2);
  assert.equal(kept.activity.record,4);
- assert.equal(kept.activity.used,true);
+ assert.equal(kept.activity.remaining,2);
  assert.equal(kept.activity.frozen.size,2);
  assert.equal(kept.totals.streaks,1);
  assert.equal(kept.lastReward.streaks,90);
  assert.equal(kept.quest.streakDates[2],start+3*day);
- const broken=activity([0,1,3,3,5,7],7);
+ const broken=activity([0,1,3,3,5,9],9);
+ const spaced=activity([3,5,7,9,11],11);
+ assert.equal(spaced.tasks.streak,1);
+ assert.equal(spaced.activity.record,4);
+ assert.equal(spaced.activity.frozen.size,3);
+ assert.equal(spaced.activity.remaining,0);
+ assert.equal(activity([3,4,5,9],9).tasks.streak,4);
+ assert.equal(activity([3,4,5,9],9).totals.streaks,1);
+ assert.equal(activity([3,4,5,10],10).tasks.streak,1);
+ assert.equal(activity([3,4,5],41).activity.remaining,3); // dormant streak spends no March quota
  assert.equal(broken.tasks.streak,1);
  assert.equal(broken.activity.record,4);
  assert.equal(broken.xp,kept.xp+20);
  assert.equal(activity([0,1,3],3,stamp+3).tasks.streak,1); // no retroactive XP
  assert.equal(activity([],12).activity.frozen.size,0);
  assert.equal(activity([0],1).activity.record,1);
- assert.equal(activity([0,2,6,7],7).activity.record,2);
+ assert.equal(activity([0,2,6,7],7).activity.record,4);
  assert.equal(activity([0,1,3],3).tasks.weekly,1);
  assert.equal(xp.month(xp.day(Date.UTC(2028,1,29,20,59))),xp.day(Date.UTC(2028,1,1)));
  console.log('PASS Moscow freeze, month switch, record, no retroactive credits, leap day');

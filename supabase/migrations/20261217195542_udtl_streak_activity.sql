@@ -54,15 +54,36 @@ end $$;
 revoke all on function public.udtl_streak96(boolean) from public,anon,authenticated;
 grant execute on function public.udtl_streak96(boolean) to authenticated;
 
--- Match the client first-save ledger. A retained receipt replaces (never
--- supplements) a subsequently recreated review. Only the month containing
--- yesterday, plus its preceding day, can affect protection of yesterday.
+-- Shared by reminders and the competition ledger. Emit all active days
+-- plus the length still alive at the start of an unrated reporting date.
+create or replace function udtl_xp.runs96(dates date[], thru date)
+returns table(stamp date, streak int) language plpgsql stable security invoker set search_path='' as $$
+declare previous_day date; gap date; budget_month date; left_now int;
+ first_day96 date:=(select first_day from udtl_xp.calendar96);
+begin
+ streak:=0;
+ for stamp in select distinct d from unnest(array_append(dates,thru)) d where d<=thru order by d loop
+  gap:=previous_day+1;
+  while gap<stamp loop
+   if budget_month is distinct from date_trunc('month',gap::timestamp)::date then
+    budget_month:=date_trunc('month',gap::timestamp)::date;
+    left_now:=3;
+   end if;
+   if gap<first_day96 or left_now=0 then streak:=0;exit;end if;
+   left_now:=left_now-1;
+   gap:=gap+1;
+  end loop;
+  if stamp<>thru or stamp=any(dates) then streak:=streak+1;end if;
+  previous_day:=stamp;
+  return next;
+ end loop;
+end $$;
+revoke all on function udtl_xp.runs96(date[],date) from public,anon,authenticated;
+
+-- A retained receipt replaces (never supplements) a recreated review.
 create or replace function udtl_xp.at_risk96(who uuid, today date)
 returns boolean language sql stable security invoker set search_path='' as $$
- with bounds as (
-  select greatest(first_day,date_trunc('month',(today-1)::timestamp)::date) as since_day
-  from udtl_xp.calendar96
- ), events(ms) as (
+ with events(ms) as (
   select r.first_ms from udtl_xp.ratings r
    where r.account=who and not exists(
     select from udtl_xp.receipts x where x.account=r.account and x.category=r.category and x.drink=r.drink and x.credit is not null)
@@ -74,12 +95,9 @@ returns boolean language sql stable security invoker set search_path='' as $$
   select distinct (to_timestamp(ms/1000.0) at time zone 'Europe/Moscow')::date as d from events
    where ms>extract(epoch from timestamptz '2026-12-15 00:11:57+00')*1000
  )
- select not exists(select from days where d=today) and (
-   exists(select from days where d=today-1) or
-   (today-1>=since_day and exists(select from days where d=today-2)
-     and not exists(select from days prev where prev.d+1>=since_day and prev.d+1<today-1
-       and not exists(select from days nxt where nxt.d=prev.d+1))))
- from bounds
+ select not exists(select from days where d=today) and exists(
+   select from udtl_xp.runs96(array(select d from days),today)
+    where stamp=today and streak>0)
 $$;
 revoke all on function udtl_xp.at_risk96(uuid,date) from public,anon,authenticated;
 

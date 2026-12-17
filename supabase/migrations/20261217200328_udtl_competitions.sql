@@ -47,19 +47,13 @@ language sql stable security invoker set search_path='' as $$
  ), activity as (
   select d,min(monday) monday,count(*)::int n,count(*) filter(where reviewed)::int rev,
    count(*) filter(where own)::int pics,sum(base)::int base,bool_or(week_n=10) weekly,
-   count(*) filter(where depth_n=1) cats,max(depth_n) depth,max(day_n) ndays,
-   lead(d) over(order by d) following_day
+   count(*) filter(where depth_n=1) cats,max(depth_n) depth,max(day_n) ndays
   from seq group by d
- ), gaps as (
-  select d+1 missing,row_number() over(partition by date_trunc('month',(d+1)::timestamp) order by d) gap_n
-   from activity where following_day>d+1 and d+1>=(select first_day from udtl_xp.calendar96)
  ), tracks as (
-  select a.*,sum(case when following_day=d+1 or (following_day=d+2 and gap_n=1) then 0 else 1 end)
-    over(order by d desc) chain,
-   sum(cats) over(partition by monday order by d) categories
-  from activity a left join gaps on missing=d+1
+  select a.*,r.streak,sum(cats) over(partition by monday order by d) categories
+  from activity a join udtl_xp.runs96(array(select d from activity),thru) r on r.stamp=a.d
  ), hits as (
-  select *,row_number() over(partition by chain order by d)::int streak,
+  select *,
    min(d) filter(where monday>=date '2026-12-14' and case ((monday-date '2026-12-14')/7)%3
      when 0 then categories>=4 when 1 then depth>=6 else ndays>=4 end)
      over(partition by monday) challenge
