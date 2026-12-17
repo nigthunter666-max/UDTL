@@ -2,12 +2,15 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
+const {createHash}=require('node:crypto');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const testDigest=createHash('sha256').update('udtl:welcome:v1:guest').digest('hex');
+const welcomeHTML=html.replace(/const welcomeDigest='[a-f0-9]{64}'/,"const welcomeDigest='"+testDigest+"'");
 const errors=[];
 
 function mock(mode){
  if(mode==='missing'||mode==='sdk')return;
- const session={user:{id:'demo'}};
+ const session={user:{id:mode.startsWith('welcome')?'guest':'demo'}};
  window.supabase={createClient(){
   if(mode==='init-error')throw Error('offline');
   return {
@@ -60,7 +63,13 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
   if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return route.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
   if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return route.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
   if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return route.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
-  if(url.href==='https://udtl.test/index.html')return route.fulfill({body:html,contentType:'text/html'});
+  if(url.origin==='https://udtl.test'&&url.pathname==='/personal-welcome.mjs'){
+   if(mode==='welcome-fail')return route.abort();
+   return route.fulfill({path:path.join(__dirname,'..','personal-welcome.mjs'),contentType:'text/javascript'})
+  }
+  if(url.href==='https://udtl.test/index.html')return route.fulfill({
+   body:mode.startsWith('welcome')||mode==='namesake'?welcomeHTML:html,contentType:'text/html'
+  });
   if(url.hostname==='telegram.org')return route.fulfill({body:'',contentType:'application/javascript'});
   if(url.pathname==='/functions/v1/telegram-auth-v2'){
    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
@@ -83,9 +92,69 @@ const restored=['','#0e1c2a','#eff6fc'];
 const flooded=['rgb(68, 249, 245)','#44f9f5','#44f9f5'];
 const done=async page=>{
  assert.deepEqual(await edgeColors(page),restored);
- assert.equal(await page.locator('#launch').count(),0);
+ assert.equal(await page.locator('#launch,#personal-welcome').count(),0);
  assert.equal(await page.locator('#shell').evaluate(el=>el.inert),false)
 };
+async function personal(browser){
+ const profile=async page=>{
+  await page.locator('nav [data-tab="3"]').dispatchEvent('click');
+  await page.locator('#theme').waitFor({state:'attached'})
+ };
+ for(const mode of ['namesake','welcome-fail']){
+  const page=await open(browser,mode);
+  await mounted(page);await page.clock.runFor(2100);await done(page);
+  await profile(page);
+  assert.equal(await page.locator('#welcome-setting').count(),0);
+  if(mode==='namesake')assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('personal-welcome'))),false);
+  await page.close()
+ }
+ const page=await open(browser,'welcome',320,640);
+ const intro=page.getByRole('button',{name:/ЗАХАР РЕСПЕКТ/});
+ const toggle=page.getByRole('switch',{name:/Салют при входе/});
+ const on=()=>toggle.getAttribute('aria-checked');
+ const frame=()=>intro.locator('canvas').evaluate(el=>el.toDataURL());
+ async function start(){
+  await mounted(page);
+  assert.equal(await intro.count(),0);
+  await page.clock.runFor(2350)
+ }
+ await start();
+ assert(await intro.isVisible());
+ assert(await page.locator('#shell').evaluate(el=>el.inert));
+ const first=await frame();await page.clock.runFor(400);
+ assert(first!==await frame());
+ await page.touchscreen.tap(155,266);
+ await done(page);
+ await profile(page);
+ assert.equal(await on(),'true');
+ assert(await toggle.evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await toggle.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const track=await toggle.locator('canvas').boundingBox();
+ await page.touchscreen.tap(track.x+20,track.y+20);
+ await page.clock.runFor(500);assert.equal(await on(),'false');
+ await page.reload();await start();await done(page);
+ await profile(page);assert.equal(await on(),'false');
+ await toggle.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const {x,y,width}=await toggle.locator('canvas').boundingBox();
+ await page.mouse.move(x+18,y+20);await page.mouse.down();
+ await page.mouse.move(x+width-18,y+20,{steps:5});await page.mouse.up();
+ await page.clock.runFor(500);assert.equal(await on(),'true');
+ await toggle.focus();await page.keyboard.press('ArrowLeft');assert.equal(await on(),'false');
+ await page.keyboard.press('Space');assert.equal(await on(),'true');
+ await page.reload();await start();assert(await intro.isVisible());
+ await page.clock.runFor(4600);await done(page);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.reload();await mounted(page);
+ const still=await frame();await page.clock.runFor(800);
+ assert(still===await frame());
+ await page.keyboard.press('Escape');await done(page);
+ await page.reload();await mounted(page);
+ await page.evaluate(()=>window.authEvent('SIGNED_OUT'));
+ assert.equal(await page.locator('#shell,#personal-welcome').count(),0);
+ assert.deepEqual(await edgeColors(page),restored);
+ await page.close();
+ console.log('PASS personal greeting, account isolation, missing module, motion, dismissal, switch, persistence and sign-out')
+}
 // Sample the actual drawing to distinguish a moving front from a hard cut.
 const coverage=page=>page.locator('#launch canvas').evaluate(canvas=>{
  const {width:w,height:h}=canvas;
@@ -420,6 +489,7 @@ async function exits(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await personal(browser);
   await blockedPhoto(browser);
   await repeatLaunch(browser);
   await recovery(browser);

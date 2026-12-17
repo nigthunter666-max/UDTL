@@ -101,7 +101,10 @@ function stageHTML(original,drawLabel,revision){
  // the parser before start(). Even deferred scripts compete for bandwidth
  // when the preload scanner sees them halfway through the document.
  const workshop=[];
+ const welcome=createHash('sha256').update('udtl:welcome:v1:staging-user').digest('hex');
  const html=original
+  .replace(/const welcomeDigest='[a-f0-9]{64}'/,
+   "const welcomeDigest=new URLSearchParams(location.search).get('demo')==='welcome'?'"+welcome+"':''")
   .replace(/<link rel="preload" href="\.\/(?:media|experience|cup-levels|workshop\/badges)\.js[^"]*" as="script">/g,'')
   .replace(/<script src="\.\/((?:media|experience|cup-levels|workshop\/badges)\.js)(?:\?[^"]*)?"><\/script>/g,
    (_,file)=>'<script>'+read(file).toString()+'\n</script>')
@@ -168,7 +171,7 @@ async function createStage(options){
  const manifest=JSON.parse(read('manifest.webmanifest'));
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
- for(const name of ['media.js','experience.js','cup-levels.js','icon-192.png','icon-512.png','apple-touch-icon.png',
+ for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',

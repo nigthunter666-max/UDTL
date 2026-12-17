@@ -49,7 +49,7 @@ async function run(){
   assert.deepEqual(Buffer.from(await barcode.arrayBuffer()),fs.readFileSync('tests/fixtures/ean13.png'));
   const unexpected=[],errors=[];
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  async function visit(width,prepare){
+  async function visit(width,prepare,query=''){
    const p=await browser.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
    p.setDefaultTimeout(12000);
    await p.route(/^https?:/,r=>{
@@ -61,12 +61,21 @@ async function run(){
    p.on('pageerror',err=>errors.push(err.message));
    p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,200))});
    if(prepare)await prepare(p);
-   await p.goto(url);await p.locator('#launch').waitFor({state:'detached'});
+   await p.goto(url+query);await p.locator('#launch').waitFor({state:'detached'});
    await p.waitForSelector('[data-overview]');
    assert.equal(await p.innerText('#stage-mark'),'ТЕСТ');
    assert(await p.locator('#stage-mark').isVisible());
    return p
   }
+  const welcome=await visit(390,null,'/?demo=welcome');
+  await welcome.locator('#personal-welcome').click();
+  await welcome.locator('nav [data-tab="3"]').click();
+  const fireworks=welcome.getByRole('switch',{name:/Салют при входе/});
+  await fireworks.click();
+  assert.equal(await fireworks.getAttribute('aria-checked'),'false');
+  await welcome.reload();await welcome.waitForSelector('[data-overview]');
+  assert.equal(await welcome.locator('#personal-welcome').count(),0);
+  await welcome.close();
   const embedded=await visit(390,async p=>{
    await p.addInitScript(()=>{
     for(const area of ['localStorage','sessionStorage']){
