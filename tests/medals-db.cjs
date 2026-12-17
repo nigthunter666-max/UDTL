@@ -54,5 +54,6 @@ module.exports=async({db,sql,as,one,a,b})=>{
  assert.equal(mixed.otherGrants[0].points,50);assert.ok(mixed.otherGrants[0].at>0);
  assert.equal(mixed.xpBonus,after.xpBonus+50);
  await db.exec('reset role');
+ await require('./streak-db.cjs')({db,sql,as,one});
  console.log('PASS photo medals, role restrictions, cumulative XP, reversals, profile visibility and friendship revocation')
 }

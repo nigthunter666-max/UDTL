@@ -121,3 +121,42 @@ assert.equal(calc(rows).lastReward.challenge,75);
 const complete=[...season.slice(0,3),item('extra','Новое',thirdDay)];
 assert.equal(calc(complete,thirdDay).lastReward.challenge,113);
 console.log('PASS ×1 to ×3 for all non-photo credits, once per date, after reset and rounding');
+
+// A skipped Moscow day consumes protection at midnight. The gap cannot
+// earn rewards or advance the run, including if the previous month just ended.
+{
+ const start=Date.UTC(2027,0,28,21),stamp=xp.day(start);
+ const activity=(offsets,t,first=stamp)=>xp.calculate(offsets.map((n,i)=>item('d'+i,'Тест',start+n*day)),start+t*day,canonical,undefined,[],first);
+ const pending=activity([0,1],2);
+ assert.equal(pending.activity.frozen.size,0);
+ const skipped=activity([0,1],3);
+ assert.equal(skipped.tasks.streak,2);
+ assert.equal(skipped.tasks.daily,0);
+ assert.equal(skipped.tasks.nextFactor,1.5);
+ assert.equal(skipped.xp,pending.xp);
+ assert.equal(skipped.activity.frozen.has(stamp+2),true);
+ assert.equal(skipped.activity.used,false); // Jan 31 is covered from January.
+ assert.equal(skipped.activity.protectedYesterday,true);
+ assert.equal(activity([0,1],4).tasks.streak,0); // no two consecutive days across months
+ const kept=activity([0,1,3,3,5],5);
+ assert.equal(kept.tasks.streak,4);
+ assert.equal(kept.activity.days.size,4);
+ assert.equal(kept.activity.days.get(stamp+3).count,2);
+ assert.equal(kept.activity.record,4);
+ assert.equal(kept.activity.used,true);
+ assert.equal(kept.activity.frozen.size,2);
+ assert.equal(kept.totals.streaks,1);
+ assert.equal(kept.lastReward.streaks,90);
+ assert.equal(kept.quest.streakDates[2],start+3*day);
+ const broken=activity([0,1,3,3,5,7],7);
+ assert.equal(broken.tasks.streak,1);
+ assert.equal(broken.activity.record,4);
+ assert.equal(broken.xp,kept.xp+20);
+ assert.equal(activity([0,1,3],3,stamp+3).tasks.streak,1); // no retroactive XP
+ assert.equal(activity([],12).activity.frozen.size,0);
+ assert.equal(activity([0],1).activity.record,1);
+ assert.equal(activity([0,2,6,7],7).activity.record,2);
+ assert.equal(activity([0,1,3],3).tasks.weekly,1);
+ assert.equal(xp.month(xp.day(Date.UTC(2028,1,29,20,59))),xp.day(Date.UTC(2028,1,1)));
+ console.log('PASS Moscow freeze, month switch, record, no retroactive credits, leap day');
+}

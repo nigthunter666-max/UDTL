@@ -3,7 +3,7 @@ set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
   app) tests=(staging.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs launch.cjs review-keyboard.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs transitions.cjs) ;;
-  community) tests=(discovery95.cjs activity.cjs medals.cjs community.cjs tastes.cjs friend-activity.cjs library.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
+  community) tests=(competitions.cjs discovery95.cjs activity.cjs medals.cjs community.cjs tastes.cjs friend-activity.cjs library.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
   levels)
     node tools/ci/build-three.cjs --check
     node tests/workshop.cjs --renderer
