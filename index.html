@@ -1,16 +1,16 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="0.94.2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="0.95.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=0.94.2" as="script">
-<link rel="preload" href="./workshop/badges.js?v=0.94.2" as="script">
-<link rel="preload" href="./cup-levels.js?v=0.94.2" as="script">
+<link rel="preload" href="./media.js?v=0.95.0" as="script">
+<link rel="preload" href="./workshop/badges.js?v=0.95.0" as="script">
+<link rel="preload" href="./cup-levels.js?v=0.95.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=0.94.2">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=0.95.0">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -2975,6 +2975,66 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell :is(.photo-ribbon,.photo-medals button,#medal-dialog button){transition:transform 145ms cubic-bezier(.2,.8,.2,1)}
  #shell :is(.photo-ribbon,.photo-medals button,#medal-dialog button):active{transform:scale(.97);transition-duration:85ms}
 }
+/* Discovery and scan history */
+#open-picks,#recent-scans>div:first-child{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+#open-picks b,.choice-group h2,#recent-scans h2{color:var(--ink);font-size:1.16rem;font-weight:780;line-height:1.22;margin:0;text-align:left;overflow-wrap:anywhere}
+#open-picks span,#clear-scans{color:var(--blue);display:flex;align-items:center;gap:3px;font-size:.88rem;font-weight:680;min-height:44px}
+#open-picks svg{width:15px}
+#home-picks{margin:10px 0 12px}
+.choice-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px 3px 9px;margin-inline:-3px;scroll-padding-inline:3px}
+.choice{scroll-snap-align:start;display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:12px;padding:8px 14px 8px 8px;text-align:left;flex:0 0 min(82%,300px);border-radius:20px;min-width:0}
+.choice .thumb{height:92px;width:66px;object-fit:contain;border-radius:14px;background:var(--ice)}
+.choice b,.choice small,.forecast small,#recent-scans .row small{display:block;overflow-wrap:anywhere;line-height:1.26}
+.choice b{font-size:1rem;font-weight:730}
+.choice small,.forecast small,#recent-scans small,.choice-info,#peer-picks{font-size:.875rem;color:var(--dim);margin-top:5px}
+.choice-group{margin:20px 0 4px;color:var(--ink)}
+.choice-group h2{margin-bottom:6px}
+.choice-info{line-height:1.45;max-width:60ch}
+#flavors{display:flex;flex-wrap:wrap;gap:7px}
+#shell #flavors button,#shell #clear-scans{width:auto}
+#shell #clear-scans{padding-inline:9px;justify-content:center;flex:none}
+#flavors button,.replay-award{border-radius:24px;padding:9px 14px;min-height:44px;background:var(--ice);color:var(--blue);font-weight:650}
+#flavors [aria-pressed=true]{color:var(--paper);background:var(--blue)}
+#shell .drink-main .cover .big{height:clamp(210px,58vw,330px)}
+.forecast{background:var(--ice);color:var(--blue);padding:13px 15px;border-radius:16px;margin-block:12px;text-align:left}
+.forecast b,.friend-marks:not(:empty),.friend-marks span{display:flex;align-items:center;gap:7px}
+.forecast b svg{width:19px;height:19px;flex:none}
+.friend-marks:not(:empty){border-top:1px solid var(--line);margin:10px 0;padding-top:10px;font-size:.9rem;flex-wrap:wrap;overflow-wrap:anywhere}
+.friend-marks span{max-width:100%;background:var(--ice);border-radius:14px;padding:4px 8px}
+#recent-scans{margin-block:18px}
+#recent-scans>small{margin:0 0 10px;display:block}
+#recent-scans .row{width:100%;text-align:left}
+#shell .taste-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto;border-radius:21px}
+#shell .taste-tabs button{min-height:44px;white-space:normal}
+.taste-insight{padding:10px 0 14px;line-height:1.45;font-size:.94rem;overflow-wrap:anywhere}
+@media(min-width:620px){#shell .taste-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ .choice{transition:transform .17s ease-out}
+ .choice:active{transform:scale(.976)}
+}
+@media(prefers-reduced-motion:reduce){.choice-rail{scroll-snap-type:none}}
+#shell .award-tile .medal-art{width:min(90%,80px);margin-bottom:3px}
+#shell .award-tile.locked .medal-art{opacity:.52}
+#shell .challenge{display:grid;gap:6px;margin-top:12px;width:100%;padding:16px;text-align:left;border-radius:20px}
+.challenge span{display:flex;justify-content:space-between;align-items:center;color:var(--dim);gap:10px;font-size:.88rem}
+.challenge span b{white-space:nowrap;color:var(--blue)}
+.challenge strong{font-size:1.15rem}
+.challenge .meter{margin-top:4px}
+#shell .collection-switch{max-width:none;width:100%;margin-top:12px}
+#shell .collection-switch button{min-height:44px;flex:1}
+#shell .award-stage{position:relative;overflow:clip;overflow-clip-margin:12px;height:auto;margin:8px auto;width:min(34dvh,60vw,240px);max-width:100%;aspect-ratio:1}
+#shell .award-stage :is(canvas,.medal-art){width:100%;height:auto;touch-action:none;user-select:none;cursor:grab}
+#shell .award-stage canvas:active{cursor:grabbing}
+.award-log{padding:0 12px}
+.award-log button{display:flex;width:100%;align-items:center;gap:12px;padding:12px 0;text-align:left;font-weight:650}
+#shell .award-log .medal-art{width:53px}
+.award-log button+button{border-top:1px solid var(--line)}
+.award-log button>svg,#recent-scans .row>svg{width:21px;height:21px;flex:none;color:var(--blue)}
+.award-log small,#award-hint{display:block;color:var(--dim);font-size:.875rem;line-height:1.4;font-weight:500;margin-top:4px}
+#award-hint{margin-bottom:10px;text-wrap:balance}
+#shell .award-dialog{overflow-x:hidden}
+#shell .replay-award{margin-top:14px}
+@media(prefers-reduced-motion:reduce){#shell .replay-award{display:none}}
 </style><body>
 <main id="box"><div class="crest"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg></div><b>UDTL</b><h1>Тир-листы напитков</h1><p>Отсканируй код напитка и поставь оценку от F до S. Если хочешь, добавь отзыв.</p><div id="telegram-widget" hidden></div><p role="status" id="status">Проверяем доступ…</p><button type="button" id="retry-start" hidden>Повторить загрузку</button><button hidden id="exit">Сменить аккаунт</button><small>Войди через Telegram, чтобы увидеть общий рейтинг.</small></main>
 <style>
@@ -3333,13 +3393,13 @@ const udtlLaunch=(()=>{
 </div><main></main><svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs><filter id="aquaRefraction" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAA5d0lEQVR4nO2d65bjuI6sA1r53nOenDg/SACBC5XO6t4zu6uLy8tJybYu5KeIoCQ75X/+5//hp0X9CVxTriu90+qpooCej8SkV9ap8EysYZIfcp8U2BzYfMSkgCZxns9HAIhN+rPYeyQmITQp54P7IRL1PgkBnlPRcXLX28xdUeT5yBXkOuwjiJei3/w9H5evH39CafW2ZuWt0JhUnqMxpxBTAVp5DsNUoMmT2hhyklRj85weNWjUJ2NnLkUSQ14Z0XFQmJiZHo1XlScfYkgDrPrg3rEtVEQFcnZwL2dvrdKbzjs1L+2D8kOAbvQ04fGZ3nMjK8PMddEhr/fKXZMYmo2RID3DMHJ6uN1ZdaJSGDJi0rOzQpMBUOFg0ZwHoqQ3akhttu4Mqa8lb7wKHSRyCDuHkCSG9g7+lKGfAPRTetihLqrDxBT5YWKSDo0ArVh4N7IgxnG50PNpuTHUdChI4spKPnXUJVdk9/RjdX/z7nhWr9wn0ibVNnXDcZYMozN/7KcMfQqQlsYlnwJhVOLOu+owQxWmNaMzkiQ37Zl06Bx8BndIke3me9Mde6K6kH8laLg++pfSJAGkZmpCk5uhIkLyQFfmaVKjs1hSoCNysLVkaM6h9RlDHwH0A3pG+blAU+t3enzOqED71TH9VGhceFiBaEdqnbrAa0Odcw8OKO8ASXEuAkhscocheQ40zNDJRgho5El647vAzzHTzdFmdeGRzxj6HqAXegbhAeHCdU1weL1zE88XdAKXlzDkzkX+Ba3Cg0JM2dN78QQNH6AVKbqIUCWpcGMuczpVz5yjHMwQMkmP2eKWK8Iod519yicRK/01hr4BqNATk42e7lkB0Erao9mwKjcTPdq0x8VJaM4sQsjoEEOxI5keliJry2ptQvKznxI9uTJj5D7lJFmChqHjwnO2/MnPNobfonLitpMkNSH5vsCMLKTIGEKG5luG3gD6GT03yZnQcVCU+GB6Dh8cei4ulrhZQUySIjR0THWCJJo5tJjLFfUBiJs9ccWoaBKNsJwkxgiGjvc0HhPUwhCgLkgPsKyyl0cwdUcbGUKD5p2hK0Df0pMYUmiRn1IxsanmNVVwqRR0vtWecC43LE274CLEnFTt4SLtI3KWI9Q5Yu4jCG4SRjrpUMHIREie04xe2TAdetQ8y3iNbDTKj232cfZslL/A0AzQjZ6adWC7hJkb9i9WHZeZWukWdpcfXRfPGlWHJAcl7vhLGJCaGn+WqM2NuDjJqddKMbJCj8lPEqFcOdEHU2X74II+R372/LylRwh9n52eGPd9zNAA0K/RMxpWl58kOaw6hNG3FuYJ+j33MCtJgRCIBFJD4/SmoQZ9J4nrGsJzzUMbF6vw89lHriDs7DS+D8HEMILR4+ec+pba6WnJCiQ/YagC9FN6osLCk63qzMlupY2bmn5+TXvItnw70dBR7+ChYX9SzL/C+DgeEWFiZ1xGjGBBB42hZGEFHdaebGeKEKGjSZaNUpHTSr/MUALoc3pKah6FZ5AcJynrUJWfe/rx3PMhOinQaFTfgs4vFLWg46RKLP8TjFCue2SGdtxJGBFJR3usrrAcgwONLkNnTWeuJy/7nKEvXlZadKZHuW70lLhTEk96bgCh6BDJz0v0cc9i8xJzUq+EtLDeFMfp4vM5Uq/ClbRHKWjbzLECnDFUnevy9kQvJBEqOuQKBDs/9BA6a0hFnqkjwu+/N4aoqb58N3mpAz060FMB6vRcAIoMlINzSE5LP+V6xcsZwtgL2mH6cwdFLvX3T92WcMlJcfeIE6LN0R7IShipiQoInWh8Og3NAEXddEgBbTq0F600LjumdmPIz2JvgCo9ueK2BeKp2tadnrW+AQg3hi7akx6kOrF35B0zNOmo/7i8v7/jlQ9ZMVBijsZLZaNk1ReOwZmdna59CBrbigLQ2vKDqkMzQwbKPjKFzh4hC48z9DXQw6rDzy30BEML61V7FjFU5afF5wOT0sme6SHI6BjlcoPmW2I+R+oVl+ENzA3CJpwqlqW0sBXZSGF2hpOXEzTuliZIjs2Rn6xDa10uekyx2q+aufDAJnOItj3/nJ5Re1ZxLsII+SXO0czNu/CIbaH4ZlPjJuu6MTHO/ysAlZmjlYK4uSXr/GnPRsfUHmCd3gVD4w+FPISOPx7owkLo0AMK13lj5XOGgC+feqPHZ748tgiNztUfl/j8cn00Lo6ioiOJows3NYm8Tn5Y9LPJu40OGN2lyK+YCoB9I0dxLtOepzYetpc9pkPLLWw6EgJQ/Y4h5RDtFY3NwmW0NXBTjGy9MlQAUqoYPWPi8TYNPf+Om3O4Sxz3Ms7EDzDS0u7aKlavW9jfJhkj+8ggRZRgFBBTI3gLSW0wpRY9XqZYC495WZDUdmg3SEpChI6zayEamRtro6An6+R+LCLJbcu5Wc4KpyId6NFX7XHPmtFpibgg0vrhUrFPvZezzgbKraJ5UnilrxiBHC020/pbFgDoPkPoLvZQ826erA4madvZAygeQPVYXmkNH9grJ2sjCTb5Veg5LmbPfdi1wxBH5rWIoRVgrY5Oj88XYlxyeAgA2B3jPmvihnogN8rLTKq/MOQQd6WJir7N9EZOgkcSVaUoC1JZ8k5Fus7seDyE0RMGsvS42HrwqGG0BQlYJVEbOkC6bg9JDH2VHVOmB1bJj9UrKxGzvrUwC8gpO2tuKWssRwd+6BM6N25E4qXrs0sUEjijnem0bUVgXp4lzxlIco8uGGkGy1e37P6NfZlsXQ/DtGbnaRlGwFIAeFiKfJ/oJiG/bs8MtVGYNdZumpkelpksP/15DEAOjV72OHnWKzoxgXO5uzpXOpaH5xGjwo/yHEInCdL4zMRYPWASWs4rRt4CSTHtUN+X38VV5wUgj+MkQgedheeZGEK+Sp916suPhiI8MLeKR9GeRQytZFvJwqbcXdGhliI5Tyo6d3kWG3vNNOal0uJRDUDdyTT95auzDMd5nipiFX//cH9S7h8nuyckX13cbrAoBuUH+jN52XJ09Az10u7vzctS5CcbvwZ6GB3WHpsMPhaWZoy+VSCSn/lIYeHhQ/OOToXG3jCiw73hRsYYvRcldHwsFopSYGLJ8ZcIJh0xKlKUMQJyhLd3vosQ+rN52aFno7O9TE4lrVWTFDlDX2XRmNDpuWdlC1uT9qRRWDkUuPloO7UIT0EH1PF0y3qt0x2Ayb9KNsoLz96AuVCzKvlXkJFh8ooWKaJGKPUTMtAwKgzxlrpC6Nmqovf71a5DO1MHSR6DXIe4yNlr8HAsheiCDvE70MPcLKxJe/oorOzAbGFNeDo6Xqn1xtAwiQqTryVVqJOcZKUOi55jCRktbKTH66j1dAccOZpLUdgZny7Sc9SdZ5eiJwwLSM/AuV3fSUo6tMdlXjRh5Hd9fIUeIHMzxuesPavPvGUgyj1xOJLjj8JT0UEggsLH+GgMJbOjJRd03hVIc4d5ZxdjGukpB08niW9NAR3xNylChskVSHIewvQcFYvSSYeKV+bj6WyYmoVFn9KigxsMoGwdcskpFV0xQKubXgqND4vwBEauLsTQ+BheJTsr5lUZQl51g4c7kukJNdKMUSNJLgApv4p428kcTYp4s9O2dx3SOFEkZkyhQPuP65ACMB2SNLCPfpPE0pfSAVScy3VopqfN4Up9eBOnnrJe8Tu6nZjSRt+KzbdU9eTEbWGVD0N08bLU60bMmZ8fepkchcE5QJOiaB/Ec7SqW4xB/NCRPCiQPTY6rENlRfB+tMPeroWVAOTykxli5+o8zeblrQPaVqcnf0O7C08xoFN/foCO41JgQn6u/fAtRwyTGxBSt0nrpG8AsouA6tDcpYgjEbI6it8d5qJg/fLk9fqc81hYD8SSkNCIrPq7ntNCXxWds5yZof74BKCza6Q/TI+HnhRpvWvJmB56doyeTMyT6Ukw0ZLdv1iHuiN0bCSLkFLygAtGPlrk3mHRowtQcw3Fw3cfsBTx0d+2mUXC25YB6lJXmbbNXoDooWcv9hGzM00YfcWsokDI6IC4uYhQEiq2rRx9hO8QQNDj/doj8NOE5/lOhyo9nKWKAhFD3gkFI83dk+iZFKj4FzM0itBGh6VoY8TB0Ze8j/5gyLdf0kae16yp6wJtwxbJT9wIIodvcXToSrBSo3x1+UkW9sFjBEjNFpGjj+T7S3ym04Op++ORoXnK5Kv8fOJfVagLREzSty6GBEpXnZhcJwWerl3nXAbLRhIk+YihFIYkxaCZ5rLBto8uQnG0kwiRhRUXMxUpaUazCI0W9gN6XkLPpD1beJ6Jp2/p6dzUbRi56YVJInripA5MdahLXoxMJWauhcdhIh0qBhQM2Rq/Zejc3ZG5iS2xM4riD5x73M7QjNcl0RRfaPLDEKzuXxaMRoCYnkg/39HjhoVOQ0ZnSD9TEgqAEPXOTaEnFPGCjXglM4QLSWVcNuvQIv8yKVoLj4Hll64fEqEtKv71iReGYkPt+SGAAiaBlkAttqm7g+gyme+1il8La/LD4avaFrFV/SvT483b6RGOrqP8NHRYfp57HuKlIWNUGSrQfCI/e6c0wXT2sTCkNtNFCKnnNiWeNh4jyUXIMTq+VkwNxhPgsfrGkLgCUR5igFTxCNGjcUgEPYbOXv7e9q8kP4TRiMu+c5D1JuTHyIP7V2z+QE/0X6fHcCnovOnQq/ykNpVgpULzMUC8ewFTORfMuGAQIUjSoWNkTI9VoKceV6OVmtTEoDOU9slEa8m5EdG1UHwzJDY1IbXpUTCae3U5RKvdHugWxlaFJkVEz8ogpl75mJ6Zj4bOw+LEcgWih7l51Z56sN4xcvPy4++IP+xk+qRDTFIytUVeJilNd4zO9UQxWfoJQ9QPUDup6L45kq2ElJoIicT5IW+or/RZFxUM2jN4mWlS1bAXevzIMJEo2rOF53nynGZhxcW6f43cePoR3zxM9XvxX2GG549dN3mPWx38mY0MU8jY6GiysKXApmed/oZLUb7HAcxQRLuBoXgZlrEwAMTaE3WxPATqynNDGedfVqMX7UHYmWpiaG+Si6FIbHeiB0ktOPSEhT11/jj+quaFWglomnNdo0+fqcMblE5l+UESqoNgZUxF0WdCgiR27Vmg66Dz2KRyxWO1yw/9BGLaa9rf08US4hc7SKmIdeiEIes41zllBYrThiw/aNqDxJMpMZlXuU1T6aj9mJ7AqKfm9+gzyc9ID29Sqt5UyMUGqYeUXMN50ny2Rql7AiZ6LD/QTW+ehaWA4FkTOp0hDYagsb1pr/Oune8YsiIiADragyRCSqcW9/K+fCM0+9EYn7WEa1AAMoi98BdBvC9negyUxyvPEHqeOz3VvGwVlaFfpoff1xiKOXQ7mDorbmQSB3c3jghDC48x5LkHJlEwFoW8ojA0hKG8c/uzxzHlXEB1LTxfOcwWtpe5kdoxyAAqO6IJi9VESEFzsvwkgORsZYogOKtN6DR1qfLDbvV8TA89B0a5QZORtZlzMXa0vbG4gVDF6XGGAqbOkHee2BDMEwJpz7Y2yQw5yjeGuDzWX8vFxgSJ5edQZQwdmR8AIv/SHG6KealjpKkFQOnnRk8VnszNN/Jziz5IlYEeZoXbktXow0Lv/oih8tVgPb0LqqQwpNajmyfPKyRCoT04g/AuRTND064e2YMN5pkbO33wGEPuYo4RWVj2L+WswyLk85sMt4Oubr1nlJ6Iuw55+hmuVzyxHBSMHIub8PyCbd2LG1bMoUV6nZJJ+Br8NKBvxjrfHI0gsk+tZREK7bFOEaV76YUYKlZrvVDKsTDb6C4/ilCgx85WJAVanR7OyCUDETTL0FFqMLHgLLzdCA5KoOmjrRSWL7bVnYvlBy/CA+IJdf73hYMe25m2OYh6+jlm4il5GaFzRMjvBWMXc7BwWFn29UJ/VQwftZ5OjWANpXaPohhGnIEeRye72EP7+BXCU+ghXFiKmBufjFbNwdk78uZc6XpWy9EcfSo9IEO0OreRZ2fkjUnVX9Oe/invM54jmSE9h1k4Fw5H4vqtARAUahc4Fzexkou5hU1e5h6K1zDEv4LnGO3thxmoO2kkIRy8vvgMcqKHnYtUKkJSTj/N/GOLvZurH+Xo00fyz/uYy1Xnb9GeFz646DTzRYc0v5odPpmaLdnXcL71t7/Q/iQF8ht0joWBuOFfVngxMtr8GM9LbMNDIuRhKBjCuUBG54F4hJVBCe1x1MxuAyAdzCtZWDavJELkZe/aU5dGaynpBwUdlqLW9z8ok/ykqveNAqDvZfMVD79jkD7tosijM1XA6AkdMsPayVftPtS1fzHIvuflS5PRyIQe/N9a7JJFST9Kd5s91MtfhZ50Emj0sn7mkBqumBeaed00psSg8TIF+xcHZ24UX3s95vpR+HeV7FzwRhCaI0ec3NcGHUKZsE8bPaxDyzBaeVCWLMwUiJfMRqZ525+84uRcVhEORuIA+WichvHdwuIh9BFuwXfzIuEZbszo/vUKEMizunPNoefv5WYsbgGat4FCkp/dYIZw8cY9c9HPQ2nGSFh+nmFE9mJko7n7o1iYmHmpnwpSyP5iIUccpTpnnSo/9GNY7+Z1k59gqPjXLTU34bk6F36Ozq+xNfa5LXC3DGOkfCcNe5mGfsf2uIVZRf1HDpuLxSiMvo2qnqt+YmS8cw8ZlhqCYWSAajmR6FaVs04/5TPIT24+IHc8xeGAZjSs+6B9A+TaBobmknvewPjrgtTMq7/hHPdKk25qGm+w1+tilCr+gywbkS0/Si6WRGi/kxRo3vjWREmB+J/AmPyU89GRgQolK9NzJtm8/NzPJD+pvy/yU+n57ttewETPPffMhPyHjIx9PBc3rzkPWZf4iSJkbrgS6mI/ziLOUxEhnO+9s5e9iZDvh58Hygxpc7eTgVaDpniZlkk3Lz9qxqbM8hM38XQL+w4d38OCUVQKLiM9/wsBqKyISFJ3UrVJzkM5XANp8M8LiyPcWOEAxGcUIwz5sO6+qWfbBJB0QigpUNYXJ+lL+ZKWVpiUQ4+mRfgP39/kp2jPy/2pT76BtUZv9i8+btDokdIyfeJ/sTARzBCOMJw85F8xYClqhb/os5atoUDDFeIMn4hQ3vDd4LMCmX9tUztf62HtWRkjJialH3dv6sJIuExAGViVE9AXEQISPS5C8YyKEXdcb5f/m8LmlUGPTE3XPstPEfrbWYHg8rNfsh8RF65otjMJkoS3BNSw9vB8I6RAktP0QUr77RxZfva6e0KCfT1RWruUvk+J+HZD6jh0B9mzzyk6dKPnvwEdLkV4bGYZl7EC7XjUjWy5JDzBh4ehlX+kbNl/OFSPX05QPub5wov4r5BLwohjkD8mgMytwsLsZECcer7Ij6sOigFNVzCk2Rb8ucnYXk0S3n8KPV7kzhArEI6dAXR05pPXnoTYrc64DPlnfl29KIR0EYrDleJHiUGsTAFQP83DJ3vSHT+2BS/yA1t3ST/lXub+3a4ed0bz4hVJBqXA9F9a2Lxszpaf82qWCqWPKs1JDO3TiWRnu0OF5CfOCSGtaBQhTwhHeygPFZt64mr89DJD487le3KVH8xYPE+1sxd6knnRLrkI4Z9Ij5dy6ztInMpNZ9TOW/jV6unxVNu6/my0degoQirRwkKqw0nIH3vmnIHO9xe97vPzGOEmP3jxr+/oQSYpFAiJHm59+Qeh44WFBwedwhBkOFZdh0aGlnvcxcVC07IIJZmX1AuPbV73L6kAcV6exu1K8sPdFtBc5OfGEz/gcUdilwZofgN6rPhdp2gMccUZOkbXRkNdh2JOubxqGCX5YQm39k+gEElLLgD184d1K6dTFKlTi4Rc6IkLGmPuoS2WlpoLPf8k27oVUoUgxthSBD0ePN3LuO8EMZKfXcVWAbKO4mIgESq9U84orlmBSGbqummF1UFtE8Qc9Gfag8AuNr0sdkw58jvww9Ccks8M+ZyzvzZSczn5XodyP0aazi4mntm9H7sOtflfKe6wl5U5hrztdFqxsIvdGGq3hnFkThaG2IFghNbob/g9ShIe32tGx01tN4IzRLbwEUN+OvESpSMDIYnQI3FOSEyHFiDnF8ouqpOw9fTTyy0AYUanWFUliZzLKalB57dhh0vWIbcwz0P7DUIWFgx1KSohWigDZb2r22AEF2JuakQWVq5UZPnxPlM6o1VW+WZeF3TYsIrkcO5Jf4sU/RaFhSe1LeWhPccFya+H41uMtKoDnKHiYrCYm+Msbp14HcYTVcgr9sL+BQcC08qmuFPnIJORuRzm/3alM6QGSmWLLosyNHgJRtx9dF3s3cV0Cj3lcbmU4assA4FeJNZaMs2oOrPHIQTMl+MLL+v6/Uv2MkcHkm4bihNCfVQ/YYRSL2vh1VnFIe7CQwB1Wk3u0LYAttGCtBpkGipDDR3Q24BgiHdASGyStf1it/wDCpsX38jMFna6QA9PoHg69KM0evx61MVSdi0MoYShJg2vCpQv6Smtxp9dM86KX6I0o+Pbx591DetN+xtTcytNITi1+KCMz1n3Y34Qp7y07mKC6OuhQ28WhsyNTyJTPOwkJZU0jJJp9U2oqmf5glseatXfsxR1jzwkcc4a5g9xSrpXXsyLKr6WVChCKHcTdSUSQHkYD7rZOS25xyBK0BWIUX4yZL79tZbX8ttDcyu1vb2nreJvUIpEKAyNRlYY6oVsQUvHMUnAF6vf2e6C8+UCKkMQ6+Ph33lTGqlx3CnxWfIy/4Xys8tNhMDJ14zMvyYBiY6DX/Pan8onG/vqkn/ZeoUqkjuUc4hloDwmRLvs1QOQ16L7WV2yJiGLUIk+RXuG3fi3lu0gSW+IIc1hSL1uH+7a45UO0y0GAdRxPKA+FrbZbCYK2qC0eC55vF0zTTEyxKYkBbqVfzk7XHpMsaIIBYouQ3Ix3EXoamEw/wKEklBRIxH/p7u2YmSKP3FKIWJw0yFbH4oC2YZK5mli9V9U+tEaLobgKcQpKxAofiCLEGjOGz3ODWwYz45BlS8WHvhye4KedqxkIM40KQYh0RPvzxuUN3+Y9+8s1bl28WxUTlU301BCimHi5SMvuNTEz+A0CRD/XxkRwXg1ZGelM4W6XzI6LDCse0BaPTDTI/gDzqWUG2GJoUjNOQmVfnwZi80JxTSl968f4V+gQaAzC/uklyGo80TmA7Yy/kw6tdPUa1jmN/N+8zL26KhD8BjkQFhXFif5JpDkXvaBufhIHvGyi8KX0mqSvtEe3FZZcgyQNWYSpNjzjJ/Q9v0LcfmkuJf5HWGS5wcuNC5TNrLicfbxsTg3vLKSXy1Es091p5yPhbNQtzBwpmnAgt6TBl/3gdgfjLzceqAM8vl+sdSb2VKKi31TqNfSHA7Re3nlbOagSZelpzqx6ZUBKaaNlvAHmm8LQ+OTkY1cn0h1MAbZF12w4v3lIRoMk5+JRlnTZ6Wk3SpC+CYsfxJ9vnvlNy9vXXwJQ16vZ2TaWKys6Fpyl9UI6xaWNpY98p1TSX87Qxxz5PKpupV/yoeFzCsOZrcwUN91eqYv2LytCK1DxxCdVtaWwxE9KhMZXE/26Smsbd+f8isle5mP5M8csrPzjtzU5yMUV3IMibUkhck69LVnnWD1c5u8ihBNYkw87bO9/qeUkn2iCs+Z72IDSj8gXfiR/OAsJ1WpK794HckdP6GnLZ3nvDtUuer+cSL6l5bx0A6PyncLAZOjIXr5utyXUvrULSytLy/3o2Fe+3gAMW7ZHzT+Q6VQkmdqIcnf+clAzBc5vflrQOfy1vvsi0Pld/zB6T9RBgb4+580kz+CHldeFtiWz+UrM3Ze/nww/8k6/pT/m9J74YLUry0MZxT2S4v7U/6R5e/uZRks7E/5U35SvvoJor+h/FUL/FP+M+Xv7mUdFMhGaz9m4N1f/yD1v1/ecfkhTNprZxj/k9HR9bLweB0tIzUMDX5yGuJPGcuYbW+Bl6u38yxv3TGN0C/ngWg7vteOTME518nLHMXpjyb9veVVCPg6wfefohLnAvuxrsBWID5l/OOrVP0UqX1Q82TVHrqJTqbF/FEmLuOZ+n7JaPxAffUXzvrnO4r4BPe5FnaVtY+7Md0zkNfhghRI8cLzDz7+QeelDBcNW2Oly5HtBoxBir5t7uIw+dL7V/26Bq0p2VDuYz+bqeMtRJrg6JeI0yb9SmL/UwDU3hEMNz6kt+WK2AP5FomLWdnxn2/c+ALi5iBed/TpB4KQ5IduOgnzypdsz+r5MPrD0E9LzjezZ0ma46wAH4sQm1d2iq0LZxTWvzb27dJ1muxf8T/0ODo8CCx2dmHoX2tqb3v9kjSIFZAOjfetg176pLD27I75EoKUCeXKTwdicccJ3WoNus/yfKJ90an+A4A/pZXa98hDn/ajCGUm+OO9kovmURh/59Vd5VhYWYF87GK8Dn4G0nfNnFm1GBR0XqD51wpPL7d2YJikiQ33JvvM8PWY2wrIv9JgnuwlhWgp4kbiNIqQljp/LdKcq39tGyRIkpcjef6fwiVJS++lLDaSO1QKPURYkTQvWiaIpCFEx1IysH6t/iWil1VqnuwKdGZL/R9H0R6N1n8hUvP+XqJPvb2zKFDuWe7ruhybUaVhV8hSXBTiYmoCln7aA208j2xbepucvqHt+rRXxD8M4EuWiaE/JWUdtLDcNOb9RwqK5Q285q8EpRM35CFfadEtecVNkL65aRV1sozFErMIhsLCJoYAesMHDft7lzmmED38hmAoJxNkaWAFKhZ2OwmUMEKcAvziRbB5if2s0Onue0/OWR0Ds4GzJgvjQT7HpLKWfw9MfU/5QI6vRpGFSaan+kmOPuUr7i8ZiI3FzWt/ZFe+0vqoAiSG3lfjdSYU5edC9+idFeh93P7HyLzcDx12DDhDxbOmyn7fLG8YTKP8gJ3375dkqBM9F6ErYjDGIJ4PgqkqEP3Q31lNPkP9Lz8zlGQm/QlXQlMgR0Sy/Ix5yJfpU/2wTYmWzsWoX40/mzKp0V62TqsZ11REKOpI8IYC8a8T7XbR86mSjf4lLiZtIjqaj3OQoiB1HFyZivwIdTQt3EnS0r/8MzHUoTCMIFuBhLYMZ02wShqCtQ78Ziw2DsSQMhDrDesQr+LfwE0vda9bLxSwUDQmZ5KeVa4WxqDYn+g4mAIBqmZhaa00qWSZ2tdkjoPRuTJYFSmrxD8Q4V0Q+29ZSDz99jDd5KdcriqGJb0iGZSLl7VVnlKO+VNByAGMJMtA/MjwehLqMYhBKSu+ihCpn2+ThyFnZTj4/m2BuvVrMS8gjnbOITf5YZ68NwNEW0s0sydX7kGt/ftVV9C8LMUgWyuXJDaWrXBnKDDai3IFEgIzi9ARwmJ5v10RqrE61PF2iT5NZmbzyvNBS9jlNKxz0455ViAC6EWBykmgF8VzObmZV/v1awYLFKWToxXh+ZfoUM8JxbNQ08wsAXkm6NWIuX11u7gnlF4bFKgDlGFSSaj6GcXBxUgk5gfd28pzhAbznHviJbT5f0NH/XcVoT/R3jLMTwZUZGZCh99Q/YtXASAf/7hAcwHoBqxz4/vAq7QeRV/6tjNt/0HY73OlTRTjPaxK6tXW35ihgRKqsVpwrzsTN9WJf3ecX4plFjmgZn35Nz9M1TCM7w9ljDB33YzOnnzeMBKb3I3iUXo3k5b/oO4t+/t5WW7VyLZkYe4+Ts/36IypyFc3dmUftI/qgD2MF4j/G3BSo8fMi3P0cTFERWiJyOco6yP/M3NQDDoOZdsdgzISpCo8v9FJ6ujOLEW7IowR60cn6Z2eEre7mfB1zDzuWc3LlnV6y0AXNXILYweNnTaLwY2eiaEagxD/BBR0fSOGY0V4fguGmB6fdVq6YOQpQl7jzgs9Et0HWq9GH3pQmPqRL2X0DPQYWV6v6wYg1cVcEjQ/vzC0FsRWxBg5Omf55GXl0n1n9x9cJFddirJzVavKvfP487f0SCw8qYCVLj97ziLtWZgAOs5lL3Qdcgvr9qmmUulKmz9WZWjQIbawWCIR0yt71dJ+HvCfU4TaMHyqVUL7iYCPtKfMYRNE7kFr8FFmdocedLLJXIbxFoxYh3w30rlp33vrxXJO6BBjGB3huTC0nStpKQ/vXxjCP02K8tFfoBF6T+r4pj2FlecOk8vP6F9er/KjEXfGcPIlPUEXFyPpUdsHNjIXi5fVKLAeiEKcm4kh2KEgtHNxgjEzxMQMCem/uXTvaPTUsdLkXKPSPA9hdMnRUraB2hlFfiT5V+rQDdAG5Zne4Y5WVsmnFmcRyi62FLIMsge6Dq8bqT40g39/w9s238G431qER90R/psxclBojuRXwRmFoRnpeSgAEUmP4Gn+VUMIHfxnso2j3bMW6mO/ermUQSL0EDFCcnQVoW9djLhZgJAUiT+7sFrFB2hSbgXJ4HZx+i8qr/SkeNuhgXnQRE+vj/7lnXuTH7et7WJLQ2lu9jJnoIjSpkMwmzsrvYtQOSG0sm355HoGO1u2ampw28M9x+iJC7E3hvDfhJGUv2dCciUCsr+1mddIiYtNUZ2HzkTXDHSTH5MWzstl5JUB0rAqBjAlIcQOOGXKO1n0o9D6mJdtI3ui4na23wNDCkVH6P9bB0OGTjEvF6//CoxkqrIUNXp8ZtIP9q8nw+TxOVd69MFFfjCN2znonLpWCzs3lD1OjFb/0pamU3tkz95v8/sg4SSxW22MWmWXx1CDniXU7qCbqYHpEixokvvtfx8jmaakTgpqM74lHs83EzGp4myBXA9Bj4eBXW7j9kF+NHhSD9EFGvcvjth7cnEM8p3PjXW2yXP0di4d6DmO1i6WYTKyOEtk+w+/jA8a2EtjiLfwP03S1BQDPZIrWXjOaxeAkgh9y1Bxrr55+U6blbWnnD8sMEWIfvwG0waTMwRglcRD2zSK0EFBCA7WnhKGCCOwN+du4NuGOFlHxd46X+j4D5E0cROvsJHJXOGB0ov8jNHnJOinvhO8HEzyY+3Gt4wtTfT0ALSIMwrROwx538ugQNXFkK6RlRJJSI0bhbAI4QzH0nj+wVI8awDI+4NDkiCy0d4eQbzD3/BNl/8aTHdo/A1ymUxDEBKeF/9KAfmJAFTkZzgJhGsfoZsXUZIUSImbdCZa8UhQws61MWIF2mWBaLqLkKeTemNQsTBYDLKrcY+9Bx6G2NucIc0rMnTUu8dyGOSO0Yco/LQ0dGIlkitOz7vwePp5cgAag3MefPGKMMqPdXc/zRPoZC87r55vZXh23jDZAf2YuD3Z3aQ0t0QW82wkRYHMv1iEdgA68gMjzIxsGbUv8uErcndLeShjFJv9n4tBUv5+n3tCiu4AlZOEp+KnEN/lx7hJu2/dhHbSOSmQo6NBUrxHycIeFxs2MqQKH1MrqrY9krdSoufqtVXHxVxsyw9jtB48GgP72klZihJDlzyEfC9R2vq/WJp69bXU3MOSULjpDD2NIRKhp4P1al7eXNE7WVoWRZxeiaFZz0DBkOceosq7RCwb/cjI4BitM5738dfgYjj06ALIy6AQjT33bjqN0r1sbw9hdIzvtfu/QerV7KS9gY+o6lweeszCjt1cgvPNv5II2Utna17NC9m8WFcWKEq38fwiofp6LDQEQ5aji4VFDFIsMYZ8nlDbvRjZEzp0QrRi4fRr0ifToZ2pS+duOvf0rEP2AZWo73fzqxcKflg44vQ5WZvDuUhvxgDUseDR+/dnDu/mBdCJupZ1OOIsrmimR7HUrsbv0ODmVSzsrE+j9R+77MAM9cbavaoFIxuO7a1x51q+Q0g6hAU1YUxqtN8lQUZ8mZW5IV/zkkISl08cbSLsp9ozVD7RnqxAdSyW0Qkd8kbI5gWmh41MCabiZTl+UAbyZmWGyMIeE5Udhvy62GNwFPlhIzvk5RFZDOa3itCWuZDuVx9gKR4GyG5nFDthHRSV2z8IjI906Kfy86I9XXIQSgPWHu9yPsdDItQVSIyneHP+AgZodSjmZbtfBvAJlxx3Cj08KPsSNfNtIfox4XERiihtGJXWTDe8ZiOTy4jMEz4EsggdAIrtsI7OWniQrrgK7IuI1EBsaqBNLp194PsFz4o9rgt9Ex7k6EOVxE073/NkgJ4n+Vofefmqq3mZh2BCJySH6qukZk9LZib5RCLwyCFmK9Ae1T+E0e7LTdsOQ0Oj5qOQr32W4RhbWLiYAAvPPn+tWLAkpNbr+bGXgLwWjvCzFN3mvLuYTFWhv1l4Kj34wLn4Fh8edhWYRuea6NF8n6ebl1L0cb1ndNTG7a5AC1kFhts5sotV+TFlwrYV05gqRbgzBLMzYii0x6BJIiTQZSJEdlYZcudyegiOTxnqr73s2jgn73iJzO/09PM9XX5qjs7opDXidJzwtxXG9EOuxOisyb9K25OFwYAwhtDk52QgDQt79ojMQjdvYt0TOS7jHZwwgi3We5FFSPAsQ3bNDPlWHYZojWjffHWUuVnLnF+jp9hWZYgyyo2enn5YfgYdIuGpbe7GpQkdR4EzcrDSRKimH+q49LWeRS4GG8mD5YePaD0WVsdiQg2c9wfmjwNDrj25sjZJxpBak6xVGRKP2GJz9sFg+xLoWMV5qgxhwkjK30zMCz0MzQs97SppxOR+qvBOj2/Q4cZ3tqUflpxiXixCzpCjw9dWv6DR4+f40PO8U87ByAHyTrLNXHQBxEWEFhrP0Xn0neUbQ9vannUm96eCG5s5MIQGE8xA9RwPYpQooj7ici2f2NYkP3P0GcdTU2Qe6EFUEtB25IB2luUnhR4mSQMXhylFH5uE/9D4edYjRR4fXHtSPVvG7pIlabtTN9ARGbtjZwILQ2udNz2L5gierTpi5xXNOtPRhAqTixDfygi6A+TwxJv3amFCYIVc0fyBmwyNq0W9sbBd1WKYbs4lTE+PPnQIISeYbl5Ve0odRFLKQIbObo1HzglikXM91bXH6/2xbNS2bxgKHRoZErr1wrXHAvXDOmTQcAXL0OEwJImbYmFBkuOidONHvuuDz0BWeqj24lzpmYn5IPp8c39qCc6+ik/oseqiUyfzg7Qnrp4acEWNvg46LsJ0ShrevtxPti27b1wD1DI1X2o5nZLb9IUhaEIHWunZFSjUziUehoqdIU0GScXLit68as8FpW+0J0GDDFCh4X5v4Xyx4jt6OOph4oDtqccg1iE+AZ18cFuYEjp7t599oUogGmGIbUvLqWHrSL8ZTW3g5i3eGQKPlUAAWVpXPWGI6dkWFv7lo7NsXowOGj2KeNUPis+/Ih3dlneqMPQuP/1k4HB/6oiO5BVd6FE7SAo9iRirF1xS9DHamBs/SL/gDWeSfr6oKoRONq85VtumeH5KYWhiCBSloaRGjqPpGWOEdWaeMMQ6ND0Cl6ZAx7MaQ2XDg5WJHn9toAe5yzs9xE3VoYzOUxbCpnGn5+xipmdNACXbcjVyjOiDjBGOhXmLEEnbwpaJkMAqbhlP7bniQTFcf2fI8mzgQlLkwnYAdREy33RQeEskk+0M7U353suMrZmgglHhBuEsn9BTRejCTTcv3obP6SkABTQrj7ZIftYkPz5p/+5JaYM0jqtIQgB9Lk1qrqilafAuvTAEGhz5R5qpwXKPz8TKA7FXHQp0OkOEi6vRrfBme3zu9NS4QwAVJmaf6l8tpVz1U3pgHLwBdH8UngpGX2dVFKK9meLUYnExv/Nr35/aAOI8FAOB0u7W+ilW+8kuM5eyQF+L5x5WGp68iVAPQOoXPUh1iosVqtg+/PlD8xof9XvsXXtoyYmefQw0ergNu/YMFmYixP6llo0CGks/RihbGHXzRmdPbctIURpDhzFAYGD1DIw198nIECzIR9dqCNLGyM8DRRK6iFBiCOduRvVhfNOhIAlzicDTtAcEE0qX37Gok+RlQHw2CU+hR9KWM1XgXv8EoKY6PGhPtyySFH2dpikY2dShx8dlu/OeucOU5iSA6CjhpcexS52jxBB8KJGBYCl6ESFoQOPQiy9t1B4SoWsp6cf3QqIiBaafPNJHyBnBDWUHZKLHWwB0DDeG3ixsJdQKQwWdXb4E0SW8fZ6NxATp3L+BmjN6R/pGRLf1MMRr4UhkLra7R6nLnQO9rHecBEiKMLsYXIR6mi4b7B1Jm138K2Binj5/sHQROj308GbHS7Y7yNx8AlCZn4ghBQKZ41c0h1PMXWtfZ34cHb6hYoE+ER4Y1xXoDug4VpqRRWcwRlmKUoghWeqSw7aVpIh2Pi6KOT3UCTpFaT660G0LCR3gzsSdG3/Vl9aFBybnfthzGVKEQhfWGp6jMtLD1y7yAckN/MU3PEALTdZYChQdIi8rHXnbB31S5qhSNzKEJEVA0MOiwrs30sPaM2DUKu+lJ9kZnQtDo96gMIRAh4UHFnpgKScQKi2/qPFb+qkKtC7a053LhMdb/ozC3GICHdruLT9eOdehHjsZk78yEc92KllJioprAPk48yMPhJFGbxWMWJCS/GCgJzCySTcykOoknnJLBDG9gzkAvTIEmhzqvGRetx11Yu3G+9iP4dPynmluCuTQrErP0tSEjBGIoWNh6iwXjJwh2P2BpENaSCrPGR3fgtA8biDuqsZQoJOlm88QelRKetPoUZp0vQnP+kCBuq0kk+LNdpubwk1xK/bE2jJZeNi4eHeq6hNGowJ1bsq5oq5AbmH+bNfCNJ/N8x2gBt0jMpAOrYXHXSz/qkZXgfN4oHq+Utg7jOW6S9FpI2tKkCB53WGCpjnlJVhnHJKoaa4kkUzumhQFQiKDK5D6EscmvKODIzyxUUOzxl2/R3jyY1AgB6VrDwZ01DRbqbX13FBm1xPK2by+M0mHFh7+JQ37CumcgfIxcd7svc7c8AxJHXaevU2p10NRCkze3BieefR+NuQDBapkswL15zYUh2TJAaHDTbF3JCceawB6T5H8S5uP2qNuYatpTzYvb+dCD/w8UNm4JEW5bHTwmJet+EEWP0OE3HcvIpTEgxuQ0JGCkUljwohsLsHx/kx9U9Ap+z64bcMosd+eB5LwDTq+Vce2uup8Jj9Fe5TTD8UgvVwOY+HhltuFQrRVkKWoH5R+nnp/acsx8n0AddP1Yb8JhAey6IvTQn81DtN3jPz9vpcuSzyzPsOENreNVlp4u+pGCnlZfW75xj8m+BSd0mOBkX2pQo2hl8cibgZ0brmnCY9vj1dOBmKGtuPOP9lkO3zQ2VK00q9CxQ9r+DGB+GUFZgiAPvTN5dyLERS45YssUNPfSEKfHCvUNJ2e2KRaawrUK99y45tBR6zNsE6ZHkd4FlCIYTUq+SY7VxIe1OgDEEbUkozRF2+l2M2d6pEIp2+k7619qf6konV+ftWvc4AMqwzm0w9DbwWCxWpTo9QLkiYrRv7su0dgSd7mVO8H952eWHt/U0fH6kmN+vt9Gzh33j3Lr0ipfY8r0aMDOqxAMSJrYKW8bDwwRqA+BU3atTBGnknKp8yHsvA85zzhjtUH6suv358HfX9DATzQBYH/FGP6RbQg5AUjVEHymVrm3Cff0emrYjJuk/VjfQMaOudPERuiZ995elJzAejdxTjr+PtvuccMi7nph96Xo3GQF2Ion2AcM3UszEnaLrZ6I9hvIij0ySoFyGMnAoR++yM3+yHJ8pl35KAHE0nDNo878kkZG+J756vbw5p36gpt96KE9rjqaHCT/EuBrDf80lrfcJNSM4yYTBJjhGEUdmMIwGVcdn4nCtbr/iOHK+0+/HdkntQyLn7HMT0V7XzdOsKlqGBUBQmZJGQ+xs7+iwC9vKFwY3MSOpNnbZgKN7P8+ORkW8nXKAPhZcz1LT0ATogmf/qWobKAM2PLD46XReJZhA5pj7DXOuyP1fNZkyJFCSMapkHbILls6Lci9LmHjcsvZeLVZSbeojM6fuSFeeXQw/UqReRla6KHK4UhfE6PQiNEF4aoklKRToOyXVZOMAZO8rIcfUKEFPrY6vQsp/xSjEgK1+U5ncJWyh8vXvOOy6/hNYocdUCy1nwhLwnPspOiPFZvwRk59Mxh6JWeBNDeEI3Ni8O7N4m9SiGaGdI4G5HuebOLedKkCACW2RPrkFDLUP2Eob0PD2291et1JfuvZmIxNS4q2VuK/HierT16K90vb+Vmdjl7aZsNO75ddW6hR0l1QKHnFp9LEqp1lpwcgMB5uSiQ8cSVvWM+FRmoINEZOk0i5/OdIQG069AD+D8LY5goDMFgEncxJ6nrkKRslOgp0JiEVpJ6r/60vBpW4saOYrX6cEcKZR3Vqj0uOVFp0GCCBhM954Mt9CSMfEdGenK35xCt+W6vzBB4UGYmN8RqP5HjOuRjaTGSOAxpwLS3VYyeY2f8bCBUHXI1Mh2txMg57qUcDH9LYb0pZ56sVzZMHZ30sFSLJj+BTpEfrc6VYDJocMk9uERmvNCTJxNA+AlDt1iNjY7YSEroX8r5OQ8fiGV0QoQco4khIZjkA4ySi+0u9Lfhr2FEx2u5sdrDzUfoTLkHGsSkSsFImw4pvWcSnqj8NXrQAcLPGfKLHrUQPS4bjpGYDqGIkGNElUGHFHguOiRHI70SUampzs/crftUv5RmSAl1jL80cMMD9Ul7PC8Pgy8dKhGuW+IpAOEv04MRILwyhHKC0Q9iHTzhpCIXoZ2HJGlPqqhdos+VypCcX7Y/4XrUITvfmE48+sj/QtI3Rf0p+xRSB/AtBmPiKbbFDM3O1Sp6q7DejIblkwiMOkO+/bHro0bcAMKdIWR6vhmXeWERIjVyOxON6/nbuYQr3uUODVVCh54jNlWNkNToiBOhbzvZsGhFORrbrJAcRDfUbwGwDllPu2dpQ+dmYSFCHR33qZthtdQMVIbOPn1GD14AwgcMga7b914+fyRSzs5G+/6Nc3bATy899MwWJk2EMkY+LgNJTnpGwwiUkHwHPR6B5kQTwneozAGl5gEdzM6VtKdAM8rPSE8WmwGd1YjJ3PxFevAOECaGQHcOFYbGQA2Y/FhPH3r2cgyjzhCekCUWIXVuNJaZdGiK1VWNECwMdxhOO1HoSarDhgVSHczojNojRkDh6Y0erebFL82S07MOz7FK7OgrPfgWIDSG0O8+s5ZV0OisL2dv26JeX/b+JwQpxSC/r40AEucmVwpAw9BsrNjGzcLTC0tRFqHdPaVyvTjKwqOzi2lxscYNSG8w2VaFZow+eUfSvn5HDz4BCK8Mwc5Tg4zMm5ifz6J8JssSMkkuPDaMdwWKnz+jyrmh8TuA4iWEkSUpKvW0xzGHjxD1UbqpkX4nPy5CrjoDSdNkpec7aNKkYQ38nfTgQ4DA5mVr9Xs84PedkWCcztB4v1LXegcrj/PFoGGGnJvuXEpL07TYN4CaAs06dClFe8KzqIdQKrfHip6uQ7BGEtOTyFh3dGyTivyA4cgYRfUzevA5QHvBkhli+YELlcejJj9ok0CYmg/QzuRmiBc4Odd5rGOLzGjSm0ISkhSlKP1BO4DoCeHhZ3cuVOFJI/Y7QErv8XqSnw9UJ1V8y/8+evAzgPDKECKguMjHjdXcNZMasZZsEYLFcx5hqQ/ExK6Z8GfXBBBXkHUIoTrOUFTSXlql0IPTDQ6Tshp9+Mg8MToVF5Kfd9WpxNhmw3jy6l+hBz8GCIehtHrrA4+6Avruae+ArkiNIb5SEdrzGFI2WT7eLTLqqBaGO0NRfLvLJk/0QKl77hjFEGxiSMfJrkMMEPJ85Apy3bY5dob//pAeAP8fjdIvrZBfa+wAAAAASUVORK5CYII=" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="waterField"/><feDisplacementMap in="SourceGraphic" in2="waterField" scale=".055" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><nav aria-label="Меню"><i></i><button data-tab="0"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg><span>Рейтинг</span></button><button data-tab="1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg><span>Тир-листы</span></button><button data-tab="2"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="tube"><path d="M24 28L28 7Q29 4 33 5L40 7" stroke-width="4"/><path class="shine" d="M24 28L28 7Q29 4 33 5L40 7"/><ellipse cx="40" cy="7" rx="1.7" ry="2" fill="currentColor" stroke="none"/><ellipse cx="40" cy="7" rx=".7" ry="1" class="detail" stroke="none"/></g><path class="depth" d="M10 15H38L34 36Q33 40 29 40H19Q15 40 14 36Z"/><path class="water" d="M14 27Q19 24 24 27T34 27L32 36Q32 38 29 38H19Q16 38 16 36Z"/><circle class="bubble" cx="21" cy="34" r="1.3" fill="currentColor" stroke="none"/><circle class="bubble" cx="29" cy="36" r="1" fill="currentColor" stroke="none"/><path class="shine" d="M15 20L18 33"/><path d="M8 15H40"/></svg><span>Добавить</span></button><button data-tab="3"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="person"><circle class="depth" cx="24" cy="13" r="8"/><path class="depth" d="M9 35Q9 24 24 24T39 35Q39 40 34 40H14Q9 40 9 35Z"/><path class="shine" d="M20 10Q21 8 24 8M14 33Q16 29 21 28"/></g><circle class="orbit" cx="24" cy="24" r="22" stroke-dasharray="30 109"/></svg><span>Профиль</span></button><div id="indicator" aria-hidden="true"><div id="lensOptics"><div id="lensContent"></div></div></div></nav><div hidden id="toast" role="status"></div>
 </template>
 <template id="mascot-template"><svg id="mood-face" viewBox="-127 -146 254 259" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><image id="cup-palm" x="-18.0" y="-18.0" width="36" height="36" xlink:href="./art/ratings/cup-palm.c0fe41985a.png"/><image id="cup-fist" x="-15.0" y="-15.0" width="30" height="30" xlink:href="./art/ratings/cup-fist.fe484002cb.png"/> <radialGradient id="cup-pink" cx=".33" cy=".28" r=".8"><stop stop-color="#ff9cab"/><stop offset=".45" stop-color="#ff366d"/><stop offset=".9" stop-color="#de074e"/><stop offset="1" stop-color="#a50548"/></radialGradient> <radialGradient id="cup-plump" cx=".35" cy=".25" r=".83"><stop stop-color="#e5ff94"/><stop offset=".58" stop-color="#b7e942"/><stop offset="1" stop-color="#7caa22"/></radialGradient> <linearGradient id="cup-gold"><stop stop-color="#dd7610"/><stop offset=".24" stop-color="#ffd640"/><stop offset=".42" stop-color="#fff094"/><stop offset=".64" stop-color="#ffb416"/><stop offset="1" stop-color="#eb6518"/></linearGradient> <radialGradient id="cup-rose"><stop stop-color="#ff7394" stop-opacity=".99"/><stop offset="1" stop-color="#ff8193" stop-opacity="0"/></radialGradient> <linearGradient id="cup-gum" x2="0" y2="1"><stop stop-color="#210d27"/><stop offset="1" stop-color="#781e3d"/></linearGradient> <linearGradient id="cup-red" x2="0" y2="1"><stop stop-color="#d8beff"/><stop offset=".48" stop-color="#b091dc"/><stop offset="1" stop-color="#8663ba"/></linearGradient> <g id="cup-love"><path d="M0 15 C-4 12 -23 0 -16 -12 Q-9 -21 0 -11 Q9 -21 16 -12 C23 0 4 12 0 15" fill="url(#cup-pink)" stroke="#ae164b" stroke-width="1.5"/><path d="M-13 -6 Q-12 -13 -6 -12" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></g> <path id="cup-glow" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#ffda54" stroke="#fff0b0" stroke-width="1.4"/> <image id="cup-mitt" x="-14.0" y="-14.0" width="28" height="28" xlink:href="./art/ratings/cup-mitt.8d9155df48.png"/><image id="cup-toe" x="-15.0" y="-15.0" width="30" height="30" xlink:href="./art/ratings/cup-toe.1628b5b40e.png"/><image id="cup-bead" x="-11.0" y="-11.0" width="22" height="22" xlink:href="./art/ratings/cup-bead.b006496d5d.png"/><radialGradient id="cup-ill"><stop stop-color="#b9ec49"/><stop offset=".54" stop-color="#a8de36" stop-opacity=".85"/><stop offset="1" stop-color="#acf14a" stop-opacity="0"/></radialGradient><radialGradient id="cup-socket"><stop stop-color="#161430" stop-opacity=".48"/><stop offset="1" stop-color="#17152d" stop-opacity="0"/></radialGradient> <clipPath id="cup-cut0" clipPathUnits="userSpaceOnUse"><path id="cup-mask0" fill="#fff"/></clipPath> <clipPath id="cup-cut1" clipPathUnits="userSpaceOnUse"><path id="cup-mask1" fill="#fff"/></clipPath><clipPath id="cup-inside"><path id="cup-lips" fill="black"/></clipPath></defs><ellipse id="cup-shadow" fill="#071125" cy="0" rx="54" ry="6"/><path id="cup-leg00" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg01" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg02" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-leg03" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><path id="cup-leg10" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg11" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg12" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-leg13" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><use id="cup-foot0" xlink:href="#cup-toe"/><use id="cup-foot1" xlink:href="#cup-toe"/><g id="cup-body"> <g stroke-linecap="round" fill="none">  <path id="cup-straw-base" stroke="#8472aa" stroke-width="13"/>  <path id="cup-straw" stroke="#fffaff" stroke-width="12"/>  <path id="cup-stripes" stroke="url(#cup-red)" stroke-width="12" stroke-dasharray="11 11" stroke-linecap="butt"/>  <path id="cup-straw-shine" stroke="#fff" opacity=".66" transform="translate(-1 -2)" stroke-width="2.4"/> </g> <image id="cup-studio" x="-90.0" y="-90.0" width="180" height="180" xlink:href="./art/ratings/cup-studio.4861644e10.png"/><ellipse id="cup-sick" rx="45" ry="29" cy="-6" fill="url(#cup-ill)" fill-opacity=".29"/><g fill="url(#cup-rose)" id="cup-rosy"><ellipse cx="-30" cy="-6" rx="15" ry="10"/><ellipse cx="30" cy="-6" rx="15" ry="10"/></g> <g id="cup-expression">  <g id="cup-eye0"> <g id="cup-white0"> <ellipse rx="17" ry="15" cy="1" fill="url(#cup-socket)" opacity=".19"/> <g clip-path="url(#cup-cut0)">  <use xlink:href="#cup-bead"/><g id="cup-look0"><circle cx="-1.8" cy="-4" r="2" fill="white"/></g></g></g> <path id="cup-lid0" stroke="#27162a" fill="none" stroke-linecap="round"/> </g><g id="cup-eye1"> <g id="cup-white1"> <ellipse rx="17" ry="15" cy="1" fill="url(#cup-socket)" opacity=".19"/> <g clip-path="url(#cup-cut1)">  <use xlink:href="#cup-bead"/><g id="cup-look1"><circle cx="-1.8" cy="-4" r="2" fill="white"/></g></g></g> <path id="cup-lid1" stroke="#27162a" fill="none" stroke-linecap="round"/> </g><g stroke="#26182a" fill="none" stroke-linecap="round" stroke-width="2.8"><path id="cup-brow0"/><path id="cup-brow1"/></g><g id="cup-hearts"><use xlink:href="#cup-love" id="cup-heart0"/><use xlink:href="#cup-love" id="cup-heart1"/></g>  <path id="cup-mouth" fill="url(#cup-gum)" stroke="#341127" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>  <g id="cup-grin" clip-path="url(#cup-inside)"><ellipse cy="12" rx="9" ry="7" fill="url(#cup-pink)"/></g><g id="cup-cheeks" fill="url(#cup-ill)" fill-opacity=".68"><ellipse cx="-27" cy="-4" rx="17" ry="12"/><ellipse cx="27" cy="-4" rx="17" ry="12"/></g> </g> <g transform="translate(-16 55) skewX(-8) scale(.65 .73)" fill="#326b96" opacity=".65" fill-rule="evenodd">  <use xlink:href="#cup-logo" y="1.4" fill="#c6eaff"/><path id="cup-logo" d="M0 0H4V9Q6 13 8 9V0H12V9Q12 15 6 15Q0 15 0 9Z M14 0H20C29 0 29 15 20 15H14ZM18 4V11H20C24 11 24 4 20 4Z M27 0H39V4H35V15H31V4H27Z M41 0H45V11H52V15H41Z"/> </g> <path id="cup-arm00" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm01" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm02" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-arm03" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><path id="cup-arm10" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm11" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm12" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-arm13" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><use id="cup-open0" xlink:href="#cup-palm"/><use id="cup-tight0" xlink:href="#cup-fist"/><use id="cup-hand0" xlink:href="#cup-mitt"/><use id="cup-open1" xlink:href="#cup-palm"/><use id="cup-tight1" xlink:href="#cup-fist"/><use id="cup-hand1" xlink:href="#cup-mitt"/><g id="cup-queasy" fill="none" stroke="#c6f977" stroke-width="4" stroke-linecap="round"><path d="M-91 -15Q-85 -19 -81 -13T-71 -11 M-91 -2Q-85 -6 -81 0T-71 2 M-91 11Q-85 7 -81 13T-71 15"/></g> <g id="cup-flush" fill="url(#cup-rose)"><ellipse cx="-29" cy="-8" rx="16" ry="12"/><ellipse cx="29" cy="-8" rx="16" ry="12"/></g><g id="cup-angry" stroke="#ff5651" stroke-linecap="round" fill="none" stroke-width="4.5"><path d="M-78 -70Q-75 -61 -85 -60M-68 -70Q-70 -61 -60 -61M-60 -51Q-70 -52 -69 -42M-85 -50Q-75 -52 -77 -42"/></g> <g id="cup-crown" stroke="#e89317" stroke-linejoin="round" fill="url(#cup-gold)"><path d="M-19 -6L-8 3 0 -11 9 3 19 -6 15 13Q0 9 -15 13Z"/><circle cx="-19" cy="-6" r="3"/><circle cy="-11" r="3"/><circle cx="19" cy="-6" r="3"/><path d="M-14 9 Q0 5 14 9" stroke="#fff08c" stroke-width="2" fill="none"/></g> <g id="cup-lights"><use id="cup-spark0" xlink:href="#cup-glow"/><use id="cup-spark1" xlink:href="#cup-glow"/><use id="cup-spark2" xlink:href="#cup-glow"/></g> <g id="cup-rays" stroke="#ffc941" stroke-linecap="round" stroke-width="4.5"><path d="M-9 3L-15 -4 M0 0L-1 -11 M9 3L15 -5"/></g></g></svg></template>
-<script src="./media.js?v=0.94.2"></script>
-<script src="./experience.js?v=0.94.2"></script>
-<script src="./cup-levels.js?v=0.94.2"></script>
-<script src="./workshop/badges.js?v=0.94.2"></script>
-<script defer src="./workshop/medals.js?v=0.94.2"></script>
+<script src="./media.js?v=0.95.0"></script>
+<script src="./experience.js?v=0.95.0"></script>
+<script src="./cup-levels.js?v=0.95.0"></script>
+<script src="./workshop/badges.js?v=0.95.0"></script>
+<script defer src="./workshop/medals.js?v=0.95.0"></script>
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=0.94.2"></script>
+<script defer src="./workshop/studio.js?v=0.95.0"></script>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous"></script>
@@ -3725,7 +3785,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='0.94.2')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='0.95.0')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -5037,7 +5097,7 @@ motion.addEventListener('change',event=>{
  cancelGestures()
 },listen);
 const startPage=e=>{
- if(slide||!e.isPrimary||e.button!==0||busy||gesture||e.target.closest('input,textarea,select,label,#scale,[contenteditable]'))return;
+ if(slide||!e.isPrimary||e.button!==0||busy||gesture||e.target.closest('input,textarea,select,label,#scale,.choice-rail,[contenteditable]'))return;
  slide={id:e.pointerId,x:e.clientX,y:e.clientY,from:page,drag:false,
   samples:[[performance.now(),e.clientX]],offset:0,opacity:1,progress:0}
 };
@@ -6368,7 +6428,281 @@ function categoryStats(c){
   (count?'<span>'+votes(count)+'</span>':'')+'</span>'+
   '<span class="category-best"><b role="img" aria-label="Первое место">1</b><span>'+esc(title)+'</span><strong>'+num(best.points)+'</strong></span>'
 }
-function categoryMarkup(){
+// Recommendations are derived in memory from the current canonical catalogue.
+// Keep taste preferences and successful scans private to this local account.
+const privateKey=libraryKey&&me!=='preview'?'udtl-discovery-v1:'+appData.accountId:null;
+function readPrivate(suffix){
+ try{
+  const data=privateKey&&JSON.parse(localStorage.getItem(privateKey+suffix));
+  if(Array.isArray(data))return data
+ }catch{}
+ return []
+}
+function writePrivate(suffix,items){
+ if(!privateKey)return;
+ try{localStorage.setItem(privateKey+suffix,JSON.stringify(items))}
+ catch{toast('Изменения доступны только до перезагрузки')}
+}
+const flavourGroups=[
+ ['Цитрус','лимон|лайм|апельсин|грейпфрут|цитрус|lemon|orange|lime|citrus'],
+ ['Тропики','манго|маракуй|ананас|гуав|тропик|mango|pineapple|tropic'],
+ ['Ягоды','клубник|малин|смородин|клюкв|вишн|ягод|berry|cherry'],
+ ['Мята','мят|mint'],['Ваниль','ванил|vanilla'],['Шоколад','шоколад|какао|choco|cocoa']
+].map(([label,pattern])=>[label,new RegExp(pattern,'iu')]);
+let preferred=readPrivate(':flavours').filter(x=>flavourGroups.some(([label])=>x===label));
+const flavourTags=name=>flavourGroups.filter(([,re])=>re.test(name)).map(([label])=>label);
+function labelParts(name){
+ const words=name.toLowerCase().replaceAll('ё','е').match(/[а-яa-z]+/gu)||[];
+ const tags=new Set(flavourTags(name));
+ for(const w of words)if(w.length>3&&!/^(напиток|газированн|энергетик|вкус|вод[аы]|сахар|без|нектар|чай|кофе|energy|drink)/.test(w))tags.add(suggestionSpelling(w));
+ return tags
+}
+function meanTaste(rows){
+ const complete=rows.map(r=>r.taste).filter(tasteComplete);
+ return complete.length?tasteAxes.map(([axis])=>avg(complete.map(t=>t[axis]))):null
+}
+function tasteModel(){
+ const own=catalogueRatings(r=>r.author===me);
+ const ready=own.length>=5,profiles=new Map(),cats=new Map(),tokens=new Map(),brands=new Map();
+ function record(map,key,score,name){
+  if(!map.has(key))map.set(key,{sum:0,count:0,top:-1});
+  const v=map.get(key);v.sum+=score;v.count++;
+  if(score>v.top){v.top=score;v.name=name}
+ }
+ // Only recognise a brand from an explicit known prefix, never from a category.
+ const brandOf=name=>{
+  const label=key(name);
+  return brandPrefixes.find(b=>label.startsWith(b.form))?.id
+ };
+ for(const {d,r,cat} of own){
+  const score=gradePoints(r.grade);
+  record(cats,cat,score,d.name);
+  for(const word of labelParts(d.name))record(tokens,word,score,d.name);
+  const brand=brandOf(d.name);
+  if(brand)record(brands,brand,score,d.name);
+  for(const row of d.ratings)if(row.author!==me)
+   record(profiles,row.author,100-Math.abs(gradePoints(row.grade)-score))
+ }
+ const taste=meanTaste(own.filter(({r})=>gradePoints(r.grade)>=80).map(x=>x.r));
+ function predict(d){
+  const ratings=d.ratings||[],tags=labelParts(d.name),votes=ratings.length;
+  const popular=votes?(d.points*votes+120)/(votes+2):null;
+  const category=cats.get(d.cat),brand=brands.get(brandOf(d.name));
+  const score=x=>x?x.sum/x.count:null;
+  const hits=[...new Set([...tags].map(t=>tokens.get(t)).filter(Boolean))];
+  const similar=ratings.filter(r=>{
+   const user=profiles.get(r.author);
+   return user?.count>=3&&score(user)>=80
+  });
+  const theirs=meanTaste(ratings);
+  const signals=[
+   [35,hits.length?avg(hits.map(score)):null],
+   [25,similar.length?avg(similar.map(r=>gradePoints(r.grade))):null],
+   [15,score(category)],[10,score(brand)],
+   [10,taste&&theirs?100-25*avg(taste.map((v,i)=>Math.abs(v-theirs[i]))):null],
+   [5,popular]
+  ];
+  let sum=0,weight=0;
+  for(const [w,value] of signals)if(value!==null){sum+=w*value;weight+=w}
+  const choice=preferred.find(x=>tags.has(x));
+  const value=ready&&weight?sum/weight:(popular||0)+(choice?30:0);
+  const source=hits.find(x=>score(x)>=80)||((score(brand)>=80)&&brand);
+  const reason=!ready?(choice?'Твой выбор · '+choice:'По общему рейтингу'):
+   source?'Похоже на «'+source.name+'»':signals[1][1]>=80?'Нравится людям с похожим вкусом':
+   signals[4][1]>=80?'Близко к твоему профилю вкуса':score(category)>=70?'Тебе нравится «'+d.cat+'»':
+   !category?'Новая для тебя категория':value<50?'Похожие напитки ты оценил невысоко':'По общему рейтингу';
+  return {d,value,reason,source,choice,novel:!category,personal:ready&&weight>(popular===null?0:5)}
+ }
+ return {ready,predict,count:own.length}
+}
+function forecast(d){
+ if(me==='preview'||d.ratings?.some(r=>r.author===me))return '';
+ const model=tasteModel(),p=model.predict(d);
+ const title=p.personal?p.value>=75?'Скорее всего, понравится':p.value>=50?'Возможно, понравится':'Может быть не в твоём вкусе':
+  p.choice?'Совпадает с твоим выбором':'Пока мало данных для прогноза';
+ const detail=p.personal||p.choice?p.reason:model.ready?'Ты ещё не оценивал похожие напитки.':'Для прогноза оцени 5 напитков. Сейчас '+model.count+' из 5.';
+ return '<div class="forecast"><b>'+starIcon+title+'</b><small>'+esc(detail)+'</small></div>'
+}
+function friendGrades(friends){
+ const byPhoto=new Map(),unique=new Set();
+ for(const friend of friends){
+  if(!codePattern.test(friend.id)||!Array.isArray(friend.photos))continue;
+  for(const id of new Set(friend.photos))if(id?.length===36)byPhoto.set(id,byPhoto.has(id)?null:friend)
+ }
+ for(const r of state.entries20){
+  if(unique.has(r.image))byPhoto.delete(r.image);
+  unique.add(r.image)
+ }
+ return d=>d.ratings.flatMap(r=>{
+  const p=byPhoto.get(r.image);
+  return p&&r.author!==me?[{name:displayName(p.name),grade:r.grade}]:[]
+ })
+}
+function withFriendGrades(host,render){
+ if(!host||me==='preview'||appData.community===false)return;
+ if(directory&&!directoryError&&!directory.items.some(p=>p.status==='friend')){host.textContent='';return}
+ activityFriends(Promise.resolve(state),false).then(friends=>{
+  if(host.isConnected)render(friendGrades(friends))
+ }).catch(()=>{if(host.isConnected)host.textContent='Оценки друзей сейчас недоступны.'})
+}
+function selection(model){
+ const rows=[];
+ for(const c of all)for(const d of c.items){
+  if(!d.ratings.some(r=>r.author===me))rows.push(model.predict(d))
+ }
+ return rows.sort((a,b)=>b.value-a.value||b.d.ratings.length-a.d.ratings.length||order(a.d,b.d))
+}
+function pickRail(rows){
+ return '<div class="choice-rail">'+rows.slice(0,12).map(({d,reason},i)=>
+  '<button class="surface choice" data-choice="'+i+'">'+img(d.cover,'thumb')+
+  '<span><b>'+esc(d.name)+'</b><small>'+esc(reason)+'</small></span></button>').join('')+'</div>'
+}
+function wireRail(host,rows,restore,left=0){
+ const rail=host.querySelector('.choice-rail');
+ if(!rail)return;
+ rail.scrollLeft=left;
+ rail.onclick=e=>{
+  const el=e.target.closest('[data-choice]');
+  if(!el)return;
+  const {d}=rows[+el.dataset.choice];
+  const scroll=main.scrollTop,x=rail.scrollLeft;
+  detail(d.cat,d.id,{type:'discovery',restore:()=>restore(scroll,x,el.dataset.choice)})
+ }
+}
+function homePicks(rows){
+ if(personal||me==='preview')return '';
+ if(!rows.length)return '';
+ return '<section id="home-picks"><button id="open-picks"><b>Для тебя</b><span>Все подборки '+chevron+'</span></button>'+pickRail(rows)+'</section>'
+}
+function bindHomePicks(rows){
+ const host=$('home-picks');
+ if(!host)return;
+ $('open-picks').onclick=()=>discover();
+ wireRail(host,rows,(scroll,x,i)=>{
+  rank();main.scrollTop=scroll;
+  const rail=main.querySelector('.choice-rail');
+  if(rail){rail.scrollLeft=x;rail.children[i]?.focus({preventScroll:true})}
+ })
+}
+function discover(backTo){
+ const model=tasteModel(),rows=selection(model);
+ const groups=[];
+ function group(id,title,items){
+  if(!items.length)return '';
+  groups.push([id,items]);
+  return '<section class="choice-group" id="choice-'+id+'"><h2>'+esc(title)+'</h2>'+pickRail(items)+'</section>'
+ }
+ const intro=model.ready?'Подбираем по твоим оценкам, вкусам и выбору людей с похожими предпочтениями.':
+  'Отметь любимые вкусы. После пяти оценок появится личная подборка. Сейчас '+model.count+' из 5.';
+ const flavors=flavourGroups.map(([label])=>'<button data-prefer="'+label+'" aria-pressed="'+preferred.includes(label)+'">'+label+'</button>').join('');
+ const similar=rows.filter(x=>x.source),first=similar[0]?.source;
+ // Where possible, start each rail with a different drink.
+ const featured=new Set([rows[0]?.d]);
+ function rotate(list){
+  const next=list.findIndex(x=>!featured.has(x.d));
+  if(next<0)return list;
+  featured.add(list[next].d);
+  return [list[next],...list.slice(0,next),...list.slice(next+1)]
+ }
+ const peerShelf=me!=='preview'&&appData.community!==false;
+ show(0,back('К рейтингу','id="from-picks"')+'<h1>Для тебя</h1><p class="choice-info">'+intro+'</p>'+
+  (!model.ready?'<div id="flavors">'+flavors+'</div>':'')+
+  (rows.length?group('top',model.ready?'Стоит попробовать':'Популярно сейчас',rows):'<p>Ты оценил все напитки рейтинга.</p>')+
+  (model.ready&&first?group('liked','Потому что тебе понравился «'+first.name+'»',rotate(similar.filter(x=>x.source.name===first.name).map(x=>({...x,reason:x.d.cat})))):'')+
+  group('new','Попробуй что-то новое',rotate(rows.filter(x=>x.novel)))+
+  group('rare','Скрытые жемчужины',rotate(rows.filter(({d})=>d.points>=80&&d.ratings.length<=3).map(x=>({...x,reason:'Высокая оценка · '+votes(x.d.ratings.length)}))))+
+  (peerShelf?'<div id="peer-picks" role="status">Проверяем оценки друзей…</div>':''),1);
+ $('from-picks').onclick=()=>{rank();$('open-picks')?.focus({preventScroll:true})};
+ function wire(id,items){
+  const host=$('choice-'+id);
+  wireRail(host,items,(scroll,x,i)=>discover({id,scroll,x,i}),backTo?.id===id?backTo.x:0);
+  if(backTo?.id===id){
+   main.scrollTop=backTo.scroll;
+   host.querySelectorAll('[data-choice]')[backTo.i]?.focus({preventScroll:true})
+  }
+ }
+ for(const [id,items] of groups)wire(id,items);
+ main.querySelectorAll('[data-prefer]').forEach(el=>el.onclick=()=>{
+  const v=el.dataset.prefer;
+  preferred=preferred.includes(v)?preferred.filter(x=>x!==v):[...preferred,v];
+  writePrivate(':flavours',preferred);
+  changeSection(el,'#choice-top',()=>{discover();main.querySelector('[data-prefer="'+v+'"]')?.focus({preventScroll:true})})
+ });
+ const host=$('peer-picks');
+ withFriendGrades(host,grades=>{
+  const items=rows.flatMap(x=>{
+   const fav=grades(x.d).find(p=>gradePoints(p.grade)>=80);
+   return fav?[{...x,reason:fav.name+' · '+fav.grade}]:[]
+  });
+  host.innerHTML=group('peers','Выбор друзей',items);
+  if(items.length){wire('peers',items);loadImages()}
+ })
+}
+
+let latestScans=readPrivate(':scans').filter(row=>barcodeValue(row?.code)&&categories.includes(row.cat)&&
+ typeof row.name==='string'&&key(row.name)&&row.name.length<=220&&Number.isSafeInteger(row.at)&&row.at>0&&row.at<=Date.now()).slice(0,20);
+let lastPulse=-Infinity;
+function confirmPulse(){
+ if(reduced()||document.hidden||performance.now()-lastPulse<300)return;
+ lastPulse=performance.now();
+ try{
+  const web=window.Telegram?.WebApp;
+  if(web?.HapticFeedback&&web.isVersionAtLeast?.('6.1'))web.HapticFeedback.impactOccurred('light');
+  else if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(9)
+ }catch{}
+}
+function rememberScan({cat,name},code){
+ if(!privateKey||!barcodeValue(code))return;
+ latestScans=[{cat,name,code,at:Date.now()},...latestScans.filter(row=>row.code.padStart(14,'0')!==code.padStart(14,'0'))].slice(0,20);
+ writePrivate(':scans',latestScans);
+ confirmPulse()
+}
+function recentScans(){
+ if(!latestScans.length)return '';
+ return '<section id="recent-scans"><div><h2>Недавние сканы</h2><button id="clear-scans">Очистить</button></div>'+
+  '<small>На этом устройстве · '+latestScans.length+' из 20</small><div class="surface">'+latestScans.map((row,i)=>{
+   const item=canonical(row.cat,row.name),d=drinkById(all,item.cat,item.id);
+   return '<button class="row" data-recent-scan="'+i+'">'+(d?img(d.cover,'thumb'):barsIcon)+
+    '<span class="grow">'+esc(item.name)+'<small>'+esc(row.code)+' · '+new Date(row.at).toLocaleDateString('ru',{day:'numeric',month:'short'})+'</small></span>'+chevron+'</button>'
+  }).join('')+'</div></section>'
+}
+function bindScans(){
+ const host=$('recent-scans');
+ if(!host)return;
+ $('clear-scans').onclick=()=>{
+  if(!confirm('Очистить историю сканирования на этом устройстве? Оценки и черновики сохранятся.'))return;
+  latestScans=[];writePrivate(':scans',latestScans);
+  host.remove();$('browse-drinks')?.focus({preventScroll:true});toast('История очищена')
+ };
+ host.querySelectorAll('[data-recent-scan]').forEach((el,i)=>el.onclick=()=>{
+  const row=latestScans[i],item=canonical(row.cat,row.name);
+  // A local history entry is never proof of a new scan.
+  if(drinkById(all,item.cat,item.id))detail(item.cat,item.id,{type:'scan'});
+  else showPackage(item,[{code:row.code}],selection=>openScanner({selection}))
+ })
+}
+function searchShortcuts(term){
+ return term.trim().replace(/^(рб|rb|кк|cc|мэ|me)(?=\s|$)/i,abbr=>({
+  рб:'red bull',rb:'red bull',кк:'coca-cola',cc:'coca-cola',мэ:'monster energy',me:'monster energy'
+ })[abbr.toLowerCase()])
+}
+// One misspelling in a word or adjacent transposition. Never correct a code.
+function nearLabel(needle,text){
+ if(!/^[a-z]{5,32}$/.test(needle))return false;
+ // At least one of two disjoint ends survives one edit or a swapped pair.
+ const n=Math.floor((needle.length-1)/2);
+ if(!text.includes(needle.slice(0,n))&&!text.includes(needle.slice(-n)))return false;
+ for(let i=0;i<=text.length-needle.length+1;i++){
+  if(text[i]!==needle[0]&&text[i]!==needle[1]&&text[i+1]!==needle[0]&&text[i+1]!==needle[1])continue;
+  for(let n=needle.length-1;n<=needle.length+1;n++){
+   if(i+n<=text.length&&oneTypo(needle,text.slice(i,i+n)))return true
+  }
+ }
+ return false
+}
+
+function categoryMarkup(picks={}){
+ if(!personal&&me!=='preview')picks.rows=selection(tasteModel());
  const groups=ranking();
  const switcher='<div class="ranking-context"><span>По категориям</span><div class="scope" role="group" aria-label="Чьи оценки учитывать">'+
   ['Общий','Мой'].map((name,i)=>'<button data-scope="'+i+'" aria-pressed="'+(Boolean(i)===personal)+'">'+name+'</button>').join('')+'</div></div>';
@@ -6379,11 +6713,13 @@ function categoryMarkup(){
  ).join('');
  const content=rows?'<div class="category-index">'+rows+'</div>':
   '<div class="ocean first"><strong>'+(personal?'Твой рейтинг пока пуст':'Что ты сегодня пьёшь?')+'</strong><p>Оцени напиток, чтобы увидеть его место в своей категории.</p><button class="primary" data-add="">Сканировать код</button>'+'</div>';
- return rankHeader()+switcher+(personal&&rows?insightLink():'')+'<div class="motion-window"><div class="rank-stream">'+content+
+ return rankHeader()+homePicks(picks.rows)+switcher+(personal&&rows?insightLink():'')+'<div class="motion-window"><div class="rank-stream">'+content+
   scoreGuideButton()+'</div></div>'
 }
 function showCategories(){
- show(0,categoryMarkup());
+ const picks={};
+ show(0,categoryMarkup(picks));
+ bindHomePicks(picks.rows);
  bindInsights(0);
  $('open-scoring').onclick=openScoreGuide;
  const buttons=main.querySelectorAll('[data-scope]');
@@ -6396,7 +6732,7 @@ function showCategories(){
 }
 const filters={query:'',category:'',tier:''};
 function renderMatches(animate=true,find=$){
- const query=key(filters.query),hasQuery=!!filters.query.trim(),latin=suggestionSpelling(query);
+ const query=key(searchShortcuts(filters.query)),hasQuery=!!filters.query.trim(),latin=suggestionSpelling(query);
  const active=hasQuery||!!filters.category||!!filters.tier;
  const switching=find('matches').hidden===active;
  find('matches').hidden=!active;
@@ -6404,10 +6740,13 @@ function renderMatches(animate=true,find=$){
  find('reset-filters').hidden=!active;
  if(find('open-categories'))find('open-categories').hidden=active;
  for(const button of find('tiers').children)button.setAttribute('aria-pressed',String(button.dataset.tier===filters.tier));
- const matched=!active?[]:all.filter(c=>!filters.category||filters.category===c.name)
+ const matches=fuzzy=>!active?[]:all.filter(c=>!filters.category||filters.category===c.name)
   .flatMap(c=>c.items.filter(d=>(!filters.tier||filters.tier===d.tier)&&(!hasQuery||(query&&
-   catalogueNames(c.name,d.id).some(form=>form.includes(query)||(latin.length>=3&&suggestionSpelling(form).includes(latin)))))));
- find('match-count').textContent=active?'Найдено · '+matched.length:'Категории · '+all.length;
+   catalogueNames(c.name,d.id).some(form=>fuzzy?nearLabel(latin,suggestionSpelling(form)):form.includes(query)||(latin.length>=3&&suggestionSpelling(form).includes(latin)))))));
+ let matched=matches(false);
+ const corrected=hasQuery&&!matched.length&&/^[a-z]{5,32}$/.test(latin);
+ if(corrected)matched=matches(true);
+ find('match-count').textContent=active?(corrected&&matched.length?'Похожие · ':'Найдено · ')+matched.length:'Категории · '+all.length;
  find('matches').innerHTML=!active?'':matched.length?matched.map(d=>
   '<button class="row" data-item="'+esc(d.id)+'" data-group="'+esc(d.cat)+'" data-match>'+
   img(d.cover,'thumb')+'<span class="grow">'+esc(d.name)+'<br><small>'+esc(d.cat)+'</small></span>'+
@@ -6503,7 +6842,7 @@ async function catalogueAction(body,signal=lifetime.signal){
 
 const searchMark=glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6');
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=0.94.2',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=0.95.0',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -7316,7 +7655,7 @@ function mint(root=shell){
  if(!renderer)return;
  for(const el of root.querySelectorAll('[data-mint]')){
   try{
-   el.style.backgroundImage='url("'+renderer.icon(+el.dataset.mint)+'")';
+   el.style.backgroundImage='url("'+renderer.icon(el.dataset.mint.includes('/')?el.dataset.mint:+el.dataset.mint)+'")';
    el.replaceChildren();el.removeAttribute('data-mint')
   }catch{/* Leave the camera fallback available on low-memory devices. */}
  }
@@ -7356,7 +7695,7 @@ function displayMedals(account,stats,own){
 }
 function syncMedals(data){
  if(!Number.isSafeInteger(data?.photoCount)||!Number.isSafeInteger(data?.xpBonus))return;
- for(const key of ['photoCount','photoPin','photoPrism','medalXP','xpBonus'])if(Object.hasOwn(data,key))state[key]=data[key];
+ for(const key of ['photoCount','photoDates','photoPin','photoPrism','medalXP','xpBonus'])if(Object.hasOwn(data,key))state[key]=data[key];
  if($('own-code'))displayMedals($('own-code').closest('.account'),state,true);
  refreshPrismOption()
 }
@@ -7484,7 +7823,7 @@ function inspectMedal(first,friend=null,celebrate=false){
   try{
    const data=await medalRequest(kind,args);
    if(!shell.isConnected)return;
-   syncMedals(data);
+   syncMedals(data);confirmPulse();
    if(!dialog.isConnected)return;
    update();info(kind==='prism'?(data.photoPrism?'Оформление применено':'Возвращён прежний фон'):(data.photoPin?'Медаль появилась в профиле':'Медаль снята с профиля'))
   }catch(e){if(dialog.isConnected)info(e.message==='locked'?'Обнови профиль. Число публикаций изменилось.':'Не удалось сохранить. Попробуй ещё раз.')}
@@ -7839,6 +8178,7 @@ function openScanner({expected,selection,origin,draftId,lookupCode,category,cata
     info.textContent='Этот черновик относится к другому коду. Отсканируй исходную упаковку.';return
    }
    if(draft&&!draft.scanned&&!confirm('Перенести оценку и текст из старого черновика в «'+product.name+'»?'))return;
+   if(!lookupCode)rememberScan(product,code);
    dialog.close();catalogue?.close();
    // A general scan is a lookup. Carry this verified code only through the
    // matching card, so tapping “Оценить” never starts a second scan.
@@ -8591,7 +8931,8 @@ function detail(cat,id,origin=null){
  const legend=scale.map(([g])=>'<span class="'+(counts[g]?'rated':'')+'"><i style="--tone:'+tones[letters.indexOf(g)]+'">'+g+'</i> <b>'+counts[g]+'</b></span>').join('');
  const grades='<div class="drink-grades"><div class="distribution" aria-hidden="true">'+bars+'</div>'+
   '<div class="legend'+(Math.max(...Object.values(counts))>=10?' many':'')+'" role="group" aria-label="Оценки по тирам">'+legend+'</div></div>';
- const link=origin?.type==='insights'?back('К моему вкусу','id="to-insights"'):
+ const link=origin?.type==='discovery'?back('К подборке','id="to-picks"'):
+  origin?.type==='insights'?back('К моему вкусу','id="to-insights"'):
   origin?.type==='friend'?back(origin.comparison?'К сравнению':'К оценкам друга','id="to-friend"'):
   origin?.type==='activity'?back('К ленте','id="to-activity"'):
   origin?.type==='library'?back(sections[origin.list].title,'id="to-library"'):
@@ -8601,12 +8942,13 @@ function detail(cat,id,origin=null){
   origin?.type==='results'?back('К результатам','id="to-results"'):
   origin?.type==='profile'?back('К профилю','id="to-profile"'):back(esc(cat),'id="to-board"');
  const fromRank=origin?.type==='board'&&origin.rankTop!=null;
- const tab=origin?.type==='insights'?origin.tab:fromRank||['activity','leaderboard'].includes(origin?.type)?0:['editor','scan'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
+ const tab=origin?.type==='insights'?origin.tab:fromRank||['activity','leaderboard','discovery'].includes(origin?.type)?0:['editor','scan'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
  const header='<div class="drink-main">'+picture(d.cover,'Увеличить фото напитка «'+d.name+'»',true)+
   '<div class="drink-info"><small>'+esc(cat)+'</small><div class="score-label">Общая оценка</div><div class="line">'+badge(d.tier)+'<b>'+num(d.points)+' <span>из 100</span></b></div>'+
   '<small class="vote-total">'+peopleIcon+votes(d.ratings.length)+'</small>'+
    (own?'<div class="personal-result'+(fromRank&&personal?' highlighted':'')+'"><span>Твоя</span>'+badge(own.grade)+'<b>'+gradePoints(own.grade)+'<small>/100</small></b></div>':'')+
-   '<a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a></div></div>'+grades;
+   '<a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a></div></div>'+
+   forecast(d)+'<div class="friend-marks" id="friend-marks" role="status"></div>'+grades;
  const group=origin?.type==='board'&&(fromRank?ranking():all).find(group=>group.name===cat);
  const compare=group&&group.items.length>1;
  const sidebar=compare?'<aside class="comparison surface" aria-label="Сравнить напитки"><h2>'+esc(cat)+
@@ -8646,6 +8988,12 @@ function detail(cat,id,origin=null){
  $('report-duplicate').onclick=()=>reportDuplicate(d);
  $('report-issue').onclick=()=>cardForm(d,false);
  if($('edit-card'))$('edit-card').onclick=()=>cardForm(d,true,next=>detail(next.cat,next.id,origin));
+ if($('to-picks'))$('to-picks').onclick=origin.restore;
+ const marks=$('friend-marks');
+ withFriendGrades(marks,grades=>{
+  const list=grades(d);
+  if(list.length)marks.innerHTML='<b>Друзья</b>'+list.map(x=>'<span>'+esc(x.name)+badge(x.grade)+'</span>').join('')
+ });
  if($('to-insights'))$('to-insights').onclick=origin.restore;
  if($('to-activity'))$('to-activity').onclick=origin.restore;
  if($('to-editor'))$('to-editor').onclick=()=>drafts.has(origin.draftId)?resumeDraft(origin.draftId):addPage();
@@ -9891,12 +10239,13 @@ function compareTastes(ratings){
   const score=100-Math.abs(gradePoints(mine.grade)-gradePoints(r.grade));
   shared.push({cat,d,r,mine,score})
  }
+ const favorites=shared.filter(x=>gradePoints(x.mine.grade)>=80&&gradePoints(x.r.grade)>=80);
  const same=shared.filter(x=>x.score===100);
  const different=shared.filter(x=>x.score<100).sort((a,b)=>a.score-b.score);
  const percent=shared.length?Math.round(avg(shared.map(x=>x.score))):null;
  const picks=unrated.filter(x=>!shared.length||gradePoints(x.r.grade)>=gradePoints('A'))
   .sort((a,b)=>gradePoints(b.r.grade)-gradePoints(a.r.grade)).slice(0,3);
- return {shared,same,different,percent,picks}
+ return {shared,same,different,favorites,percent,picks}
 }
 function tasteDial(percent){
  const empty=percent===null;
@@ -9934,7 +10283,10 @@ function tastePage(peer,p,result,view,openDrink){
  const heading=n?'Вы оба оценили '+drinks(n):'Общих оценок пока нет';
  const hint=!n?(picks.length?'Оцени любой напиток из списка ниже, чтобы сравнить вкусы.':'Совпадение появится, когда вы оцените один и тот же напиток.'):
   n<3?'Предварительный результат':'';
- const tabs=[['shared','Все'],['same','Совпали'],['different','Разные']];
+ const tabs=[['shared','Все'],['same','Совпали'],['different','Разные'],['favorites','Любимые']];
+ const gap=different[0],favorite=result.favorites[0];
+ const highlight=(favorite?'Оба поставили A или S напитку «'+esc(favorite.d.name)+'». ':'')+
+  (gap?'Больше всего разошлись во мнении о «'+esc(gap.d.name)+'» — у тебя '+gap.mine.grade+', у друга '+gap.r.grade+'.':'');
  if(!result[view.filter].length)view.filter='shared';
  const row=({cat,d,r,mine,score})=>'<button class="taste-row" data-taste-item="'+esc(d.id)+'" data-group="'+esc(cat)+'">'+
   img(r.image,'thumb')+'<span class="grow">'+esc(d.name)+'<small>'+esc(cat)+(mine?' · '+score+'%':'')+'</small></span>'+
@@ -9946,6 +10298,7 @@ function tastePage(peer,p,result,view,openDrink){
   '</section><details class="surface taste-rules"'+(view.rules?' open':'')+'><summary>Как считаем совпадение?</summary>'+
   '<p>Одинаковые тиры дают 100%. С каждым шагом между тирами совпадение уменьшается на 20 процентных пунктов. Так, S и A дают 80%, а S и F дают 0%.</p>'+
   tasteBreakdown(result)+(n<3?'<p>Пока общих напитков меньше трёх, результат предварительный.</p>':'')+'</details>'+
+  (highlight?'<div class="taste-insight">'+highlight+'</div>':'')+
   (n?'<section class="taste-table"><div class="scope taste-tabs" role="group" aria-label="Фильтр по совпадению">'+
    tabs.map(([key,label])=>'<button data-taste-filter="'+key+'" aria-pressed="'+(view.filter===key)+'" '+(result[key].length?'':'disabled')+'>'+
     label+' <b>'+result[key].length+'</b></button>').join('')+'</div>'+
@@ -10113,7 +10466,8 @@ function countsForXP(r){
  const at=xpRatingTime(r);
  return validTime(at)&&at>xpResetAt
 }
-const {rates:xpRates,goals:xpGoals,levelStart}=udtlXP;
+const {goals:xpGoals,levelStart}=udtlXP;
+const xpRates={...udtlXP.rates,challenge:75};
 const series=[
  {key:'drinks',label:'Оценённые напитки',goal:n=>n===1?'Оцени первый напиток.':'Оцени '+drinks(n)+'.',tone:'blue',
   steps:[[1,'Дебют','cup'],[5,'Дегустатор','star'],[25,'Коллекционер','trophy']]},
@@ -10165,13 +10519,15 @@ function playerProgress(rows,self=false){
  const {totals:xpTotals,tasks,xp:earned}=udtlXP.calculate(eligible,xpClock(),canonical,history);
  const bonus=self&&Number.isSafeInteger(state.xpBonus)&&state.xpBonus>0?state.xpBonus:0;
  const photoCount=Number.isSafeInteger(state.photoCount)&&state.photoCount>0&&state.photoCount*50<=bonus?state.photoCount:0;
- const xp=earned+bonus;
+ const quest=udtlXP.challenge(eligible,xpClock());
+ xpTotals.challenge=quest.won;
+ const xp=earned+bonus+quest.won*xpRates.challenge;
  const totals=ratingTotals(rows);
  const {level,start,next}=udtlXP.levelAt(xp);
  const awards=series.flatMap(({key,steps,goal,tone})=>steps.map(([target,name,icon])=>({
   key,target,name,icon,tone,goal:goal(target),count:totals[key],earned:totals[key]>=target
  })));
- return {totals,xpTotals,tasks,xp,bonus,photoCount,level,start,next,awards,unlocked:awards.filter(a=>a.earned).length}
+ return {totals,xpTotals,tasks,quest,xp,bonus,photoCount,level,start,next,awards,unlocked:awards.filter(a=>a.earned).length}
 }
 const awardShapes={
  cup:'<path d="M12 17h24l-3 23H15z" fill="#d4f7ff"/><path d="M16 23q4-3 8 0t8 0l-2 14H18z" fill="#3898ff"/><path d="M24 24l4-16 8-2M10 16h28" stroke-width="4"/><circle cx="22" cy="30" r="2"/>',
@@ -10538,11 +10894,11 @@ function levelPanel(p,view='gallery'){
  if(friend)return '<div class="surface level-card">'+row+'</div>';
  return '<section id="achievements" class="surface level-card">'+row+
   '<button class="level-link">'+glyph('M8 3h8v7a4 4 0 1 1-8 0zm0 2H4v2q0 4 4 4m8-6h4v2q0 4-4 4m-4 3v6m-4 0h8')+
-  'Достижения <span>'+p.unlocked+' из '+p.awards.length+'</span>'+chevron+'</button>'+
+  'Достижения <span>'+collectionStats(p)+'</span>'+chevron+'</button>'+
   '<button id="xp-profile">'+glyph('M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M10 8v8l6-4z')+'Как получить опыт?'+chevron+'</button></section>'
 }
 const xpLabels={drinks:'Оценки',reviews:'Отзывы',categories:'Категории',photos:'Свои фото',added:'Новые напитки',
- comparisons:'Сравнения',shared:'С друзьями',lucky:'Категория дня',daily:'Задание дня',weekly:'Задание недели',streaks:'Серия дней'};
+ comparisons:'Сравнения',shared:'С друзьями',lucky:'Категория дня',daily:'Задание дня',weekly:'Задание недели',challenge:'Испытание недели',streaks:'Серия дней'};
 // A self-contained example. Its running total never touches a participant's ledger.
 const xpSteps=['Оценка','Отзыв','Бонус','Итог'];
 const xpExample=[xpRates.drinks,xpRates.reviews,xpRates.categories];
@@ -10679,7 +11035,7 @@ function playXpLesson(resume){
 function xpChallenges(p){
  const t=p.tasks;
  const task=(key,title,count,desc)=>{
-  const goal=xpGoals[key],done=count>=goal;
+  const goal=key==='challenge'?p.quest.goal:xpGoals[key],done=count>=goal;
   return '<div class="xp-goal'+(done?' complete':'')+'"><div><b>'+title+'</b><strong>'+
    (done?'✓ ':'')+'+'+xpRates[key]+' XP</strong></div>'+
    '<div><span class="grow">'+desc+'</span><span>'+Math.min(count,goal)+' / '+goal+'</span></div>'+
@@ -10695,6 +11051,8 @@ function xpChallenges(p){
   '<p>Новая оценка в этой категории даст в два раза больше опыта.</p>'+
   '<button id="xp-catalog">Все категории</button></section>'+
   '<details class="surface xp-more" id="xp-week"><summary>Неделя и серия дней'+chevron+'</summary>'+
+  task('challenge',p.quest.name,p.quest.count,p.quest.detail)+
+  '<small>Каждый понедельник — новое испытание. Учитываются первые оценки за неделю.</small>'+
   task('weekly','С понедельника',t.weekly,'Оцени 10 напитков за неделю')+
   task('streaks','Три дня подряд',consecutive,'По новой оценке каждый день')+
   '<p class="xp-hint">Новый день начинается в полночь по Москве. Бонус за серию — каждые три дня.</p></details>'
@@ -10903,39 +11261,132 @@ function cupPreview(p,level,origin=null,mode='open'){
  else render(false,mode==='replay'||cupView(level)!=='seen',opening)
 }
 
-function showAchievements(top,from){
- const p=playerProgress(catalogueRatings(r=>r.author===me),true);
- const gallery=series.map(s=>'<section class="award-group"><h2>'+s.label+'</h2><div class="award-grid">'+
-  p.awards.filter(a=>a.key===s.key).map(a=>'<button class="surface award-tile '+(a.earned?'won':'')+'" data-award="'+a.icon+'">'+
-   awardArt(a)+'<span>'+a.name+'</span>'+(a.earned?'<small>'+glyph('M5 12l5 5L20 7')+'Получено</small>':
+const streakGoals=[[3,'Искра'],[7,'В ритме'],[30,'Марафон']];
+function collectionStats(p){
+ const streak=p.quest.streakDates.length;
+ const bonus=streakGoals.filter(([n])=>streak>=n).length;
+ const photos=typeof state.coverOwner==='boolean';
+ return (p.unlocked+bonus+(photos?awardByCount(state.photoCount||0).length:0))+' из '+
+  (p.awards.length+streakGoals.length+(photos?photoGoals.length:0))
+}
+function milestones(p){
+ const counts=new Map(),totals=emptyTotals(),dates=new Map();
+ // Rebuild dates from current canonical ratings. Legacy records without a
+ // trustworthy date still count, but never get today's date on first view.
+ const rows=catalogueRatings(r=>r.author===me).map(row=>({...row,at:xpRatingTime(row.r)}));
+ for(const row of rows.sort((a,b)=>a.at-b.at)){
+  countRating(totals,counts,row);
+  for(const a of p.awards)if(!dates.has(a.icon)&&totals[a.key]>=a.target)dates.set(a.icon,row.at)
+ }
+ const awards=p.awards.map(a=>({...a,at:dates.get(a.icon),rank:series.find(s=>s.key===a.key).steps.findIndex(x=>x[0]===a.target)}));
+ const streak=streakGoals.map(([target,name],rank)=>({
+  key:'streak',icon:'fire'+target,target,rank,name,count:p.quest.streakDates.length,
+  earned:p.quest.streakDates.length>=target,at:p.quest.streakDates[target-1],
+  goal:'Оценивай хотя бы один новый напиток в день '+target+(target===3?' дня':' дней')+' подряд.'
+ }));
+ const photos=typeof state.coverOwner!=='boolean'?[]:awardByCount(state.photoCount||0).map(([target,name])=>({
+  key:'photo',target,name,earned:true,at:state.photoDates?.[target]
+ }));
+ return [...awards,...streak,...photos]
+}
+function awardDesign(a){return a.key==='photo'?a.target:[a.key,a.rank,a.target].join('/')}
+function awardImage(a){
+ const fallback=a.key==='streak'?glyph('M13 2C14 9 6 8 7 15L4 12Q3 22 12 22C22 22 22 10 13 2Z'):a.key==='photo'?cameraIcon:awardArt(a);
+ return '<span class="medal-art" aria-hidden="true" data-mint="'+awardDesign(a)+'">'+fallback+'</span>'
+}
+function inspectAward(a,replay=false){
+ if(a.key==='photo')return inspectMedal(a.target,null,replay);
+ const dialog=document.createElement('dialog');
+ dialog.className='surface award-dialog';dialog.setAttribute('aria-labelledby','award-name');
+ dialog.innerHTML='<button class="dismiss" aria-label="Закрыть">'+xIcon+'</button>'+
+  '<div class="award-stage">'+awardImage(a)+'</div><div id="award-hint"></div>'+
+  '<small>'+(a.earned?'Достижение получено':'Цель')+'</small>'+
+  '<h2 id="award-name">'+a.name+'</h2><p>'+a.goal+'</p>'+
+  '<div class="award-total">'+Math.min(a.count,a.target)+' из '+a.target+'</div>'+progressBar(a.count,a.target)+
+  (a.earned?'<button type="button" class="replay-award">Повторить вручение</button>':'');
+ shell.append(dialog);present(dialog);
+ let viewer;
+ const stage=dialog.querySelector('.award-stage');
+ const again=dialog.querySelector('.replay-award');
+ function celebrate(){
+  viewer?.select(awardDesign(a),true);
+  stage.querySelectorAll('.award-spark').forEach(el=>el.remove());
+  if(canNavigateWithMotion())awardSparks(stage);
+  confirmPulse()
+ }
+ function launch(){
+  if(!dialog.isConnected||viewer||!window.UDTLMedals)return;
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=460;canvas.tabIndex=0;
+  canvas.setAttribute('role','button');canvas.setAttribute('aria-describedby','award-hint');
+  canvas.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home Enter Space');
+  if(!canvas.getContext('2d'))return;
+  stage.replaceChildren(canvas);
+  viewer=window.UDTLMedals.viewer(canvas,$('award-hint'));
+  viewer.select(awardDesign(a),replay);
+  if(a.earned&&canNavigateWithMotion())awardSparks(stage)
+ }
+ if(again)again.onclick=celebrate;
+ const cleanup=()=>{
+  viewer?.dispose();window.removeEventListener('udtlmedalsready',launch);
+  lifetime.signal.removeEventListener('abort',cleanup);dialog.remove()
+ };
+ dialog.onclose=cleanup;lifetime.signal.addEventListener('abort',cleanup,{once:true});
+ window.addEventListener('udtlmedalsready',launch,{once:true});
+ launch();
+ if(!viewer&&a.earned)shineAward(stage)
+}
+function showAchievements(top,from,history=false){
+ const p=myProgress(),awards=milestones(p);
+ const won=awards.filter(a=>a.earned).sort((a,b)=>(b.at||0)-(a.at||0));
+ const groups=[...series,{key:'streak',label:'Серии дней'}];
+ const gallery=groups.map(s=>'<section class="award-group"><h2>'+s.label+'</h2><div class="award-grid">'+
+  awards.filter(a=>a.key===s.key).map(a=>'<button class="surface award-tile '+(a.earned?'won':'locked')+'" data-award="'+a.icon+'">'+
+   awardImage(a)+'<span>'+a.name+'</span>'+(a.earned?'<small>'+glyph('M5 12l5 5L20 7')+'Получено</small>':
    '<small>'+a.count+' / '+a.target+'</small>')+'</button>').join('')+'</div></section>').join('');
+ const log=won.length?'<p class="choice-info">Нажми на награду, чтобы повторить вручение. Опыт сохранится без изменений.</p>'+
+  '<div class="surface award-log">'+won.map((a,i)=>{
+   const date=validTime(a.at)?new Date(a.at).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'Дата неизвестна';
+   return '<button data-replay="'+i+'">'+awardImage(a)+'<span class="grow">'+a.name+'<small>'+date+'</small></span>'+glyph('M4 10a8 8 0 1 1 1 7M4 4v6h6')+'</button>'
+  }).join('')+'</div>':'<p class="choice-info">Оцени первый напиток, чтобы получить медаль «Дебют».</p>';
+ const q=p.quest;
  show(3,back('Профиль','id="achievements-back"')+'<h1>Достижения</h1>'+
   '<section class="surface level-card">'+levelPanel(p)+
   '<button id="xp-open">'+xpCoin+'<span>Как получить опыт?'+
     (xpReady()?'<small>Сегодня ×2 за оценки · '+esc(p.tasks.category)+'</small>':'')+'</span>'+chevron+'</button>'+
-  '</section><div class="award-heading">Коллекция <span>'+p.unlocked+' из '+p.awards.length+'</span></div>'+gallery+
-   (typeof state.coverOwner==='boolean'?photoMedals()+'<button id="award-contribute" class="hub-settings surface">'+cameraIcon+'Напитки без фото'+chevron+'</button>':''),1);
+  '</section>'+
+  (xpReady()?'<button class="surface challenge" id="open-challenge"><span>Испытание недели <b>'+(q.count>=q.goal?'✓ ':'')+'+'+xpRates.challenge+' XP</b></span>'+
+   '<strong>'+q.name+'</strong><span>'+q.detail+' <b>'+Math.min(q.goal,q.count)+'/'+q.goal+'</b></span>'+progressBar(q.count,q.goal)+'</button>':'')+
+  '<div class="award-heading">Медали <span>'+collectionStats(p)+'</span></div>'+
+  '<div class="scope collection-switch" role="group" aria-label="Медали">'+
+  '<button id="gallery-view" aria-pressed="'+!history+'">Коллекция</button>'+
+  '<button id="history-view" aria-pressed="'+history+'">История</button></div>'+
+  '<div id="award-body">'+(history?log:gallery+
+   (typeof state.coverOwner==='boolean'?photoMedals()+'<button id="award-contribute" class="hub-settings surface">'+cameraIcon+'Напитки без фото'+chevron+'</button>':''))+'</div>',1);
+ mint(main);
  if($('award-contribute')){bindMedals();$('award-contribute').onclick=missingPhotos;celebratePhotos()}
  $('achievements-back').onclick=()=>profile(top,from);
  const returnHere=()=>{
   const scroll=main.scrollTop;
-  return ()=>{showAchievements(top,from);main.scrollTop=scroll}
+  return ()=>{showAchievements(top,from,history);main.scrollTop=scroll}
  };
  $('xp-open').onclick=()=>xpGuide(myProgress(),returnHere());
+ if($('open-challenge'))$('open-challenge').onclick=()=>{
+  xpGuide(myProgress(),returnHere());
+  const week=$('xp-week');week.open=true;week.scrollIntoView({block:'start'});week.querySelector('summary').focus({preventScroll:true})
+ };
  bindLevelBadge(main);
  resumeCupBadges($('levels-open'));
  $('levels-open').onclick=()=>levelGallery(p,'Достижения',returnHere(),2);
- main.querySelectorAll('[data-award]').forEach(button=>button.onclick=()=>{
-  const a=p.awards.find(item=>item.icon===button.dataset.award);
-  const dialog=document.createElement('dialog');
-  dialog.className='surface award-dialog';dialog.setAttribute('aria-labelledby','award-name');
-  dialog.innerHTML='<button class="dismiss" aria-label="Закрыть">'+xIcon+'</button>'+
-   '<div class="award-stage">'+awardArt(a)+'</div><small>'+(a.earned?'Достижение получено':'Цель')+'</small>'+
-   '<h2 id="award-name">'+a.name+'</h2><p>'+a.goal+'</p>'+
-   '<div class="award-total">'+Math.min(a.count,a.target)+' из '+a.target+'</div>'+progressBar(a.count,a.target);
-  dialog.onclose=()=>dialog.remove();shell.append(dialog);present(dialog);
-  if(a.earned)shineAward(dialog.querySelector('.award-art'))
- })
+ const toggle=$(history?'gallery-view':'history-view');
+ toggle.onclick=()=>{
+  const y=main.scrollTop;
+  changeSection(toggle,'#award-body',()=>{
+   showAchievements(top,from,!history);main.scrollTop=y;$(toggle.id).focus({preventScroll:true})
+  })
+ };
+ main.querySelectorAll('[data-award]').forEach(button=>button.onclick=()=>inspectAward(awards.find(a=>a.icon===button.dataset.award)));
+ main.querySelectorAll('[data-replay]').forEach(button=>button.onclick=()=>inspectAward(won[+button.dataset.replay],true))
 }
 function shineAward(el){
  if(!canNavigateWithMotion())return;
@@ -10944,7 +11395,7 @@ function shineAward(el){
  awardSparks(el)
 }
 function awardSparks(el){
- const radius=el.offsetWidth;
+ const radius=el.offsetWidth*(el.classList.contains('award-stage') ? .7 : 1);
  for(let i=0;i<12;i++){
   const angle=i*Math.PI/6,spark=document.createElement('i');
   spark.className='award-spark';el.append(spark);
@@ -10975,9 +11426,10 @@ function notifyProgress(before,now){
  const note=document.createElement('div');
  $('xp-notice')?.remove();
  note.id='xp-notice';note.setAttribute('role','status');
- const extra=['daily','weekly','streaks','lucky','shared','comparisons','added','photos']
+ const extra=['daily','weekly','challenge','streaks','lucky','shared','comparisons','added','photos']
   .filter(key=>now.xpTotals[key]>before.xpTotals[key]).map(key=>xpLabels[key]);
- const prize=[...awards.map(a=>a.name),...extra].join(' · ');
+ const streaks=streakGoals.filter(([n])=>now.quest.streakDates.length>=n&&before.quest.streakDates.length<n);
+ const prize=[...awards.map(a=>a.name),...streaks.map(x=>x[1]),...extra].join(' · ');
  if(up){
   for(let n=before.level+1;n<=now.level;n++)if(!cupView(n))setCupView(n,'new');
   note.className='promoted';
@@ -11227,7 +11679,7 @@ function profileMarkup(){
   '</button></div>'+
   identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists))+
   insightLink()+moderationMarkup()+'<section id="friends-area"></section>' +
-  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 0.94.2</small></div>'+
+  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 0.95.0</small></div>'+
   '<button class="back" id="out">Выйти из аккаунта</button>'
 }
 function setRequestCount(button,data){
@@ -12046,6 +12498,7 @@ function addMarkup(){
   (me==='preview'||location.protocol==='file:'?'':'<div class="catalogue-actions"><button id="browse-drinks" aria-label="Найти в каталоге">'+searchMark+
    '<span class="grow">Найти в каталоге<small>По названию или коду</small></span>'+categoryStill('Газированные напитки')+categoryStill('Какао')+chevron+'</button>'+
    '<button id="my-requests"'+(submitted.length?'':' hidden')+'>Мои заявки</button></div>')+
+  recentScans()+
   '<section class="surface scan-help" aria-label="Какой код подойдёт?">'+
   '<div>'+barsIcon+'<p><strong>Штрихкод</strong>Покажи камере все полоски и цифры или выбери фото кода.</p></div>'+
   '<div>'+glyph('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7 0h3m4-7h.01')+
@@ -12066,6 +12519,7 @@ function warmMascot(){
 let scanPaused=false;
 function addPage(){
  show(2,addMarkup());
+ bindScans();
  warmMascot();
  main.querySelector('.scan-start .scan-button').onclick=()=>openScanner();
  const toggle=main.querySelector('.scan-toggle');
@@ -12247,6 +12701,7 @@ function editorMarkup(product,id){
    (own&&d.editable?'<button class="quiet-action" id="change-category" aria-haspopup="dialog">'+
     glyph('M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z')+'Изменить категорию</button>':
     own?'<small class="category-owner">Категорию меняет автор карточки</small>':'')+'</div></section>'+
+   (!d&&code?forecast({name,cat}):'')+
    '<section class="grade-panel surface"><div class="line"><div id="mascot"></div><div class="grow" id="meaning" aria-live="polite"></div></div>'+
     '<div id="scale" role="group" aria-label="Твоя оценка" aria-describedby="tier-reward grade-error"><i></i>'+
     [...letters].map((x,i)=>'<button style="--tone:'+tones[i]+'" data-grade="'+x+'" data-points="'+gradePoints(x)+'" aria-label="'+x+', '+gradePoints(x)+' из 100">'+x+'</button>').join('')+
@@ -12465,7 +12920,9 @@ function form(product,draftId,origin=null){
  function cancelGrade(){if(!drag)return;const old=drag.old;drag=null;choose(old);settleGrade()}
  function upGrade(x){
   if(!drag)return false;
-  const p=ordinal(x),g=letters[Math.round(p)];drag=null;
+  const p=ordinal(x),g=letters[Math.round(p)];
+  if(drag.old!==g)confirmPulse();
+  drag=null;
   if(grade!==g)choose(g);
   if(at===null)renderGrade(p,1);
   level=Math.max(.82,level);settleGrade();captureDraft();return true
@@ -12505,6 +12962,7 @@ function form(product,draftId,origin=null){
  if(draft)main.scrollTop=draft.top;
  bar.onclick=e=>{
   const g=e.target.dataset.grade;if(!g||e.detail>0&&Date.now()-released<380)return;
+  if(grade!==g)confirmPulse();
   choose(g);if(at===null)renderGrade(letters.indexOf(g),1);level=.88;settleGrade();captureDraft()
  };
  let released=0;
@@ -12605,7 +13063,10 @@ appData.avatar?.then(old=>{
  if(initial){initial.outerHTML=photoMarkup(nick(),state.avatar);loadImages()}
 });
 function openLink(){
- if(location.hash==='#levels')levelGallery(myProgress(),'Достижения',()=>showAchievements(0),2);
+ if(location.hash==='#foryou'&&me!=='preview')discover();
+ else if(location.hash==='#scans'&&me!=='preview')addPage();
+ else if(location.hash==='#awards'&&me!=='preview')showAchievements(0);
+ else if(location.hash==='#levels')levelGallery(myProgress(),'Достижения',()=>showAchievements(0),2);
  else if(location.hash==='#profile')profile();
  else if(location.hash==='#inbox'&&me!=='preview')photoNotices();
  else if(location.hash==='#photos'&&me!=='preview')missingPhotos();
@@ -12644,7 +13105,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 0.94.2 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 0.95.0 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

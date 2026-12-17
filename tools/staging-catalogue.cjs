@@ -19,12 +19,16 @@ module.exports=async function stageCatalogue(){
   const {covers,proposals,catalog,notices}=room;
   const hub=require('./staging-activity.cjs')(room,owner,{personalMessage,ownerMessage,missingPage,seededProduct});
   const {alert,record,activity}=hub;
+  const start=Date.now();
   let pin=room.medallist?50:0,prism=!!room.medallist;
   const awards=new Map([[1,25],[5,50],[10,100],[25,250],[50,500]]);
   function stats(){
    const photoCount=(room.medallist?50:0)+[...covers.values()].filter(row=>row.owner===owner).length;
    const medalXP=[...awards].reduce((sum,[goal,xp])=>sum+(photoCount>=goal?xp:0),0);
-   return {coverOwner:owner,photoCount,medalXP,photoPin:photoCount>=pin?pin:0,photoPrism:prism&&photoCount>=50,xpBonus:photoCount*50+medalXP}
+   const times=[...covers.values()].filter(r=>r.owner===owner).map(r=>r.at).sort((a,b)=>a-b);
+   const photoDates=Object.fromEntries([...awards.keys()].filter(n=>n<=photoCount)
+    .map(n=>[n,room.medallist?start-(51-n)*86400000:times[n-1]]));
+   return {coverOwner:owner,photoDates,photoCount,medalXP,photoPin:photoCount>=pin?pin:0,photoPrism:prism&&photoCount>=50,xpBonus:photoCount*50+medalXP}
   }
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
@@ -134,7 +138,7 @@ module.exports=async function stageCatalogue(){
     record(row,args.op==='reject_cover'?'rejected':'approved',args.reason);
     proposals.delete(row.code);
     if(args.op==='reject_cover')return {data:{status:'rejected'}};
-    covers.set(row.code,{image:row.image,owner:false});
+    covers.set(row.code,{image:row.image,at:Date.now(),owner:false});
     return {data:{status:'approved'}}
    }
    if(['status','suggest','queue','approve','reject','misses'].includes(args.op)){
@@ -165,7 +169,7 @@ module.exports=async function stageCatalogue(){
      return {data:{error:'duplicate'}};
     if(owner){
      if(proposals.has(code))record(proposals.get(code),'other');
-     covers.set(code,{image:args.photo,owner});proposals.delete(code);
+     covers.set(code,{image:args.photo,at:Date.now(),owner});proposals.delete(code);
      return {data:{status:'published',image:args.photo,revision:revision(args.photo),points:50,...stats()}}
     }
     proposals.set(code,{code,id:crypto.randomUUID(),image:args.photo,name:drink.name,cat:drink.cat});

@@ -81,6 +81,37 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       {seq:1,author:'demo-1',nick:'Алиса',body:'А где ты его нашёл?',created:post.at+60000}
     ]})
   }
+  if(sandbox?.queues?.discovery){
+    // Identical ratings for both preview builds, created only for this sandbox.
+    const noon=Date.now()-12*60000;
+    const liked={sweetness:3,acidity:4,intensity:5,finish:3};
+    for(const [index,name,grade,label,color] of [
+      [0,'Лайм и мята','A','LIME','#22896a'],[1,'Манго и маракуйя','S','TROPIC','#c0600a'],
+      [2,'Имбирь и лимон','A','LEMON','#b88726'],[3,'Инжир и карамель','D','FIG','#831567'],
+      [4,'Манго и ананас','A','ISLE','#2264b7'],[5,'Кислый апельсин','B','ZEST','#ce5c45']
+    ]){
+      const cat=['Вода','Соки','Чай','Кофе','Смузи','Газированные напитки'][index];
+      seed(cat,name,grade,color,'#fff484',label,index<4?'Яркий вкус. Больше всего нравится охлаждённым.':'','self');
+      const mine=state.entries20.at(-1);
+      mine.at=noon-Math.floor(index/2)*86400000;
+      mine.xpMeta={first:mine.at,own:true,added:true};
+      mine.taste=index===3?{...liked,sweetness:5}:liked;
+      for(const author of ['other','demo-1']){
+        seed(cat,name,author==='other'&&index===3?'S':grade,color,'#fff484',label,'',author);
+        const row=state.entries20.at(-1);
+        row.at=mine.at+120000;
+        if(author==='demo-1')row.nick='Алиса'
+      }
+    }
+    for(const [cat,name,brand,color,grade] of [
+      ['Соки','Манго и гуава','GUAVA','#d14255','S'],['Морсы','Облепиха и мёд','GOLD','#ce7219','A'],
+      ['Чай','Лайм и жасмин','JADE','#008769','A'],['Смузи','Лесная клубника','BERRY','#9b2655','B']
+    ]){
+      seed(cat,name,grade,color,'#fff38c',brand);
+      state.entries20.at(-1).taste=liked
+    }
+    state.entries20.find(r=>r.name==='Зелёный чай с манго').taste={...liked,sweetness:2}
+  }
   if(postExample){
     const first=state.entries20[0];
     first.xpMeta={first:first.at,own:true,added:true};

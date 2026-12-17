@@ -8,6 +8,47 @@ const udtlXP=(()=>{
  const day=ms=>Math.floor((ms+3*3600000)/86400000); // Midnight in Moscow
  const week=d=>Math.floor((d+3)/7); // 1970-01-01 was a Thursday
  const lucky=d=>rotation[((d%rotation.length)+rotation.length)%rotation.length];
+ // One extra challenge per Moscow week. Count only first saves. Deletion receipts
+ // keep earned XP, and edits, retries and later weeks cannot double-pay it.
+ const challengeStart=week(day(Date.UTC(2026,11,14)));
+ const challenges=[
+  {name:'Горизонты',goal:4,detail:'Оцени напитки из четырёх категорий'},
+  {name:'В деталях',goal:6,detail:'Оцени шесть напитков в одной категории'},
+  {name:'Ритм недели',goal:4,detail:'Оценивай напитки в четыре разных дня'}
+ ];
+ function challenge(rows,now){
+  const current=week(day(now)),weeks=new Map(),stamps=new Map(),seen=new Set();
+  for(const {cat,d,r} of rows){
+   const t=r.xpMeta?.first;
+   if(!Number.isSafeInteger(t)||t<=0||t>now||r.xpMeta.repeat)continue;
+   const key=cat+':'+d.id;
+   if(seen.has(key))continue;
+   seen.add(key);
+   const stamp=day(t),w=week(stamp);
+   stamps.set(stamp,Math.min(t,stamps.get(stamp)??t));
+   if(w<challengeStart)continue;
+   if(!weeks.has(w))weeks.set(w,{cats:new Map(),days:new Set(),depth:0});
+   const group=weeks.get(w),n=(group.cats.get(cat)||0)+1;
+   group.cats.set(cat,n);group.depth=Math.max(group.depth,n);group.days.add(stamp)
+  }
+  function task(w){
+   const i=((w-challengeStart)%3+3)%3,data=weeks.get(w);
+   const count=data?[data.cats.size,data.depth,data.days.size][i]:0;
+   return {...challenges[i],count}
+  }
+  const streakDates=[];
+  let previous=null,run=0,won=0;
+  for(const [stamp,at] of [...stamps].sort((a,b)=>a[0]-b[0])){
+   run=previous===stamp-1?run+1:1;
+   if(run>streakDates.length)streakDates.push(at);
+   previous=stamp
+  }
+  for(const w of weeks.keys()){
+   const q=task(w);
+   if(q.count>=q.goal)won++
+  }
+  return {...task(current),won,streakDates}
+ }
  const levelStart=n=>thresholds[n-1];
  function levelAt(xp){
   let level=1;
@@ -62,5 +103,5 @@ const udtlXP=(()=>{
   const xp=Object.keys(rates).reduce((sum,k)=>sum+totals[k]*rates[k],0);
   return {totals,tasks,xp}
  }
- return {rates,goals,levelStart,levelAt,calculate,comparison,comparePrefix,day,lucky}
+ return {rates,goals,challenge,levelStart,levelAt,calculate,comparison,comparePrefix,day,lucky}
 })();

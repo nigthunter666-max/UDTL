@@ -11,6 +11,15 @@
  const spectrum=['#ff2598','#ffad35','#fff47d','#55e989','#24cbef','#5556ff','#bc5aff','#ff2598'];
  const palettes=[bronze,silver,gold,titanium,silver];
  const arcs=[['#ff3d15'],['#009dff','#11e4c2'],['#ff5710','#ffa706','#ffdf38'],[],['#ff1688','#a7ff00','#00dffe']];
+ // Each series has a coloured enamel field and a different raised symbol.
+ // The three ranks share the photography medals' bronze, silver and gold dies.
+ const devices=new Map([
+  ['drinks','#12509d','#16bcff','M0 -43 13 -15 44 -12 21 10 27 41 0 25 -27 41 -21 10 -44 -12 -13 -15Z'],
+  ['reviews','#a62c15','#ff9055','M-40 -15Q-40 -34 -19 -34H19Q40 -34 40 -15V6Q40 25 19 25H-4L-29 40 -24 25Q-40 24 -40 6Z M-24 -16V-8H24V-16Z M-24 2V10H8V2Z'],
+  ['categories','#005a57','#21dfb6','M0 -45 10 -10 45 0 10 10 0 45 -10 10 -45 0 -10 -10Z M-5 -2 -1 4 5 2 1 -4Z'],
+  ['depth','#55189b','#c396ff','M-43 -13 -24 -34H24L43 -13 0 39Z M-31 -9 -7 21 -18 -9Z M-10 -9 0 22 10 -9Z M18 -9 7 21 31 -9Z M-8 -16H8L0 -27Z M-29 -16H-17L-8 -28H-20Z M17 -16H29L20 -28H8Z'],
+  ['streak','#aa1449','#ff6f52','M-2 -46Q1 -24 -16 -12Q-22 -17 -19 -25C-50 1 -32 34 -8 40C-20 23 -4 16 1 4Q19 27 9 40C43 29 44 -2 23 -23Q25 -10 17 -8Q19 -29 -2 -46Z']
+ ].map(([name,dark,light,path])=>[name,{dark,light,shape:new Path2D(path)}]));
  const targets=[1,5,10,25,50];
  const outline=(k,t)=>{
   if(k===1){
@@ -48,8 +57,10 @@
  const rims=meshes.map(ring);
  const lens=circle(23);
  function draw(canvas,goal,yaw=0,pitch=0,lx=0,ly=0){
-  const k=targets.indexOf(goal),c=canvas.getContext('2d');
-  if(!c||k<0)return;
+  const [family,rank,number]=typeof goal==='string'?goal.split('/'):[];
+  const device=devices.get(family);
+  const k=device?Number(rank):targets.indexOf(goal),c=canvas.getContext('2d');
+  if(!c||!meshes[k])return;
   // R = Rx(pitch) Ry(yaw). Object coordinates are in hundredths of the radius.
   const a=cos(yaw),b=sin(yaw)*sin(pitch),d=cos(pitch),zx=sin(yaw),zy=-a*sin(pitch);
   const nz=a*d,side=nz>=0?1:-1,px=zx*side,py=zy*side;
@@ -148,7 +159,18 @@
    })
   });
   const symbol=k>2?silver:colors;
-  if(side>0){
+  if(side>0&&device){
+   const center=()=>{if(k===1)c.translate(0,6);if(k!==0)c.scale(.86,.86)};
+   plane(8.7,()=>{
+    center();
+    const field=circle(58),{dark,light}=device;
+    fill(field,fillStops(c.createRadialGradient(13+shine*44,-35+lift*38,4,0,0,84),[light,dark,'#111424']));
+    line(field,metal(symbol,58),3);
+    line(circle(55),'#1c102333',1.8);
+    for(let i=0;i<36;i++){c.rotate(tau/36);c.fillStyle=i%3?'#ffffff66':'#fff';c.fillRect(-.65,49,1.3,i%3?2:4)}
+   });
+   emboss(device.shape,8.8,4.4,symbol,48,center)
+  }else if(side>0){
    const factor=[1.11,.94,.89,.92,.92][k];
    const center=()=>{c.translate(0,k===1?5:4);c.scale(factor,factor)};
    emboss(cam,8.6,4.5,symbol,52,center);
@@ -162,8 +184,8 @@
    plane(9,()=>{
     if(k===1)c.translate(0,5);
     c.textAlign='center';c.textBaseline='middle';
-    c.font='900 57px system-ui, sans-serif';c.fillStyle='#1009149c';c.fillText(String(goal),1,0);
-    c.fillStyle=k>2?'#e7e6fb':symbol[2];c.fillText(String(goal),0,-2);
+    c.font='900 57px system-ui, sans-serif';c.fillStyle='#1009149c';c.fillText(String(number||goal),1,0);
+    c.fillStyle=k>2?'#e7e6fb':symbol[2];c.fillText(String(number||goal),0,-2);
     c.font='bold 12px system-ui, sans-serif';c.fillStyle=k>2?'#fff':'#20120c';c.fillText('U D T L',0,32)
    })
   }

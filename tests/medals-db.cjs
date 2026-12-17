@@ -3,6 +3,8 @@ const {randomUUID}=require('node:crypto');
 module.exports=async({db,sql,as,one,a,b})=>{
  const migration=sql('20261217174427_udtl_photo_medals');
  await db.exec(migration);await db.exec(migration);
+ const dates=sql('20261217191329_udtl_award_dates');
+ await db.exec(dates);await db.exec(dates);
  const id=randomUUID();
  const rpc=(op,args={})=>one('select public.udtl_photo_medals($1,$2) x',[op,args]);
  await db.exec(`insert into auth.users values('${id}');insert into public.telegram_accounts(user_id) values('${id}');
@@ -25,6 +27,8 @@ module.exports=async({db,sql,as,one,a,b})=>{
    insert into udtl_xp.bonuses(account,award_id,points) select account,award_id,50 from winners`);
   await as(id);
   const stats=await rpc('get');
+  assert.deepEqual(Object.keys(stats.photoDates).map(Number),[1,5,10,25,50].filter(n=>n<=goal));
+  assert.ok(Object.values(stats.photoDates).every(t=>Number.isSafeInteger(t)&&t>0));
   assert.equal(stats.medalXP,bonus);assert.equal(stats.xpBonus,goal*50+bonus);
   assert.deepEqual(await rpc('get'),stats);
   n=goal
@@ -40,6 +44,7 @@ module.exports=async({db,sql,as,one,a,b})=>{
  await as(a);assert.equal((await rpc('friend',{target:'198765432'})).error,'forbidden');
  await as(id);
  const after=await rpc('get');assert.equal(after.photoPin,0);assert.equal(after.photoPrism,false);
+ assert.equal(after.photoDates[50],undefined);
  assert.equal(after.xpBonus,49*50+425);
  await db.exec('reset role');
  console.log('PASS photo medals, role restrictions, cumulative XP, reversals, profile visibility and friendship revocation')

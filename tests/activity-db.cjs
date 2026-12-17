@@ -24,7 +24,8 @@ module.exports=async({db,sql,as,one,service,a,b,c,submit,review,read})=>{
  assert.equal((await hub(a,'feed')).items[0].kind,'issue');
  assert.deepEqual((await bot('personal')).items,[]);
  await hub(b,'settings',{topics:['photo','friend']});
- await submit(b,code,'W');
+ const jpeg=require('node:fs').readFileSync(require.resolve('./fixtures/catalogue/4600494223013.jpg'));
+ await one('select public.udtl_submit_cover($1,$2,$3) x',[b,code,jpeg.toString('base64')]);
  const queue=async()=>(await review(c,'queue')).items.find(r=>r.code===code).id;
  const ticket=await queue(),args={ticket,chat:'777',decision:'approve'};
  const prev=(await hub(b,'feed')).xpBonus;
@@ -43,17 +44,34 @@ module.exports=async({db,sql,as,one,service,a,b,c,submit,review,read})=>{
  assert(!(await bot('owner')).items.length);
  await db.exec(`reset role;update udtl_xp.owner_alerts set next_try=now() where id='${photo.id}'`);
  await service();
- assert.equal((await bot('owner')).items[0].id,photo.id);
- await bot('owner_ack',{id:photo.id});
+ // Exercise the real worker and RPCs together. No network or bot token.
+ const {api,callback,dispatch}=await import('../supabase/functions/udtl-notifications/worker.mjs');
+ const calls=[];
+ const sink=api('fixture',async(url,{body})=>{
+  calls.push([url.split('/').pop(),body instanceof FormData?Object.fromEntries(body):JSON.parse(body)]);
+  return {ok:true,json:async()=>({ok:true})}
+ });
+ const deliver=()=>dispatch(bot,sink,async()=>({name:'Тест',cat:'Вода',art:'bottle'}));
+ assert.equal((await deliver()).failed,0);
+ const [method,data]=calls.find(([method])=>method==='sendPhoto');
+ assert.equal(method,'sendPhoto');assert.equal(data.chat_id,'777');
+ assert.equal(data.protect_content,'true');
+ assert.deepEqual(Buffer.from(await data.photo.arrayBuffer()),jpeg);
+ const action=JSON.parse(data.reply_markup).inline_keyboard[0][0].callback_data;
+ assert.equal(action,'approve:'+ticket);
+ const press=()=>callback({id:'cb',from:{id:777},message:{chat:{type:'private',id:777},message_id:4},data:action},bot,sink);
+ await deliver();assert.equal(calls.filter(([method])=>method==='sendPhoto').length,1);
  assert((await bot('check',{ticket,chat:'777'})).pending);
  assert.equal((await bot('review',{...args,chat:'1'})).error,'forbidden');
- assert.equal((await bot('review',args)).status,'approved');
+ await press();await press();
+ assert.equal(calls.filter(([method,r])=>method==='answerCallbackQuery'&&r.text==='Фото одобрено').length,1);
  assert.equal((await bot('review',args)).error,'changed');
  assert.equal((await hub(b,'feed')).xpBonus,prev+50);
- const job=await bot('personal');assert.equal(job.items.length,1);
- assert.equal(job.items[0].chat,'88');
+ await deliver();await deliver();
+ const delivered=calls.filter(([m,r])=>m==='sendMessage'&&r.chat_id==='88');
+ assert.equal(delivered.length,1);
+ assert.match(delivered[0][1].text,/одобрено · \+50 XP/);
  assert.equal((await bot('personal')).items.length,0);
- await bot('ack',{id:job.items[0].id});
  const event=(await hub(c,'history')).items[0];assert(event.undo);
  assert.equal((await hub(c,'undo',{id:event.id})).status,'reopened');
  assert.equal((await hub(c,'undo',{id:event.id})).error,'changed');

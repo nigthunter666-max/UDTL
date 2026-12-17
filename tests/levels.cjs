@@ -21,9 +21,9 @@ async function profile(p,tab,level,xp,left,earned){
  assert.equal(await p.textContent('#achievements .level-line b'),'Уровень '+level);
  assert.equal(await p.textContent('#achievements .level-line span'),xp+' XP');
  assert.equal(await p.textContent('#achievements small'),left===null?'Максимальный уровень':'Ещё '+left+' XP до уровня '+(level+1));
- assert.equal(await p.textContent('.level-link span'),earned+' из 12');
+ assert.equal(await p.textContent('.level-link span'),earned+' из 15');
  await p.click('#profile-level');
- assert.equal(await p.locator('main [data-award]').count(),12);
+ assert.equal(await p.locator('main [data-award]').count(),15);
  assert.equal(await p.locator('main .award-tile.won').count(),earned);
  await fit(p)
 }
@@ -39,7 +39,7 @@ async function reset(browser){
  assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['98','1','98']);
  assert.equal(await p.textContent('#achievements .level-line span'),'0 XP');
  assert.equal(await p.textContent('#achievements .level-line b'),'Уровень 1');
- assert.equal(await p.textContent('.level-link span'),'9 из 12');
+ assert.equal(await p.textContent('.level-link span'),'9 из 15');
  assert.equal(await p.getAttribute('#achievements .level-cup','data-level'),'1');
  await p.click('.level-link');
  await p.click('#xp-open');
@@ -54,7 +54,7 @@ async function reset(browser){
  assert.equal(await p.textContent('#xp-notice strong'),'+60 XP');
  await tab(3);
  assert.equal(await p.textContent('#achievements .level-line span'),'60 XP');
- assert.equal(await p.textContent('.level-link span'),'9 из 12');
+ assert.equal(await p.textContent('.level-link span'),'9 из 15');
  const after=[{...tea,at:cutoff+1,body:'Новый отзыв'},
   {...tea,name:'Дарджилинг',at:String(cutoff/1000+1)},
   {...tea,name:'Ассам',at:'2026-12-15T00:11:59Z'}];

@@ -14,8 +14,9 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 
 function browserClient(drawLabel){
  const demo=new URLSearchParams(location.search).get('demo')==='moderation';
+ const discovery=new URLSearchParams(location.search).get('demo')==='discovery';
  const medallist=new URLSearchParams(location.search).get('demo')==='medals';
- const key='udtl-test-session-0942'+(demo?'-moderation':medallist?'-medals':'');
+ const key='udtl-test-session-0950'+(demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -53,7 +54,7 @@ function browserClient(drawLabel){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':demo?'moderation':medallist?'medals':'none'},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -109,6 +110,7 @@ function stageHTML(original,drawLabel,revision){
    return ''
   })
   .replace('</body>',()=>workshop.join('\n')+'</body>')
+  .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(new URLSearchParams(location.search).get('demo')||'')+':')")
   .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(new URLSearchParams(location.search).get('demo')||'')+':')")
   .replace('<title>UDTL</title>','<title>Тестовый UDTL</title>')
   .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
@@ -231,7 +233,7 @@ async function createStage(){
    for(const [key,item] of sessions)if(now-item.last>8*3600000)sessions.delete(key);
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{medallist:req.headers['x-udtl-demo']==='medals',covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
+    sessions.set(id,{discovery:req.headers['x-udtl-demo']==='discovery',medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
    // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;

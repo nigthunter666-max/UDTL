@@ -36,10 +36,13 @@ async function comparison(browser){
  await p.click('#taste-open');await fit(p);
  assert.equal(await p.textContent('.taste-person:last-child b'),nickname);
  assert.equal(await p.locator('.taste-person b b,.taste-row b').count(),0);
- assert.deepEqual(await p.locator('.taste-tabs b').allTextContents(),['5','2','3']);
+ assert.deepEqual(await p.locator('.taste-tabs b').allTextContents(),['5','2','3','1']);
  assert.equal(await p.locator('.taste-picks .taste-row').count(),1);
  assert.match(await p.textContent('.taste-picks'),/Кофе/);
  assert.equal(await p.locator('.taste-rows .taste-row').count(),5);
+ await p.click('[data-taste-filter=favorites]');
+ assert.equal(await p.locator('.taste-rows .taste-row').count(),1);
+ assert.ok((await p.locator('.taste-rows .tier').allTextContents()).every(x=>['A','S'].includes(x)));
  await p.click('[data-taste-filter=same]');
  assert.equal(await p.locator('.taste-rows .taste-row').count(),2);
  await p.click('[data-taste-filter=different]');

@@ -10,13 +10,13 @@ async function fit(p){
 }
 async function profile(p,tab,earned){
  await tab(3);
- assert.equal(await p.textContent('#achievements .level-link span'),earned+' из 12');
+ assert.equal(await p.textContent('#achievements .level-link span'),earned+' из 15');
  assert.equal(await p.locator('main .level-cup').count(),1);
  await fit(p);
  await p.click('#achievements .level-link');
- assert.equal(await p.textContent('.award-heading span'),earned+' из 12');
+ assert.equal(await p.textContent('.award-heading span'),earned+' из 15');
  assert.equal(await p.locator('main .level-cup').count(),1);
- assert.equal(await p.locator('main [data-award]').count(),12);
+ assert.equal(await p.locator('main [data-award]').count(),15);
  assert.equal(await p.locator('main .award-tile.won').count(),earned);
  await fit(p)
 }

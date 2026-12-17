@@ -113,16 +113,48 @@ export async function buildIndex({blocks,categories}){
  rows.sort((a,b)=>(b.flags&5)-(a.flags&5)||(a.flags&16)-(b.flags&16)||a.name.length-b.name.length||a.code.localeCompare(b.code));
  return rows
 }
+function searchShortcuts(term){
+ return term.trim().replace(/^(рб|rb|кк|cc|мэ|me)(?=\s|$)/i,abbr=>({
+  рб:'red bull',rb:'red bull',кк:'coca-cola',cc:'coca-cola',мэ:'monster energy',me:'monster energy'
+ })[abbr.toLowerCase()])
+}
+// One misspelling in a word or adjacent transposition. Never correct a code.
+function nearLabel(needle,text){
+ if(!/^[a-z]{5,32}$/.test(needle))return false;
+ // At least one of two disjoint ends survives one edit or a swapped pair.
+ const n=Math.floor((needle.length-1)/2);
+ if(!text.includes(needle.slice(0,n))&&!text.includes(needle.slice(-n)))return false;
+ for(let i=0;i<=text.length-needle.length+1;i++){
+  if(text[i]!==needle[0]&&text[i]!==needle[1]&&text[i+1]!==needle[0]&&text[i+1]!==needle[1])continue;
+  for(let n=needle.length-1;n<=needle.length+1;n++){
+   if(i+n<=text.length&&oneTypo(needle,text.slice(i,i+n)))return true
+  }
+ }
+ return false
+}
+
+function oneTypo(a,b){
+ if(Math.abs(a.length-b.length)>1)return false;
+ let i=0;
+ while(i<a.length&&a[i]===b[i])i++;
+ if(a.length!==b.length)return a.slice(i+Number(a.length>b.length))===b.slice(i+Number(b.length>a.length));
+ return a.slice(i+1)===b.slice(i+1)||
+  (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
 // A number on its own still means a GTIN or prefix. With a name, try a
 // four-digit ending only after matching the full label (including a vintage).
 export function search(rows,options){
+ const original=options.query||'';
+ options={...options,query:searchShortcuts(original)};
  const result=find(rows,options);
  if(result.total)return result;
  const tail=/^(.+?)\s+(\d{4})$/u.exec(options.query?.trim()||'');
- if(!tail||!/[\p{L}]/u.test(tail[1]))return result;
- return find(rows,{...options,query:tail[1]},tail[2])
+ if(tail&&/[\p{L}]/u.test(tail[1]))return find(rows,{...options,query:tail[1]},tail[2]);
+ const q=queryKey(original.trim());
+ if(!/^[a-z]{5,32}$/.test(q)||/\d/.test(original))return result;
+ return find(rows,options,'',true)
 }
-function find(rows,{query='',cat='',ru=false,offset=0},ending=''){
+function find(rows,{query='',cat='',ru=false,offset=0},ending='',fuzzy=false){
  const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
  const code=number?q.padStart(14,'0'):'';
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
@@ -166,6 +198,7 @@ function find(rows,{query='',cat='',ru=false,offset=0},ending=''){
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
     else if(related&&row.cat==='Энергетики'&&related.every(([word,alias])=>
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
+    else if(fuzzy&&nearLabel(q,row.key))rank=3;
     else continue
    }
   }
@@ -208,7 +241,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.94.2',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.95.0',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;

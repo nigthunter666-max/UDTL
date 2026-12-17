@@ -64,3 +64,19 @@ const mix=[item('А','Чай',monday,xp.comparePrefix('Б')+desc,{own:true,added
 assert.deepEqual(calc(mix.map(kept)),calc(mix));
 assert.deepEqual(calc([mix[0],kept(mix[1])]),calc(mix));
 console.log('PASS retained review, category, calendar, media, social and comparison XP');
+
+// Midnight in Moscow, 14 December 2026. A challenge is paid once per week.
+const start=Date.UTC(2026,11,13,21);
+const season=Array.from({length:4},(_,i)=>item(String(i),'Категория '+i,start+i*day));
+assert.equal(xp.challenge(season,start+3*day-1).won,0);
+assert.equal(xp.challenge([...season,...season],start+3*day).won,1);
+assert.deepEqual(xp.challenge(season.map(kept),start+3*day),xp.challenge(season,start+3*day));
+assert.equal(xp.challenge(season,start+7*day).count,0);
+assert.equal(xp.challenge(season,start+7*day).streakDates.length,4);
+const deep=Array.from({length:6},(_,i)=>item('d'+i,'Вода',start+7*day));
+const repeat=item('another','Вода',start+7*day,'',{repeat:true});
+assert.equal(xp.challenge([...season,...deep.slice(1),repeat],start+7*day).won,1);
+assert.equal(xp.challenge([...season,...deep],start+7*day).won,2);
+const varied=Array.from({length:4},(_,i)=>item('v'+i,'Соки',start+(14+i)*day));
+assert.equal(xp.challenge([...season,...deep,...varied],start+18*day).won,3);
+console.log('PASS three weekly challenges, Moscow rollover, retained XP, repeats and longest streak');

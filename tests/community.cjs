@@ -74,6 +74,9 @@ async function run(browser){
  assert.equal(await q.evaluate(k=>localStorage.getItem(k),glass),'badge');
  for(const k of ['favorites','wishlist'])assert.deepEqual(await q.evaluate(([s,k])=>JSON.parse(localStorage.getItem(s))[k],[saved,k]),[ref]);
  await q.click('[data-cat="Чай"]');await q.click('[title="Зелёный чай"]');
+ await q.waitForSelector('#friend-marks .tier');
+ assert.equal(await q.textContent('#friend-marks .tier'),'S');
+ assert.equal(second.feeds(),1,'one fresh lookup of friend grades on the second device');
  await q.click('[data-save-list=favorites]');await q.waitForTimeout(600);
  await reload(p);
  assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).favorites,saved),[]);
@@ -110,10 +113,11 @@ async function run(browser){
  await p.locator('[data-event]').first().click();await p.click('#to-activity');await p.waitForSelector('[data-event]');
  assert.equal(await p.inputValue('#feed-filter'),'reviews');
  assert.equal(first.feeds(),1,'returning to the feed should not spend another profile lookup');
+ const previousLookups=second.feeds();
  await second.tab(3);await q.click('#activity-open');await q.waitForSelector('[data-event]');await capture(q,'feed-dark');
  author.status='none';await q.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
- await q.waitForSelector('#feed-friends');assert.equal(second.feeds(),1);
- await q.click('#feed-refresh');await q.waitForSelector('#feed-refresh:enabled');assert.equal(second.feeds(),2);
+ await q.waitForSelector('#feed-friends');assert.equal(second.feeds(),previousLookups+1);
+ await q.click('#feed-refresh');await q.waitForSelector('#feed-refresh:enabled');assert.equal(second.feeds(),previousLookups+2);
  assert.equal(await q.locator('[data-event]').count(),0);
  console.log('PASS friend-only feed, reviews, levels, profile and drink links, removal');
  await tab(1);await p.click('#open-categories');await p.fill('.picker-search input','Комбуча');

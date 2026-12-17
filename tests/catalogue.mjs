@@ -55,6 +55,14 @@ for(const [query,cat,code] of [
 assert.equal(searchResults('черноголовка 1116',{ru:true}).total,1);
 assert(!searchResults('1116').items.some(r=>r.code==='4602441021116'));
 assert.equal(searchResults('8801048181421',{cat:'Саке'}).total,0);
+for(const [q,full] of [['рб','red bull'],['CC','Coca-Cola'],['мэ','Monster Energy']]){
+ const results=searchResults(q);
+ assert(results.total>0);
+ assert.deepEqual(results,searchResults(full))
+}
+const mango=[{code:'4006381333931',name:'Сок Манго',cat:'Соки',key:null,flags:1}];
+for(const query of ['маног','Mnago','mango','мангго','Манко'])assert.equal(search(mango,{query}).total,1,query);
+for(const query of ['4006381333932','mango 3991','арабика'])assert.equal(search(mango,{query}).total,0,query);
 const vintages=[{code:'4680000002021',name:'Gran',cat:'Вино',key:null,flags:1},
  {code:'4600000000000',name:'Gran 2021',cat:'Вино',key:null,flags:1}];
 assert.deepEqual(search(vintages,{query:'Gran 2021'}).items.map(x=>x.name),['Gran 2021']);
