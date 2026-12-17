@@ -38,10 +38,15 @@ async function verify(browser){
   await p.setInputFiles('#scan-photo',require('node:path').join(__dirname,'fixtures/ean13.png'));
   await p.getByText(pattern).waitFor();
   assert.equal(await p.locator('#file,#send,.upload,.product-card').count(),0);
+  await p.click('#suggest-product');
+  await p.setInputFiles('#package-request input[capture]',require('node:path').join(__dirname,'fixtures/catalogue/4600494223013.jpg'));
+  await p.waitForSelector('#package-request button:enabled');
+  assert.equal(await p.isVisible('#package-request .photo-light'),blocked==='no_photo');
   await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'})
  }
  await p.evaluate(()=>window.blocked=null);
  await p.click('.scan-start button');await scan(p);
+ assert.equal(await p.locator('.photo-light,.cover-invite').count(),0);
  assert.equal(await p.getAttribute('.product-card a','href'),'https://world.openfoodfacts.org/product/'+code);
  await p.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth===200);
  await require('./scan.cjs').taste(p);
@@ -49,7 +54,7 @@ async function verify(browser){
  assert.equal(await p.evaluate(()=>window.confirmed),true);
  assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
  await p.close();
- console.log('PASS missing product fields, catalogue image identity and attribution, no personal photo or AI download')
+ console.log('PASS camera correction only for a missing photo, original catalogue JPEG, attribution, no model download')
 }
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):

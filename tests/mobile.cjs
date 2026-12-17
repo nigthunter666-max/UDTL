@@ -62,7 +62,11 @@ async function photos(browser){
  const {page:p,tab,errors}=await openPage(browser,1200,rows);
  await p.setViewportSize({width:1200,height:1800});
  await p.click('[data-cat]');
+ // Preloading fills the cache before offscreen tiles enter the observation range.
+ await p.waitForFunction(()=>window.photoCalls.length===36&&window.inFlight===0);
+ await p.locator('.tile').last().scrollIntoViewIfNeeded();
  await p.waitForFunction(()=>document.querySelectorAll('.tile img[src]').length===36);
+ assert.equal(await p.evaluate(()=>new Set(window.photoCalls).size),36);
  const peak=await p.evaluate(()=>window.peak);
  assert(peak>1&&peak<=4);
  await p.evaluate(()=>window.failPhoto=true);
