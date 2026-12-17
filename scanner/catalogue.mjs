@@ -208,7 +208,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.92.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.92.1',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;

@@ -190,3 +190,40 @@ function udtlMedia(account,fetchPhoto){
  },{signal});
  return {memory,update,load,close,pause(value){paused=value;pump()},invalidate(id){forget(id);remove(id)}}
 }
+
+// Called once on the resized, opaque camera frame, before JPEG encoding.
+// Meter the entire shot with extra weight on the label in the middle.
+function udtlPhotoLight({data,width,height}){
+ const luma=i=>(54*data[i]+183*data[i+1]+19*data[i+2]+128)>>8;
+ let sum=0,weight=0;
+ for(let y=0,i=0;y<height;y++)for(let x=0;x<width;x++,i+=4){
+  const n=x>=width*.25&&x<width*.75&&y>=height*.15&&y<height*.85?3:1;
+  sum+=n*luma(i);weight+=n
+ }
+ const mean=sum/weight;
+ const lift=Math.min(30,Math.max(0,(128-mean)*.43));
+ const soften=Math.min(21,Math.max(0,(mean-150)*.42));
+ // Smooth tone curve with fixed black and white points. In good light
+ // just add a little contrast to the midtones without flattening shadows.
+ const gains=new Float32Array(256);
+ for(let v=0;v<=255;v++){
+  const t=v/255;
+  const adjustment=lift*(1.55-t)-soften*(.3+t)+4+8*(2*t-1);
+  gains[v]=1+4*(1-t)*adjustment/255
+ }
+ for(let i=0;i<data.length;i+=4){
+  let gain=gains[luma(i)];
+  // Scale RGB together to preserve the label hue. Roll off the boost as
+  // the brightest channel approaches saturation rather than clipping it.
+  const peak=Math.max(data[i],data[i+1],data[i+2]);
+  if(gain>1){
+   const extra=gain-1;
+   gain=1+extra*(255-peak)/(255-peak+peak*extra)
+  }else if(gain<1){
+   // Avoid muddying deeply saturated logos on a bright background.
+   const chroma=peak-Math.min(data[i],data[i+1],data[i+2]);
+   gain+=(1-gain)*chroma/255
+  }
+  data[i]*=gain;data[i+1]*=gain;data[i+2]*=gain
+ }
+}

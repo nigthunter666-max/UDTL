@@ -21,6 +21,16 @@ async function run(){
    return r.continue()
   });
   const shot=async label=>{if(process.env.CAPTURE)await p.screenshot({path:process.env.CAPTURE+'/'+label+'.png'})};
+  const fullPhoto=async()=>{
+   const img=p.locator('.product-card .cover img');
+   await img.evaluate(el=>el.decode());
+   assert.deepEqual(await img.evaluate(el=>{
+    const css=getComputedStyle(el);
+    return [css.objectFit,css.maskImage,css.filter,css.backgroundImage]
+   }),['contain','none','none','none']);
+   assert.equal(await p.locator('.cover-invite,.photo-light:visible').count(),0);
+   assert(!assets.some(a=>a.includes('/studio/v1/')))
+  };
   const scan=async code=>{
    await p.click('nav [data-tab="2"]');await p.click('.scan-start button');
    await p.setInputFiles('#scan-photo','tests/fixtures/'+code+'.png');
@@ -130,7 +140,7 @@ async function run(){
   await p.getByText(/Это другой код/).waitFor();
   assert.equal(await p.locator('.product-card').count(),0);
   await p.setInputFiles('#scan-photo','tests/fixtures/4600494223013.png');
-  await p.waitForSelector('.product-card img.pack-cut',{timeout:35000});
+  await fullPhoto();
   await p.click('.product-card .zoom');
   assert.equal(await p.getAttribute('.viewer img','src'),await p.getAttribute('.product-card img','src'));
   assert.equal(await p.locator('.viewer .pack-cut').count(),0);
@@ -176,19 +186,31 @@ async function run(){
   assert(await p.locator('#package-request button').isDisabled());
   const sample=await p.evaluate(()=>{
    const c=document.createElement('canvas');c.width=600;c.height=460;
-   const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
+   const ctx=c.getContext('2d');ctx.fillStyle='#dedede';ctx.fillRect(0,0,c.width,c.height);
    ctx.font='bold 54px Arial';ctx.fillStyle='black';ctx.fillText('TEST DRINK',80,185);
    ctx.fillText('ЛИМОНАД',90,276);
    return c.toDataURL('image/png').split(',')[1]
   });
-  await p.setInputFiles('#package-request input',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
+  const sampleFile={name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')};
+  await p.setInputFiles('#package-request input[type=file]:not([capture])',sampleFile);
   await p.waitForSelector('#package-request button:enabled');
+  assert(await p.locator('#package-request .photo-light').isHidden());
+  const gallery=await p.getAttribute('#package-request img','src');
+  await p.setInputFiles('#package-request input[capture]',sampleFile);
+  await p.waitForSelector('#package-request button:enabled');
+  const corrected=await p.getAttribute('#package-request img','src');
+  assert(await p.locator('#package-request [role=switch]').isChecked());
+  await p.click('#package-request .photo-light');
+  const original=await p.getAttribute('#package-request img','src');
+  assert.equal(original,gallery);
+  assert.notEqual(original,corrected);
   assert.equal(calls.filter(r=>r.args?.op==='suggest').length,0);
   await p.click('#package-request button');await p.getByText('Заявка отправлена.',{exact:false}).waitFor();
   const suggestions=calls.filter(r=>r.args?.op==='suggest');
   assert.equal(suggestions.length,1);
   assert.equal(suggestions[0].args.code,'4690363226269');
   assert(suggestions[0].args.image.startsWith('/9j/'));
+  assert.equal(suggestions[0].args.image,original.split(',')[1]);
   assert.equal(suggestions[0].args.consent,true);
   await p.click('#scanner .dismiss');
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
@@ -217,6 +239,7 @@ async function run(){
   await p.getByText('В каталоге · Тестовый лимонад').waitFor();
   await p.click('.request-state button');await p.setInputFiles('#scan-photo','tests/fixtures/4690363226269.png');
   await p.waitForSelector('.product-card');
+  await fullPhoto();
   assert.equal(await p.textContent('.product-card h2'),'Тестовый лимонад');
   assert.equal(await p.locator('.product-card a').count(),0);
   assert.match(await p.innerText('.product-card'),/Каталог UDTL/);
@@ -333,7 +356,7 @@ async function run(){
   await p.setInputFiles('#scan-photo','tests/fixtures/4600494699481.png');
   assert.equal(await p.textContent('.product-card h2'),'Adrenaline Rush Zero Sugar');
   assert.match(await p.getAttribute('.product-card a','href'),/4600494666612$/);
-  await p.waitForSelector('.product-card img.pack-cut',{timeout:35000});
+  await fullPhoto();
   await shot('zero');
   assert.equal(await p.locator('.taste-panel').count(),0);
   await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
@@ -400,7 +423,7 @@ async function run(){
   assert.equal(await p.textContent('.product-cat'),'Соджу');
   console.log('PASS instant chicory explanation and subsequent verified Jinro Lemon scan');
   assert.deepEqual(errors,[]);
-  console.log('PASS isolated mobile search, required scan, cutout and original, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
+  console.log('PASS isolated mobile search, required scan, full background, switchable camera lighting, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}
 }
 run().catch(()=>process.exitCode=1)

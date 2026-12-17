@@ -151,8 +151,7 @@ async function createStage(){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/groove.mp3','scanner/v2/reader.mjs','studio/v1/processor.js','studio/v1/package.mjs','studio/v1/ort.wasm.min.js',
-   'studio/v1/ort-wasm-simd-threaded.mjs','studio/v1/ort-wasm-simd-threaded.wasm','studio/v1/u2netp.onnx',
+   'workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){

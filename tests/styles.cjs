@@ -15,9 +15,8 @@ const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
 
 async function profilePhoto(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[tea]);
- // Stub only the processor. The app still computes the JPEG key and reuses the real mask cache.
- await p.route('**/studio/v1/processor.js*',r=>r.fulfill({contentType:'text/javascript',
-  body:'onmessage=({data})=>postMessage({alpha:new Uint8Array(data.width*data.height).fill(160)})'}));
+ const workers=[];
+ p.on('request',req=>{if(req.url().includes('/studio/'))workers.push(req.url())});
  await p.addInitScript(row=>{
   const c=document.createElement('canvas');c.width=150;c.height=210;
   const ctx=c.getContext('2d');ctx.fillStyle='#ffcb34';ctx.fillRect(0,0,150,210);
@@ -29,19 +28,23 @@ async function profilePhoto(browser){
  await tab(3);await p.click('#settings');await p.waitForSelector('#preview .big');
  const src=await p.getAttribute('#preview .big','src');
  await tab(0);await p.click('[data-cat]');await p.click('.tile');
- await p.waitForSelector('.drink-main .pack-cut');
- assert.equal(await p.getAttribute('.drink-main .pack-cut','src'),src);
+ await p.waitForSelector('.drink-main .cover img');
+ assert.equal(await p.getAttribute('.drink-main .cover img','src'),src);
  await tab(3);await p.click('#settings');await p.waitForSelector('#preview .big');
- // A product thumbnail with the same bytes must still pick up the mask.
+ // A shared JPEG must keep the original background in both contexts.
  await p.evaluate(async()=>{
   const img=document.querySelector('#preview img');await img.decode();
-  const control=img.cloneNode();control.className='thumb';document.querySelector('main').append(control)
+  const control=img.cloneNode();control.className='thumb';document.querySelector('main').append(control);
+  await control.decode()
  });
- await p.waitForSelector('main>img.thumb.pack-cut');
- assert.equal(await p.locator('#preview .pack-cut').count(),0);
- assert.equal(await p.getAttribute('#preview .big','src'),src);
+ for(const selector of ['main>img.thumb','#preview .big']){
+  assert.equal(await p.getAttribute(selector,'src'),src);
+  assert.equal(await p.locator(selector).evaluate(el=>getComputedStyle(el).maskImage),'none')
+ }
+ assert.deepEqual(workers,[]);
+ assert.equal(await p.locator('.photo-light').count(),0);
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS profile preview keeps full photo when product mask cached')
+ console.log('PASS identical profile and drink photos retain their full original background')
 }
 
 async function check(browser,width){

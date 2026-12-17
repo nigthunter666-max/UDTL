@@ -16,6 +16,7 @@ async function run(){
    p.setDefaultTimeout(12000);
    await p.route(/^https?:/,r=>{
     const to=new URL(r.request().url());
+    if(to.pathname.startsWith('/studio/'))unexpected.push(to.pathname);
     if(to.origin!==url){unexpected.push(to.origin);return r.abort()}
     return r.continue()
    });
@@ -66,9 +67,11 @@ async function run(){
   console.log('PASS scanner animation, pause, reduced motion and track shutdown on recognition');
   const first=await visit(360);
   try{
-   const sends=[];
+   const sends=[],images=[];
    first.on('request',req=>{
-    if(req.url()===url+'/_stage/fn'&&req.postDataJSON().args.op==='submit_cover')sends.push(req.postDataJSON().args.code)
+    if(req.url()===url+'/_stage/fn'&&req.postDataJSON().args.op==='submit_cover'){
+     const {code,photo}=req.postDataJSON().args;sends.push(code);images.push('data:image/jpeg;base64,'+photo)
+    }
    });
    first.on('dialog',d=>d.accept());
    await first.click('nav [data-tab="2"]');await first.click('.scan-start button');
@@ -79,8 +82,28 @@ async function run(){
    assert.equal(await first.getAttribute('#cover-camera','capture'),'environment');
    assert.equal(await first.getAttribute('#cover-gallery','capture'),null);
    const shot='tests/fixtures/catalogue/4600494223013.jpg';
-   await first.setInputFiles('#cover-camera',shot);
-   await first.waitForSelector('#cover-dialog img');
+   const control=first.getByRole('switch',{name:'Коррекция света'}),preview=first.locator('#cover-dialog img');
+   assert(await control.isHidden());
+   const camera=async()=>{
+    await first.setInputFiles('#cover-camera',shot);
+    await control.waitFor();
+    assert(await control.isChecked());
+    assert(await first.locator('#cover-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+    return preview.getAttribute('src')
+   };
+   const corrected=await camera();
+   if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/light.png'});
+   await first.click('#cover-dialog .photo-light');
+   assert(!await control.isChecked());
+   const original=await preview.getAttribute('src');
+   assert.notEqual(corrected,original);
+   await first.click('#cover-dialog .photo-light');
+   assert.equal(await preview.getAttribute('src'),corrected);
+   // A gallery selection after a camera shot must reset the toggle and payload.
+   await first.setInputFiles('#cover-gallery',shot);
+   await preview.waitFor();
+   assert(await control.isHidden());
+   assert.equal(await preview.getAttribute('src'),original);
    await first.click('#cover-dialog .dismiss');
    assert.equal(sends.length,0);
    assert.equal(await first.inputValue('#body'),'Черновик');
@@ -103,11 +126,14 @@ async function run(){
     assert.equal(await first.textContent('.publish-cover'),'Отправить на модерацию');
    };
    await pick();
+   assert(await control.isHidden());
+   assert.equal(await preview.getAttribute('src'),original);
    assert.equal(sends.length,0);
    if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/preview.png'});
    await first.locator('.publish-cover').evaluate(b=>{b.click();b.click()});
    await first.waitForSelector('.cover-invite.pending');
    assert.deepEqual(sends,['04680232932629']);
+   assert.deepEqual(images,[original]);
    assert.equal(await first.getAttribute('.drink-main img','src'),before);
    const reopen=async()=>{
     await first.reload();await first.locator('#launch').waitFor({state:'detached'});
@@ -128,12 +154,15 @@ async function run(){
    };
    await review('reject');
    await reopen();await first.click('.cover-invite button');
-   await pick();await first.click('.publish-cover');
+   assert.equal(await camera(),corrected);await first.click('.publish-cover');
    await first.waitForSelector('.cover-invite.pending');
    await review('approve');
    await reopen();await first.getByText('Фото участника UDTL').waitFor();
    const src=await first.getAttribute('.drink-main img','src');
    assert.notEqual(src,before);
+   assert.deepEqual(images,[original,corrected]);
+   assert.equal(src,corrected);
+   assert.equal(await first.locator('.drink-main img').evaluate(img=>getComputedStyle(img).maskImage),'none');
    await first.reload();await first.locator('#launch').waitFor({state:'detached'});
    await first.click('nav [data-tab="3"]');await first.click('#xp-profile');await first.click('#xp-ledger summary');
    assert.match(await first.innerText('#xp-ledger'),/Фото для каталога/);
@@ -141,9 +170,10 @@ async function run(){
    await first.waitForFunction(src=>[...document.querySelectorAll('.tile img')].some(img=>img.src===src),src);
    await tile.click();
    await first.getByText('Фото участника UDTL').waitFor();
-   assert.equal(await first.locator('.cover-invite').count(),0);
+   assert.equal(await first.getAttribute('.drink-main img','src'),corrected);
+   assert.equal(await first.locator('.cover-invite,.photo-light').count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-   console.log('PASS camera cancel, gallery preview, pending privacy, rejection, approval, XP and persistent cover')
+   console.log('PASS camera-only light correction, cancel, unmodified gallery preview, pending privacy, rejection, approval, XP and persistent cover')
   }catch(e){console.error(errors,await first.locator('main').innerText().then(x=>x.slice(0,320)));throw e}
  }finally{if(browser)await browser.close();app.close()}
 }
