@@ -738,7 +738,9 @@ function surface(parent,mat,count,segments=128){
  // bend angle and centre offset for a tube following a curved centreline.
  obj.reshape=rows=>{
   for(let i=0;i<count;i++){
-   const [r,y,t=0,bend=0,x=0]=rows[i],c=Math.cos(bend),s=Math.sin(bend);
+   // WebKit can fail to destructure mixed-length rings in this hot loop.
+   const row=rows[i],r=row[0],y=row[1],t=row[2]??0,bend=row[3]??0,x=row[4]??0;
+   const c=Math.cos(bend),s=Math.sin(bend);
    const p=rows[Math.max(0,i-1)],q=rows[Math.min(count-1,i+1)];
    let dr=q[0]-p[0],dy=(q[1]-p[1])*c+((q[4]||0)-(p[4]||0))*s;
    const length=Math.hypot(dr,dy)||1;dr/=length;dy/=length;
