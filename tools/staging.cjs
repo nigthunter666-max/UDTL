@@ -2,7 +2,8 @@
 'use strict';
 const fs=require('node:fs');
 const http=require('node:http');
-const {gzipSync}=require('node:zlib');
+const {createHash}=require('node:crypto');
+const {gzipSync,brotliCompressSync,constants}=require('node:zlib');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const installDemo=require('./build-demo.cjs');
@@ -118,11 +119,14 @@ function stageHTML(original,drawLabel,revision){
  return html
 }
 
-function acceptsGzip(header=''){
- return header.split(',').some(item=>{
-  const match=item.trim().match(/^gzip(?:\s*;\s*q=([\d.]+))?$/i);
-  return match&&Number(match[1]??1)>0
- })
+function encoding(header=''){
+ const weights={br:0,gzip:0};
+ for(const item of header.toLowerCase().split(',')){
+  const match=item.trim().match(/^(gzip|br)(?:\s*;\s*q=([\d.]+))?$/);
+  if(match)weights[match[1]]=Number(match[2]??1)
+ }
+ if(weights.br>0&&weights.br>=weights.gzip)return 'br';
+ return weights.gzip>0?'gzip':null
 }
 
 async function createStage(){
@@ -137,6 +141,9 @@ async function createStage(){
  // Immutable snapshot. A partial edit on disk cannot mix two builds.
  const html=stageHTML(read('index.html').toString(),fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
+ for(const [,file] of html.matchAll(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g)){
+  assets.set('/'+file,read(file))
+ }
  assets.set('/_stage/mango.png',read('tests/fixtures/ean13.png'));
  assets.set('/_stage/latte.png',read('tests/fixtures/ean8.png'));
  const manifest=JSON.parse(read('manifest.webmanifest'));
@@ -152,11 +159,18 @@ async function createStage(){
   assets.set('/'+name,read(name))
  }
  assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
- // Compress immutable launch assets once per snapshot. Session responses
- // are never included in the compressed asset cache.
- const gzip=new Map();
- for(const url of ['/','/workshop/three.min.js','/workshop/studio.js'])gzip.set(url,gzipSync(assets.get(url)));
- gzip.set('/index.html',gzip.get('/'));
+ // Revalidate the shared shell on every visit. No session data or API
+ // responses are part of this snapshot. Encodings share a weak validator.
+ const launch=new Map();
+ for(const url of ['/','/workshop/three.min.js','/workshop/studio.js']){
+  const input=assets.get(url);
+  launch.set(url,{
+   etag:'W/"'+createHash('sha256').update(input).digest('hex')+'"',
+   gzip:gzipSync(input),
+   br:brotliCompressSync(input,{params:{[constants.BROTLI_PARAM_QUALITY]:9}})
+  })
+ }
+ launch.set('/index.html',launch.get('/'));
  const sessions=new Map();
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
@@ -172,12 +186,22 @@ async function createStage(){
    if(req.method==='GET'||req.method==='HEAD'){
     if(!assets.has(url))return end(404);
     let value=assets.get(url);
-    if(gzip.has(url)){
+    const asset=launch.get(url);
+    if(asset){
      res.setHeader('Vary','Accept-Encoding');
-     if(acceptsGzip(req.headers['accept-encoding'])){
-      res.setHeader('Content-Encoding','gzip');
-      value=gzip.get(url)
+     res.setHeader('Cache-Control','private, no-cache');
+     res.setHeader('ETag',asset.etag);
+     const tags=(req.headers['if-none-match']||'').split(',').map(tag=>tag.trim().replace(/^W\//,''));
+     if(tags.includes('*')||tags.includes(asset.etag.slice(2))){
+      res.writeHead(304);return res.end()
      }
+     const format=encoding(req.headers['accept-encoding']);
+     if(format){
+      res.setHeader('Content-Encoding',format);
+      value=asset[format]
+     }
+    }else if(url.startsWith('/art/ratings/')){
+     res.setHeader('Cache-Control','private, max-age=31536000, immutable')
     }
     res.setHeader('Content-Length',Buffer.byteLength(value));
     return end(200,value,url==='/'?types['.html']:url==='/_stage/health'?'application/json':types[path.extname(url)]||'application/octet-stream')

@@ -284,6 +284,8 @@ const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
 notices.push(workshop('LICENSE-three').toString());
 const args=process.argv.slice(2),xpExample=args.includes('--xp'),postExample=args.includes('--post');
 const html=input
+ .replace(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g,
+  (_,file)=>'xlink:href="data:image/png;base64,'+fs.readFileSync(path.join(__dirname,'..',file)).toString('base64')+'"')
  .replace(/<script src="\.\/media\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','media.js'),'utf8')+'</script>')
  .replace(/<script src="\.\/experience\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','experience.js'),'utf8')+'</script>')
  .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")

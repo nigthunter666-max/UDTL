@@ -19,6 +19,20 @@ async function run(){
   const plain=await fetch(url+'/index.html',{headers:{'accept-encoding':'gzip;q=0, identity'}});
   assert.equal(plain.headers.get('content-encoding'),null);
   assert.equal(await plain.text(),html);
+  const compressed=await fetch(url,{headers:{'accept-encoding':'gzip, br'}});
+  assert.equal(compressed.headers.get('content-encoding'),'br');
+  assert.equal(await compressed.text(),html);
+  assert.equal(response.headers.get('cache-control'),'private, no-cache');
+  const etag=response.headers.get('etag');
+  assert.ok(etag);
+  const same=await fetch(url,{headers:{'if-none-match':etag}});
+  assert.equal(same.status,304);
+  assert.equal(await same.text(),'');
+  const changed=await fetch(url,{headers:{'if-none-match':'"previous"','accept-encoding':'br;q=0, gzip'}});
+  assert.equal(changed.status,200);
+  assert.equal(changed.headers.get('content-encoding'),'gzip');
+  assert.equal(await changed.text(),html);
+  assert.equal((await fetch(url+'/_stage/health')).headers.get('cache-control'),'private, no-store');
   // A slow external script must not stop the parser between the splash
   // timer and the entry point. The 3D pair may still download in parallel.
   assert.doesNotMatch(html,/<script src=|<link rel="preload"[^>]+as="script"/);
@@ -81,7 +95,14 @@ async function run(){
   await embedded.click('[data-cat="Кофе"]');await embedded.waitForSelector('.tile');
   await embedded.close();
   console.log('PASS embedded launch without storage, randomUUID or replies to optional startup requests');
-  const first=await visit(375);
+  const art=new Set();
+  const first=await visit(375,p=>{
+   p.on('request',req=>{if(req.url().startsWith(url+'/art/ratings/'))art.add(req.url())});
+   p.on('response',resp=>{
+    if(resp.request().method()==='POST'&&resp.headers()['cache-control']!=='private, no-store')errors.push('Cacheable API response')
+   })
+  });
+  assert.equal(art.size,0,'The splash and the ranking do not need editor graphics');
   const lookups=[];
   first.on('request',req=>{
    if(req.url()===url+'/_stage/fn'&&req.postDataJSON().name==='drink-barcode')lookups.push(req.postDataJSON().args.op)
@@ -173,6 +194,11 @@ async function run(){
   await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).click();
   await require('./scan.cjs').edit(first,{tasteRequired:false});
+  const parts=await first.locator('#mood-face image').evaluateAll(nodes=>Promise.all(nodes.map(async node=>{
+   const img=new Image();img.src=node.href.baseVal;await img.decode();return img.src
+  })));
+  assert.equal(new Set(parts).size,6);
+  assert.deepEqual(new Set(parts),art);
   await first.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth>0);
   if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/edit.png'});
   assert.equal(await first.locator('#tier-reward span,#review-reward:visible').count(),0);

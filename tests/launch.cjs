@@ -25,13 +25,18 @@ function mock(mode){
      return {data:null}
     }
     if(name==='udtl_social35')return {data:{id:'123456789',items:[]}};
+    if(mode==='blocked-photo'&&op==='photo'){
+     window.photoStarted=true;
+     return new Promise(()=>{})
+    }
     if(op==='get'){
      window.reads=(window.reads||0)+1;
      if(mode==='recover'&&window.reads===1)return {error:{message:'unavailable'}};
      if(mode==='timeout'&&window.reads===1)await new Promise(resolve=>window.release=resolve);
      if(mode==='slow')await new Promise(resolve=>window.release=resolve);
      if(mode==='error')return {error:{message:'unavailable'}};
-     return {data:{entries20:[],identity:{nick:'Ира'},archive:[]}}
+     const entries20=mode==='blocked-photo'?[{cat:'Чай',name:'Зелёный чай',grade:'A',author:'self',image:'1'.repeat(36),at:20}]:[];
+     return {data:{entries20,identity:{nick:'Ира'},archive:[]}}
     }
     throw Error('Unexpected request')
    }
@@ -147,6 +152,17 @@ async function timeline(browser,width,height){
  if(top)assert.equal((await page.locator('header').boundingBox()).y,top);
  await page.close();
  console.log('PASS',width,height,'slow start, fill, splash, full coverage, wave and release')
+}
+async function blockedPhoto(browser){
+ const page=await open(browser,'blocked-photo');
+ // Time stays frozen. Neither a photo nor a fallback timer can release the splash.
+ await mounted(page);
+ await page.waitForFunction(()=>window.photoStarted,null,{polling:50});
+ assert.equal(await page.locator('#launch [role=status]').textContent(),'Рейтинг готов');
+ await page.clock.runFor(2100);
+ await done(page);
+ await page.close();
+ console.log('PASS the wave starts while a photo request is still blocked')
 }
 async function repeatLaunch(browser){
  const page=await open(browser,'normal');
@@ -404,6 +420,7 @@ async function exits(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await blockedPhoto(browser);
   await repeatLaunch(browser);
   await recovery(browser);
   await safeArea(browser);

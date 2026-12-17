@@ -125,6 +125,8 @@ async function openPage(browser,width,rows) {
   // WebKit also intercepts local blob: URLs used to decode a selected photo.
   await page.route(/^https?:/,r=>{
     const url=new URL(r.request().url());
+    if(url.origin==='https://udtl.test'&&/^\/art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png$/.test(url.pathname))
+      return r.fulfill({path:path.join(root,url.pathname),contentType:'image/png'});
     if(url.origin==='https://udtl.test'&&/^\/workshop\/(three\.min\.js|studio\.js|badges\.js)$/.test(url.pathname))
     return r.fulfill({path:path.join(__dirname,'..',url.pathname)});
     if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
