@@ -21,6 +21,13 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   const {alert,record,activity}=hub;
   const start=Date.now();
   let remind=room.activityDemo&&owner;
+  const preferences={};
+  const rivals=room.activityDemo?[{name:'Мира',pair:'1'},{name:'Алиса',pair:'2'},{name:'Лев',pair:'3'}]:[];
+  const games=room.activityDemo?[
+   {id:'aaaa0000-0000-0000-0000-000000000001',pair:'1',sent:false,days:1,phase:'pending',end:new Date(start+22*3600000)},
+   {id:'2',pair:'2',sent:true,days:3,phase:'active',my:225,their:165,end:new Date(start+82000000)},
+   {id:'3',pair:'3',sent:true,days:7,phase:'done',my:835,their:720,end:new Date(start-86400000)}
+  ]:[];
   let pin=room.medallist?50:0,prism=!!room.medallist;
   const awards=new Map([[1,25],[5,50],[10,100],[25,250],[50,500]]);
   function stats(){
@@ -37,7 +44,24 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
     if(typeof args.remind==='boolean')remind=args.remind;
     return {data:{enabled:remind}}
    }
-   if(name==='udtl_competitions96'){
+   if(name==='udtl_preferences97'){
+    if(args.kind)preferences[args.kind]=args.enabled;
+    return {data:{flags:preferences}}
+   }
+   if(name==='udtl_duels97'){
+    const {op,payload:q}=args,now=Date.now();
+    const m=games.find(x=>x.id===q.id);
+    if(op==='challenge'&&rivals.some(x=>x.pair===q.pair)){
+     if(games.some(x=>x.pair===q.pair&&x.phase!=='done'))return {data:{error:'duplicate'}};
+     games.unshift({id:require('node:crypto').randomUUID(),pair:q.pair,sent:true,days:q.days,phase:'pending',end:new Date(now+86400000)})
+    }
+    if(m&&m.phase==='pending'){
+     if(op==='accept'&&!m.sent)Object.assign(m,{phase:'active',my:0,their:0,end:new Date(now+m.days*86400000)});
+     if((op==='cancel'&&m.sent)||(op==='decline'&&!m.sent))games.splice(games.indexOf(m),1)
+    }
+    return {data:{matches:games,friends:rivals,now:new Date(now),result:op}}
+   }
+   if(name==='udtl_competitions97'||name==='udtl_competitions96'){
     const today=Math.floor((Date.now()+10800000)/86400000),monday=today-(today+3)%7;
     const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
     const demo=room.activityDemo,day=today-monday;
@@ -47,7 +71,17 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
     if(demo)people.push({name:'Мира',day:60,week:day?360:60},{name:'Алиса',day:95,week:day?170:95});
     for(const p of people)for(const k of ['day','week'])p[k+'Rank']=1+people.filter(q=>q[k]>p[k]).length;
     const last=demo?{start:iso(monday-7),rank:1,members:3,days:5,drinks:11,reviews:7,photos:2,xp:835,bars:[100,165,0,270,120,0,180]}:null;
-    return {data:{date:iso(today),people,wins:last?[last.start]:[],last,summary:{
+    const monthStart=new Date(today*86400000);monthStart.setUTCDate(1);
+    const first=+monthStart/86400000;
+    const monthly=(d,end)=>{
+     const bars=Array.from({length:end-d+1},(_,i)=>demo?[120,140,0,295,75,0,80,30,220,170,135,0,445][i%13]:0);
+     return {start:iso(d),bars,xp:bars.reduce((a,b)=>a+b,0),rank:1,members:demo?3:0,favorite:demo?'Чай':null,
+      days:bars.filter(Boolean).length,drinks:demo?23:0,reviews:demo?13:0,photos:demo?3:0}
+    };
+    const month=monthly(first,today);monthStart.setUTCMonth(monthStart.getUTCMonth()-1);
+    const previousMonth=demo?monthly(+monthStart/86400000,first-1):null;
+    people.forEach((p,i)=>{p.month=month.xp-i*30;p.monthRank=i+1;p.monthShift=[1,-1,0][i];p.weekShift=[1,-1,0][i];p.dayShift=[0,-1,1][i]});
+    return {data:{date:iso(today),people,month,previousMonth,monthWins:demo?[previousMonth.start]:[],wins:last?[last.start]:[],last,summary:{
      start:iso(monday),rank:people[0].weekRank,members:people.filter(p=>p.week).length,days,drinks:days,reviews:days,photos:0,xp:week,bars
     }}}
    }

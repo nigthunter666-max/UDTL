@@ -17,7 +17,7 @@ const {createStage}=require('../tools/staging.cjs');
   await p.route(/^https?:/,async r=>{
    const url=new URL(r.request().url());
    if(url.origin!==host){errors.push('outbound');return r.abort()}
-   if(fail&&url.pathname.endsWith('/rpc')&&r.request().postData().includes('udtl_competitions96'))return r.abort();
+   if(fail&&url.pathname.endsWith('/rpc')&&r.request().postData().includes('udtl_competitions97'))return r.abort();
    return r.continue()
   });
   const click=s=>p.locator(s).first().click(),tab=n=>click('.daily-tabs button:nth-child('+n+')');
@@ -45,7 +45,7 @@ const {createStage}=require('../tools/staging.cjs');
   await toggle.click();await p.waitForSelector('.daily-log input:enabled:checked');
   await tab(2);await p.waitForSelector('.race-list li.mine');
   assert.equal(await p.locator('.race-list li').count(),3);
-  await click('.period button:last-child');await check('race');
+  await click('.period button:nth-child(2)');await check('race');
   await click('.champion-btn');await p.waitForSelector('.award-stage canvas');await check('trophy');
   await click('.award-dialog .dismiss');await tab(3);await p.waitForSelector('.replay-crown');
   await check('summary');
@@ -61,7 +61,7 @@ const {createStage}=require('../tools/staging.cjs');
   await p.waitForSelector('.feed-card .feed-rating');
   assert.equal(await p.locator('#daily-body').count(),0);
   await p.goto(host+'/index.html?#week');await p.locator('#launch').waitFor({state:'detached'});await p.waitForSelector('.week-story');
-  await click('.period button:last-child');await p.waitForSelector('text=Пока нет итогов');
+  await click('.period button:nth-child(2)');await p.waitForSelector('text=Пока нет итогов');
   await tab(1);await p.waitForSelector('.daily-log input:enabled');assert(!await toggle.isChecked());
   assert.deepEqual(errors,[]);
   console.log('PASS '+(small?'WebKit reduced motion 320':'Chromium touch 390')+' activity, reminders, repeat navigation, rankings, medals, sharing and errors')

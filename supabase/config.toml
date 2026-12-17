@@ -31,3 +31,7 @@ verify_jwt = false
 [functions.udtl-streaks]
 # The minute job authenticates with a private Vault key, never a user's JWT.
 verify_jwt = false
+
+[functions.udtl-rivals]
+# Cron authenticates with the existing Vault credential inside the handler.
+verify_jwt = false

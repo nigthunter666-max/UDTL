@@ -37,5 +37,6 @@ module.exports=async({db,sql,as,one})=>{
  assert.deepEqual(my.wins,[w]);assert.equal(my.people.length,1);
  await as(c);assert.deepEqual((await one("select public.udtl_competitions96() x")).wins,[]);
  await db.exec('reset role');
+ await require('./rivals-db.cjs')({db,sql,as,one});
  console.log('PASS daily, weekly, freeze, tie, real ratings, awards, archives, revoke friendship and no solitary wins')
 }

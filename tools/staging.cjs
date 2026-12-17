@@ -17,7 +17,7 @@ function browserClient(drawLabel){
  const activityDemo=new URLSearchParams(location.search).get('demo')==='activity';
  const discovery=new URLSearchParams(location.search).get('demo')==='discovery';
  const medallist=new URLSearchParams(location.search).get('demo')==='medals';
- const key='udtl-test-session-0960'+(activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-0970'+(activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
