@@ -11,7 +11,8 @@ async function run(){
  try{
   const unexpected=[],errors=[];
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  async function visit(width){
+  const member=url+'/?as=participant';
+  async function visit(width,entry=url){
    const p=await browser.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
    p.setDefaultTimeout(12000);
    await p.route(/^https?:/,r=>{
@@ -23,7 +24,7 @@ async function run(){
    p.on('response',resp=>{if(resp.status()>=400)errors.push([resp.url(),resp.status()])});
    p.on('pageerror',err=>errors.push(err.message));
    p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,200))});
-   await p.goto(url);await p.locator('#launch').waitFor({state:'detached'});
+   await p.goto(entry);await p.locator('#launch').waitFor({state:'detached'});
    await p.waitForSelector('[data-overview]');
    assert.equal(await p.innerText('#stage-mark'),'ТЕСТ');
    assert(await p.locator('#stage-mark').isVisible());
@@ -65,7 +66,36 @@ async function run(){
   assert.equal(await beam.evaluate(e=>e.getAnimations()[0]?.playState),'running');
   await live.close();
   console.log('PASS scanner animation, pause, reduced motion and track shutdown on recognition');
-  const first=await visit(360);
+  const shot='tests/fixtures/catalogue/4600494223013.jpg';
+  const owner=await visit(320);
+  await owner.click('nav [data-tab="2"]');await owner.click('.scan-start .scan-button');
+  await owner.setInputFiles('#scan-photo','tests/fixtures/4680232932629.png');
+  await owner.click('.product-card .cover-invite button');
+  await owner.setInputFiles('#cover-gallery',shot);
+  await owner.waitForSelector('.publish-cover');
+  assert.equal(await owner.innerText('.publish-cover'),'Опубликовать фото');
+  assert.match(await owner.innerText('#cover-dialog small'),/сразу увидят/);
+  assert(await owner.locator('#cover-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  const photo=await owner.getAttribute('#cover-dialog img','src');
+  if(process.env.CAPTURE)await owner.screenshot({path:process.env.CAPTURE+'/owner-preview.png'});
+  const submissions=[];
+  owner.on('request',req=>{
+   if(req.url()===url+'/_stage/fn'&&req.postDataJSON().args.op==='submit_cover')submissions.push(req.postDataJSON().args)
+  });
+  await owner.locator('.publish-cover').evaluate(b=>{b.click();b.click()});
+  await owner.getByText('Фото участника UDTL').waitFor();
+  assert.equal(await owner.getAttribute('.product-card img','src'),photo);
+  assert.equal(await owner.locator('.cover-invite').count(),0);
+  assert.equal(submissions.length,1);
+  assert.deepEqual(Object.keys(submissions[0]).sort(),['code','op','photo']);
+  if(process.env.CAPTURE)await owner.screenshot({path:process.env.CAPTURE+'/owner-published.png'});
+  await owner.click('nav [data-tab="3"]');await owner.click('#xp-profile');await owner.click('#xp-ledger summary');
+  assert.match(await owner.innerText('#xp-ledger'),/Фото для каталога/);
+  await owner.click('nav [data-tab="3"]');await owner.click('#cover-queue');
+  await owner.getByText(/Нет фото на проверке/).waitFor();
+  await owner.close();
+  console.log('PASS immediate owner photo, one request, updated XP and empty moderation queue');
+  const first=await visit(360,member);
   try{
    const sends=[],images=[];
    first.on('request',req=>{
@@ -81,7 +111,6 @@ async function run(){
    await first.fill('#body','Черновик');await first.click('.cover-invite button');
    assert.equal(await first.getAttribute('#cover-camera','capture'),'environment');
    assert.equal(await first.getAttribute('#cover-gallery','capture'),null);
-   const shot='tests/fixtures/catalogue/4600494223013.jpg';
    const control=first.getByRole('switch',{name:'Коррекция света'}),preview=first.locator('#cover-dialog img');
    assert(await control.isHidden());
    const camera=async()=>{
@@ -136,15 +165,18 @@ async function run(){
    assert.deepEqual(images,[original]);
    assert.equal(await first.getAttribute('.drink-main img','src'),before);
    const reopen=async()=>{
-    await first.reload();await first.locator('#launch').waitFor({state:'detached'});
+    await first.goto(member);await first.locator('#launch').waitFor({state:'detached'});
     await first.locator('[data-cat]').filter({hasText:'Энергетики'}).first().click();await tile.click()
    };
    await reopen();await first.waitForSelector('.cover-invite.pending');
    assert.equal(await first.locator('.cover-invite button').count(),0);
    if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/pending.png'});
-   await first.click('nav [data-tab="3"]');await first.click('#xp-profile');await first.click('#xp-ledger summary');
+   await first.click('nav [data-tab="3"]');
+   assert.equal(await first.locator('#cover-queue').count(),0);
+   await first.click('#xp-profile');await first.click('#xp-ledger summary');
    assert.doesNotMatch(await first.innerText('#xp-ledger'),/Фото для каталога/);
    const review=async action=>{
+    await first.goto(url);await first.locator('#launch').waitFor({state:'detached'});
     await first.click('nav [data-tab="3"]');await first.click('#cover-queue');
     await first.waitForSelector('#cover-list img');
     assert.match(await first.innerText('#cover-list'),/Лайм-юдзу/i);

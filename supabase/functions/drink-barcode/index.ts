@@ -108,7 +108,7 @@ Deno.serve(async req=>{
         return response(400,{error:'request'});
       const {data,error}=await service.rpc('udtl_review_cover',{reviewer:actor,decision,request_id:id});
       if(error)throw error;
-      if(decision==='queue'){
+      if(decision==='queue'&&!data.error){
         for(const row of data.items){
           const drink=await seededProduct(row.code);
           row.name=drink?.name;row.cat=drink?.cat

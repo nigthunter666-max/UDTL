@@ -12,13 +12,16 @@ module.exports=async function stageCatalogue(){
   const bytes=fs.readFileSync(path.join(__dirname,'../tests/fixtures/catalogue',code+'.jpg'));
   samples.set(gtin(code),await encodePhoto(archiveJPEG(code,bytes)))
  }
- function session(client){
-  const covers=new Map(),proposals=new Map();
+ function session(client,{covers,proposals},owner){
+  function stats(){
+   const photoCount=[...covers.values()].filter(row=>row.owner===owner).length;
+   return {coverOwner:owner,photoCount,xpBonus:photoCount*50}
+  }
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
-   if(name==='udtl_read_cover')return {data:{image:covers.get(args.gtin)||null,pending:proposals.has(args.gtin)}};
+   if(name==='udtl_read_cover')return {data:{image:covers.get(args.gtin)?.image||null,pending:!owner&&proposals.has(args.gtin)}};
    const response=await rpc(name,args);
-   if(response.data?.entries20)Object.assign(response.data,{photoCount:covers.size,xpBonus:covers.size*50});
+   if(response.data?.entries20)Object.assign(response.data,{mod:owner},stats());
    return response
   };
   const mem=new Map();
@@ -46,7 +49,7 @@ module.exports=async function stageCatalogue(){
    }
    if(op==='list')return [...unknown.values()].sort((a,b)=>b.hits-a.hits||b.minute.localeCompare(a.minute)||a.code.localeCompare(b.code)).slice(page*20,page*20+21)
   });
-  const context={offline:true,actor:'staging-user',isModerator:async()=>true,misses};
+  const context={offline:true,actor:'staging-user',isModerator:async()=>owner,misses};
   return async(name,args)=>{
    if(name==='publish-rating'&&args.entry){
     const {entry,image}=args;
@@ -66,7 +69,6 @@ module.exports=async function stageCatalogue(){
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image:preview},catalog_photo:true})}
    }
    if(name!=='drink-barcode')return client.functions.invoke(name,{body:args});
-   // A separate simulated reviewer handles the current sandbox's proposals.
    if(['cover_queue','approve_cover','reject_cover'].includes(args.op)){
     if(!await context.isModerator())return {data:{error:'forbidden'}};
     if(args.op==='cover_queue')return {data:{items:[...proposals.values()].slice(0,5)}};
@@ -74,7 +76,7 @@ module.exports=async function stageCatalogue(){
     if(!row)return {data:{error:'changed'}};
     proposals.delete(row.code);
     if(args.op==='reject_cover')return {data:{status:'rejected'}};
-    covers.set(row.code,row.image);
+    covers.set(row.code,{image:row.image,owner:false});
     return {data:{status:'approved'}}
    }
    if(['status','suggest','queue','approve','reject','misses'].includes(args.op))return {data:await resolveCode(args,store,context)};
@@ -84,11 +86,18 @@ module.exports=async function stageCatalogue(){
    if(args.op==='submit_cover'||args.op==='contribute'){
     const drink=await seededProduct(code);
     if(!drink?.art||!args.photo?.startsWith('/9j/')||args.photo.length>145000)return {data:{error:'photo'}};
-    if(covers.has(code))return {data:{error:'filled'}};
-    if(proposals.has(code))return {data:{status:'pending'}};
-    if(proposals.size>=5)return {data:{error:'limit'}};
-    if([...covers.values()].includes(args.photo)||[...proposals.values()].some(p=>p.image===args.photo))
+    const saved=covers.get(code);
+    if(owner&&saved?.owner&&saved.image===args.photo)
+     return {data:{status:'published',image:saved.image,points:0,...stats()}};
+    if(saved)return {data:{error:'filled'}};
+    if(!owner&&proposals.has(code))return {data:{status:'pending'}};
+    if(!owner&&proposals.size>=5)return {data:{error:'limit'}};
+    if([...covers.values(),...proposals.values()].some(p=>p.image===args.photo))
      return {data:{error:'duplicate'}};
+    if(owner){
+     covers.set(code,{image:args.photo,owner});proposals.delete(code);
+     return {data:{status:'published',image:args.photo,points:50,...stats()}}
+    }
     proposals.set(code,{code,id:crypto.randomUUID(),image:args.photo,name:drink.name,cat:drink.cat});
     return {data:{status:'pending'}}
    }

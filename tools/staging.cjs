@@ -29,6 +29,7 @@ function browserClient(drawLabel){
   return fresh
  }
  const session=testSession();
+ const role=new URLSearchParams(location.search).get('as')==='participant'?'participant':'owner';
  async function request(op,name,args,signal,timeout){
   // The live SDK enforces invoke timeouts. Without them an optional sync
   // or duplicate lookup can hold the rating screen indefinitely.
@@ -41,7 +42,7 @@ function browserClient(drawLabel){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -51,12 +52,12 @@ function browserClient(drawLabel){
   }
  }
  window.supabase={createClient:()=>({
-  auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'staging-user'}}}}),
+  auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:role==='owner'?'staging-user':'staging-participant'}}}}),
    async signOut(){
     await request('reset');
     try{for(const k of Object.keys(localStorage))if(k.startsWith('udtl-'))localStorage.removeItem(k)}catch{}
     try{sessionStorage.removeItem(key)}catch{}
-    try{indexedDB.deleteDatabase('udtl-drafts-v1:staging-user')}catch{}
+    for(const id of ['staging-user','staging-participant'])try{indexedDB.deleteDatabase('udtl-drafts-v1:'+id)}catch{}
     return {}
    }},
   functions:{async invoke(name,options){
@@ -217,10 +218,16 @@ async function createStage(){
    for(const [key,item] of sessions)if(now-item.last>8*3600000)sessions.delete(key);
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    const client=fixture().supabase.createClient();
-    sessions.set(id,{client,invoke:catalogue.session(client),last:now})
+    sessions.set(id,{covers:new Map(),proposals:new Map(),last:now})
    }
-   const item=sessions.get(id);item.last=now;
+   // Only the two test roles in this browser share a photo queue and published covers.
+   const sandbox=sessions.get(id);sandbox.last=now;
+   const role=req.headers['x-udtl-test-role']==='participant'?'participant':'owner';
+   if(!sandbox[role]){
+    const client=fixture().supabase.createClient();
+    sandbox[role]={client,invoke:catalogue.session(client,sandbox,role==='owner')}
+   }
+   const item=sandbox[role];
    const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}
