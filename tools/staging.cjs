@@ -145,8 +145,8 @@ function encoding(header=''){
  return weights.gzip>0?'gzip':null
 }
 
-async function createStage(){
- const catalogue=await require('./staging-catalogue.cjs')();
+async function createStage(options){
+ const catalogue=await require('./staging-catalogue.cjs')(options);
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();

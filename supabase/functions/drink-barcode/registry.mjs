@@ -3,14 +3,14 @@ import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.mjs';
 import {encodePhoto,storedPhoto} from './photos.mjs';
 import {catalogueRequest} from './requests.mjs';
-import {gtin,identify,photoURL,archiveURL} from './product.mjs';
+import {gtin,identify,photoURL,archiveURL,byCategory} from './product.mjs';
 export {catalogueRevision,seededProduct};
 export {trackMisses} from './misses.mjs';
 export {gtin, identify} from './product.mjs';
 const fields='code,product_name_ru,product_name,product_name_en,generic_name,brands,quantity,categories_tags,flavors,flavors_tags,image_front_url,image_front_small_url';
 const headers={'User-Agent':'UDTL/0.84 (https://github.com/nigthunter666-max/UDTL)'};
-async function request(url,limit,photo=false){
-  const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(6500)});
+async function request(url,limit,photo=false,signal=AbortSignal.timeout(6500)){
+  const res=await fetch(url,{headers,redirect:'error',signal});
   if(res.status===404)return null;
   if(!res.ok||!res.body)throw Error('catalogue');
   if(photo&&!res.headers.get('content-type')?.toLowerCase().startsWith('image/jpeg'))return null;
@@ -28,11 +28,14 @@ async function request(url,limit,photo=false){
   }
   return out.subarray(0,length)
 }
-async function photo(url){
+async function photo(url,signal){
   if(!photoURL(url))return null;
-  return encodePhoto(await request(url,115000,true))
+  let bytes;
+  try{bytes=await request(url,115000,true,signal)}
+  catch{return {error:'photo_unavailable'}}
+  return encodePhoto(bytes)
 }
-async function download(drink){
+async function download(drink,signal){
   if(drink.art)return encodePhoto(illustrationJPEG(drink));
   const label=drink.label||drink.off;
   const bundled=packagedPhoto(label);
@@ -43,17 +46,19 @@ async function download(drink){
   const archive=archiveURL(label,drink.raw);
   if(archive){
     // Both endpoints are controlled by OFF. Never use a caller-provided URL.
-    const bytes=await request(archive,115000,true).catch(()=>null);
+    const bytes=await request(archive,115000,true,signal).catch(()=>null);
     const image=await encodePhoto(archiveJPEG(label,bytes));
     if(image&&(!drink.sha||drink.sha===image.sha))return image
   }
   if(!drink.url)return null;
-  let image;
-  try{image=await photo(drink.url)}
-  catch(e){if(drink.sha||!drink.url.endsWith('.400.jpg'))throw e}
-  if(!image&&!drink.sha&&drink.url.endsWith('.400.jpg')){
-    drink.url=drink.url.replace('.400.jpg','.200.jpg');
-    image=await photo(drink.url)
+  // Both sizes use the same host. Don't restart the timeout after a stall.
+  if(signal.aborted)return {error:'photo_unavailable'};
+  const image=await photo(drink.url,signal);
+  if((!image||image.error)&&!signal.aborted&&!drink.sha&&drink.url.endsWith('.400.jpg')){
+    const small=drink.url.replace('.400.jpg','.200.jpg');
+    const retry=await photo(small,signal);
+    if(retry?.sha)drink.url=small;
+    return retry??image
   }
   return image
 }
@@ -63,6 +68,23 @@ function visible(drink){
   if(udtl)return {name,cat,udtl,...(drink.label?{label:drink.label}:{})};
   return off?{name,cat,flavour:catalogueText(flavour),off}:{name,cat}
 }
+async function liveProduct(code,signal){
+  const number=code.startsWith('000000')?code.slice(-8):code.startsWith('0')?code.slice(1):code;
+  const raw=await request('https://world.openfoodfacts.org/api/v2/product/'+number+'.json?fields='+fields,250000,false,signal);
+  if(!raw)return {error:'not_found'};
+  const data=JSON.parse(new TextDecoder().decode(raw));
+  if(data.status===0)return {error:'not_found'};
+  if(data.status!==1||gtin(data.product?.code)!==code)throw Error('catalogue');
+  return identify(data.product,code,true)
+}
+async function cachedPhoto(store,sha){
+  if(!store.files||!sha)return null;
+  const cached=await store.files.read('photos/'+sha+'.json').catch(()=>null);
+  return cached?storedPhoto(cached.image,sha):null
+}
+// One immutable secondary pin binds the other rendition to the same GTIN
+// and primary digest. Old drafts remain valid after the photo recovers.
+const alternate=(code,drink)=>'alternates/'+code+'/'+drink.sha+'.json';
 // Misses are telemetry, never a prerequisite for scanning or moderation.
 async function note(context,method,code,reason){
   if(!context?.misses)return;
@@ -91,45 +113,74 @@ export async function resolveCode(input,store,context) {
   let drink=await store.read(path);
   if(input.op==='link'&&!drink)return {error:'scan_required'};
   if(input.op!=='product'||(drink&&!drink.off&&!drink.udtl))return {drink:visible(drink)};
-  let image;
-  if(drink?.sha&&store.files){
-    const cached=await store.files.read('photos/'+drink.sha+'.json').catch(()=>null);
-    if(cached)image=await storedPhoto(cached.image,drink.sha);
-    if(image)return {drink:visible(drink),image:image.image}
-  }
-  if(drink?.udtl&&!drink.label&&!drink.art)return {error:'no_photo'};
   const fresh=!drink;
   if(fresh)drink=await seededProduct(code);
   const unknown=!drink;
-  if(context?.offline&&drink&&!drink.art)return {error:'no_photo'};
-  async function miss(error){
-    if(unknown)await note(context,'report',code,error);
-    return {error}
-  }
-  if(fresh&&drink){
-    image=await download(drink);
-    // A stale export can reference a removed revision. Retry from live metadata.
-    if(!image&&!context?.offline)drink=null
-  }
-  if(!drink){
-    // A temporary outage in the proposals bucket must not block live lookups.
+  if(unknown){
     if(context&&store.files&&await store.files.read('pending/'+code+'.json').catch(()=>null))return {error:'pending'};
-    if(context?.offline)return miss('not_found');
-    const number=code.startsWith('000000')?code.slice(-8):code.startsWith('0')?code.slice(1):code;
-    const raw=await request('https://world.openfoodfacts.org/api/v2/product/'+number+'.json?fields='+fields,250000);
-    if(!raw)return miss('not_found');
-    const data=JSON.parse(new TextDecoder().decode(raw));
-    if(data.status===0)return miss('not_found');
-    if(data.status!==1||gtin(data.product?.code)!==code)throw Error('catalogue');
-    drink=identify(data.product,code);
-    if(drink.error)return miss(drink.error)
+    drink=context?.offline?{error:'not_found'}:await liveProduct(code);
+    if(drink.error){
+      await note(context,'report',code,drink.error);
+      return drink
+    }
   }
-  image??=await download(drink);
-  if(!image)return miss('no_photo');
-  if(!drink.sha)drink=await store.insert(path,{...drink,sha:image.sha});
-  if(drink.sha!==image.sha)return {error:'changed'};
+  return product(drink,code,store,context,unknown)
+}
+
+async function product(drink,code,store,context,unknown=false){
+  const path='codes/'+code+'.json';
+  const pinned=drink.sha;
+  // Never reuse a seller's photo or an illustration from another package.
+  if(gtin(drink.udtl||drink.off)!==code)return {error:'changed'};
+  const previous=drink.temporary?await store.read(alternate(code,drink)).catch(()=>null):null;
+  const real=drink.temporary?previous?.sha:pinned;
+  const cached=await cachedPhoto(store,real);
+  if(cached)return {drink:visible(drink),image:cached.image};
+  if(drink.udtl&&!drink.label&&!drink.art)return {error:'no_photo'};
+
+  // The deadline covers both sizes, the archive, and a possible stale
+  // revision check. A verified product never depends on a working CDN.
+  const signal=AbortSignal.timeout(3200);
+  const source={...drink,sha:real};
+  let image;
+  if(!context?.offline||source.art){
+    image=await download(source,signal);
+    if(!image&&!signal.aborted&&!real&&!source.art&&!unknown&&!source.label){
+      const live=await liveProduct(code,signal).catch(()=>null);
+      if(live?.url&&live.url!==source.url&&!signal.aborted){
+        // A refresh may not change an existing registry binding.
+        if(!pinned)drink=live;
+        if(!pinned||live.cat===drink.cat&&live.name===drink.name){
+          source.url=live.url;
+          image=await download(source,signal)
+        }
+      }
+    }
+  }
+  const temporary=!image?.sha||(!drink.art&&context?.validatePhoto?.(image.image)===false);
+  if(temporary){
+    const art=byCategory.get(catalogueEntry(drink).cat);
+    if(!art||drink.art||!(drink.off||drink.label))return {error:'no_photo'};
+    image=await encodePhoto(illustrationJPEG({art,udtl:code},true));
+    if(!image)return {error:'no_photo'}
+  }
+  if(!pinned){
+    const entry={...drink,sha:image.sha};
+    if(temporary)entry.temporary=true;
+    else if(source.url)entry.url=source.url;
+    const winner=await store.insert(path,entry);
+    if(winner.sha!==image.sha){
+      if(!winner.sha)return {error:'changed'};
+      return product(winner,code,store,context)
+    }
+    drink=winner
+  }else if(image.sha!==pinned){
+    if(Boolean(drink.temporary)===temporary)return {error:'changed'};
+    const pin=previous||await store.insert(alternate(code,drink),{sha:image.sha});
+    if(pin.sha!==image.sha)return {error:'changed'}
+  }
   if(unknown)await note(context,'resolved',code);
-  if(store.files)await store.files.insert('photos/'+image.sha+'.json',image).catch(()=>{});
+  if(!temporary&&store.files)await store.files.insert('photos/'+image.sha+'.json',image).catch(()=>{});
   return {drink:visible(drink),image:image.image}
 }
 

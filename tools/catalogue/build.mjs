@@ -153,6 +153,14 @@ for(const [id,{code,cat,name,art,unit,market}] of retail){
  illustrated.add(id);
  items.set(id,[code,cat,name,art,market==='RU',false,true])
 }
+// OFF's selected front shows the barcode on the back of the can. Only
+// exclude that revision, preserving the retail label and future fronts.
+for(const [code,back] of [['4600682054016','front_en.3.400']]){
+ const id=gtin(code),row=items.get(id);
+ if(row?.[3]!==back||verified.has(code)||!retail.has(id))continue;
+ row[3]=retail.get(id).art;
+ illustrated.add(id)
+}
 for(const [,cat,name] of items.values())existingKeys.add(ref({cat,name}));
 const ambiguous=new Set(),singleton=new Set();
 for(const [id,[,cat,name,,,,branded]] of proposals){

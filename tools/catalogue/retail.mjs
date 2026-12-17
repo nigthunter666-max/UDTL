@@ -1,21 +1,12 @@
 import {categories,catalogueEntry,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
-import {gtin} from '../../supabase/functions/drink-barcode/product.mjs';
+export {byCategory} from '../../supabase/functions/drink-barcode/product.mjs';
+import {byCategory,gtin} from '../../supabase/functions/drink-barcode/product.mjs';
 import illustrations from '../../supabase/functions/drink-barcode/illustrations.json' with {type:'json'};
 import scanOnly from './scan-only.json' with {type:'json'};
 import records from './retail.json' with {type:'json'};
 
 // Only the offline tools see retailer URLs. Neither the camera nor the
 // server sends a scanned barcode, a photo or a search to a retailer.
-const pictograms={
- water:['Вода'],fizzy:['Газированные напитки','Безалкогольные коктейли'],
- juice:['Соки'],sport:['Спортивные напитки'],energy:['Энергетики'],
- berry:['Морсы','Компоты','Сидр'],malt:['Квас','Пиво','Безалкогольное пиво','Медовуха'],
- milk:['Молоко','Кисломолочные напитки'],plant:['Растительные напитки'],
- smoothie:['Молочные коктейли','Смузи'],tea:['Чай'],coffee:['Кофе','Какао','Цикорий'],
- wine:['Вино','Вермут'],sparkling:['Игристое вино'],
- clear:['Водка','Джин','Саке','Соджу','Текила'],spirit:['Ликёры','Виски','Ром','Коньяк','Настойки','Бренди','Алкогольные коктейли']
-};
-export const byCategory=new Map(Object.entries(pictograms).flatMap(([art,cats])=>cats.map(cat=>[cat,art])));
 const sources=[
  /^https:\/\/lavka\.yandex\.ru\/good\/[a-z\d._%-]+$/i,
  /^https:\/\/napitki\.ru\/catalog\/items\/[a-z\d._%-]+\/$/i,

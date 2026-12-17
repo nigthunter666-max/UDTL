@@ -32,7 +32,7 @@ globalThis.fetch=async (url,options)=>{
  }
  if(new URL(req.url).hostname==='images.openfoodfacts.org'){
   assert.equal(token,null);
-  const jpeg=Buffer.alloc(64);jpeg.set([255,216,255]);
+  const jpeg=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url));
   return new Response(jpeg,{headers:{'content-type':'image/jpeg'}})
  }
  if(path==='/rest/v1/rpc/udtl_tiers21'){
@@ -146,6 +146,25 @@ assert.deepEqual(small.drink,{cat:'Энергетики',name:'Adrenaline Rush Z
 assert.equal(Buffer.from(small.image,'base64').subarray(6,29).toString(),'UDTL-ART:04600494666681');
 assert.notEqual(small.image,white.image);
 assert.deepEqual(await send('product','4600494666681'),small);
+// The OFF "front" for Flash Up is the barcode side of the can. Scanning
+// must work even when both sizes on the image server time out.
+const flash='4600682054016',transport=globalThis.fetch;
+let offRequests=0;
+globalThis.fetch=async (url,options)=>{
+ if(new URL(new Request(url).url).hostname.endsWith('.openfoodfacts.org')){
+  offRequests++;throw new DOMException('timeout','TimeoutError')
+ }
+ return transport(url,options)
+};
+try{
+ assert.deepEqual(await send('lookup',flash),{drink:null});
+ const product=await send('product',flash);
+ assert.deepEqual(product.drink,{cat:'Энергетики',name:'Flash Up Zero Mode Peach Bilberry',udtl:'0'+flash});
+ assert.equal(Buffer.from(product.image,'base64').subarray(6,29).toString(),'UDTL-ART:0'+flash);
+ assert.deepEqual(await send('product','0'+flash),product);
+ assert.equal(offRequests,0)
+}finally{globalThis.fetch=transport}
+console.log('PASS Flash Up uses a GTIN-bound illustration without contacting the external photo server');
 const missing='4690363226269';
 const sample=readFileSync(new URL('./fixtures/catalogue/4600494223013.jpg',import.meta.url)).toString('base64');
 await flush();
@@ -213,3 +232,19 @@ assert.equal((await send('contribute','04680232932629',{photo:small.image})).err
 assert.equal((await send('contribute','04680232932629',{photo:'/9j/bad'})).error,'photo');
 assert.equal((await send('contribute','04600494666612',{photo:shot})).error,'ineligible');
 console.log('PASS photo contribution for seeded illustrations only');
+
+// A 200 response with a malformed JPEG must not poison the first scan.
+const bad='4602441021116';
+globalThis.fetch=async (url,options)=>{
+ if(new URL(typeof url==='string'?url:url.url).hostname==='images.openfoodfacts.org')
+  return new Response(Uint8Array.of(255,216,255,...new Array(60).fill(0)),{headers:{'content-type':'image/jpeg'}});
+ return transport(url,options)
+};
+try{
+ const card=await send('product',bad);
+ assert.equal(card.drink.off,bad);
+ assert.equal(Buffer.from(card.image,'base64').subarray(6,29).toString(),'UDTL-TMP:0'+bad);
+ assert.equal((await send('contribute','0'+bad,{photo:shot})).error,'ineligible');
+ assert.equal((await send('contribute','04680232932629',{photo:card.image})).error,'photo')
+}finally{globalThis.fetch=transport}
+console.log('PASS malformed CDN photo is not pinned and temporary artwork cannot earn photo XP');

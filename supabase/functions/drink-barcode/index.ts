@@ -184,7 +184,7 @@ Deno.serve(async req=>{
       try{
         if(typeof photo!=='string'||!photo.startsWith('/9j/')||photo.length>145000)throw Error();
         const raw=atob(photo);
-        if(raw.includes('UDTL-ART:')||raw.includes('UDTL59:'))throw Error();
+        if(raw.includes('UDTL-ART:')||raw.includes('UDTL-TMP:')||raw.includes('UDTL59:'))throw Error();
         const decoded=jpeg.decode(Uint8Array.from(raw,c=>c.charCodeAt(0)),{
           useTArray:true,maxResolutionInMP:1,maxMemoryUsageInMB:48,tolerantDecoding:false
         });
@@ -209,7 +209,18 @@ Deno.serve(async req=>{
     // Deployments may overlap the migration. Queue outages must leave scans usable.
     const defer=typeof EdgeRuntime!=='undefined'?(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task):undefined;
     if(defer&&input?.op==='lookup')defer(misses.recheck().catch(()=>{}));
-    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity});
+    // Validate untrusted CDN bytes before pinning them for every user.
+    const validatePhoto=(image:string)=>{
+      try{
+        const raw=atob(image);
+        if(/UDTL-(ART|TMP):|UDTL59:/.test(raw))return false;
+        jpeg.decode(Uint8Array.from(raw,c=>c.charCodeAt(0)),{
+          useTArray:true,maxResolutionInMP:1,maxMemoryUsageInMB:48,tolerantDecoding:false
+        });
+        return true
+      }catch{return false}
+    };
+    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity,validatePhoto});
     if(input?.op==='suggest'&&result.status==='sent')await notifyOwner(service,'product',crypto.randomUUID());
     return response(200,result);
   } catch {

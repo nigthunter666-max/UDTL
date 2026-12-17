@@ -83,6 +83,38 @@ assert.deepEqual(await ask('product'),{drink:{cat:'Соки',name:'Яблоко'
 assert.equal(photos,6);
 console.log('PASS GTIN, verified product, trusted image origin, category, flavour, fallback, concurrent imports, pinned image and legacy links')
 
+// An image outage must not publish a broken link or report an unknown code.
+const attempts=[];
+map.delete('codes/'+canonical+'.json');
+globalThis.fetch=async (target,{signal})=>{
+ if(target.startsWith('https://world.openfoodfacts.org/'))return Response.json({status:1,product:p});
+ attempts.push([target,signal]);
+ return new Response(null,{status:503})
+};
+const temporary=await ask('product');
+assert.deepEqual(temporary.drink,drink);
+assert.equal(Buffer.from(temporary.image,'base64').subarray(6,29).toString(),'UDTL-TMP:'+canonical);
+assert.deepEqual(attempts.map(([target])=>target),[url,url.replace('.400.jpg','.200.jpg')]);
+assert(attempts[0][1] instanceof AbortSignal);
+assert.equal(attempts[0][1],attempts[1][1]);
+assert.deepEqual(await ask('lookup'),{drink});
+const binding=map.get('codes/'+canonical+'.json');
+assert(binding.temporary);
+const unavailable=globalThis.fetch;
+globalThis.fetch=async()=>new Response(jpeg,{headers:{'content-type':'image/jpeg'}});
+const recovered=await ask('product');
+assert.equal(recovered.image,jpeg.toString('base64'));
+const alt='alternates/'+canonical+'/'+binding.sha+'.json';
+assert.match(map.get(alt).sha,/^[a-f0-9]{64}$/);
+assert.equal(map.get('codes/'+canonical+'.json'),binding);
+globalThis.fetch=unavailable;
+assert.deepEqual(await ask('product'),temporary);
+// The reverse direction matters for old records with an evicted cache.
+map.set('codes/'+canonical+'.json',{...drink,url,sha:map.get(alt).sha});
+assert.deepEqual(await ask('product'),temporary);
+assert.equal(map.get('alternates/'+canonical+'/'+map.get(alt).sha+'.json').sha,binding.sha);
+console.log('PASS both directions of photo recovery and a single deadline for both sizes');
+
 // The public catalogue and already-pinned 0.61.0 metadata must agree.
 const mandarin={...p,code:'4602441021116',brands:'Черноголовка',
  product_name_ru:'Газированный напиток &quot;Мандарин&quot;',flavors:'',

@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const revision=image=>require('node:crypto').createHash('sha256').update(Buffer.from(image,'base64')).digest('hex');
-module.exports=async function stageCatalogue(){
+module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
  const {gtin}=await import('../supabase/functions/drink-barcode/product.mjs');
  const {catalogueEntry,ref}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const {seededProduct,missingPage,catalogueStats,archiveJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
@@ -95,12 +95,15 @@ module.exports=async function stageCatalogue(){
     if(!product)return client.functions.invoke(name,{body:args});
     // Compare the public labels just as publish-rating does, but save the raw key.
     const expected=catalogueEntry(product),label=catalogueEntry(entry);
-    if(expected.name!==label.name||expected.cat!==label.cat||
-       (product.sha&&(await files.read('photos/'+product.sha+'.json'))?.image!==image))return {error:'mismatch'};
+    if(expected.name!==label.name||expected.cat!==label.cat)return {error:'mismatch'};
+    if(product.sha&&revision(image)!==product.sha){
+     const alt=await store.read('alternates/'+gtin(entry.code)+'/'+product.sha+'.json');
+     if(alt?.sha!==revision(image))return {error:'mismatch'}
+    }
     // Match the extra JPEG comment on an existing illustrated rating.
     let preview=image;
-    if(product.udtl&&Buffer.from(image,'base64').subarray(6,15).toString()==='UDTL-ART:'){
-     const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':UDTL:'+gtin(entry.code));
+    if(['UDTL-ART:','UDTL-TMP:'].includes(Buffer.from(image,'base64').subarray(6,15).toString())){
+     const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+(product.off?':OFF:'+product.off:':UDTL:'+gtin(entry.code)));
      preview=Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,
        Buffer.from(image,'base64').subarray(2)]).toString('base64')
     }
@@ -180,6 +183,15 @@ module.exports=async function stageCatalogue(){
    if(existing.data.drink)return existing;
    const key='codes/'+code+'.json';
    let entry=await store.read(key);
+   if(args.op==='product'&&photoOutage(code))return {data:await resolveCode(args,store,context)};
+   if(args.op==='product'&&entry?.temporary){
+    const restored=samples.get(code);
+    if(restored){
+     await files.insert('photos/'+restored.sha+'.json',restored);
+     await store.insert('alternates/'+code+'/'+entry.sha+'.json',{sha:restored.sha})
+    }
+    return {data:await resolveCode(args,store,context)}
+   }
    if(!entry&&args.op==='product'){
     entry=await seededProduct(code);
     if(!entry||entry.art)return {data:await resolveCode(args,store,context)};

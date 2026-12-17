@@ -10,7 +10,7 @@ const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test',SUPABASE
 const origin='https://nigthunter666-max.github.io',endpoint='https://mock.test/functions/v1/publish-rating';
 let handler,answer;
 const writes=[],files=new Map(),id='1'.repeat(36);
-let bucket=false,visible=false;
+let bucket=false,visible=false,alternate;
 globalThis.Deno={env:{get:k=>config[k]},serve:callback=>handler=callback};
 const reply=(data,status=200)=>Response.json(data,{status});
 globalThis.fetch=async (url,options)=>{
@@ -18,6 +18,10 @@ globalThis.fetch=async (url,options)=>{
  if(path==='/auth/v1/user')return who==='Bearer reader'?reply({id:'reader'}):reply({message:'expired'},401);
  if(path.startsWith('/storage/v1/')){
   assert.equal(who,'Bearer server');
+  if(path.includes('/udtl-drink-codes-v1/alternates/')){
+   assert(path.endsWith('/alternates/'+(record.udtl||record.off.padStart(14,'0'))+'/'+record.sha+'.json'));
+   return alternate?reply(alternate):reply({},404)
+  }
   if(path.endsWith('/udtl-drink-codes-v1/codes/'+(record.udtl||record.off.padStart(14,'0'))+'.json'))return reply(record);
   if(path==='/storage/v1/object/list/udtl-community-v1')return reply([{name:'3.json'}]);
   if(path.endsWith('/udtl-community-v1/categories/3.json'))return reply({requests:[{name:'Ласси',status:'approved'},{name:'Фреш',status:'pending'}]});
@@ -187,6 +191,15 @@ console.log('PASS Zero alternative GTIN, verified white can, rejection of a clas
 const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const readArt=runInNewContext(page.slice(page.indexOf('function isIllustration('),page.indexOf('async function publishPhoto('))+';isIllustration',{atob});
 assert.equal(readArt(writes.at(-1).args.image),false);
+const fallback=illustrationJPEG({art:'energy',udtl:record.udtl},true);
+assert.equal((await send(zero,fallback)).status,403);
+alternate={sha:createHash('sha256').update(fallback).digest('hex')};
+assert.equal((await send(zero,fallback)).status,200);
+assert.equal(readArt(writes.at(-1).args.image),true);
+assert.equal((await send(zero,illustrationJPEG({art:'energy',udtl:'04600494666681'},true))).status,403);
+assert.equal((await send(zero,white)).status,200);
+alternate=undefined;
+console.log('PASS only the exact secondary pin is valid, primary photo still accepted');
 const small=await seededProduct('04600494666681');
 const illustration=illustrationJPEG(small);
 delete record.label;

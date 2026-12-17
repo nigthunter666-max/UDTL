@@ -73,10 +73,10 @@ export async function seededProduct(code){
 
 // A category illustration is not a photograph of the brand. Bind its exact
 // bytes to the scanned code, so two cans cannot authorize each other's JPEG.
-export function illustrationJPEG({art,udtl}){
+export function illustrationJPEG({art,udtl},temporary=false){
   if(!Object.hasOwn(illustrations,art)||!udtl||gtin(udtl)!==udtl)throw Error('illustration');
   const bytes=Uint8Array.from(atob(illustrations[art]),c=>c.charCodeAt(0));
-  const tag=new TextEncoder().encode('UDTL-ART:'+udtl);
+  const tag=new TextEncoder().encode((temporary?'UDTL-TMP:':'UDTL-ART:')+udtl);
   const jpeg=new Uint8Array(bytes.length+tag.length+4);
   jpeg.set([255,216,255,254,0,tag.length+2]);
   jpeg.set(tag,6);jpeg.set(bytes.subarray(2),6+tag.length);

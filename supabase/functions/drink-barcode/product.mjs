@@ -10,6 +10,17 @@ export function gtin(value) {
   return sum%10 === 0 ? code : null;
 }
 
+const pictograms={
+ water:['Вода'],fizzy:['Газированные напитки','Безалкогольные коктейли'],
+ juice:['Соки'],sport:['Спортивные напитки'],energy:['Энергетики'],
+ berry:['Морсы','Компоты','Сидр'],malt:['Квас','Пиво','Безалкогольное пиво','Медовуха'],
+ milk:['Молоко','Кисломолочные напитки'],plant:['Растительные напитки'],
+ smoothie:['Молочные коктейли','Смузи'],tea:['Чай'],coffee:['Кофе','Какао','Цикорий'],
+ wine:['Вино','Вермут'],sparkling:['Игристое вино'],
+ clear:['Водка','Джин','Саке','Соджу','Текила'],spirit:['Ликёры','Виски','Ром','Коньяк','Настойки','Бренди','Алкогольные коктейли']
+};
+export const byCategory=new Map(Object.entries(pictograms).flatMap(([art,cats])=>cats.map(cat=>[cat,art])));
+
 const clean=value=>typeof value==='string'?value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim():'';
 const key=s=>s.toLowerCase().replace(/[^a-zа-яё0-9]/gu,'');
 const categories=[
@@ -86,7 +97,7 @@ function category(list) {
 export function photoURL(value){
   return typeof value==='string'&&/^https:\/\/images\.openfoodfacts\.org\/images\/products\/[\d/]+\/front(?:_[a-z]{2,3})?\.\d+\.(?:400|200)\.jpg$/.test(value)
 }
-export function identify(p,code) {
+export function identify(p,code,allowMissingPhoto=false) {
   if(!p||gtin(p.code)!==code)return {error:'not_found'};
   const title=catalogueText(p.product_name_ru)||catalogueText(p.product_name)||catalogueText(p.product_name_en);
   const brand=catalogueText(p.brands).split(',')[0].trim();
@@ -106,7 +117,7 @@ export function identify(p,code) {
   name=catalogueEntry({cat,name}).name;
   if(name.length>(['Соджу','Цикорий'].includes(cat)?90:100))return {error:'incomplete'};
   const url=[p.image_front_url,p.image_front_small_url].find(photoURL);
-  if(!url)return {error:'no_photo'};
+  if(!url&&(!allowMissingPhoto||p.image_front_url||p.image_front_small_url))return {error:'no_photo'};
   return {name,cat,flavour,off:p.code,url,...(tagged||energy==='tag'?{}:{inferred:true})}
 }
 

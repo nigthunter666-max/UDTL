@@ -3,7 +3,8 @@ const {createStage}=require('../tools/staging.cjs');
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
 async function run(){
- const app=await createStage();
+ let offline=false;
+ const app=await createStage({photoOutage:()=>offline});
  app.listen(0,'127.0.0.1');await once(app,'listening');
  const url='http://127.0.0.1:'+app.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -367,6 +368,13 @@ async function run(){
    assert(await p.locator('#edit').isVisible())
   }
   console.log('PASS Russian Zero search, classic mismatch, white alias credit, saved rating and both variants after reload');
+  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await scan('4600682054016');
+  await p.locator('.product-card .cover-invite').waitFor();
+  assert.equal(await p.textContent('.product-card h2'),'Flash Up Zero Mode Peach Bilberry');
+  assert.equal(await p.textContent('.product-cat'),'Энергетики');
+  await shot('flash-up');
+  console.log('PASS Flash Up scan opens the verified rating form with the option to add a cover');
   // The browser snapshot can be newer than the barcode function.
   // Emulate an older server without giving the browser a signed product.
   const failedCode='4680232932629';
@@ -374,7 +382,7 @@ async function run(){
    ['0'+failedCode,27,'not_found'],['04690363226269',12,'not_found'],
    ['00000096385074',9,'no_photo'],['00036000291452',3,'not_found']
   ].map(([code,hits,reason])=>({code,hits,reason,day:'2026-12-16'}));
-  let old=false,synced=false;
+  let old=false,synced=false,photoOffline=true;
   await p.route('**/_stage/fn',async route=>{
    const {args,name}=route.request().postDataJSON();
    if(name!=='drink-barcode')return route.fallback();
@@ -382,12 +390,17 @@ async function run(){
    if(args.op==='misses')return respond(old?{error:'invalid_code'}:{items:misses,more:false,revision:'a'.repeat(64)});
    if(!synced&&args.code===failedCode){
     if(args.op==='lookup')return respond({drink:null});
-    if(args.op==='product')return respond({error:'not_found'})
+    if(args.op==='product')return respond({error:photoOffline?'photo_unavailable':'not_found'})
    }
    return route.fallback()
   });
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan(failedCode);
+  await p.getByText(/Напиток найден, но фото пока не загрузилось/).waitFor();
+  assert.equal(await p.innerText('#scan-read strong'),failedCode);
+  assert(await p.locator('#suggest-product').isHidden());
+  photoOffline=false;
+  await p.click('#scan-action');
   await p.getByText(/В каталоге есть «Lit Energy Лайм-юдзу»/).waitFor();
   assert(await p.locator('#scan-action').isVisible());
   assert(await p.locator('#suggest-product').isHidden());
@@ -422,6 +435,27 @@ async function run(){
   assert.equal(await p.textContent('.product-card h2'),'Jinro Lemon');
   assert.equal(await p.textContent('.product-cat'),'Соджу');
   console.log('PASS instant chicory explanation and subsequent verified Jinro Lemon scan');
+  // Use an independent session so no existing catalogue pin masks the failure.
+  const phone=await browser.newPage({viewport:{width:360,height:800},reducedMotion:'reduce'});
+  await phone.route(/^https?:/,r=>new URL(r.request().url()).origin===url?r.continue():r.abort());
+  phone.on('pageerror',err=>errors.push(err.message));
+  phone.setDefaultTimeout(15000);
+  const rescan=async()=>{
+   await phone.goto(url);await phone.locator('#launch').waitFor({state:'detached'});
+   await phone.click('nav [data-tab="2"]');await phone.click('.scan-start button');
+   await phone.setInputFiles('#scan-photo','tests/fixtures/4600494223013.png')
+  };
+  offline=true;
+  await rescan();
+  await phone.getByText('Иллюстрация UDTL').waitFor();
+  assert.equal(await phone.locator('.cover-invite').count(),0);
+  await phone.click('[data-grade=B]');await phone.click('#send');await phone.waitForSelector('.tile');
+  offline=false;
+  await rescan();
+  await phone.locator('.drink-main a.catalog-credit[href$="4600494223013"]').waitFor();
+  assert.equal(await phone.locator('.cover-invite').count(),0);
+  await phone.close();
+  console.log('PASS saved with a temporary illustration, loaded the actual cover on rescan without extra photo XP');
   assert.deepEqual(errors,[]);
   console.log('PASS isolated mobile search, required scan, full background, switchable camera lighting, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}

@@ -496,6 +496,30 @@ assert(products.size+excluded.products>=134075);
 assert(codes.size+excluded.codes>=159511);
 assert(products.size>=105681&&codes.size>=126727&&russia>=14524);
 assert.deepEqual(new Set(data.categories),categories);
+// Exercise the real snapshot with a complete provider outage. The registry
+// must preserve every product identity, independent of the category.
+const representatives=new Map();
+for(let i=0;i<data.blocks.length&&representatives.size<categories.size;i++){
+ for(const [code,category,,,flags] of await partition(i)){
+  if(!(flags&24))representatives.set(data.categories[category],code)
+ }
+}
+assert.deepEqual(new Set(byCategory.keys()),categories);
+assert.deepEqual(new Set(representatives.keys()),categories);
+globalThis.fetch=async()=>{throw new DOMException('unreachable','TimeoutError')};
+const failedImages=new Map(),outageStore={
+ read:async p=>failedImages.get(p),
+ insert:async(p,v)=>{assert(!failedImages.has(p));failedImages.set(p,v);return v}
+};
+for(const [cat,code] of representatives){
+ const expected=await seededProduct(gtin(code));
+ const card=await resolveCode({op:'product',code},outageStore);
+ assert.equal(card.drink.cat,cat);
+ assert.equal(card.drink.name,expected.name);
+ assert.equal(card.drink.off,code);
+ assert.equal(Buffer.from(card.image,'base64').subarray(6,29).toString(),'UDTL-TMP:'+gtin(code))
+}
+console.log('PASS unavailable photo server, categories with external photos:',representatives.size);
 assert.equal(illustrated.size,data.stats.illustrated);
 assert(illustrated.size>0);
 for(const [id,item] of retail){
