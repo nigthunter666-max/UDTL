@@ -86,6 +86,8 @@ async function run(){
   await owner.getByText('Фото участника UDTL').waitFor();
   assert.equal(await owner.getAttribute('.product-card img','src'),photo);
   assert.equal(await owner.locator('.cover-invite').count(),0);
+  assert.match(await owner.innerText('#toast'),/Фото опубликовано · \+50 XP/);
+  assert(await owner.locator('#toast').evaluate(n=>n.getBoundingClientRect().bottom<=document.querySelector('#send').getBoundingClientRect().top));
   assert.equal(submissions.length,1);
   assert.deepEqual(Object.keys(submissions[0]).sort(),['code','op','photo']);
   if(process.env.CAPTURE)await owner.screenshot({path:process.env.CAPTURE+'/owner-published.png'});
