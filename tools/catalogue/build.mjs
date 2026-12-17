@@ -12,6 +12,8 @@ import markets from './markets.json' with {type:'json'};
 
 import {retail,byCategory} from './retail.mjs';
 import {supplement} from './supplement.mjs';
+import {volumeMl,checkedVolumes} from './volume.mjs';
+import reference from './preparations.json' with {type:'json'};
 
 const items=new Map(),conflicts=new Set();
 const proposals=new Map(),rejected=new Set();
@@ -73,12 +75,21 @@ function add(p){
  items.set(id,row)
 }
 
+// An optional hint for the picker only. Never change the rating key or a
+// scan result. If sources disagree on a quantity, leave it out.
+const volumes=new Map();
+function noteVolume(code,ml){
+ if(!ml)return;
+ volumes.set(code,volumes.has(code)&&volumes.get(code)!==ml?null:ml)
+}
+for(const [code,ml] of checkedVolumes)noteVolume(code,ml);
 for(const file of process.argv.slice(2)){
  const source=createInterface({input:createReadStream(file),crlfDelay:Infinity});
  for await(const line of source)if(line){
   const p=JSON.parse(line);
   const id=gtin(p.code);
   if(id)(p.franceOnly?frenchOnly:otherMarkets).add(id);
+  if(id&&(p.ru||verified.has(p.code)||retail.has(id)))noteVolume(p.code,volumeMl(p.quantity));
   if(!p.supplementOnly)add(p);
   propose(p)
  }
@@ -175,6 +186,23 @@ for(const id of frenchOnly){
 }
 console.log('France-only automatic imports excluded',excludedFrance);
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
+for(const code of checkedVolumes.keys()){
+ if(items.get(gtin(code))?.[0]!==code||!retail.has(gtin(code)))throw Error('Missing retail volume source '+code)
+}
+// The instant chicory reference can explain an unknown scan. It must
+// never produce a drink, a review key or a proof of purchase.
+const preparations={};
+for(const [code,name,url] of reference){
+ const id=gtin(code);
+ if(!id||code.length!==13||items.has(id)||Object.hasOwn(preparations,code)||
+    !name||name.length>90||/[<>]|https?:/i.test(name)||
+    !(url==='https://world.openfoodfacts.org/product/'+code||/^https:\/\/vodovoz\.ru\/catalog\/tsikoriy\/\d+\/$/.test(url)))
+  throw Error('Check reference '+code);
+ preparations[code]=name
+}
+// Keep implausible OFF quantities out until the units can be verified.
+const suspectMl=new Set(['4602441026678','4902494110042']);
+const packageMl={};
 const categories=[...new Set(entries.map(([,row])=>row[1]))].sort();
 // The photo field is ignored by the search worker. Intern recurring OFF
 // filenames and illustration keys without moving the fields it reads.
@@ -193,6 +221,8 @@ for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  const flags=Number(ru)+2*Number(inferred)+4*Number(verified.has(code))+8*Number(!!label)+16*Number(illustrated.has(id))
   +32*Number(!!retail.get(id)?.unit);
  if(label)stats.alternate++;
+ const ml=volumes.get(code);
+ if(ml&&(ru||verified.has(code))&&!(flags&32)&&!suspectMl.has(code))packageMl[code]=ml;
  if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
  const row=[code,categories.indexOf(cat),name,fileIndex.get(file)??file,flags];
  if(raw)row.push(raw);
@@ -212,8 +242,8 @@ const pack=spawnSync(process.env.PYTHON||'python3',[fileURLToPath(new URL('compr
 if(pack.status!==0)throw pack.error||Error(pack.stderr||'Compression failed');
 const encoded=pack.stdout.trim().split('\n');
 if(encoded.length!==blocks.length)throw Error('Incomplete catalogue');
-const revision=createHash('sha256').update(JSON.stringify([categories,files,encoded])).digest('hex');
-const text=JSON.stringify({revision,source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,files,upperBounds,blocks:encoded,photos,orientation},null,1)+'\n';
+const revision=createHash('sha256').update(JSON.stringify([categories,files,encoded,packageMl,preparations])).digest('hex');
+const text=JSON.stringify({revision,source:'Open Food Facts + UDTL',license:'ODbL-1.0',stats,categories,files,upperBounds,blocks:encoded,photos,orientation,packageMl,preparations},null,1)+'\n';
 console.log(stats,counts,'bytes',Buffer.byteLength(text),'conflicts',conflicts.size);
 if(stats.products<1000)throw Error('Missing or incomplete source dataset');
 // Leave space for function sources and API encoding under the 5 MB limit.

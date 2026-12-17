@@ -9,7 +9,9 @@ import data from '../supabase/functions/drink-barcode/catalogue.json' with {type
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
 import {retail,byCategory} from '../tools/catalogue/retail.mjs';
 import {supplement} from '../tools/catalogue/supplement.mjs';
-import {buildIndex,search,exactCodes} from '../scanner/catalogue.mjs';
+import {volumeMl} from '../tools/catalogue/volume.mjs';
+import reference from '../tools/catalogue/preparations.json' with {type:'json'};
+import {buildIndex,search,exactCodes,preparationMatches} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
@@ -17,7 +19,7 @@ const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','misses.mjs',
 const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
 assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
 assert.equal(data.upperBounds.length,data.blocks.length);
-assert.equal(data.revision,createHash('sha256').update(JSON.stringify([data.categories,data.files,data.blocks])).digest('hex'));
+assert.equal(data.revision,createHash('sha256').update(JSON.stringify([data.categories,data.files,data.blocks,data.packageMl,data.preparations])).digest('hex'));
 assert.equal(new Set(data.files).size,data.files.length);
 assert(data.files.length>0&&data.files.every(file=>typeof file==='string'&&file));
 console.log('PASS drink-barcode source size budget',bytes);
@@ -39,6 +41,43 @@ assert.deepEqual(matched.map(({code,cat,name})=>[code,cat,name]),packages);
 const rows=await buildIndex(data);
 assert.equal(rows.length,data.stats.codes);
 const searchResults=(query,filters={})=>search(rows,{query,...filters});
+for(const [query,cat,code] of [
+ ['джинро лимон','Соджу','8801048181421'],['сунхари яблоко','Соджу','8802340112175'],
+ ['дассай 45','Саке','4936446010067'],['акаши тай','Саке','4970860778004'],
+ ['чинзано россо','Вермут','8000020616009'],['сангария какао','Какао','4902179008732'],
+ ['бурбон','Какао','4901360336968'],['черноголовка 1116','Газированные напитки','4602441021116']
+]){
+ const found=searchResults(query,{cat,ru:true}).items;
+ assert(found.some(item=>item.code===code),query);
+ assert.equal((await seededProduct(gtin(code)))?.cat,cat);
+ assert.equal(searchResults(query+' 0000',{cat,ru:true}).total,0)
+}
+assert.equal(searchResults('черноголовка 1116',{ru:true}).total,1);
+assert(!searchResults('1116').items.some(r=>r.code==='4602441021116'));
+assert.equal(searchResults('8801048181421',{cat:'Саке'}).total,0);
+const vintages=[{code:'4680000002021',name:'Gran',cat:'Вино',key:null,flags:1},
+ {code:'4600000000000',name:'Gran 2021',cat:'Вино',key:null,flags:1}];
+assert.deepEqual(search(vintages,{query:'Gran 2021'}).items.map(x=>x.name),['Gran 2021']);
+assert.equal(search(vintages.slice(0,1),{query:'Gran 2021'}).items[0].name,'Gran');
+for(const [value,ml] of [['1,25 л',1250],['0.72 L',720],['330мл',330],['33 cl',330],['1.5l',1500]])assert.equal(volumeMl(value),ml);
+for(const value of ['500 г','0.5 kg','4 x 250 ml','330мл × 2','0,0001 л','1000 л','1','',null])assert.equal(volumeMl(value),undefined);
+assert.equal(data.packageMl['4936446010111'],300);
+assert.equal(data.packageMl['4936446010067'],720);
+assert.equal(data.packageMl['4602441022533'],undefined);
+assert.equal(data.packageMl['4602441021116'],2000);
+assert.deepEqual(preparationMatches(data,{query:'04607081900425'}),[{code:'4607081900425',name:data.preparations['4607081900425']}]);
+assert.equal(preparationMatches(data,{cat:'Цикорий'}).length,reference.length);
+assert.equal(preparationMatches(data,{query:'черникой',cat:'Цикорий'}).length,2);
+assert.equal(preparationMatches(data,{query:'цикорий',cat:'Кофе'}).length,0);
+assert.equal(preparationMatches(data,{query:'46070819'}).length,0);
+assert.equal(preparationMatches(data,{query:''}).length,0);
+for(const [code,name] of reference){
+ assert.equal(data.preparations[code],name);
+ assert.equal(await seededProduct(gtin(code)),null);
+ assert.deepEqual(await exactCodes(data,[code]),[null]);
+ assert.equal(searchResults(code).total,0)
+}
+console.log('PASS Cyrillic labels, suffixes, package sizes and separate instant chicory reference');
 const scanOnly=[...retail.values()].filter(item=>item.unit);
 assert.equal(searchResults('',{ru:true}).total,data.stats.russia-scanOnly.filter(item=>item.market==='RU').length);
 assert(scanOnly.length>0);
@@ -432,6 +471,10 @@ for(let i=0;i<data.blocks.length;i++){
   codes.add(id);products.add(ref({name,cat}))
  }
 }
+for(const [code,ml] of Object.entries(data.packageMl)){
+ assert(codes.has(gtin(code))&&Number.isInteger(ml)&&ml>=20&&ml<=20000,code);
+ assert(!retail.get(gtin(code))?.unit)
+}
 assert.equal(codes.size,data.stats.codes);
 assert.equal(products.size,data.stats.products);
 assert.equal(alternate,data.stats.alternate);
@@ -443,7 +486,7 @@ const excluded=data.stats.excludedFrance;
 assert(excluded.codes>=excluded.products&&excluded.products>0);
 assert(products.size+excluded.products>=134075);
 assert(codes.size+excluded.codes>=159511);
-assert(products.size>=105611&&codes.size>=126614&&russia>=14493);
+assert(products.size>=105681&&codes.size>=126727&&russia>=14524);
 assert.deepEqual(new Set(data.categories),categories);
 assert.equal(illustrated.size,data.stats.illustrated);
 assert(illustrated.size>0);

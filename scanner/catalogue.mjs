@@ -64,11 +64,19 @@ const labelNames=[
  ['сан бенедетто','San Benedetto'],['сан пеллегрино','San Pellegrino'],
  ['боржоми','Borjomi'],['перье','Perrier'],['эвиан','Evian'],
  ['старбакс','Starbucks'],['старбар','StarBar'],['лаймон фреш','Laimon Fresh'],
+ ['джинро','Jinro'],['дзинро','Jinro'],['сунхари','Soonhari'],['сун хари','Soonhari'],
+ ['чинзано','Cinzano'],['мартини','Martini'],['акаши тай','Akashi-Tai'],['акаси тай','Akashi-Tai'],
+ ['дассай','Dassai'],['дасай','Dassai'],['нанбу','Nanbu'],
+ ['сангария','Sangaria'],['бурбон','Bourbon'],['геккейкан','Gekkeikan'],['хакуцуру','Hakutsuru'],
  ['неко дринкс','Neko Drinks'],['тропи боба','Tropi Boba'],['фанта','Fanta']
 ].map(([label,brand])=>[spelling(label),spelling(brand)]);
 const labelFlavours=new Map([
  ['персик','Peach'],['виноград','Grape'],['яблоко','Apple'],['апельсин','Orange'],
  ['клубника','Strawberry'],['вишня','Cherry'],['ананас','Pineapple'],
+ ['лимон','Lemon'],['голубика','Blueberry'],['какао','Cocoa'],
+ ['слива','Plum'],['сливовый','Plum'],['грейпфрут','Grapefruit'],['клубничный','Strawberry'],
+ ['черника','Blueberry'],['манго','Mango'],['яблочный','Apple'],['зелёный','Green'],
+ ['бьянко','Bianco'],['бианко','Bianco'],['россо','Rosso'],['экстра','Extra'],['драй','Dry'],
  ['матча','Matcha'],['фраппучино','Frappuccino'],['фрапучино','Frappuccino']
 ].map(([word,label])=>[spelling(word),spelling(label)]));
 function labelQuery(term){
@@ -105,7 +113,16 @@ export async function buildIndex({blocks,categories}){
  rows.sort((a,b)=>(b.flags&5)-(a.flags&5)||(a.flags&16)-(b.flags&16)||a.name.length-b.name.length||a.code.localeCompare(b.code));
  return rows
 }
-export function search(rows,{query='',cat='',ru=false,offset=0}){
+// A number on its own still means a GTIN or prefix. With a name, try a
+// four-digit ending only after matching the full label (including a vintage).
+export function search(rows,options){
+ const result=find(rows,options);
+ if(result.total)return result;
+ const tail=/^(.+?)\s+(\d{4})$/u.exec(options.query?.trim()||'');
+ if(!tail||!/[\p{L}]/u.test(tail[1]))return result;
+ return find(rows,{...options,query:tail[1]},tail[2])
+}
+function find(rows,{query='',cat='',ru=false,offset=0},ending=''){
  const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
  const code=number?q.padStart(14,'0'):'';
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
@@ -121,6 +138,7 @@ export function search(rows,{query='',cat='',ru=false,offset=0}){
  let total=0;
  for(const row of rows){
   if(ru&&!(row.flags&1)||cat&&cat!==row.cat)continue;
+  if(ending&&!row.code.endsWith(ending))continue;
   // Single-flavour packs should not duplicate cans in browse or prefix results.
   if((row.flags&32)&&(!number||row.code.padStart(14,'0')!==code))continue;
   let rank=0;
@@ -170,19 +188,46 @@ export async function exactCodes({blocks,upperBounds,categories},codes){
   return row?{code:row[0],cat:categories[row[1]],name:row[2]}:null
  }))
 }
+// The reference list is deliberately outside the drink index. It does
+// not contribute to drink totals, ranking, pagination or exactCodes().
+export function preparationMatches({preparations={}},{cat='',query=''}){
+ const term=query.trim(),key=spelling(term);
+ if(cat&&cat!=='Цикорий'||!cat&&!key||term&&!key)return [];
+ const numeric=/^[\d\s-]+$/.test(term);
+ if(numeric&&key.length<8||!numeric&&key&&key.length<3)return [];
+ const words=term.split(/\s+/).map(spelling).filter(Boolean);
+ const result=[];
+ for(const [code,name] of Object.entries(preparations)){
+  if(numeric?code.padStart(14,'0')!==key.padStart(14,'0'):
+     !words.every(word=>spelling('Цикорий '+name).includes(word)))continue;
+  result.push({code,name})
+ }
+ return result
+}
 if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.88.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=0.89.0',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
-    self.postMessage({matches:await exactCodes(file,data.codes),revision:file.revision});
+    const note=data.codes.length===1?preparationMatches(file,{query:data.codes[0]})[0]?.name:undefined;
+    self.postMessage({matches:await exactCodes(file,data.codes),revision:file.revision,note});
     return
    }
    index??=snapshot.then(buildIndex);
-   self.postMessage({...search(await index,data),id:data.id})
+   const rows=await index,result=search(rows,data);
+   // Offer one precise way out of an empty market filter. No second
+   // lookup for ordinary result pages, and no global rows in Russian results.
+   if(data.ru&&!result.total)result.world=search(rows,{...data,ru:false}).total;
+   const file=await snapshot,{packageMl}=file;
+   if(!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
+   for(const item of result.items){
+    const ml=packageMl?.[item.code];
+    if(Number.isSafeInteger(ml)&&ml>0&&ml<=20000)item.ml=ml
+   }
+   self.postMessage({...result,id:data.id})
   }catch{snapshot=index=null;self.postMessage({id:data.id,error:true})}
  }
 }
