@@ -11269,7 +11269,7 @@ function calendarView(root,p,backToActivity){
  toggle.onchange=()=>preference(toggle.checked);retry.onclick=()=>preference(null);
  preference(null)
 }
-function activityPage(tab=0,returnTo=()=>showAchievements(0),label='Достижения'){
+function personalActivity(tab=0,returnTo=()=>showAchievements(0),label='Достижения'){
  const p=myProgress();
  show(3,back(label,'id="daily-back"')+'<h1>Активность</h1><div class="scope daily-tabs" role="group" aria-label="Активность">'+
   ['Календарь','Рейтинг','Итоги'].map((t,i)=>'<button aria-pressed="'+(i===tab)+'">'+t+'</button>').join('')+'</div>'+
@@ -11281,13 +11281,13 @@ function activityPage(tab=0,returnTo=()=>showAchievements(0),label='Достиж
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
   const content=document.createElement('div');content.className='daily-log';
   root.replaceChildren(content);
-  if(i===0)calendarView(content,p,()=>activityPage(0,returnTo,label));
+  if(i===0)calendarView(content,p,()=>personalActivity(0,returnTo,label));
   else raceView(content,i,choose)
  }
  buttons.forEach((b,i)=>b.onclick=()=>{if(i!==tab)choose(i)});
  choose(tab);
  const refresh=()=>{
-  if(udtlXP.day(xpClock())!==p.tasks.day)activityPage(tab,returnTo,label)
+  if(udtlXP.day(xpClock())!==p.tasks.day)personalActivity(tab,returnTo,label)
  };
  const timer=setInterval(refresh,20000);
  document.addEventListener('visibilitychange',refresh);
@@ -11512,7 +11512,7 @@ function xpGuide(p,backToAwards,top=0,selected=new Set(['drinks','reviews','cate
   const scroll=main.scrollTop,open=[...main.querySelectorAll('.xp-more[open]')].map(el=>el.id);
   return ()=>xpGuide(myProgress(),backToAwards,scroll,selected,backLabel,open)
  };
- if($('calendar-open'))$('calendar-open').onclick=()=>activityPage(0,reopen(),'Как получить опыт?');
+ if($('calendar-open'))$('calendar-open').onclick=()=>personalActivity(0,reopen(),'Как получить опыт?');
  if($('xp-lucky'))$('xp-lucky').onclick=()=>{
   const cat=myProgress().tasks.category;
   if(all.some(c=>c.name===cat))board(cat);else newDrink(cat)
@@ -11786,7 +11786,7 @@ function showAchievements(top,from,history=false){
  };
  $('xp-open').onclick=()=>xpGuide(myProgress(),returnHere());
  if($('streak-open'))$('streak-open').onclick=()=>{
-  activityPage(0,returnHere())
+  personalActivity(0,returnHere())
  };
  if($('open-challenge'))$('open-challenge').onclick=()=>{
   xpGuide(myProgress(),returnHere());
@@ -12147,7 +12147,7 @@ function profile(top=0,from=null){
  $('profile-level').onclick=$('achievements').querySelector('.level-link').onclick=()=>showAchievements(main.scrollTop,from);
  if($('activity-link'))$('activity-link').onclick=()=>{
   const top=main.scrollTop;
-  activityPage(0,()=>profile(top,from),'Профиль')
+  personalActivity(0,()=>profile(top,from),'Профиль')
  };
  $('xp-profile').onclick=()=>{
   const scroll=main.scrollTop;
@@ -13492,7 +13492,7 @@ appData.avatar?.then(old=>{
 });
 function openLink(){
  const activityTab=['#calendar','#race','#week'].indexOf(location.hash);
- if(activityTab>=0&&me!=='preview'&&xpReady())activityPage(activityTab,()=>profile(),'Профиль');
+ if(activityTab>=0&&me!=='preview'&&xpReady())personalActivity(activityTab,()=>profile(),'Профиль');
  else if(location.hash==='#streak'&&me!=='preview'){
   xpGuide(myProgress(),()=>showAchievements(0));
   $('xp-streak')?.scrollIntoView({block:'center'})
