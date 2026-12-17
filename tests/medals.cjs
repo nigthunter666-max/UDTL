@@ -8,7 +8,7 @@ async function run(){
  if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
  const host='http://127.0.0.1:'+(app?.address().port||Number(process.env.LOCAL_COMPARE_PORT));
  const narrow=process.env.NARROW==='1',prior=process.env.PRIOR==='1';
- const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.94.0':'0.94.1')+'&demo=medals';
+ const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.94.0':'0.94.2')+'&demo=medals';
  const b=await (narrow?webkit:chromium).launch({executablePath:narrow?webkit.executablePath():process.env.CHROMIUM_PATH});
  const p=await b.newPage({viewport:narrow?{width:320,height:589}:{width:390,height:844},deviceScaleFactor:narrow?1:2,isMobile:true,hasTouch:true,reducedMotion:narrow?'reduce':'no-preference',colorScheme:narrow?'light':'dark',locale:'ru-RU',serviceWorkers:'block'});
  const errors=[];p.setDefaultTimeout(13000);
@@ -41,32 +41,76 @@ async function run(){
    await dialog.waitFor();
    assert.equal(await dialog.locator('header b').textContent(),'Новая медаль');
    if(narrow)assert.equal(await dialog.locator('.spark').count(),0);
-   await wait(1300);
+   await p.waitForSelector('#medal-model[data-side=front]');
    assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.scrollHeight<=d.clientHeight+1),'clipped controls');
    assert.equal(await dialog.locator('[data-choose]').count(),5);
    assert.equal(await p.textContent('#medal-name'),'Мастер каталога');
    await snap('viewer');
+   const aligned=async side=>p.waitForSelector('#medal-model[data-side="'+side+'"]');
+   await aligned('front');
+   assert.equal(await dialog.locator('#medal-tilt,#medal-flip,.mint-tools').count(),0);
+   // The solid wall adds the same thickness in front and behind 90°.
+   // Sample the centre line where the old rear projection left a gap.
+   await p.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=c.height=422;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    for(const n of [1,5,10,25,50])for(const angle of [78,90,102,-78,-90,-102]){
+     UDTLMedals.draw(c,n,angle*Math.PI/180);
+     const row=ctx.getImageData(0,211,422,1).data;
+     let first=-1,last=-1,solid=0;
+     for(let i=0;i<422;i++)if(row[i*4+3]>100){
+      if(first===-1)first=i;
+      last=i;solid++
+     }
+     if(solid<(Math.abs(angle)===90?32:94)||solid!==last-first+1)throw Error('rim '+[n,angle,solid,first,last])
+    }
+   });
    const front=await pixelKey();
-   await click('#medal-flip');await wait(520);
+   await model.tap();await aligned('back');
    const back=await pixelKey();
-   assert(front!==back,'flip must show a different side');await snap('reverse');
-   await model.press('ArrowLeft');assert(back!==await pixelKey(),'keyboard rotation');
+   assert(front!==back,'tap shows reverse');await snap('reverse');
+   await model.press('ArrowLeft');await aligned('front');
+   assert(front===await pixelKey(),'keyboard rotation');
    await model.press('Home');
    const r=await model.boundingBox(),x=r.x+r.width*.5,y=r.y+r.height*.5;
-   await p.mouse.move(x,y);await p.mouse.down();
-   await p.mouse.move(x+r.width*.19,y-13,{steps:5});await p.mouse.up();
-   assert(front!==await pixelKey(),'manual rotation');await snap('edge');
-   await p.mouse.move(1,1);await model.press('Home');
+   async function drag(dx,dy,side,first=false){
+    const from=x-dx/2;
+    await p.mouse.move(from,y);await p.mouse.down();
+    await p.mouse.move(from+dx,y+dy,{steps:7});await wait(180);
+    assert.equal(await model.getAttribute('data-side'),'moving');
+    if(first){assert(front!==await pixelKey(),'manual rotation');await snap('edge')}
+    await p.mouse.up();await p.mouse.move(1,1);
+    await aligned(side);
+    assert((side==='front'?front:back)===await pixelKey(),'must level both axes on '+side)
+   }
+   await drag(65,-32,'front',true);
+   await drag(156,15,'back');
+   await drag(-74,24,'back');
+   await drag(-163,-14,'front');
+   if(!narrow){
+    // Catch the spin and release it vertically. A cancelled gesture also
+    // has to settle square to a face instead of staying on the edge.
+    await model.tap();
+    await model.evaluate(c=>c.addEventListener('pointerdown',e=>{window.held=e.pointerId},{once:true}));
+    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y-38,{steps:4});
+    await model.evaluate(c=>c.releasePointerCapture(window.held));
+    await p.mouse.move(x,y-48);
+    await p.waitForSelector('#medal-model:not([data-side=moving])');
+    await p.mouse.up();
+    await model.press('Home')
+   }
    assert.equal(await p.evaluate(()=>window.requests),0);
-   if(narrow)assert(await p.isHidden('#medal-tilt'));
+   const hold=async()=>{await p.mouse.move(x,y);await p.mouse.down();await wait(545);await p.mouse.up()};
+   await hold();
+   if(narrow)assert.equal(await p.evaluate(()=>window.requests),0);
    else{
-    await click('#medal-tilt');await p.waitForSelector('#medal-tilt[aria-pressed=true]');
+    assert.equal(await p.evaluate(()=>window.requests),1);
     const still=await pixelKey();
     await p.evaluate(()=>{for(const gamma of [0,20])dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:35,gamma}))});
     assert(still!==await pixelKey(),'tilt must move the reflection');
-    await click('#medal-tilt');await click('#medal-tilt');
-    await p.getByText('Нет доступа к наклону.',{exact:false}).waitFor();
-    assert.equal(await p.getAttribute('#medal-tilt','aria-pressed'),'false')
+    await dismiss();await click('[data-goal="50"]');await hold();
+    assert.equal(await p.evaluate(()=>window.requests),2);
+    await model.tap();await aligned('back')
    }
    for(const goal of [1,10,25,5])await click('[data-choose="'+goal+'"]');
    assert.match(await p.textContent('.mint-copy p'),/Серебро · 5 фото · \+50 XP/);

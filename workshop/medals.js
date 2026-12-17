@@ -46,7 +46,7 @@
  const circle=r=>{const p=new Path2D();p.arc(0,0,r,0,tau);return p};
  const ring=mesh=>{const p=new Path2D();for(const [x,y] of mesh)p.lineTo(x,y);p.closePath();return p};
  const rims=meshes.map(ring);
- const round=circle(96),lens=circle(23);
+ const lens=circle(23);
  function draw(canvas,goal,yaw=0,pitch=0,lx=0,ly=0){
   const k=targets.indexOf(goal),c=canvas.getContext('2d');
   if(!c||k<0)return;
@@ -70,16 +70,16 @@
   }
   function fill(shape,color){c.fillStyle=color;c.fill(shape)}
   function line(shape,color,n){c.strokeStyle=color;c.lineWidth=n;c.stroke(shape)}
-  // Both outlines are projected in 3D. Quads with an inward screen normal
-  // are occluded. A continuous underlay prevents pinholes along shared edges.
+  // The far cap swaps at 90 degrees, but the outward normal of each edge
+  // is fixed by the winding of the mesh, independent of which cap we see.
   const depth=8.5,project=([x,y])=>[a*x,y*d+x*b];
   if(abs(nz)<.99996){
-   c.save();c.transform(a,b,0,d,-zx*depth,-zy*depth);fill(rim,colors[3]);c.restore();
+   c.save();c.transform(a,b,0,d,-px*depth,-py*depth);fill(rim,colors[3]);c.restore();
    const verts=mesh.map(project);
    for(let i=0;i<verts.length;i++){
     const [x,y]=verts[i],[u,v]=verts[(i+1)%verts.length];
     const nx=v-y,ny=x-u;
-    if((nx*zx+ny*zy)*side>0)continue;
+    if(nx*zx+ny*zy>=0)continue;
     const t=i*tau/verts.length,gloss=Math.pow(abs(cos(t+theta+.5)),12);
     const color=colors[i%4===0?0:3];
     c.beginPath();c.moveTo(x-zx*depth,y-zy*depth);c.lineTo(u-zx*depth,v-zy*depth);
@@ -89,8 +89,12 @@
    }
   }
   if(abs(nz)<.001)return;
+  // Keep the relief within the bevel at grazing angles. Its projected
+  // height tends to zero as the visible face narrows to a line.
+  const t=clamp(abs(nz)/.36,0,1),relief=t*t*(3-2*t);
   function plane(z,fn){
-   c.save();c.transform(a*side,b*side,0,d,px*z,py*z);fn();c.restore()
+   const h=depth+(z-depth)*relief;
+   c.save();c.transform(a*side,b*side,0,d,px*h,py*h);fn();c.restore()
   }
   function top(shape,r,pal,angle=0){
    c.save();c.scale(r,r);
@@ -178,112 +182,164 @@
   }
   return atlas.get(goal)
  }
- // One sleeping renderer per open viewer. Drag, keys and flip take over from
- // the current orientation, including mid-reveal, without queuing animations.
- function viewer(canvas,flip,tilt,announce){
+ // At rest every medal faces the viewer, either recto or verso. Angles are
+ // unwrapped during a gesture so crossing zero never reverses the movement.
+ function viewer(canvas,hint){
   const media=matchMedia('(prefers-reduced-motion: reduce)'),events=new AbortController();
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
   let goal,frame,turn,grip,theta=0,phi=0,lx=0,ly=0,sx=0,sy=0,last=0;
-  let sensors=false,origin,timeout;
-  const device=window.DeviceOrientationEvent;
+  const nearest=angle=>Math.round(angle/pi)*pi;
+  function wake(){if(!frame&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
+  function face(angle){
+   turn=null;theta=angle%tau;phi=0;
+   const front=cos(theta)>0;
+   canvas.dataset.side=front?'front':'back';
+   canvas.setAttribute('aria-label',(front?'Лицевая':'Оборотная')+' сторона. Перевернуть медаль')
+  }
   function paint(now){
    frame=0;
    if(!canvas.isConnected||document.hidden||events.signal.aborted)return;
-   if(turn){
-    const t=clamp((now-turn.at)/turn.duration,0,1),k=1-(1-t)**3;
-    theta=turn.x+(turn.dest-turn.x)*k;phi=turn.y*(1-k);
-    if(media.matches||t===1){theta=turn.dest%tau;phi=0;turn=null}
+   const dt=clamp(now-last,1,40);last=now;
+   let pending=false;
+   if(grip?.moved){
+    const f=media.matches?1:1-Math.exp(-dt/22);
+    theta+=(grip.yaw-theta)*f;phi+=(grip.pitch-phi)*f;
+    pending=abs(grip.yaw-theta)+abs(grip.pitch-phi)>.0005
+   }else if(turn){
+    turn.elapsed+=dt;
+    const {x,y,dest,elapsed,duration,v}=turn;
+    if(duration){
+     // A tap and the award reveal accelerate from rest and decelerate evenly.
+     const t=Math.min(1,elapsed/duration),k=(1-cos(pi*t))/2;
+     theta=x+(dest-x)*k;phi=y*(1-k);
+     if(t===1)face(dest)
+    }else{
+     // Exact critically damped spring. Inherit the finger's speed, not the
+     // frame rate. Both axes approach their resting angles without bouncing.
+     const t=elapsed/1000,w=10.6,decay=Math.exp(-w*t),offset=x-dest;
+     theta=dest+(offset+(v+w*offset)*t)*decay;
+     phi=y*(1+w*t)*decay;
+     if((elapsed>80&&abs(theta-dest)+abs(phi)<.0008)||elapsed>=1100)face(dest)
+    }
    }
-   const f=1-Math.exp(-clamp(now-last,1,50)/62);last=now;
+   const f=1-Math.exp(-dt/90);
    lx+=(sx-lx)*f;ly+=(sy-ly)*f;
-   const pending=abs(lx-sx)+abs(ly-sy)>.006;
-   const limit=grip||turn||pending?430:720;
-   const res=Math.min(limit,Math.round((canvas.clientWidth||220)*Math.min(3,devicePixelRatio||1)));
+   const light=abs(lx-sx)+abs(ly-sy)>.006;
+   if(!light){lx=sx;ly=sy}
+   const res=Math.min(600,Math.round((canvas.clientWidth||220)*Math.min(2.5,devicePixelRatio||1)));
    if(canvas.width!==res)canvas.width=canvas.height=res;
    draw(canvas,goal,theta,phi,lx,ly);
-   if(turn||pending)wake()
+   if(turn||pending||light)wake()
   }
-  function wake(){if(!frame&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
-  function reset(){
-   grip=turn=null;theta=phi=lx=ly=sx=sy=0;wake()
-  }
-  function go(dest,duration=330){
-   grip=null;
-   if(media.matches){turn=null;theta=dest%tau;phi=0}
-   else turn={dest,at:performance.now(),duration,x:theta,y:phi};
+  function to(dest,duration=0,v=0){
+   if(media.matches||(!v&&abs(theta-dest)+abs(phi)<.0008))face(dest);
+   else{
+    turn={x:theta,y:phi,dest,duration,v,elapsed:0};
+    canvas.dataset.side='moving';last=performance.now()
+   }
    wake()
   }
+  function flip(){to(nearest(theta)+pi,760)}
   function select(n,celebrate=false){
-   reset();goal=n;
-   if(!media.matches&&celebrate){theta=-tau+.48;phi=-.42;go(0,1040)}
-  }
-  on(canvas,'pointerdown',e=>{
-   if(grip||e.button!==0)return;
-   turn=null;
-   grip={id:e.pointerId,x:e.clientX,y:e.clientY,a:theta,b:phi};
-   canvas.setPointerCapture(e.pointerId);wake()
-  });
-  on(canvas,'pointermove',e=>{
-   const r=canvas.getBoundingClientRect();
-   if(grip?.id===e.pointerId){
-    theta=grip.a+(e.clientX-grip.x)*4.9/r.width;
-    phi=clamp(grip.b-(e.clientY-grip.y)*3/r.width,-1.25,1.25);
-   }else if(!grip&&!sensors&&e.pointerType==='mouse'&&!media.matches){
-    sx=clamp(((e.clientX-r.left)/r.width-.5)*1.8,-1,1);
-    sy=clamp(((e.clientY-r.top)/r.height-.5)*1.8,-1,1)
-   }else return;
-   wake()
-  });
-  function drop(e){
-   if(grip?.id!==e.pointerId)return;
-   grip=null;theta%=tau;
-   if(abs(cos(theta))<.2)go(Math.round(theta/pi)*pi,260);
+   grip=null;goal=n;face(0);
+   if(!media.matches&&celebrate){theta=-tau+.58;phi=-.24;to(0,1420)}
    else wake()
   }
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(canvas,name,drop);
-  on(canvas,'pointerleave',()=>{if(!sensors){sx=sy=0;wake()}});
-  on(canvas,'keydown',e=>{
-   const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
-   if(e.key==='Home')reset();
-   else if(e.key==='Enter'||e.key===' '){flip.click()}
-   else if(n){
-    turn=null;
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight')theta+=n*pi/8;
-    else phi=clamp(phi+n*pi/8,-1.25,1.25);
-    wake()
-   }else return;
-   e.preventDefault()
+  on(canvas,'pointerdown',e=>{
+   if(grip||e.button!==0||!e.isPrimary)return;
+   // One half-turn per ~252 CSS pixels, even on a short phone.
+   grip={id:e.pointerId,x:e.clientX,y:e.clientY,a:theta,b:phi,yaw:theta,pitch:phi,
+    start:e.timeStamp,time:e.timeStamp,v:0,interrupted:!!turn};
+   turn=null;
+   canvas.setPointerCapture(e.pointerId)
   });
-  on(flip,'click',()=>go((Math.round((turn?.dest??theta)/pi)+1)*pi,410));
+  function drag(e){
+   const dx=e.clientX-grip.x,dy=e.clientY-grip.y;
+   if(!grip.moved&&Math.hypot(dx,dy)<5)return;
+   if(!grip.moved){grip.moved=true;canvas.dataset.side='moving'}
+   const yaw=grip.a+dx*pi/252,dt=Math.max(1,e.timeStamp-grip.time);
+   const v=clamp((yaw-grip.yaw)*1000/dt,-8,8);
+   grip.v+=(v-grip.v)*(1-Math.exp(-dt/50));
+   grip.time=e.timeStamp;grip.yaw=yaw;
+   grip.pitch=.88*Math.tanh(Math.atanh(grip.b/.88)-dy*.0068);
+   wake()
+  }
+  on(canvas,'pointermove',e=>{
+   if(grip?.id===e.pointerId)drag(e);
+   else if(!grip&&!origin&&e.pointerType==='mouse'&&!media.matches){
+    const r=canvas.getBoundingClientRect();
+    sx=clamp(((e.clientX-r.left)/r.width-.5)*1.8,-1,1);
+    sy=clamp(((e.clientY-r.top)/r.height-.5)*1.8,-1,1);wake()
+   }
+  });
+  function drop(e){
+   if(!grip||(e&&e.pointerId!==grip.id))return;
+   const g=grip,up=e?.type==='pointerup';
+   if(up&&!g.moved)drag(e);
+   grip=null;
+   if(!g.moved&&up&&!g.interrupted){
+    if(e.timeStamp-g.start<480)flip();
+    else if(needsPermission())enableTilt();
+    return
+   }
+   const v=up?g.v*Math.exp(-Math.max(0,e.timeStamp-g.time)/75):0;
+   to(nearest(g.yaw),0,v)
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(canvas,name,drop);
+  on(canvas,'contextmenu',e=>e.preventDefault());
+  on(canvas,'pointerleave',()=>{if(!origin){sx=sy=0;wake()}});
+  on(canvas,'click',e=>{if(e.detail===0&&!e.pointerType&&!grip)flip()});
+  on(canvas,'keydown',e=>{
+   if(grip||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.key==='Home')face(0);
+   else if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    if(!e.repeat)face(nearest(theta)+(e.key==='ArrowLeft'?-pi:pi))
+   }else if(e.key.toLowerCase()==='t'&&needsPermission()){enableTilt()}
+   else return;
+   e.preventDefault();wake()
+  });
+  // Tilt only changes the light. On iOS an explicit hold grants permission
+  // on pointerup. Ordinary drags and opening a reward never trigger a prompt.
+  const device=isSecureContext&&window.DeviceOrientationEvent;
+  let origin,enabled=false,asked=false;
+  const needsPermission=()=>typeof device?.requestPermission==='function'&&!media.matches&&!enabled&&!asked;
+  function instructions(){
+   hint.textContent=needsPermission()?'Удержи медаль для бликов при наклоне':'Проведи по медали или коснись её'
+  }
   function orientation(e){
-   if(!sensors||!Number.isFinite(e.gamma)||!Number.isFinite(e.beta)||document.hidden)return;
-   if(!origin){origin=[e.gamma,e.beta];clearTimeout(timeout);announce('Наклоняй телефон, чтобы перемещать блик.')}
-   const x=clamp((e.gamma-origin[0])/24,-1.1,1.1),y=clamp((e.beta-origin[1])/28,-1,1);
-   if(abs(x-sx)+abs(y-sy)<.022)return;
+   if(!Number.isFinite(e.gamma)||!Number.isFinite(e.beta)||document.hidden||media.matches)return;
+   if(!origin)origin=[e.gamma,e.beta];
+   const x=clamp((e.gamma-origin[0])/27,-1,1),y=clamp((e.beta-origin[1])/32,-1,1);
+   if(abs(x-sx)+abs(y-sy)<.036)return;
    sx=x;sy=y;wake()
   }
-  function stopSensor(){
-   clearTimeout(timeout);sensors=false;origin=null;
-   window.removeEventListener('deviceorientation',orientation);
-   tilt.setAttribute('aria-pressed','false');sx=sy=0;wake()
+  async function enableTilt(){
+   if(!device||media.matches||enabled||asked)return;
+   if(typeof device.requestPermission==='function'){
+    asked=true;
+    try{if(await device.requestPermission()!=='granted')return}
+    catch{return}
+    finally{instructions()}
+   }
+   if(events.signal.aborted||media.matches)return;
+   enabled=true;window.addEventListener('deviceorientation',orientation);instructions()
   }
-  const availability=()=>{tilt.hidden=!device||!window.isSecureContext||media.matches};
-  availability();
-  on(tilt,'click',async()=>{
-   if(sensors){stopSensor();announce('');return}
-   tilt.disabled=true;
-   try{
-    if(device.requestPermission&&await device.requestPermission()!=='granted')throw Error();
-    if(events.signal.aborted||media.matches||!canvas.isConnected)return;
-    sensors=true;tilt.setAttribute('aria-pressed','true');announce('Ждём данные датчика…');
-    window.addEventListener('deviceorientation',orientation);
-    timeout=setTimeout(()=>{stopSensor();announce('Датчик недоступен. Вращай медаль пальцем.')},2800)
-   }catch{announce('Нет доступа к наклону. Вращай медаль пальцем.')}
-   finally{tilt.disabled=false}
+  function stopSensor(){
+   window.removeEventListener('deviceorientation',orientation);
+   enabled=false;origin=null;sx=sy=lx=ly=0
+  }
+  on(media,'change',()=>{
+   grip=null;face(nearest(theta));stopSensor();asked=false;instructions();
+   if(!needsPermission())enableTilt();
+   wake()
   });
-  on(media,'change',()=>{stopSensor();availability();reset();announce('')});
-  on(document,'visibilitychange',()=>{origin=null;wake()});
+  on(window,'blur',()=>drop());
+  on(document,'visibilitychange',()=>{
+   if(document.hidden){drop();origin=null;sx=sy=0}
+   else{last=performance.now();wake()}
+  });
   on(window,'resize',wake);
+  instructions();if(!needsPermission())enableTilt();
   return {select,dispose(){events.abort();stopSensor();cancelAnimationFrame(frame)}}
  }
  window.UDTLMedals={draw,icon,viewer};

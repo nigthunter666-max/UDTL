@@ -15,7 +15,7 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 function browserClient(drawLabel){
  const demo=new URLSearchParams(location.search).get('demo')==='moderation';
  const medallist=new URLSearchParams(location.search).get('demo')==='medals';
- const key='udtl-test-session-0941'+(demo?'-moderation':medallist?'-medals':'');
+ const key='udtl-test-session-0942'+(demo?'-moderation':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
