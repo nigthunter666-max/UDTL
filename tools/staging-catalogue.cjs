@@ -13,10 +13,10 @@ module.exports=async function stageCatalogue(){
   samples.set(gtin(code),await encodePhoto(archiveJPEG(code,bytes)))
  }
  function session(client){
-  const covers=new Map();
+  const covers=new Map(),proposals=new Map();
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
-   if(name==='udtl_read_cover')return {data:{image:covers.get(args.gtin)||null}};
+   if(name==='udtl_read_cover')return {data:{image:covers.get(args.gtin)||null,pending:proposals.has(args.gtin)}};
    const response=await rpc(name,args);
    if(response.data?.entries20)Object.assign(response.data,{photoCount:covers.size,xpBonus:covers.size*50});
    return response
@@ -66,16 +66,31 @@ module.exports=async function stageCatalogue(){
     return {data:await client.rpc('udtl_xp57',{op:'save',args:{...entry,image:preview},catalog_photo:true})}
    }
    if(name!=='drink-barcode')return client.functions.invoke(name,{body:args});
+   // A separate simulated reviewer handles the current sandbox's proposals.
+   if(['cover_queue','approve_cover','reject_cover'].includes(args.op)){
+    if(!await context.isModerator())return {data:{error:'forbidden'}};
+    if(args.op==='cover_queue')return {data:{items:[...proposals.values()].slice(0,5)}};
+    const row=[...proposals.values()].find(item=>item.id===args.id);
+    if(!row)return {data:{error:'changed'}};
+    proposals.delete(row.code);
+    if(args.op==='reject_cover')return {data:{status:'rejected'}};
+    covers.set(row.code,row.image);
+    return {data:{status:'approved'}}
+   }
    if(['status','suggest','queue','approve','reject','misses'].includes(args.op))return {data:await resolveCode(args,store,context)};
    if(args.op==='lookup')await misses.recheck();
    const code=gtin(args.code);
    if(!code)return {data:{error:'invalid_code'}};
-   if(args.op==='contribute'){
-    if(!(await seededProduct(code))?.art||!args.photo?.startsWith('/9j/')||args.photo.length>145000)return {data:{error:'photo'}};
-    const points=covers.has(code)?0:50;
-    if(points&&[...covers.values()].includes(args.photo))return {data:{error:'duplicate'}};
-    if(points)covers.set(code,args.photo);
-    return {data:{image:covers.get(code),points,xpBonus:covers.size*50,photoCount:covers.size}}
+   if(args.op==='submit_cover'||args.op==='contribute'){
+    const drink=await seededProduct(code);
+    if(!drink?.art||!args.photo?.startsWith('/9j/')||args.photo.length>145000)return {data:{error:'photo'}};
+    if(covers.has(code))return {data:{error:'filled'}};
+    if(proposals.has(code))return {data:{status:'pending'}};
+    if(proposals.size>=5)return {data:{error:'limit'}};
+    if([...covers.values()].includes(args.photo)||[...proposals.values()].some(p=>p.image===args.photo))
+     return {data:{error:'duplicate'}};
+    proposals.set(code,{code,id:crypto.randomUUID(),image:args.photo,name:drink.name,cat:drink.cat});
+    return {data:{status:'pending'}}
    }
    const existing=await client.functions.invoke(name,{body:args});
    if(existing.data.drink)return existing;

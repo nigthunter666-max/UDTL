@@ -33,11 +33,18 @@ globalThis.fetch=async (url,options)=>{
   return reply({mod:moderator,entries20:[]})
  }
  if(token!=='Bearer test-service')throw Error('wrong session');
- if(path==='/rest/v1/rpc/udtl_accept_cover'){
+ if(path==='/rest/v1/rpc/udtl_submit_cover'){
   const {actor,gtin,photo}=await req.json();
   assert.equal(actor,'person');assert.equal(gtin,'04680232932629');
   assert.ok(photo.startsWith('/9j/'));
-  return reply({image:photo,points:50,xpBonus:50,photoCount:1})
+  return reply({status:'pending'})
+ }
+ if(path==='/rest/v1/rpc/udtl_review_cover'){
+  const {reviewer,decision,request_id}=await req.json();
+  assert.equal(reviewer,'person');assert.equal(moderator,true);
+  if(decision==='queue')return reply({items:[{id:coverId,code:'04680232932629',image:shot}]});
+  assert.equal(request_id,coverId);
+  return reply({status:decision==='approve'?'approved':'rejected'})
  }
  if(path==='/rest/v1/rpc/udtl_barcode_misses'){
   const {op,args}=await req.json();
@@ -159,7 +166,17 @@ console.log('PASS private catalogue bucket, caller role, proposal, approval, rem
 
 const jpeg=createRequire(import.meta.url)('jpeg-js');
 const shot=jpeg.encode({width:200,height:200,data:Buffer.alloc(200*200*4,120)}).data.toString('base64');
-assert.equal((await send('contribute','04680232932629',{photo:shot,actor:'fake'})).points,50);
+const coverId='00000000-0000-4000-8000-000000000001';
+for(const op of ['contribute','submit_cover'])
+ assert.deepEqual(await send(op,'04680232932629',{photo:shot,actor:'fake'}),{status:'pending'});
+for(const op of ['cover_queue','approve_cover','reject_cover'])
+ assert.deepEqual(await send(op,null,{id:coverId,mod:true,reviewer:'fake'}),{error:'forbidden'});
+moderator=true;
+assert.match((await send('cover_queue')).items[0].name,/Лайм-юдзу/i);
+assert.equal((await send('approve_cover',null,{id:'invalid'})).error,'request');
+assert.equal((await send('approve_cover',null,{id:coverId,reviewer:'fake'})).status,'approved');
+assert.equal((await send('reject_cover',null,{id:coverId})).status,'rejected');
+moderator=false;
 assert.equal((await send('contribute','04680232932629',{photo:small.image})).error,'photo');
 assert.equal((await send('contribute','04680232932629',{photo:'/9j/bad'})).error,'photo');
 assert.equal((await send('contribute','04600494666612',{photo:shot})).error,'ineligible');

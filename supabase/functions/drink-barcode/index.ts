@@ -93,7 +93,30 @@ Deno.serve(async req=>{
     }
     let input;
     try{input=JSON.parse(new TextDecoder().decode(bytes.subarray(0,used)))}catch{return response(400,{error:'request'})}
-    if(input?.op==='contribute'){
+    const actor=session.data.user.id;
+    async function isModerator(){
+      // Always use the caller's JWT, never the Storage service key.
+      const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
+      if(error)throw error;
+      return data?.mod===true
+    }
+    if(input?.op==='cover_queue'||input?.op==='approve_cover'||input?.op==='reject_cover'){
+      if(!await isModerator())return response(200,{error:'forbidden'});
+      const decision=input.op==='cover_queue'?'queue':input.op==='approve_cover'?'approve':'reject';
+      const id=decision==='queue'?null:input.id;
+      if(decision!=='queue'&&(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))
+        return response(400,{error:'request'});
+      const {data,error}=await service.rpc('udtl_review_cover',{reviewer:actor,decision,request_id:id});
+      if(error)throw error;
+      if(decision==='queue'){
+        for(const row of data.items){
+          const drink=await seededProduct(row.code);
+          row.name=drink?.name;row.cat=drink?.cat
+        }
+      }
+      return response(200,data)
+    }
+    if(input?.op==='submit_cover'||input?.op==='contribute'){
       const {code,photo}=input;
       if(typeof code!=='string'||!/^\d{14}$/.test(code)||!(await seededProduct(code))?.art)
         return response(400,{error:'ineligible'});
@@ -112,23 +135,14 @@ Deno.serve(async req=>{
         clean=btoa(binary);
         if(clean.length>145000)throw Error()
       }catch{return response(400,{error:'photo'})}
-      const {data,error}=await service.rpc('udtl_accept_cover',{actor:session.data.user.id,gtin:code,photo:clean});
+      const {data,error}=await service.rpc('udtl_submit_cover',{actor,gtin:code,photo:clean});
       if(error)throw error;
       return response(200,data)
     }
     // Deployments may overlap the migration. Queue outages must leave scans usable.
     const defer=typeof EdgeRuntime!=='undefined'?(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task):undefined;
     if(defer&&input?.op==='lookup')defer(misses.recheck().catch(()=>{}));
-    const result=await resolveCode(input,store,{
-      misses,defer,
-      actor:session.data.user.id,
-      async isModerator(){
-        // This call always uses the caller's JWT, never the Storage service key.
-        const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
-        if(error)throw error;
-        return data?.mod===true
-      }
-    });
+    const result=await resolveCode(input,store,{misses,defer,actor,isModerator});
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});
