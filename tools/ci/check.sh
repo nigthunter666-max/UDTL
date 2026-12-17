@@ -8,7 +8,7 @@ case "$1" in
     node tools/ci/build-three.cjs --check
     node tests/workshop.cjs --renderer
     tests=(experience.cjs experience-db.cjs xp-bonus.cjs review-install.cjs experience-ui.cjs levels.cjs styles.cjs) ;;
-  services) tests=(release.cjs community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs moderation-alerts.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue.mjs publish-edge.mjs) ;;
+  services) tests=(release.cjs community-edge.mjs reports-edge.mjs style-edge.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue.mjs publish-edge.mjs) ;;
   database)
     # Private Unix socket, no TCP listener or remote database credentials.
     pgtools=${PG_BINDIR:-$(pg_config --bindir)}
