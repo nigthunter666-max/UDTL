@@ -58,5 +58,6 @@ module.exports=async({db,sql,as,one,call,a,b,c,submit,review,read,service})=>{
  assert.deepEqual((await claim('category','test')).items,[]);
  await db.exec('reset role');
  await require('./activity-db.cjs')({db,sql,as,one,service,a,b,c,submit,review,read});
+ await require('./medals-db.cjs')({db,sql,as,one,a,b});
  console.log('PASS moderation permissions, private reasons, competing photos, one XP award, revision and outbox');
 };

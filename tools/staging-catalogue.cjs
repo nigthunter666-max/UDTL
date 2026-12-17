@@ -19,12 +19,34 @@ module.exports=async function stageCatalogue(){
   const {covers,proposals,catalog,notices}=room;
   const hub=require('./staging-activity.cjs')(room,owner,{personalMessage,ownerMessage,missingPage,seededProduct});
   const {alert,record,activity}=hub;
+  let pin=room.medallist?50:0,prism=!!room.medallist;
+  const awards=new Map([[1,25],[5,50],[10,100],[25,250],[50,500]]);
   function stats(){
-   const photoCount=[...covers.values()].filter(row=>row.owner===owner).length;
-   return {coverOwner:owner,photoCount,xpBonus:photoCount*50}
+   const photoCount=(room.medallist?50:0)+[...covers.values()].filter(row=>row.owner===owner).length;
+   const medalXP=[...awards].reduce((sum,[goal,xp])=>sum+(photoCount>=goal?xp:0),0);
+   return {coverOwner:owner,photoCount,medalXP,photoPin:photoCount>=pin?pin:0,photoPrism:prism&&photoCount>=50,xpBonus:photoCount*50+medalXP}
   }
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
+   if(name==='udtl_photo_medals'){
+    const {op,args:{target,goal,enabled}={}}=args;
+    if(op==='friend'){
+     const list=await rpc('udtl_social35',{op:'list'});
+     if(!list.data?.items?.some(p=>p.id===target&&p.status==='friend'))return {data:{error:'forbidden'}};
+     if(!room.medallist)return {data:{photoCount:0,photoPin:0,photoPrism:false}};
+     const full=target==='531208644';
+     return {data:{photoCount:full?50:12,photoPin:full?50:10,photoPrism:full}}
+    }
+    const {photoCount}=stats();
+    if(op==='pin'&&(goal===0||awards.has(goal))){
+     if(goal>photoCount)return {data:{error:'locked'}};
+     pin=goal
+    }else if(op==='prism'&&typeof enabled==='boolean'){
+     if(enabled&&photoCount<50)return {data:{error:'locked'}};
+     prism=enabled
+    }else if(op!=='get')return {data:{error:'invalid'}};
+    return {data:stats()}
+   }
    if(name==='udtl_read_cover'){
     const image=covers.get(args.gtin)?.image||null;
     return {data:{image,pending:!owner&&proposals.has(args.gtin),revision:owner&&image?revision(image):undefined}}

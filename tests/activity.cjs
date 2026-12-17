@@ -8,7 +8,7 @@ async function run(){
  if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
  const host='http://127.0.0.1:'+(app?.address().port||Number(process.env.LOCAL_COMPARE_PORT));
  const narrow=process.env.NARROW==='1',prior=process.env.PRIOR==='1';
- const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.93.0':'0.94.0')+'&demo=moderation';
+ const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.93.0':'0.94.1')+'&demo=moderation';
  const b=await (narrow?webkit:chromium).launch({executablePath:narrow?webkit.executablePath():process.env.CHROMIUM_PATH});
  const p=await b.newPage({viewport:narrow?{width:320,height:589}:{width:390,height:844},deviceScaleFactor:narrow?1:2,isMobile:true,hasTouch:true,colorScheme:narrow?'light':'dark',locale:'ru-RU',serviceWorkers:'block'});
  const errors=[];p.setDefaultTimeout(13000);
@@ -50,6 +50,10 @@ async function run(){
   await p.getByText('Отправить новое фото').click();await upload('4600494223013');
   await go('owner','queue/photo');await click('#cover-list [data-approve]');await p.getByText(/Нет фото на проверке/).waitFor();
   await go('participant','inbox');await p.getByText('Фото одобрено · +50 XP').waitFor();
+  await click('#medal-notice .view-new');
+  assert.equal(await p.textContent('#medal-name'),'Первый кадр');
+  assert.match(await p.textContent('#medal-dialog .mint-copy'),/\+25 XP/);
+  await click('#medal-dialog .dismiss');await p.waitForSelector('#medal-dialog',{state:'detached'});
   await click('#notify-open');assert(await p.isChecked('[value=photo]'));await p.locator('#notify-prefs').getByText(/одобрено/).waitFor();
   await click('#notify-prefs .dismiss');await click('#notices-back');await click('#need-photos');
   await p.waitForSelector('.need-photo');await snap('photos');
