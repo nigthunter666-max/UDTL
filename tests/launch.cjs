@@ -148,6 +148,32 @@ async function timeline(browser,width,height){
  await page.close();
  console.log('PASS',width,height,'slow start, fill, splash, full coverage, wave and release')
 }
+async function repeatLaunch(browser){
+ const page=await open(browser,'normal');
+ await mounted(page);
+ await page.clock.runFor(2100);
+ await done(page);
+ // Existing installs can retain this flag from builds that skipped the reveal.
+ await page.evaluate(()=>localStorage.setItem('udtl-intro-seen','1'));
+ await page.reload();await mounted(page);
+ assert.equal(await page.locator('#shell').evaluate(el=>el.inert),true);
+ let covered=false,revealed=false;
+ for(let i=0;i<21;i++){
+  await page.clock.runFor(100);
+  if(!await page.locator('#launch').count())break;
+  const fraction=await coverage(page);
+  if(fraction===1)covered=true;
+  if(covered&&fraction>.1&&fraction<.95&&await page.locator('#launch.drain').count())revealed=true
+ }
+ assert(covered&&revealed,'a return visit should fill the screen and reveal the rating with a wave');
+ await done(page);
+ await page.reload();await mounted(page);
+ await page.touchscreen.tap(140,310);await done(page);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.reload();await mounted(page);await done(page);
+ await page.close();
+ console.log('PASS repeat launch, legacy flag, full splash, wave, tap to skip and reduced motion')
+}
 async function safeArea(browser){
  const page=await open(browser,'normal',393,852,'reduce');
  await mounted(page);
@@ -378,6 +404,7 @@ async function exits(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await repeatLaunch(browser);
   await recovery(browser);
   await safeArea(browser);
   await homeScreen(browser);

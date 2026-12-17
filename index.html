@@ -3075,13 +3075,8 @@ const udtlLaunch=(()=>{
   resize();tick(start)
  }
  function ready(app){
-  // A repeat visit still shows real loading progress, but never waits for the finale.
-  let seen=false;
-  try{
-   seen=localStorage.getItem('udtl-intro-seen')==='1';
-   localStorage.setItem('udtl-intro-seen','1')
-  }catch{}
-  if(seen||!layer||reduce.matches||document.hidden){stop();return}
+  // The wave connects the splash to the live rating on every visible launch.
+  if(!layer||reduce.matches||document.hidden){stop();return}
   clearTimeout(slowTimer);layer.classList.remove('slow');
   layer.querySelector('button').hidden=true;
   advance(1,'Рейтинг готов');
