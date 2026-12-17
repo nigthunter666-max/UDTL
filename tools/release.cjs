@@ -48,13 +48,13 @@ function release(mode, sha, ...extra) {
   const source = pages.source?.branch;
   requireState(pages.build_type === 'legacy' && pages.source?.path === '/' && branches.includes(source),
     'Источник Pages изменён. Проверь порядок публикации.');
-  const build = api('pages/builds/latest');
-  requireState(build.status === 'built' && build.commit === heads[source], 'Текущая публикация Pages не подтверждена.');
+  const deployed = require('./pages-revision.cjs').pagesRevision({api,git,repo,heads,source});
+  requireState(deployed === heads[source], 'Текущая публикация Pages не подтверждена.');
   const {workflow_runs} = api('actions/runs?branch=staging&event=push&head_sha='+sha);
   const run = verifiedRun(workflow_runs, sha);
   verifyJobs(api('actions/runs/'+run.id+'/jobs?filter=latest').jobs);
   const backend = git('diff','--name-only',heads[source],sha,'--','supabase','*.sql');
-  console.log('Pages ('+source+')',build.commit,'→',sha);
+  console.log('Pages ('+source+')',deployed,'→',sha);
   console.log('Проверки пройдены.',run.html_url);
   if (backend) console.log('Изменения сервера требуют отдельной проверки совместимости и ручного развёртывания.\n'+backend);
   if (mode === '--check') return console.log('Только проверка. Ветки выпуска не изменялись.');

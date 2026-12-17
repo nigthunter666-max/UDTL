@@ -44,3 +44,47 @@ const workflow = fs.readFileSync(dir+'staging.yml','utf8');
 assert.doesNotMatch(workflow,/secrets\.|: write|supabase functions deploy/);
 assert.match(workflow,/name: UDTL release gate/);
 console.log('PASS release hook, exact revision, rejected checks and manual backend deployment');
+
+// GitHub Pages checks out a branch. Only the exact successful checkout, bound
+// to this deployment and verified live, can disambiguate stale event metadata.
+{
+ const {verifyCheckout,pagesRevision}=require('../tools/pages-revision.cjs');
+ const repo='nigthunter666-max/UDTL',head='a'.repeat(40),old='b'.repeat(40);
+ const link='https://github.com/'+repo+'/actions/runs/10/job/12';
+ const build={commit:old,created_at:'2026-12-17T17:00:00Z',status:'built'};
+ const inputs=()=>({
+  'deployments?environment=github-pages&per_page=1':[{id:20,environment:'github-pages',ref:'main',sha:old}],
+  'deployments/20/statuses':[{state:'success',log_url:link,environment_url:'https://nigthunter666-max.github.io/UDTL/'}],
+  'actions/runs/10':{head_repository:{full_name:repo},head_sha:old,head_branch:'main',created_at:build.created_at,
+   event:'dynamic',path:'dynamic/pages/pages-build-deployment',status:'completed',conclusion:'success',run_attempt:1},
+  'actions/runs/10/jobs?filter=latest':{jobs:['build','deploy'].map((name,i)=>({name,id:11+i,head_sha:old,
+   html_url:i===1?link:'',status:'completed',conclusion:'success'}))},
+  'pages/builds/latest':{...build}
+ });
+ const prefix='build\tCheckout\t2026-12-17T17:00:05.001Z ';
+ const log=()=>['  ref: main','[command]/usr/bin/git log -1 --format=%H',head].map(s=>prefix+s).join('\n');
+ const files=['M\tsupabase/functions/udtl-notifications/worker.mjs','M\ttests/moderation-alerts.mjs'];
+ function verify(change=()=>{},opts={}){
+  const responses=inputs(),seen=[];
+  change(responses);
+  const actual=verifyCheckout({repo,head,files,build,api:key=>responses[key],log,compare:f=>seen.push(f),...opts});
+  assert.deepEqual(seen,['index.html','manifest.webmanifest',...files.map(f=>f.slice(2))]);
+  return actual
+ }
+ assert.equal(verify(),head);
+ for(const change of [
+  r=>r['deployments/20/statuses'][0].state='failure',
+  r=>r['actions/runs/10'].path='other',
+  r=>r['actions/runs/10'].created_at='2026-12-17T14:00:00Z',
+  r=>r['actions/runs/10/jobs?filter=latest'].jobs[1].id=44,
+  r=>r['actions/runs/10/jobs?filter=latest'].jobs[0].conclusion='failure',
+  r=>r['pages/builds/latest'].status='building'
+ ])assert.throws(()=>verify(change));
+ for(const opts of [{log:()=>log().replace(head,old)},{log:()=>''},{log:()=>log()+'\n'+log()},
+  {compare:()=>{throw Error('wrong bytes')}},{files:[]},{files:['M\tindex.html']},{files:['D\ttests/test.js']},
+  {files:['M\ttests/../app.js']},{files:['M\ttools/release.cjs']}])assert.throws(()=>verify(undefined,opts));
+ const normal={api:()=>build,heads:{main:old,production:old},source:'main'};
+ assert.equal(pagesRevision(normal),old);
+ assert.throws(()=>pagesRevision({...normal,api:()=>({...build,status:'failed'})}));
+ console.log('PASS exact Pages checkout, deployment binding, changed files, rejected stale or partial evidence');
+}
