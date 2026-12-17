@@ -13,7 +13,17 @@ async function run(){
   const page=fs.readFileSync('index.html','utf8');
   const version=page.match(/name="udtl-version" content="([\d.]+)"/)[1];
   assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).start_url,'./index.html?v='+version);
-  const response=await fetch(url),html=await response.text();
+  const response=await fetch(url,{headers:{'accept-encoding':'gzip'}}),html=await response.text();
+  assert.equal(response.headers.get('content-encoding'),'gzip');
+  assert.equal(response.headers.get('vary'),'Accept-Encoding');
+  const plain=await fetch(url+'/index.html',{headers:{'accept-encoding':'gzip;q=0, identity'}});
+  assert.equal(plain.headers.get('content-encoding'),null);
+  assert.equal(await plain.text(),html);
+  // A slow external script must not stop the parser between the splash
+  // timer and the entry point. The 3D pair may still download in parallel.
+  assert.doesNotMatch(html,/<script src=|<link rel="preload"[^>]+as="script"/);
+  assert.equal((html.match(/<script defer [^>]+src="[^"]+"/g)||[]).length,2);
+  assert.ok(html.indexOf('<script defer')>html.lastIndexOf('start();'));
   assert.ok(html.includes('ТЕСТ · '+version));assert.ok(!page.includes('X-UDTL-Test'));
   assert.doesNotMatch(html,/supabase\.co|sb_publishable_|telegram\.org|github\.io/);
   assert.match(response.headers.get('content-security-policy'),/connect-src 'self' blob: data:;/);
@@ -25,7 +35,7 @@ async function run(){
   assert.deepEqual(Buffer.from(await barcode.arrayBuffer()),fs.readFileSync('tests/fixtures/ean13.png'));
   const unexpected=[],errors=[];
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  async function visit(width){
+  async function visit(width,prepare){
    const p=await browser.newPage({viewport:{width,height:800},reducedMotion:'reduce'});
    p.setDefaultTimeout(12000);
    await p.route(/^https?:/,r=>{
@@ -36,12 +46,41 @@ async function run(){
    p.on('response',resp=>{if(resp.status()>=400)errors.push([resp.url(),resp.status()])});
    p.on('pageerror',err=>errors.push(err.message));
    p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,200))});
+   if(prepare)await prepare(p);
    await p.goto(url);await p.locator('#launch').waitFor({state:'detached'});
    await p.waitForSelector('[data-overview]');
    assert.equal(await p.innerText('#stage-mark'),'ТЕСТ');
    assert(await p.locator('#stage-mark').isVisible());
    return p
   }
+  const embedded=await visit(390,async p=>{
+   await p.addInitScript(()=>{
+    for(const area of ['localStorage','sessionStorage']){
+     Object.defineProperty(window,area,{get(){throw new DOMException('Denied','SecurityError')}})
+    }
+    Object.defineProperty(crypto,'randomUUID',{value:undefined});
+    // Simulate a proxy that accepts the optional startup requests but
+    // never replies. Keep real network calls for catalogue reads/photos.
+    const realFetch=window.fetch;
+    window.cancelled=[];
+    window.fetch=(input,init)=>{
+     if(input==='./_stage/fn'){
+      const {args}=JSON.parse(init.body);
+      if(['links','sync'].includes(args?.op))return new Promise((resolve,reject)=>{
+       init.signal?.addEventListener('abort',()=>{
+        window.cancelled.push(args.op);
+        reject(new DOMException('Timed out','AbortError'))
+       },{once:true})
+      })
+     }
+     return realFetch(input,init)
+    }
+   })
+  });
+  assert.deepEqual(await embedded.evaluate(()=>window.cancelled.sort()),['links','sync']);
+  await embedded.click('[data-cat="Кофе"]');await embedded.waitForSelector('.tile');
+  await embedded.close();
+  console.log('PASS embedded launch without storage, randomUUID or replies to optional startup requests');
   const first=await visit(375);
   const lookups=[];
   first.on('request',req=>{

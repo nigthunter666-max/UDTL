@@ -2,6 +2,7 @@
 'use strict';
 const fs=require('node:fs');
 const http=require('node:http');
+const {gzipSync}=require('node:zlib');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const installDemo=require('./build-demo.cjs');
@@ -12,20 +13,49 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 
 function browserClient(drawLabel){
  const key='udtl-test-session';
- let session=localStorage.getItem(key);
- if(!session){session=crypto.randomUUID();localStorage.setItem(key,session)}
- async function request(op,name,args,signal){
-  const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session},
-   body:JSON.stringify({name,args}),signal,cache:'no-store'});
-  if(!res.ok)throw Error('Стенд временно недоступен');
-  return res.json()
+ // Some embedded browsers disable persistent storage or lack randomUUID.
+ // Keep a private test session in memory if neither storage area works.
+ function testSession(){
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const fresh=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+   .replace(/^(........)(....)(....)(....)/,'$1-$2-$3-$4-');
+  for(const name of ['localStorage','sessionStorage'])try{
+   const storage=window[name],current=storage.getItem(key);
+   if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(current||''))return current;
+   storage.setItem(key,fresh);return fresh
+  }catch{}
+  return fresh
+ }
+ const session=testSession();
+ async function request(op,name,args,signal,timeout){
+  // The live SDK enforces invoke timeouts. Without them an optional sync
+  // or duplicate lookup can hold the rating screen indefinitely.
+  const controller=timeout?new AbortController():null;
+  const abort=()=>controller.abort();
+  let timer;
+  if(controller){
+   if(signal?.aborted)abort();
+   else signal?.addEventListener('abort',abort,{once:true});
+   timer=setTimeout(abort,timeout)
+  }
+  try{
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session},
+    body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
+   if(!res.ok)throw Error('Стенд временно недоступен');
+   return await res.json()
+  }finally{
+   clearTimeout(timer);
+   if(controller)signal?.removeEventListener('abort',abort)
+  }
  }
  window.supabase={createClient:()=>({
   auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'staging-user'}}}}),
    async signOut(){
     await request('reset');
-    for(const k of Object.keys(localStorage))if(k.startsWith('udtl-'))localStorage.removeItem(k);
-    indexedDB.deleteDatabase('udtl-drafts-v1:staging-user');
+    try{for(const k of Object.keys(localStorage))if(k.startsWith('udtl-'))localStorage.removeItem(k)}catch{}
+    try{sessionStorage.removeItem(key)}catch{}
+    try{indexedDB.deleteDatabase('udtl-drafts-v1:staging-user')}catch{}
     return {}
    }},
   functions:{async invoke(name,options){
@@ -36,13 +66,13 @@ function browserClient(drawLabel){
     for(let i=0;i<data.length;i+=16384)raw+=String.fromCharCode(...data.subarray(i,i+16384));
     body={entry:JSON.parse(body.get('entry')),image:btoa(raw)}
    }
-   const result=await request('fn',name,body,options.signal);
+   const result=await request('fn',name,body,options.signal,options.timeout);
    if(result.data?.image?.label)result.data.image=drawLabel(...result.data.image.label);
    if(result.data?.sample)result.data.image=drawLabel('#136fb6','#98cfee','ТЕСТ');
    return result
   }},
   rpc:async(name,args)=>{
-   const response=await request('rpc',name,args);
+   const response=await request('rpc',name,args,undefined,args.op==='get'?10000:0);
    if(args.op==='photo'&&response.data?.label)response.data=drawLabel(...response.data.label);
    return response
   }
@@ -51,7 +81,20 @@ function browserClient(drawLabel){
 function stageHTML(original,drawLabel,revision){
  const version=original.match(/name="udtl-version" content="([\d.]+)"/)?.[1];
  if(!version)throw Error('Missing app version');
+ // Keep the splash and the code that closes it in the same response.
+ // In particular, a stalled script on the preview proxy must not stop
+ // the parser before start(). Even deferred scripts compete for bandwidth
+ // when the preload scanner sees them halfway through the document.
+ const workshop=[];
  const html=original
+  .replace(/<link rel="preload" href="\.\/(?:media|experience|cup-levels|workshop\/badges)\.js[^"]*" as="script">/g,'')
+  .replace(/<script src="\.\/((?:media|experience|cup-levels|workshop\/badges)\.js)(?:\?[^"]*)?"><\/script>/g,
+   (_,file)=>'<script>'+read(file).toString()+'\n</script>')
+  .replace(/<script defer src="\.\/workshop\/(?:three\.min|studio)\.js[^"]*"><\/script>/g,tag=>{
+   workshop.push(tag.replace('defer','defer fetchpriority="low"'));
+   return ''
+  })
+  .replace('</body>',()=>workshop.join('\n')+'</body>')
   .replace('<title>UDTL</title>','<title>Тестовый UDTL</title>')
   .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
   .replace(/<link rel="preload"[^>]+vendor\/supabase-js\/[^>]+>/,'')
@@ -73,6 +116,13 @@ function stageHTML(original,drawLabel,revision){
    /supabase\.co|sb_publishable_|telegram\.org|telegram-auth-v2|vendor\/supabase-js|cdn\.jsdelivr|github\.io/i.test(html))
   throw Error('Refusing to serve a page with unverified connections');
  return html
+}
+
+function acceptsGzip(header=''){
+ return header.split(',').some(item=>{
+  const match=item.trim().match(/^gzip(?:\s*;\s*q=([\d.]+))?$/i);
+  return match&&Number(match[1]??1)>0
+ })
 }
 
 async function createStage(){
@@ -102,6 +152,11 @@ async function createStage(){
   assets.set('/'+name,read(name))
  }
  assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
+ // Compress immutable launch assets once per snapshot. Session responses
+ // are never included in the compressed asset cache.
+ const gzip=new Map();
+ for(const url of ['/','/workshop/three.min.js','/workshop/studio.js'])gzip.set(url,gzipSync(assets.get(url)));
+ gzip.set('/index.html',gzip.get('/'));
  const sessions=new Map();
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
@@ -116,7 +171,16 @@ async function createStage(){
    const url=new URL(req.url,'http://staging.invalid').pathname;
    if(req.method==='GET'||req.method==='HEAD'){
     if(!assets.has(url))return end(404);
-    return end(200,assets.get(url),url==='/'?types['.html']:url==='/_stage/health'?'application/json':types[path.extname(url)]||'application/octet-stream')
+    let value=assets.get(url);
+    if(gzip.has(url)){
+     res.setHeader('Vary','Accept-Encoding');
+     if(acceptsGzip(req.headers['accept-encoding'])){
+      res.setHeader('Content-Encoding','gzip');
+      value=gzip.get(url)
+     }
+    }
+    res.setHeader('Content-Length',Buffer.byteLength(value));
+    return end(200,value,url==='/'?types['.html']:url==='/_stage/health'?'application/json':types[path.extname(url)]||'application/octet-stream')
    }
    if(req.method!=='POST'||!['/_stage/rpc','/_stage/fn','/_stage/reset'].includes(url))return end(404);
    const id=req.headers['x-udtl-test'];
