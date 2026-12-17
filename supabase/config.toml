@@ -27,7 +27,3 @@ verify_jwt = false
 [functions.udtl-notifications]
 # Separate Telegram webhook and scheduler secrets, checked inside the handler.
 verify_jwt = false
-
-[functions.udtl-streaks]
-# The minute job authenticates with a private Vault key, never a user's JWT.
-verify_jwt = false
