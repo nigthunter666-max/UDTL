@@ -35,6 +35,39 @@ assert.equal(ack.size,0);
 assert.deepEqual(await dispatch(rpc,send,lookup),{failed:0});
 assert.equal(ack.size,6);
 await dispatch(rpc,send,lookup);assert.equal(requests.length,6);
+// The scanner can accept a new cover before the Telegram worker receives
+// the same snapshot. The server-side owner queue is authoritative.
+const queued={...owner[0],code:'04600682054016'};
+for(const find of [
+ async()=>({name:'Flash Up Zero Mode Peach Bilberry',cat:'Энергетики',off:'4600682054016'}),
+ async()=>null,
+ async()=>{throw Error('catalogue unavailable')}
+]){
+ const events=[];
+ const claim=async(op,args)=>{
+  if(op==='personal')return {};
+  if(op==='owner')return {chat:'77',items:events.includes('ack')?[]:[queued]};
+  assert.equal(op,'owner_ack');assert.equal(args.id,queued.id);events.push('ack')
+ };
+ const deliver=async(method,body)=>{
+  assert.equal(method,'sendPhoto');assert.equal(body.chat_id,'77');
+  assert.equal(body.photo,queued.image);assert.equal(body.protect_content,true);
+  assert.deepEqual(body.reply_markup,keyboard(ticket));
+  assert(body.caption.includes(queued.code));assert(!body.caption.includes('private'));
+  events.push('photo')
+ };
+ assert.deepEqual(await dispatch(claim,deliver,find),{failed:0});
+ await dispatch(claim,deliver,find);
+ assert.deepEqual(events,['photo','ack'])
+}
+const closed=[];
+await dispatch(async op=>{
+ if(op==='owner')return {chat:'77',items:[{...queued,image:null,code:null}]};
+ if(op==='owner_ack')closed.push('closed');
+ return {}
+},async()=>closed.push('unexpected photo'),lookup);
+assert.deepEqual(closed,['closed']);
+console.log('PASS photo notifications survive older, missing and unreadable catalogue entries and omit closed requests');
 for(const [button] of keyboard(ticket,true).inline_keyboard.slice(0,-1)){
  assert(Buffer.byteLength(button.callback_data)<=64)
 }

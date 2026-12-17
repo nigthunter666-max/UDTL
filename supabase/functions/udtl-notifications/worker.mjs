@@ -43,10 +43,14 @@ export async function dispatch(rpc,send,lookup){
     }else{
      if(item.kind==='photo'){
       if(item.image){
-       const product=await lookup(item.code);
-       if(!product?.art)throw Error('catalogue');
+       // Only the owner RPC supplies a pending photo. A separately
+       // deployed catalogue can enrich the caption, never veto the alert.
+       if(!/^\d{14}$/.test(item.code))throw Error('code');
+       let product;
+       try{product=await lookup(item.code)}catch{/* Send the GTIN alone. */}
+       const label=product?.name&&product.cat?product.name+'\n'+product.cat+' · ':'Код ';
        await send('sendPhoto',{chat_id,photo:item.image,protect_content:true,
-        caption:'UDTL · Новая фотография\n'+product.name+'\n'+product.cat+' · '+item.code,
+        caption:'UDTL · Новая фотография\n'+label+item.code,
         reply_markup:keyboard(item.ticket)})
       }
      }else await send('sendMessage',{chat_id,text:ownerMessage([item]),reply_markup:{inline_keyboard:[[link(item.kind)]]}});
