@@ -20,6 +20,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   const hub=require('./staging-activity.cjs')(room,owner,{personalMessage,ownerMessage,missingPage,seededProduct});
   const {alert,record,activity}=hub;
   const start=Date.now();
+  let remind=room.activityDemo&&owner;
   let pin=room.medallist?50:0,prism=!!room.medallist;
   const awards=new Map([[1,25],[5,50],[10,100],[25,250],[50,500]]);
   function stats(){
@@ -28,10 +29,28 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
    const times=[...covers.values()].filter(r=>r.owner===owner).map(r=>r.at).sort((a,b)=>a-b);
    const photoDates=Object.fromEntries([...awards.keys()].filter(n=>n<=photoCount)
     .map(n=>[n,room.medallist?start-(51-n)*86400000:times[n-1]]));
-   return {coverOwner:owner,photoDates,photoCount,medalXP,photoPin:photoCount>=pin?pin:0,photoPrism:prism&&photoCount>=50,xpBonus:photoCount*50+medalXP}
+   return {freezeFrom:Math.floor((start+10800000)/86400000)-45,coverOwner:owner,photoDates,photoCount,medalXP,photoPin:photoCount>=pin?pin:0,photoPrism:prism&&photoCount>=50,xpBonus:photoCount*50+medalXP}
   }
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
+   if(name==='udtl_streak96'){
+    if(typeof args.remind==='boolean')remind=args.remind;
+    return {data:{enabled:remind}}
+   }
+   if(name==='udtl_competitions96'){
+    const today=Math.floor((Date.now()+10800000)/86400000),monday=today-(today+3)%7;
+    const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
+    const demo=room.activityDemo,day=today-monday;
+    const bars=Array.from({length:7},(_,i)=>demo&&i<day?[60,60,180,0,90,90][5-(day-i)]||0:0);
+    const week=bars.reduce((a,b)=>a+b,0),days=bars.filter(Boolean).length;
+    const people=[{name:'Ты',me:true,day:0,week}];
+    if(demo)people.push({name:'Мира',day:60,week:day?360:60},{name:'Алиса',day:95,week:day?170:95});
+    for(const p of people)for(const k of ['day','week'])p[k+'Rank']=1+people.filter(q=>q[k]>p[k]).length;
+    const last=demo?{start:iso(monday-7),rank:1,members:3,days:5,drinks:11,reviews:7,photos:2,xp:835,bars:[100,165,0,270,120,0,180]}:null;
+    return {data:{date:iso(today),people,wins:last?[last.start]:[],last,summary:{
+     start:iso(monday),rank:people[0].weekRank,members:people.filter(p=>p.week).length,days,drinks:days,reviews:days,photos:0,xp:week,bars
+    }}}
+   }
    if(name==='udtl_photo_medals'){
     const {op,args:{target,goal,enabled}={}}=args;
     if(op==='friend'){

@@ -81,6 +81,15 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       {seq:1,author:'demo-1',nick:'Алиса',body:'А где ты его нашёл?',created:post.at+60000}
     ]})
   }
+  if(sandbox?.queues?.activityDemo){
+    // Retained personal credits span two months without adding fake public reviews.
+    const ms=86400000,today=Math.floor((Date.now()+10800000)/ms);
+    const start=Math.floor(new Date(today*ms).setUTCDate(1)/ms);
+    for(const n of [start-18,start-17,start-16,start-15,start-14,start-13,start-12,start-11,today-6,today-5,today-4,today-2,today-1]){
+      const at=n*ms+7200000;
+      state.xpHistory.push({cat:'Чай',name:'Чай '+n,at,xpMeta:{first:at,added:true},reviewed:true})
+    }
+  }
   if(sandbox?.queues?.discovery){
     // Identical ratings for both preview builds, created only for this sandbox.
     const noon=Date.now()-12*60000;

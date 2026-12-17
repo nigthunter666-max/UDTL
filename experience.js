@@ -21,7 +21,11 @@ const udtlXP=(()=>{
  const tiers=[1,1.5,2,2.5,3];
  const multiplier=run=>tiers[Math.min(tiers.length-1,Math.floor(run/goals.streaks))];
  const reward=(key,factor)=>Math.round(rates[key]*(key==='photos'?1:factor));
- function calendar(rows,now){
+ // One date per protection, three per Moscow month. Skip an entire dormant
+ // interval as soon as the first unprotected day breaks the run.
+ const protections=3;
+ const month=stamp=>Math.floor(new Date(stamp*86400000).setUTCDate(1)/86400000);
+ function calendar(rows,now,freezeFrom){
   const today=day(now),current=week(today),weeks=new Map(),days=new Map();
   const events=[],seen=new Set();
   for(const {cat,d,r} of rows){
@@ -34,7 +38,20 @@ const udtlXP=(()=>{
   }
   events.sort((a,b)=>a.at-b.at);
   const streakDates=[],wonDays=[];
+  const frozen=new Set(),used=new Map();
+  const enabled=Number.isSafeInteger(freezeFrom)&&freezeFrom>0;
   let previous=null,run=0;
+  function bridge(next){
+   if(previous===null)return false;
+   for(let gap=previous+1;gap<next;gap++){
+    if(!enabled||gap<freezeFrom)return false;
+    const m=month(gap),n=used.get(m)||0;
+    if(n===protections)return false;
+    used.set(m,n+1);
+    frozen.add(gap)
+   }
+   return true
+  }
   const task=w=>challenges[((w-challengeStart)%3+3)%3];
   function progress(w){
    const q=task(w),group=weeks.get(w);
@@ -45,7 +62,7 @@ const udtlXP=(()=>{
    if(!event.at)continue;
    const stamp=day(event.at),w=week(stamp);
    if(!days.has(stamp)){
-    run=previous===stamp-1?run+1:1;
+    run=bridge(stamp)?run+1:1;
     previous=stamp;
     if(run>streakDates.length)streakDates.push(event.at);
     days.set(stamp,{run,count:0,factor:multiplier(run)})
@@ -60,14 +77,16 @@ const udtlXP=(()=>{
     group.completed=stamp;wonDays.push(stamp)
    }
   }
-  const streak=previous===null||previous<today-1?0:run;
+  const streak=previous===today||bridge(today)?run:0;
+  const activity={days,frozen,record:streakDates.length,enabled,remaining:enabled?protections-(used.get(month(today))||0):0,
+   protectedYesterday:frozen.has(today-1)};
   const daily=days.get(today)?.count||0;
   const tasks={day:today,category:lucky(today),daily,weekly:weeks.get(current)?.count||0,streak,
    factor:multiplier(streak),nextFactor:multiplier(streak+Number(!daily))};
   const quest={...task(current),count:progress(current),won:wonDays.length,streakDates};
-  return {events,days,weeks,wonDays,tasks,quest}
+  return {events,days,weeks,wonDays,tasks,quest,activity}
  }
- function challenge(rows,now){return calendar(rows,now).quest}
+ function challenge(rows,now,freezeFrom){return calendar(rows,now,freezeFrom).quest}
  const levelStart=n=>thresholds[n-1];
  function levelAt(xp){
   let level=1;
@@ -79,8 +98,8 @@ const udtlXP=(()=>{
   const found=/^По сравнению с «([^»]{1,100})»\s+([\s\S]*)$/u.exec(text);
   return found?{name:found[1],length:(found[2].match(/\p{L}/gu)||[]).length}:null
  }
- function calculate(rows,now,canonical,history=rows,grants=[]){
-  const {events,days,weeks,wonDays,tasks,quest}=calendar(rows,now);
+ function calculate(rows,now,canonical,history=rows,grants=[],freezeFrom){
+  const {events,days,weeks,wonDays,tasks,quest,activity}=calendar(rows,now,freezeFrom);
   const counts=new Map(),rated=new Set(),pairs=new Set();
   const totals=Object.fromEntries(Object.keys(rates).map(k=>[k,0]));
   const lastReward={};
@@ -123,7 +142,7 @@ const udtlXP=(()=>{
    const extra=Math.round(points*factor(day(at)))-points;
    xp+=extra;boost+=extra
   }
-  return {totals,tasks,quest,xp,boost,lastReward,dayFactors:new Map([...days].map(([d,r])=>[d,r.factor]))}
+  return {totals,tasks,quest,activity,xp,boost,lastReward,dayFactors:new Map([...days].map(([d,r])=>[d,r.factor]))}
  }
- return {rates,goals,tiers,reward,multiplier,challenge,levelStart,levelAt,calculate,comparison,comparePrefix,day,lucky}
+ return {rates,goals,tiers,protections,reward,multiplier,challenge,levelStart,levelAt,calculate,comparison,comparePrefix,day,month,lucky}
 })();
