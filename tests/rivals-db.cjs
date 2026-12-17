@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 module.exports=async({db,sql,as,one})=>{
- const migration=sql('20261217205542_udtl_duels');
+ const migration=['20261217205542_udtl_duels', '20261217225022_udtl_rivals_scoreboard', '20261217225023_udtl_rivals_notifications'].map(sql).join('\n');
  await db.exec(migration);await db.exec(migration);
  const a=randomUUID(),b=randomUUID(),c=randomUUID(),pair=randomUUID(),unconfirmed=randomUUID();
  const duel=(op='list',payload={})=>one("select public.udtl_duels97($1,$2) x",[op,payload]);
@@ -56,9 +56,12 @@ module.exports=async({db,sql,as,one})=>{
  await as(b);assert.equal((await duel('challenge',{pair,days:1})).error,'limit');
  await as(a);const invite=(await duel('challenge',{pair,days:1})).matches[0];
  await as(b);await pref('invite',false);
+ await pref('invite',true); // Disabling then enabling cannot resurrect a cancelled delivery.
  await db.exec('reset role');assert.deepEqual(await claim(),[]);
+ assert.equal(await one("select count(*)::int x from udtl_xp.news97 where kind='invite' and account=$1",[b]),1);
  await as(a);assert.equal((await duel('cancel',{id:invite.id})).result,'cancel');
  await db.exec(`reset role; delete from udtl_social.connections where ticket='${pair}'`);
+ assert.equal(await one("select count(*)::int x from udtl_xp.news97 where kind='invite' and account=$1",[b]),0);
  await as(b);assert.equal((await duel()).matches.length,0);
  await db.exec('reset role');
  // Replay a server clock in the disposable DB. January 31st was Sunday.
