@@ -22,7 +22,7 @@ const {createStage}=require('../tools/staging.cjs');
   await context.route(/^https?:/,r=>{
    const url=new URL(r.request().url());
    if(url.origin!==host){errors.push(url.origin);return r.abort()}
-   if(offline&&url.pathname==='/_stage/rpc'&&r.request().postDataJSON().name==='udtl_play99')return r.abort();
+   if(offline&&url.pathname==='/_stage/rpc'&&r.request().postDataJSON().name==='udtl_play99')return r.fulfill({status:503,body:''});
    return r.continue()
   });
   const a=await context.newPage();
@@ -74,7 +74,7 @@ const {createStage}=require('../tools/staging.cjs');
   await ready('.reveal99',p);
   assert.deepEqual(await p.locator('.reveal99 .tier').allTextContents(),['B','S']);
   await tap('[data-op=home]',p);await ready('[data-room]',p);
-  await p.goto(legacy+'2');await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await p.goto(legacy.replace('#','&old=1#')+'2');await p.locator('#launch').waitFor({state:'detached'});
   await ready('[data-room]',p);
   assert.match(await p.locator('#status99').innerText(),/Результат недоступен/);
   assert.equal(await p.locator(retired+',.reveal99').count(),0);
@@ -105,6 +105,7 @@ const {createStage}=require('../tools/staging.cjs');
   assert.doesNotMatch(await a.innerText('#games99-open'),/дегустац/i);
   offline=true;
   await a.locator('#games99-open').press('Enter');await ready('#retry99');
+  assert.match(await a.innerText('#status99'),/Нет связи/);
   offline=false;await tap('#retry99');await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);
   await a.goto(host+'/index.html?demo=activity#duel-result/aaaa0000-0000-0000-0000-000000000003');
   await a.locator('#launch').waitFor({state:'detached'});

@@ -46,14 +46,20 @@ module.exports=async({db,sql,as,one})=>{
  const begun=await duel('accept',{id});assert.equal(begun.matches[0].their,0);
  assert.equal(Date.parse(begun.matches[0].end)-Date.parse(begun.now),3*86400000);
  assert.equal((await duel('accept',{id})).error,'closed');
- await db.exec('reset role');await award(b,'0 seconds',50);
+ // PGlite can run several transactions in the same millisecond. Give the
+ // in-game credit its own instant strictly between start and observation.
+ await db.exec('reset role');
+ await db.query("update udtl_xp.duels97 set invited=invited-interval '1 second',started=started-interval '1 second' where id=$1",[id]);
+ await award(b,'-0.5 seconds',50);
  await as(a);assert.equal((await duel()).matches[0].their,50);
  let info=await standings();
  assert.equal(info.month.xp,info.month.bars.reduce((s,n)=>s+n,0));
  assert.equal(info.people.length,2);assert.equal(info.people[0].monthRank,1);
  assert(!JSON.stringify(info).includes(b));
- await db.exec("reset role; update udtl_xp.duels97 set ends=clock_timestamp() where phase='active'");
- await award(a,'0 seconds',50);
+ // A credit exactly at the exclusive end must not be scored.
+ await db.exec('reset role');
+ await db.query('update udtl_xp.duels97 set ends=now() where id=$1',[id]);
+ await db.query('insert into udtl_xp.bonuses(account,award_id,points,awarded_at) select host,gen_random_uuid(),50,ends from udtl_xp.duels97 where id=$1',[id]);
  await db.exec('select udtl_xp.tick97()');
  await as(b);const fin=(await duel()).matches[0];
  assert.equal(fin.phase,'done');assert.equal(fin.my,50);assert.equal(fin.their,0);
