@@ -54,3 +54,46 @@ assert(gradeFor(burn.rows.find(r=>r.name==='Burn Mango'),{grades:new Map([[sampl
 const soda=['Pepsi','Pepsi Lime'].map((name,i)=>({...rating(name,i),cat:'Газированные напитки'}));
 assert.deepEqual(medals(soda),['brand:Pepsi']);
 console.log('PASS',empty.length,'brands,',completeLines.length,'eligible,',rows.length,'RU packs,',empty.reduce((n,g)=>n+g.rows.length,0),'flavours, no foreign-only, duplicate or unreviewed awards')
+
+// A reviewed Russian front and a current producer listing for the same can.
+// A pending reference, repeated scan or foreign release can never replace the second vote.
+const reckful=empty.find(g=>g.label==='Reckful');
+assert.equal(reckful.rows.length,2);
+assert.deepEqual(medals(reckful.rows.map((r,i)=>rating(r.name,i))),['brand:Reckful']);
+assert.deepEqual(medals([rating('Reckful Клубника',0),rating('Reckful Вишня без сахара',1)]),[]);
+const {fronts,limited,discontinued,labelInfo}=await import('../scanner/labels130.mjs');
+const {pendingEnergy,energyReferences}=await import('../scanner/catalogue.mjs');
+const {pending,packaging,additional}=await import('../workshop/energy-other121.mjs');
+for(const [idx,entries] of Object.entries(additional))for(const [name,packs] of entries){
+ assert(series[idx].some(([label])=>name===label));
+ for(const packed of packs.split(' ')){
+  const [code]=packed.split(':');
+  assert(!seen.has(code)&&codes.get(code)?.cat===cat);
+  seen.add(code)
+ }
+}
+for(const [code,[label,country]] of Object.entries(packaging)){
+ assert(seen.has(code)&&(!label||label===codes.get(code).name));
+ assert(['','KZ','BY'].includes(country))
+}
+assert.deepEqual(pending,pendingEnergy.map(([brand,name])=>[labels.indexOf(brand),name]));
+assert.equal(new Set(pending.map(([,name])=>flavourKey(name))).size,pending.length);
+assert.deepEqual(medals(pending.map(([,name],i)=>rating(name,i))),[]);
+assert.equal(energyReferences({query:'Reckful конфетка'}).length,1);
+assert.deepEqual(energyReferences({query:'Reckful',cat:'Кофе'}),[]);
+assert.deepEqual(energyReferences({query:'4630372408003'}),[]);
+const files=JSON.parse(readFileSync('tools/catalogue/fronts130.json'));
+assert.deepEqual([...fronts].sort(),Object.keys(files).sort());
+for(const c of fronts){
+ assert(seen.has(c),c);
+ assert.match(files[c],/^(?:front_[a-z]{2,3}\.)?\d+\.(200|400)$/);
+ assert.equal(readFileSync('art/catalogue/'+c+'.jpg').readUInt16BE(),0xffd8);
+ assert.equal(labelInfo(c).front,c)
+}
+for(const c of limited)assert(seen.has(c)&&!discontinued.has(c)&&labelInfo(c).status);
+for(const c of discontinued){
+ assert(seen.has(c)&&labelInfo(c).status);
+ assert(!Object.values(series).flat().some(([,packs])=>packs.includes(c)),c)
+}
+assert.equal(labelInfo('12345').front,'');
+console.log('PASS collection photos, evidence-backed editions and non-scoring references');

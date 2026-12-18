@@ -1,5 +1,6 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.2.1';
+import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.3.0';
+import {labelInfo} from '../scanner/labels130.mjs?v=1.3.0';
 export {collections};
 
 function passportCard(name,x,axes){
@@ -133,7 +134,7 @@ export function start(api){
  }
  function peersSelect(allowSolo=false){
   return '<label class="picker100">'+(allowSolo?'Сравнить с другом':'Выбери друга')+'<select id="peer100">'+
-   (allowSolo?'<option value="">Только мои оценки</option>':'')+data.people.map(p=>'<option value="'+esc(p.pair)+'" '+(pair===p.pair?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label>'
+   (allowSolo?'<option value="">'+(group?'Только я':'Только мои оценки')+'</option>':'')+data.people.map(p=>'<option value="'+esc(p.pair)+'" '+(pair===p.pair?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label>'
  }
  const initialBrand=route==='collections'?new URLSearchParams(location.search).get('brand'):null;
  let query=api.resume?.query??initialBrand?.slice(0,70)??'',listY=api.resume?.listY||0;
@@ -143,26 +144,68 @@ export function start(api){
    nearby.unobserve(target);mint(target)
   }
  },{root:main,rootMargin:'330px'}):null;
- let view=0,term='',limit=24,packList=[];
+ let view=0,term='',limit=24,packList=[],requests=0;
+ const bookmark=glyph('M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z');
  function lineSummary(g){
   if(g.energy&&g.rows.length<2)return api.club.available(g)?'Медаль сохранена':
    g.rows.length?'В РФ подтверждён один вкус':'Пока нет вкусов для зачёта';
   return g.done+' из '+g.rows.length+(complete(g)?' · Собрано':api.club.available(g)?' · Награда сохранена':g.energy?' · РФ':'')
  }
- function flavour(row){
-  if(row.unverified)return '<div class="row100 waiting121"><span>'+esc(row.name)+'<small>Ждём подтверждения штрихкода</small></span></div>';
+ // Keep the enamel and the silhouette of each medal, even before canvas minting.
+ function banner(g){
+  const art=api.art.get(g.label),{base,halo,accent}=art;
+  const motif={
+   Burn:'<path fill="currentColor" d="M92 172C37 102 126 86 110 15Q151 46 141 98C183 34 202 72 187 -25Q246 6 214 86Q249 59 246 36Q282 130 207 171L160 179Q205 122 182 88Q179 126 138 153Q139 101 120 94Q127 138 92 172Z"/>',
+   'Monster Energy':'<path fill="currentColor" d="M85 169L154 40L153 31L202 -19L168 60L164 58Z M130 173L202 44L199 43L246 -15L212 71L211 62Z M175 171L249 36L247 33L292 -14L253 75L252 67Z"/>',
+   'Adrenaline Rush':Array.from({length:10},(_,i)=>'<path d="M-5 '+(92+i*8)+' Q84 '+(17+i*3)+' 167 '+(67+i*5)+' T355 '+(-45+i*11)+'" stroke="currentColor" stroke-width="'+(i%3?1:3)+'" fill="none"/>').join('')
+  }[g.label]||'<g transform="translate(206 79) scale(1.46)">'+art.layers.map(l=>'<path d="'+l.d+'" fill="currentColor"/>').join('')+'</g>';
+  const total=g.rows.length,ready=total>=2;
+  const visual='<svg aria-hidden="true" viewBox="0 0 300 150" preserveAspectRatio="xMaxYMid slice"><g>'+motif+'</g></svg>';
+  return '<button data-do="award" aria-haspopup="dialog" class="banner130 medal100" style="--base130:'+base+';--halo130:'+halo+';--metal130:'+accent+'">'+
+   visual+'<span><b>'+(ready?g.done+' из '+total:api.club.available(g)?'Медаль сохранена':'Вне зачёта')+'</b>'+
+   '<small>'+(ready?(complete(g)?'Коллекция собрана':g.energy?'Вкусы линейки РФ':'Твоя коллекция'):total?'Подтверждён один вкус в РФ':'Нет подтверждённых вкусов в РФ')+'</small>'+
+   (ready?progressBar(g.done,total):'')+'</span>'+awardImage(prize(g))+'</button>'
+ }
+ const rowName=row=>row.name||row.d.name;
+ const packages=row=>(row.packs?.split(' ')||[]).map(value=>{
+  const [code,ml]=value.split(':');
+  return {name:row.name,cat:'Энергетики',code,ml:Number(ml)||null,...labelInfo(code)}
+ });
+ // A flavour can span several labels and GTINs. Use the same account library as the drink card.
+ function wishRefs(row){
+  const ids=(row.matches||[row.d]).filter(Boolean).map(d=>api.wishKey(d.cat,d.name));
+  if(row.name)ids.push(api.wishKey('Энергетики',row.name));
+  return [...new Set(ids)]
+ }
+ function flavour(row,saved){
   const {d,mine}=row,peer=friend(),grade=gradeFor(row,peer);
   const own=mine?'Ты · '+mine.grade:'Не пробовал';
   const sub=own+(peer?'　'+peer.name+' · '+(grade?.grade||'—'):'');
-  if(d)return drink(d,sub);
-  const idx=packList.push(row)-1;
-  return '<button class="row100 product100 code121" data-pack121="'+idx+'">'+
-   glyph('M3 4v16M7 4v16M10 4v16M15 4v16M17 4v16M21 4v16')+
-   '<span>'+esc(row.name)+'<small>Выбрать упаковку</small></span>'+chevron+'</button>'
+  const idx=packList.push(row)-1,name=esc(rowName(row)),packs=packages(row);
+  const edition=api.edition(packs.find(r=>r.status)?.status);
+  const front=packs.find(r=>r.front),on=wishRefs(row).some(k=>saved.has(k));
+  const wish='<button class="wish130" data-wish="'+idx+'" aria-pressed="'+on+'" aria-label="Хочу попробовать · '+name+'">'+bookmark+'</button>';
+  const barcode=glyph('M3 4v16M7 4v16M10 4v16M15 4v16M17 4v16M21 4v16');
+  const thumb=api.front(front,categoryStill('Энергетики'));
+  let product;
+  if(row.unverified){
+   product='<div class="row100 waiting121"><span>'+name+'<small>Ждём подтверждения штрихкода</small></span></div>'
+  }else if(d&&view!==4){
+   product='<button class="row100 product100" data-product="'+keys.get(d)+'">'+(d.cover?pack(d):thumb)+
+    '<span>'+esc(d.name)+edition+'<small>'+esc(sub)+'</small></span>'+chevron+'</button>'
+  }else{
+   const hint=view===4?'<bdi>'+packs[0].code+'</bdi> · '+row.region:packs.length===1?'Выбрать упаковку':'Упаковок · '+packs.length;
+   product='<button class="row100 product100 code121" data-pack121="'+idx+'">'+(front?thumb:barcode)+
+    '<span>'+name+edition+'<small>'+hint+'</small></span>'+chevron+'</button>'
+  }
+  return '<div class="taste130">'+product+(view===4?'':wish)+'</div>'
  }
+
  async function outside(g){
   if(g.optional)return g.optional;
-  const {series,pending}=await import('./energy-other121.mjs?v=1.2.1');
+  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.3.0');
+  g.packaging=packaging;
+  g.additional=(additional[g.idx]||[]).map(([name,packs])=>({name,packs}));
   const index=new Map(),rows=[];
   for(const [idx,name] of pending)if(g.idx===idx)rows.push({name,unverified:true});
   for(const [name,packs,aliases=[]] of series[g.idx]){
@@ -180,30 +223,53 @@ export function start(api){
   return g.optional=rows
  }
  async function fillLine(){
-  const target=root.querySelector('#flavours121'),g=group;
+  const target=root.querySelector('#flavours121'),g=group,request=++requests;
   if(!target||!g)return;
-  const side=view===2;
-  if(side&&!g.optional){
-   target.innerHTML=say('Загружаем другие вкусы…');
+  const side=view===2,wanted=view===3,byCode=view===4;
+  let retry='';
+  if(g.energy&&view>=2&&!g.optional){
+   target.innerHTML='<p class="note100" role="status">Загружаем вкусы…</p>';
    try{await outside(g)}catch{
-    if(target.isConnected)target.innerHTML=say('Не удалось загрузить список. Проверь связь.')+act('retry-list','Повторить');
-    return
+    retry='<p class="note100" role="alert">Другие вкусы не загрузились. Проверь связь.</p>'+act('retry-list','Повторить')
    }
-   if(!target.isConnected||group!==g||view!==2)return
+   if(!target.isConnected||group!==g||request!==requests)return
   }
-  const q=flavourKey(term);
-  const matches=(side?g.optional:g.rows).filter(row=>(view!==1||!row.mine)&&
-   (!q||flavourKey(row.name||row.d.name).includes(q)||row.packs?.includes(q)));
+  const q=flavourKey(term),saved=api.wishKeys(),others=g.optional||[];
+  let rows=side?others:wanted||byCode?[...g.rows,...others]:g.rows;
+  if(byCode)rows=[...rows,...(g.additional||[])].flatMap(row=>row.packs?.split(' ').map(packs=>{
+   const [label,country]=g.packaging?.[packs.split(':')[0]]||[];
+   const region=({KZ:'Казахстан',BY:'Беларусь'})[country]||(g.rows.includes(row)?'РФ':'Вне зачёта');
+   return {name:label||row.name,flavour:row.name,packs,region}
+  })||[]);
+  const matches=rows.filter(row=>(view!==1||!row.mine)&&(!wanted||wishRefs(row).some(k=>saved.has(k)))&&
+   (!q||flavourKey(rowName(row)).includes(q)||row.flavour&&flavourKey(row.flavour).includes(q)||row.packs?.includes(q)));
   const size=matches.length;
-  const empty=term?'Совпадений нет.':side?'Других вкусов пока нет.':!g.rows.length?'Пока нет подтверждённых в РФ вкусов.':'Ты уже оценил все вкусы этой коллекции.';
+  const empty=term?'Совпадений нет.':wanted?'Добавляй вкусы закладкой рядом с названием. Они появятся здесь.':
+   side?'Других вкусов пока нет.':!g.rows.length?'Пока нет подтверждённых в РФ вкусов.':'Ты уже оценил все вкусы этой коллекции.';
   packList=[];
-  target.innerHTML=(size?matches.slice(0,limit).map(flavour).join(''):say(empty))+
-   (limit<size?act('more-list','Показать ещё · '+(size-limit)):'');
+  target.innerHTML=(size?matches.slice(0,limit).map(row=>flavour(row,saved)).join(''):retry?'':say(empty))+
+   (limit<size?act('more-list','Показать ещё · '+(size-limit)):'')+retry;
   loadImages()
  }
+ function toggleWant(el){
+  const idx=+el.dataset.wish,row=packList[idx];
+  if(!row)return;
+  const saved=api.wishKeys(),ids=wishRefs(row),active=ids.filter(id=>saved.has(id));
+  if(active.length)active.forEach(id=>api.wish(id,false));
+  else api.wish(ids[0],true);
+  el.setAttribute('aria-pressed',String(!active.length));
+  if(view===3&&active.length)fillLine().then(()=>{
+   const buttons=root.querySelectorAll('[data-wish]');
+   (buttons[idx]||buttons[idx-1]||root.querySelector('[data-filter="3"]'))?.focus({preventScroll:true})
+  })
+ }
+
  function openLine(g){
   if(!g)return;
-  group=g;view=g.rows.length?0:2;term='';limit=24;catalogue();move()
+  group=g;view=g.rows.length?0:2;term='';limit=24;catalogue();
+  if(activeMotion())root.querySelector('.banner130>svg>g')?.animate(
+   [{transform:'translateX(10px)',opacity:.5},{transform:'translateX(0)',opacity:1}],
+   {duration:255,easing:'cubic-bezier(.2,.8,.2,1)'})
  }
 
  function filterBrands(){
@@ -260,17 +326,23 @@ export function start(api){
   }
   const g=group,ready=g.rows.length>=2;
   const options=g.energy?['Для медали','Осталось','Другие']:['Все','Не пробовал'];
-  const description=view===2?'Эти вкусы не нужны для медали. Здесь есть зарубежные выпуски и позиции без подтверждения для линейки РФ.':
-   !ready?'Медаль станет доступна, когда в РФ подтвердят минимум два вкуса.':
-   'Для медали оцени все вкусы, подтверждённые в РФ. Разные объёмы одного вкуса считаются один раз.';
-  display(top+'<section class="surface slab100">'+medalRow(prize(g),g.energy?'Линейка РФ':'Твоя коллекция',lineSummary(g),'award')+
-   (ready?progressBar(g.done,g.rows.length):'')+api.club.focus(g,peer)+
-   (peer&&ready?say(esc(peer.name)+' · '+count(g)+' из '+g.rows.length)+progressBar(count(g),g.rows.length):'')+'</section>'+
-   '<div class="scope flavours121" role="group" aria-label="Вкусы">'+options.map((s,i)=>'<button data-filter="'+i+'" aria-pressed="'+(view===i)+'">'+s+'</button>').join('')+'</div>'+
-   (g.energy?say(description)+(view===2||g.rows.length>18?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
-    '<input id="taste121" type="search" maxlength="70" enterkeyhint="search" aria-label="Вкус или штрихкод" placeholder="Вкус или штрихкод" value="'+esc(term)+'"></label>':''):'')+
+  const description=view===3?'Закладки этой линейки. Для зачёта нужна оценка.':view===4?'Все страны. Разные упаковки одного вкуса не дают дополнительных баллов.':
+   view===2?'Зарубежные выпуски и вкусы без подтверждения для РФ. Для медали они не нужны.':
+   !ready?'Для медали нужны минимум два подтверждённых в РФ вкуса.':
+   'Оцени все вкусы линейки РФ. Разные объёмы одного вкуса считаются один раз.';
+  const filter=(i,label)=>'<button data-filter="'+i+'" aria-pressed="'+(view===i)+'">'+label+'</button>';
+  display('<section class="surface slab100 head130">'+banner(g)+api.club.focus(g,peer)+
+   (peer&&ready?say(esc(peer.name)+' · '+count(g)+' из '+g.rows.length)+progressBar(count(g),g.rows.length):'')+
+   (top?'<div class="peer130">'+top+'</div>':'')+'</section>'+
+   '<div class="scope flavours121" role="group" aria-label="Вкусы">'+options.map((s,i)=>filter(i,s)).join('')+'</div>'+
+   '<div class="tools130">'+filter(3,bookmark+'<span>Хочу попробовать</span>')+
+   (g.energy?'<button data-do="suggest" aria-haspopup="dialog">'+glyph('M5 12h14M12 5v14')+'<span>Предложить вкус</span></button>':'')+'</div>'+
+   (g.energy||view===3?say(description):'')+
+   (g.energy||g.rows.length>18?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
+    '<input id="taste121" type="search" maxlength="70" enterkeyhint="search" aria-label="Вкус или штрихкод" placeholder="Вкус или штрихкод" value="'+esc(term)+'"></label>':'')+
+   (g.energy?'<div class="packs130">'+filter(4,view===4?'Вернуться к вкусам':'Все упаковки по штрихкодам')+'</div>':'')+
    '<section id="flavours121" class="surface slab100" aria-label="Список вкусов"></section>'+
-   (g.energy?say('Данные каталога · UDTL, Barcode-list и <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · ODbL'):''),
+   (g.energy?say('Данные · UDTL, Barcode-list и <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · ODbL. Фото Open Food Facts · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.'):''),
    reset);
   fillLine()
  }
@@ -409,17 +481,20 @@ export function start(api){
    listY=main.scrollTop;return openLine(groups.find(g=>g.idx===+el.dataset.jump110))
   }
   if(next){render(next,home,title.textContent,tab);return}
+  if(el.dataset.wish!==undefined)return toggleWant(el);
+  if(op==='suggest'){
+   const resume={pair,idx:group.idx,view,term,limit,query,listY,y:main.scrollTop};
+   return api.suggest(group.label,{type:'discovery',label:group.label,restore:()=>render(route,returnTo,source,tab,resume)})
+  }
   if(el.dataset.pack121!==undefined){
    const row=packList[Number(el.dataset.pack121)];
-   if(row?.packs)api.packages(row.name,row.packs.split(' ').map(value=>{
-    const [code,ml]=value.split(':');return {name:row.name,cat:'Энергетики',code,ml:Number(ml)||null}
-   }));
+   if(row?.packs)api.packages(row.name,packages(row));
    return
   }
   if(op==='retry-list')return fillLine();
   if(op==='more-list'){
    const n=limit;limit+=24;
-   return fillLine().then(()=>root.querySelectorAll('#flavours121 .product100')[n]?.focus({preventScroll:true}))
+   return fillLine().then(()=>root.querySelectorAll('#flavours121 .taste130')[n]?.querySelector('button')?.focus({preventScroll:true}))
   }
   if(product!==undefined){
    const d=list[+product],y=main.scrollTop;
@@ -435,7 +510,13 @@ export function start(api){
   }
   if(award!==undefined){const a=prize(groups.find(g=>g.idx===+award));return inspectAward(a,a.earned)}
   if(idx!==undefined){listY=main.scrollTop;return openLine(groups.find(g=>g.idx===+idx))}
-  if(filter!==undefined){view=Number(filter);term='';limit=24;catalogue(false);root.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});return}
+  if(filter!==undefined){
+   const again=view===4&&filter==='4';
+   view=again?(group.rows.length?0:2):Number(filter);
+   if(filter!=='4')term='';
+   limit=24;catalogue(false);
+   root.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});return
+  }
   if(person){pair=person;choice='';together();move();return}
   if(choose!==undefined){
    choice=picker(list[+choose]);together(false);

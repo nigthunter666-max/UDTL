@@ -1,5 +1,6 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
+import {labelInfo} from './labels130.mjs?v=1.3.0';
 const latin=['a','b','v','g','d','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya'];
 function spelling(s){
  const base=s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
@@ -102,11 +103,16 @@ async function unpack(block){
  const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
  return new Response(stream).json()
 }
+// Market evidence newer than the signed scanner snapshot. Match both the
+// reviewed front and the exact label. See markets.json for the producer.
+function marketFlags(code,name,flags){
+ return code==='4630372408003'&&(flags&4)&&name==='Reckful Energy Orange Blast Zero Sugar'?flags|1:flags
+}
 export async function buildIndex({blocks,categories}){
  const rows=[];
  for(let i=0;i<blocks.length;i+=8){
   for(const part of await Promise.all(blocks.slice(i,i+8).map(unpack))){
-   for(const [code,index,name,,flags] of part)rows.push({code,cat:categories[index],name,flags,key:null})
+   for(const [code,index,name,,flags] of part)rows.push({code,cat:categories[index],name,flags:marketFlags(code,name,flags),key:null})
   }
  }
  // Prefer manually verified labels and products sold in Russia.
@@ -225,12 +231,51 @@ export async function exactCodes({blocks,upperBounds,categories},codes){
 // not contribute to drink totals, ranking, pagination or exactCodes().
 // Confirmed on https://hqd-energy.ru/ on 2026-12-18, no verified GTIN.
 // Do not guess the code or treat DYNAMO as Zero Classic Power.
+// Product names checked against the sources below. An index entry is not
+// evidence of Russian availability. Do not assign a scannable code here.
+const releases=[
+ // https://reckful.ru/catalog/energetic
+ ["Reckful", ["Вишня без сахара", "Ананасовый экспресс", "Яблочная конфетка без сахара", "Тропическая содовая без сахара"]],
+ // https://wolt.com/ru/kaz/almaty/venue/wolt-market-gorniy-gigant/dizzy-extreme-energeticheskij-napitok-st-b-0-33l-itemid-0889ee93b7492df95647179f
+ ["Dizzy", ["Extreme"]],
+ // https://www.rimi.lv/e-veikals/en/search?query=dynamit
+ ["Динамит", ["Dynamit Gummy Bear", "Dynamit Caffeine Free"]],
+ // https://www.hype.com/energy
+ ["Hype Energy", ["Zero", "Mojito", "Buzz"]],
+ // https://www.sinebrychoff.fi/tuotteet/?brand=13386
+ ["Battery", ["Jungled", "Burst", "Juiced Euphoria", "Pinkpine", "Nova", "Pixie", "Split", "Sugar Free Mango + Lime"]],
+ // https://www.bangenergy.com/en-us/
+ ["Bang Energy", ["Blood Orange Sorbet", "Star Blast"]],
+ // https://www.drinknos.com/en-us/
+ ["NOS Energy", ["Zero Sugar", "Grand Prix Guava"]],
+ // https://drinkprime.com/collections/energy
+ ["Prime Energy", ["Orange Mango", "Tropical Punch", "Lemon Lime"]],
+ // https://www.predatorenergydrink.com/en-za/
+ ["Predator Energy", ["Mean Green", "Spicy Ginger", "Tropical"]],
+ // https://www.reignbodyfuel.com/en-us/
+ ["Reign", ["Watermelon Sour Gummy", "Sour Gummy Worm"]],
+ // https://nocco.com/our-products/
+ ["NOCCO", ["Peachango", "Guavo", "Cherry Berry"]],
+ // https://sharkenergy.com/
+ ["Shark Energy", ["Zero Calories", "Strawberry × Lime", "Red Berries"]],
+ // https://www.rubiconraw.co.uk/
+ ["Rubicon Raw", ["Pineapple & Passionfruit"]],
+ // https://lucozade.com/ranges/lucozade-energy/
+ ["Lucozade Energy", ["Cherry", "Blue Burst"]],
+ // https://www.foodcare.pl/brand/black/
+ ["Black Energy", ["Apple Mint", "Juicy Peach", "Mango Zero Sugar", "Mojito Zero Sugar", "Wild Strawberry Zero Sugar", "Easy Cherry Boost", "Easy Tropic Boost"]],
+ // https://maspex.com/marki/linie/tiger-energy-drink
+ ["Tiger Energy", ["Max Mango"]],
+ // https://drinkghost.com/pages/energy/
+ ["Ghost Energy", ["Sour Strips Appleberry", "A&W Root Beer", "OG Colada"]]
+];
 export const pendingEnergy=[
+ ...releases.flatMap(([brand,labels])=>labels.map(label=>[brand,brand+' '+label])),
  ['HQD Energy','HQD Energy Mandarin Ginger · Мандарин и имбирь'],
  ['HQD Energy','HQD Energy DYNAMO Power · Сила Динамо без сахара']
 ];
 export function energyReferences({cat,query='',offset}){
- if(offset||cat&&cat!=='Энергетики'||/\d/u.test(query))return [];
+ if(offset||cat&&cat!=='Энергетики'||/^[\d\s-]+$/u.test(query))return [];
  const words=query.trim().split(/\s+/u).map(spelling).filter(Boolean);
  if(words.join('').length<3)return [];
  return pendingEnergy.map(([,name])=>name).filter(name=>words.every(w=>spelling(name).includes(w)))
@@ -253,7 +298,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.2.1',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.3.0',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
@@ -270,6 +315,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    result.references=energyReferences(data);
    if(!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
    for(const item of result.items){
+    if(item.cat==='Энергетики')Object.assign(item,labelInfo(item.code));
     const ml=packageMl?.[item.code];
     if(Number.isSafeInteger(ml)&&ml>0&&ml<=20000)item.ml=ml
    }

@@ -1,6 +1,6 @@
 // Shared by the profile service, medals, scanner and collection views.
 // An energy checklist exists before the first vote. Unrated rows have no d.
-import {series} from './energy121.mjs';
+import {series} from './energy121.mjs?v=1.3.0';
 import {brandIndex,brandNames,energyBrand,flavourKey} from './brands121.mjs';
 export {brandNames,fold,names,brandIndex,flavourKey} from './brands121.mjs';
 

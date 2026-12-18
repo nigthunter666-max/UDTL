@@ -1,4 +1,4 @@
-import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.2.1';
+import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.3.0';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
 const crown='M3 6l5 4 4-7 4 7 5-4-2 12H5zM6 22h12';
@@ -131,8 +131,8 @@ export function createCollector(api){
   if(g.rows.length<2&&status?.favorite!==g.label)return '';
   const on=status?.favorite===g.label;
   return (available(g)?chip(brandKey(g)):'')+
-   (prize(g).retained?'<p class="note100">Медаль сохранена навсегда. Можно оценить новые вкусы.</p>':'')+
-   '<button class="fav110" data-fav110 aria-pressed="'+on+'">'+glyph(star)+(on?'В избранном · Убрать':'Сделать избранной')+'</button>'
+   (prize(g).retained?'<p class="note100">Медаль сохранена навсегда.</p>':'')+
+   '<button class="fav110" title="Избранная линейка" data-fav110 aria-pressed="'+on+'">'+glyph(star)+(on?'В избранном · Убрать':'Сделать избранной')+'</button>'
  }
  async function favorite(button,g){
   if(button.disabled)return;

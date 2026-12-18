@@ -10,7 +10,7 @@ const installDemo=require('./build-demo.cjs');
 const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name));
 const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
- '.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
+ '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel){
  const demo=new URLSearchParams(location.search).get('demo')==='moderation';
@@ -179,6 +179,10 @@ async function createStage(options){
  for(const [,file] of html.matchAll(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g)){
   assets.set('/'+file,read(file))
  }
+ for(const code of Object.keys(JSON.parse(read('tools/catalogue/fronts130.json')))){
+  if(!/^\d{8,14}$/.test(code))throw Error('Invalid catalogue photo');
+  const path='art/catalogue/'+code+'.jpg';assets.set('/'+path,read(path))
+ }
  assets.set('/_stage/mango.png',read('tests/fixtures/ean13.png'));
  assets.set('/_stage/latte.png',read('tests/fixtures/ean8.png'));
  const manifest=JSON.parse(read('manifest.webmanifest'));
@@ -188,7 +192,7 @@ async function createStage(options){
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
-   'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',
+   'scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
   assets.set('/'+name,read(name))

@@ -11,6 +11,10 @@ const {extra,separate,same}=read('tools/catalogue/energy-aliases.json');
 const labels=[...brandNames],aliases=new Map(),aside=new Set(separate.map(key));
 const byBrand=new Map(labels.flatMap((_,i)=>energyBrand(i)?[[i,new Map()]]:[]));
 const seen=new Set(),used=new Set();
+// Preserve original packaging text and the recorded market, including
+// foreign pack variants that share an existing Russian flavour.
+const markets=new Map(read('tools/catalogue/retail.json').map(([code,,,,country])=>[code,country]));
+const packaging={},additional={};
 for(const [display,...others] of same){
  for(const label of [display,...others]){
   const k=key(label);
@@ -27,6 +31,8 @@ for(const row of await buildIndex(data)){
  seen.add(key(name));
  const display=aliases.get(key(name))||name,k=key(display);
  if(!k)throw Error('Missing name '+code);
+ const market=markets.get(code);
+ if(display!==name||market)packaging[code]=[display===name?'':name,market||''];
  const list=byBrand.get(idx);
  if(!list.has(k))list.set(k,{display,ru:[],outside:[]});
  const entry=list.get(k);
@@ -48,6 +54,9 @@ function output(required){
  for(const [idx,items] of byBrand){
   const list=[];
   for(const {display,ru,outside} of items.values()){
+   if(!required&&ru.length&&outside.length){
+    (additional[idx]??=[]).push([display,outside.sort().join(' ')])
+   }
    if(Boolean(ru.length)!==required)continue;
    const packs=(required?ru:outside).sort();
    const aliases=aliasesByTarget.get(key(display))||[];
@@ -61,7 +70,8 @@ function output(required){
   const idx=labels.indexOf(brand);assert(byBrand.has(idx)&&!byBrand.get(idx).has(key(name)));
   return [idx,name]
  });
- const info=required?'':'export const pending='+JSON.stringify(pending)+';\n';
+ const info=required?'':['pending','packaging','additional'].map((key,i)=>
+  'export const '+key+'='+JSON.stringify([pending,packaging,additional][i])+';\n').join('');
  const target=header+info+"export const revision='"+data.revision+"';\nexport const series={\n"+lines.join(',\n')+'\n};\n';
  if(process.argv.includes('--check'))assert(readFileSync(path(name),'utf8')===target,'Run node tools/catalogue/series.mjs for '+name);
  else writeFileSync(path(name),target);

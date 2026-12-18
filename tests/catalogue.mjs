@@ -87,7 +87,11 @@ for(const [code,name] of reference){
 }
 console.log('PASS Cyrillic labels, suffixes, package sizes and separate instant chicory reference');
 const scanOnly=[...retail.values()].filter(item=>item.unit);
-assert.equal(searchResults('',{ru:true}).total,data.stats.russia-scanOnly.filter(item=>item.market==='RU').length);
+const orange='4630372408003';
+assert.equal(searchResults(orange,{ru:true}).items[0]?.name,'Reckful Energy Orange Blast Zero Sugar');
+const rawOrange=(await partition(partitionIndex(gtin(orange)))).find(([code])=>code===orange);
+const marketUpdates=rawOrange[4]&1?0:1;
+assert.equal(searchResults('',{ru:true}).total,data.stats.russia+marketUpdates-scanOnly.filter(item=>item.market==='RU').length);
 assert(scanOnly.length>0);
 for(const {code,cat,name,unit,market} of scanOnly){
  assert.deepEqual(searchResults(code,{cat,ru:true}).items,market==='RU'?[{code,cat,name}]:[]);
