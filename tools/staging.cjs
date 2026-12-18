@@ -166,8 +166,11 @@ async function createStage(options){
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+ // Only the final-scan test starts one verified flavour short of a full line.
+ const almost=options?.finishSeries?(await import('../supabase/functions/profile-style/energy121.mjs')).series[3]
+  .map(([name])=>name).filter(name=>!['Adrenaline Rush','Adrenaline Rush Zero Sugar'].includes(name)):[];
  const fixture=(queues,role)=>{
-  const target={queues,role};installDemo(reports,false,false,community,target);
+  const target={queues,role,almost};installDemo(reports,false,false,community,target);
   return target
  };
  // Immutable snapshot. A partial edit on disk cannot mix two builds.
@@ -183,7 +186,8 @@ async function createStage(options){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
+   'workshop/medals.js','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
+   'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){

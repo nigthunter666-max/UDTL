@@ -71,6 +71,11 @@ async function run(){
   assert.equal(await search.locator("[data-code]").count(),40);
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.code),firstCode);
   await search.getByText('Рынок РФ').click();
+  await search.locator('select').selectOption('Энергетики');
+  await search.locator('input').fill('HQD Mandarin Ginger');
+  await search.locator('.reference').filter({hasText:'Мандарин и имбирь'}).waitFor();
+  assert.equal(await search.locator('[data-code]').count(),0);
+  await search.locator('input').fill('');
   await search.locator('select').selectOption('Цикорий');
   await search.locator('.preparations summary').click();
   assert.equal(await search.locator('.reference').count(),11);

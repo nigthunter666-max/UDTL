@@ -61,21 +61,26 @@ const {createStage}=require('../tools/staging.cjs');
   assert.equal(artRequests,0,'only fetch collection artwork when opening the catalogue');
   await tap('[data-route100=collections]');await ready('#peer100');await shot('collections');
   assert.equal(artRequests,1);
+  await a.locator('[data-award="1"]').scrollIntoViewIfNeeded();
   await ready('[data-award="1"] .medal-art[style]');
-  assert.equal(await a.locator('[data-award]').count(),110);
-  assert.equal(await a.locator('[data-group]').count(),110);
+  assert.equal(await a.locator('[data-award]').count(),112);
+  assert.equal(await a.locator('[data-group]').count(),112);
   assert.equal(await a.locator('[data-award="1"] .medal-art').getAttribute('aria-label'),'Языки пламени');
   assert.match(await a.locator('[data-award="2"] .medal-art').getAttribute('aria-label'),/монстр/);
   assert.match(await a.locator('[data-award="3"] .medal-art').getAttribute('aria-label'),/Золотая буква А/);
   const {emblems}=await import('../workshop/collection-art.mjs');
   const {collections}=await import('../workshop/passport.mjs');
+  const {brandIndex,brandNames}=await import('../supabase/functions/profile-style/collections.mjs');
   const drinks=[...emblems.keys()].flatMap(name=>[' One',' Two'].map(s=>({
    cat:['Боржоми','Байкал'].includes(name)?'Вода':'Энергетики',name:name+s,ratings:[]})));
   const sets=collections([{items:drinks}],'self');
   assert.equal(sets.length,132);
   assert.deepEqual(new Set(sets.map(g=>g.label)),new Set(emblems.keys()));
   assert.equal(new Set([...emblems.values()].map(m=>m.layers.map(l=>l.d).join())).size,sets.length);
-  const linesFor=(names,cat='Энергетики')=>collections([{items:names.map(name=>({cat,name,ratings:[]}))}],'self').map(g=>g.label);
+  const linesFor=(names,cat='Энергетики')=>{
+   const ids=names.map(name=>brandIndex({cat,name}));
+   return [...brandNames].filter((_,i)=>ids.filter(n=>n===i).length>=2)
+  };
   assert.deepEqual(linesFor(['Берн','Бёрн','Монстр','Monster']),['Burn','Monster Energy']);
   for(const [label,...names] of [
    ['Adrenaline Rush','Адреналин Раш','AdrenalinRush Zero'],
@@ -115,7 +120,8 @@ const {createStage}=require('../tools/staging.cjs');
   assert.equal(await a.locator('.replay-award').count(),0);
   await tap('.award-dialog .dismiss');
   await tap('[data-group="0"]');await tap('[data-filter="1"]');
-  assert.equal(await a.locator('[data-product]').count(),2);
+  assert.equal(await a.locator('#flavours121 .product100').count(),10);
+  assert(await a.locator('[data-product]').count()>0);
   assert.match(await a.innerText('#book100'),/Мира ·/);
   await tap('[data-product]');await ready('.drink');await tap('#to-picks');await ready('#peer100');
   await ready('[data-filter="1"][aria-pressed=true]');await tap('#back100');await tap('#back100');

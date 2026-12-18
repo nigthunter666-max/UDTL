@@ -1,5 +1,5 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names} from '../supabase/functions/profile-style/collections.mjs?v=1.2.0';
+import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.2.1';
 export {collections};
 
 function passportCard(name,x,axes){
@@ -69,7 +69,7 @@ export function start(api){
   if(move)main.scrollTop=0
  }
  const move=()=>{if(activeMotion())root.firstElementChild?.animate([{opacity:.3,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:192,easing:'cubic-bezier(.15,.75,.22,1)'})};
- let data,reading=0,busy=false,pair='',group=null,missing=false,step=0,axis=0,choice='',order=layout100();
+ let data,reading=0,busy=false,pair='',group=null,step=0,axis=0,choice='',order=layout100();
  const friend=()=>data?.people.find(p=>p.pair===pair);
  const serial=n=>String(n).padStart(5,'0');
  const first=api.founder102;
@@ -143,6 +143,69 @@ export function start(api){
    nearby.unobserve(target);mint(target)
   }
  },{root:main,rootMargin:'330px'}):null;
+ let view=0,term='',limit=24,packList=[];
+ function lineSummary(g){
+  if(g.energy&&g.rows.length<2)return api.club.available(g)?'Медаль сохранена':
+   g.rows.length?'В РФ подтверждён один вкус':'Пока нет вкусов для зачёта';
+  return g.done+' из '+g.rows.length+(complete(g)?' · Собрано':api.club.available(g)?' · Награда сохранена':g.energy?' · РФ':'')
+ }
+ function flavour(row){
+  if(row.unverified)return '<div class="row100 waiting121"><span>'+esc(row.name)+'<small>Ждём подтверждения штрихкода</small></span></div>';
+  const {d,mine}=row,peer=friend(),grade=gradeFor(row,peer);
+  const own=mine?'Ты · '+mine.grade:'Не пробовал';
+  const sub=own+(peer?'　'+peer.name+' · '+(grade?.grade||'—'):'');
+  if(d)return drink(d,sub);
+  const idx=packList.push(row)-1;
+  return '<button class="row100 product100 code121" data-pack121="'+idx+'">'+
+   glyph('M3 4v16M7 4v16M10 4v16M15 4v16M17 4v16M21 4v16')+
+   '<span>'+esc(row.name)+'<small>Выбрать упаковку</small></span>'+chevron+'</button>'
+ }
+ async function outside(g){
+  if(g.optional)return g.optional;
+  const {series,pending}=await import('./energy-other121.mjs?v=1.2.1');
+  const index=new Map(),rows=[];
+  for(const [idx,name] of pending)if(g.idx===idx)rows.push({name,unverified:true});
+  for(const [name,packs,aliases=[]] of series[g.idx]){
+   const row={name,packs};
+   for(const k of [flavourKey(name),...aliases])index.set(k,row);
+   rows.push(row)
+  }
+  for(const d of g.other){
+   const key=flavourKey(d.name);
+   if(!index.has(key)){
+    const row={name:d.name};index.set(key,row);rows.push(row)
+   }
+   attach(index.get(key),d,me)
+  }
+  return g.optional=rows
+ }
+ async function fillLine(){
+  const target=root.querySelector('#flavours121'),g=group;
+  if(!target||!g)return;
+  const side=view===2;
+  if(side&&!g.optional){
+   target.innerHTML=say('Загружаем другие вкусы…');
+   try{await outside(g)}catch{
+    if(target.isConnected)target.innerHTML=say('Не удалось загрузить список. Проверь связь.')+act('retry-list','Повторить');
+    return
+   }
+   if(!target.isConnected||group!==g||view!==2)return
+  }
+  const q=flavourKey(term);
+  const matches=(side?g.optional:g.rows).filter(row=>(view!==1||!row.mine)&&
+   (!q||flavourKey(row.name||row.d.name).includes(q)||row.packs?.includes(q)));
+  const size=matches.length;
+  const empty=term?'Совпадений нет.':side?'Других вкусов пока нет.':!g.rows.length?'Пока нет подтверждённых в РФ вкусов.':'Ты уже оценил все вкусы этой коллекции.';
+  packList=[];
+  target.innerHTML=(size?matches.slice(0,limit).map(flavour).join(''):say(empty))+
+   (limit<size?act('more-list','Показать ещё · '+(size-limit)):'');
+  loadImages()
+ }
+ function openLine(g){
+  if(!g)return;
+  group=g;view=g.rows.length?0:2;term='';limit=24;catalogue();move()
+ }
+
  function filterBrands(){
   const term=fold(query).replaceAll(' ','');
   let count=0;
@@ -154,21 +217,22 @@ export function start(api){
   root.querySelector('#line-empty').hidden=!!count
  }
  root.oninput=e=>{
+  if(e.target.id==='taste121'){term=e.target.value;limit=24;fillLine();return}
   if(e.target.id==='line-query'){query=e.target.value;filterBrands()}
  };
  function catalogue(reset=true){
-  const peer=friend(),count=g=>g.rows.filter(({d})=>peer?.grades.has(d)).length;
+  const peer=friend(),count=g=>g.rows.filter(row=>gradeFor(row,peer)).length;
   const button=g=>'<div class="line100" data-line="'+g.idx+'">'+
    '<button class="medal100" data-award="'+g.idx+'" aria-haspopup="dialog" aria-label="Медаль '+esc(g.label)+' в 3D">'+awardImage(prize(g))+'</button>'+
    '<button class="row100 brand100" data-group="'+g.idx+'">'+
-   '<span><b>'+esc(g.label)+'</b><small>'+g.done+' из '+g.rows.length+(g.done===g.rows.length?' · Собрано':api.club.available(g)?' · Медаль получена':'')+'</small>'+progressBar(g.done,g.rows.length)+
-   (peer?'<small>'+esc(peer.name)+' · '+count(g)+' из '+g.rows.length+'</small>'+progressBar(count(g),g.rows.length):'')+'</span>'+
+   '<span><b>'+esc(g.label)+'</b><small>'+lineSummary(g)+'</small>'+(g.rows.length>1?progressBar(g.done,g.rows.length):'')+
+   (peer&&g.rows.length>1?'<small>'+esc(peer.name)+' · '+count(g)+' из '+g.rows.length+'</small>'+progressBar(count(g),g.rows.length):'')+'</span>'+
    chevron+'</button></div>';
   const top=data?.people.length?peersSelect(true):!data?'<div role="status" id="reading100">Загружаем друзей…</div>':'';
   title.textContent=group?group.label:'Коллекции';
   backText(group?'Коллекции':source);
   back.onclick=group?()=>{
-   const idx=group.idx;group=null;missing=false;catalogue();main.scrollTop=listY;
+   const idx=group.idx;group=null;view=0;limit=24;term='';catalogue();main.scrollTop=listY;
    root.querySelector('[data-group="'+idx+'"]')?.focus({preventScroll:true})
   }:returnTo;
   nearby?.disconnect();
@@ -177,9 +241,9 @@ export function start(api){
    display(api.club.overview(groups,peer)+top+(groups.length?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
     '<input type="search" id="line-query" maxlength="70" enterkeyhint="search" placeholder="Найти бренд" aria-label="Найти бренд"></label>'+
     '<section class="surface slab100"><h2 id="line-count" role="status"></h2>'+
-    '<div id="line-empty" hidden>'+say('Попробуй другое название. Линейка появится, когда в рейтинге будет хотя бы два вкуса.')+act('clear','Показать все')+'</div>'+
+    '<div id="line-empty" hidden>'+say('Попробуй другое название бренда.')+act('clear','Показать все')+'</div>'+
     groups.map(button).join('')+'</section>'+
-    say('Линейка появится, когда в рейтинге UDTL будет хотя бы два вкуса бренда. Для медали оцени их все.'):
+    say('У энергетиков в зачёт идут только подтверждённые в РФ вкусы. Остальные можно посмотреть отдельно.'):
     '<section class="surface slab100"><h2>Собери свою первую коллекцию</h2>'+say('Здесь появятся бренды с двумя и более вкусами в рейтинге.')+act('add','Оценить напиток','primary')+'</section>'),reset,!!nearby);
    const input=root.querySelector('#line-query');
    if(input){
@@ -194,12 +258,23 @@ export function start(api){
    }
    return
   }
-  const g=group,rows=g.rows.filter(row=>!missing||!row.mine);
-  display(top+'<section class="surface slab100">'+medalRow(prize(g),'Твоя коллекция','Собрано '+g.done+' из '+g.rows.length,'award')+progressBar(g.done,g.rows.length)+
-   api.club.focus(g,peer)+(peer?say(esc(peer.name)+' · '+count(g)+' из '+g.rows.length)+progressBar(count(g),g.rows.length):'')+'</section>'+
-   '<div class="scope" role="group" aria-label="Вкусы">'+['Все','Не пробовал'].map((s,i)=>'<button data-filter="'+i+'" aria-pressed="'+(+missing===i)+'">'+s+'</button>').join('')+'</div>'+
-   '<section class="surface slab100">'+(rows.map(({d,mine})=>drink(d,'Ты · '+(mine?.grade||'—')+(peer?'　'+peer.name+' · '+(peer.grades.get(d)?.grade||'—'):''))).join('')||say('Ты уже оценил все вкусы этой коллекции.'))+'</section>',reset)
+  const g=group,ready=g.rows.length>=2;
+  const options=g.energy?['Для медали','Осталось','Другие']:['Все','Не пробовал'];
+  const description=view===2?'Эти вкусы не нужны для медали. Здесь есть зарубежные выпуски и позиции без подтверждения для линейки РФ.':
+   !ready?'Медаль станет доступна, когда в РФ подтвердят минимум два вкуса.':
+   'Для медали оцени все вкусы, подтверждённые в РФ. Разные объёмы одного вкуса считаются один раз.';
+  display(top+'<section class="surface slab100">'+medalRow(prize(g),g.energy?'Линейка РФ':'Твоя коллекция',lineSummary(g),'award')+
+   (ready?progressBar(g.done,g.rows.length):'')+api.club.focus(g,peer)+
+   (peer&&ready?say(esc(peer.name)+' · '+count(g)+' из '+g.rows.length)+progressBar(count(g),g.rows.length):'')+'</section>'+
+   '<div class="scope flavours121" role="group" aria-label="Вкусы">'+options.map((s,i)=>'<button data-filter="'+i+'" aria-pressed="'+(view===i)+'">'+s+'</button>').join('')+'</div>'+
+   (g.energy?say(description)+(view===2||g.rows.length>18?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
+    '<input id="taste121" type="search" maxlength="70" enterkeyhint="search" aria-label="Вкус или штрихкод" placeholder="Вкус или штрихкод" value="'+esc(term)+'"></label>':''):'')+
+   '<section id="flavours121" class="surface slab100" aria-label="Список вкусов"></section>'+
+   (g.energy?say('Данные каталога · UDTL, Barcode-list и <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · ODbL'):''),
+   reset);
+  fillLine()
  }
+
  function indexPeers(){
   const photoToPeer=new Map(),seen=new Set();
   for(const p of data.people){
@@ -331,12 +406,24 @@ export function start(api){
   if(el.hasAttribute('data-fav110'))return api.club.favorite(el,group);
   if(el.hasAttribute('data-board110'))return render('collectors',()=>render(route,returnTo,source,tab,{pair,query,y:main.scrollTop}),title.textContent,tab);
   if(el.hasAttribute('data-jump110')){
-   listY=main.scrollTop;group=groups.find(g=>g.idx===+el.dataset.jump110);catalogue();move();return
+   listY=main.scrollTop;return openLine(groups.find(g=>g.idx===+el.dataset.jump110))
   }
   if(next){render(next,home,title.textContent,tab);return}
+  if(el.dataset.pack121!==undefined){
+   const row=packList[Number(el.dataset.pack121)];
+   if(row?.packs)api.packages(row.name,row.packs.split(' ').map(value=>{
+    const [code,ml]=value.split(':');return {name:row.name,cat:'Энергетики',code,ml:Number(ml)||null}
+   }));
+   return
+  }
+  if(op==='retry-list')return fillLine();
+  if(op==='more-list'){
+   const n=limit;limit+=24;
+   return fillLine().then(()=>root.querySelectorAll('#flavours121 .product100')[n]?.focus({preventScroll:true}))
+  }
   if(product!==undefined){
    const d=list[+product],y=main.scrollTop;
-   return detail(d.cat,d.id,{type:'discovery',label:title.textContent,restore:()=>render(route,returnTo,source,tab,{pair,idx:group?.idx,missing,query,listY,y})})
+   return detail(d.cat,d.id,{type:'discovery',label:title.textContent,restore:()=>render(route,returnTo,source,tab,{pair,idx:group?.idx,view,term,limit,query,listY,y})})
   }
   if(shift){
    const i=order.indexOf(id),j=i+Number(shift);
@@ -347,8 +434,8 @@ export function start(api){
    return
   }
   if(award!==undefined){const a=prize(groups.find(g=>g.idx===+award));return inspectAward(a,a.earned)}
-  if(idx!==undefined){listY=main.scrollTop;group=groups.find(g=>g.idx===+idx);catalogue();move();return}
-  if(filter!==undefined){missing=!!+filter;catalogue(false);root.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});return}
+  if(idx!==undefined){listY=main.scrollTop;return openLine(groups.find(g=>g.idx===+idx))}
+  if(filter!==undefined){view=Number(filter);term='';limit=24;catalogue(false);root.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});return}
   if(person){pair=person;choice='';together();move();return}
   if(choose!==undefined){
    choice=picker(list[+choose]);together(false);
@@ -358,7 +445,7 @@ export function start(api){
   switch(op){
    case 'friends':profile();document.getElementById('friends-area')?.scrollIntoView();return;
    case 'founder':return inspectAward(first(data.serial),true);
-   case 'award':return inspectAward(prize(group),group.done===group.rows.length);
+   case 'award':return inspectAward(prize(group),api.club.available(group));
    case 'share':exportCard(()=>passportCard(nick(),x,tasteAxes));return;
    case 'add':return addPage();
    case 'insights':return insights(tab,home);
@@ -379,7 +466,7 @@ export function start(api){
    case 'send':case 'want':return read(op,{pair,photo:choice})
   }
  };
- if(api.resume){pair=api.resume.pair||'';group=groups.find(g=>g.idx===api.resume.idx);missing=!!api.resume.missing}
+ if(api.resume){pair=api.resume.pair||'';group=groups.find(g=>g.idx===api.resume.idx);view=api.resume.view??(group&&!group.rows.length?2:0);limit=api.resume.limit||24;term=api.resume.term||''}
  switch(route){
   case 'passport':passport();break;
   case 'layout':layout();break;

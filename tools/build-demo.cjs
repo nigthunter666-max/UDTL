@@ -133,6 +133,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       ['Monster Energy Pipeline Punch','PUNCH','#bc4488','','',''],
       ['Adrenaline Rush','RUSH','#292f50','A','C',''],['Adrenaline Rush Zero','ZERO','#467b92','','','']
     ];
+    for(const name of sandbox.almost||[])labels.push([name,'RUSH','#292f50','A','','']);
     // Two catalogue examples per line, rated by a demo participant only.
     // Keep the visitor's medals, shared drinks and personal XP unchanged.
     const energyPairs=[

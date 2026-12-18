@@ -1,4 +1,4 @@
-import {brandNames,collections} from './collections.mjs';
+import {brandNames,collections,complete} from './collections.mjs';
 import {catalogueEntry,catalogueRefs,ref} from '../drink-duplicates/reports.mjs';
 
 export const styleOptions={
@@ -77,7 +77,7 @@ export function awardSet(rows,links,records={},proof={},withBrands=true){
  const groups=catalogue?collections([{items:[...catalogue.values()]}],'self'):[];
  const candidates=[...icons,...Object.keys(extras),...Object.keys(quiz),'season3','season6','season10'];
  if(Number.isSafeInteger(proof.serial)&&proof.serial>0)candidates.push('founder-'+proof.serial);
- for(const g of groups)if(g.done===g.rows.length)candidates.push('brand:'+g.label);
+ for(const g of groups)if(complete(g))candidates.push('brand:'+g.label);
  return new Set(candidates.filter(icon=>{
   if(isFounder(icon))return Number.isSafeInteger(proof.serial)&&icon==='founder-'+proof.serial;
   if(isBrand(icon))return true;

@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {once}=require('node:events');
 const fs=require('node:fs');
 (async()=>{
- const small=process.env.NARROW==='1',stage=await createStage();
+ const small=process.env.NARROW==='1',stage=await createStage({finishSeries:true});
  stage.listen(0,'127.0.0.1');await once(stage,'listening');
  const host='http://127.0.0.1:'+stage.address().port;
  const b=await (small?webkit:chromium).launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
@@ -79,7 +79,7 @@ const fs=require('node:fs');
   assert.match(await p.innerText('.react110'),/♥ 1/);await close();
   await go('founder');await ready('.tier5');await shot('founder');
   await go('scans');await tap('.scan-start .scan-button');await p.setInputFiles('#scan-photo','tests/fixtures/ean13.png');
-  await ready('.scan110');assert.match(await p.innerText('.scan110'),/После оценки · 2 из 2/);await shot('scan');
+  await ready('.scan110');assert.match(await p.innerText('.scan110'),/После оценки · 33 из 33/);await shot('scan');
   await tap('#edit');await tap('[data-grade=B]');await tap('#send');await ready('.completed110');await shot('completed');
   assert.equal(await p.locator('.completed110 .finish110').count(),small?0:1);
   await close();await go('scans');await ready('[data-recent-scan]');await p.fill('#search110','не найдено');await ready('#none110');

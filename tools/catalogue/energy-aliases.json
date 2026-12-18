@@ -1,0 +1,369 @@
+{
+ "extra": {
+  "4601373005201": "Сова",
+  "5060751211419": "Monster Energy",
+  "4630300710178": "By Баста",
+  "4601501161144": "Solar Power",
+  "4601501161205": "Solar Power",
+  "4601501189209": "Solar Power",
+  "4673731275151": "WK UP",
+  "4673769578576": "WK UP",
+  "4673776295060": "WK UP",
+  "4673776295084": "WK UP",
+  "9002490210397": "Red Bull"
+ },
+ "separate": [
+  "Monster Pink",
+  "Monster Punch",
+  "Монстр Кола",
+  "Монстр Синий",
+  "Монстр Оранж",
+  "Монстр Манго",
+  "Монстр Active",
+  "Монстр Яблоко",
+  "Монстр Жёлтый",
+  "Монстр Зелёный",
+  "Монстр Розовый",
+  "Монстр Оригинал",
+  "Монстр Барбарис",
+  "Монстр Пурпурный",
+  "Монстр Яблоко-киви",
+  "Монстр Double Energy",
+  "Монстр Enjoy Апельсин",
+  "Адреналин Лео Анжи"
+ ],
+ "same": [
+  [
+   "Red Bull The Yellow Edition",
+   "Red Bull Тропик",
+   "Red Bull Tropical"
+  ],
+  [
+   "Red Bull The Green Edition Dragon Fruit",
+   "Red Bull The Green Edition Драконий фрукт"
+  ],
+  [
+   "RED BULL Sugarfree",
+   "Red Bull Sugar Free"
+  ],
+  [
+   "Red Bull Energy Drink",
+   "Red Bull",
+   "Ред Бул",
+   "Ред Булл",
+   "RedBull",
+   "Безалкогольный тонизирующий (энергетический) газированный напиток Red Bull"
+  ],
+  [
+   "Burn Mango",
+   "Burn манго",
+   "Бёрн Манго"
+  ],
+  [
+   "Burn Apple Kiwi",
+   "Burn Яблоко Киви",
+   "Burn Яблоко и киви"
+  ],
+  [
+   "Burn Original",
+   "Burn Energy Drink",
+   "Burn Energy Drink Original",
+   "Burn",
+   "Бёрн",
+   "Бёрн Оригинал"
+  ],
+  [
+   "Burn Тропический Микс",
+   "Burn Берн тропический микс"
+  ],
+  [
+   "Burn Гуава",
+   "Burn «Бёрн» со вкусом гуавы"
+  ],
+  [
+   "Burn Апельсин",
+   "Burn апельсиновый микс"
+  ],
+  [
+   "Burn Цитрус Без сахара",
+   "Burn цитрусовая энергия без сахара"
+  ],
+  [
+   "Monster Energy Original",
+   "Monster",
+   "Monster Energy Drink",
+   "Monster Energy Green",
+   "Monster Energy",
+   "Монстр Энерджи"
+  ],
+  [
+   "Monster Energy Ultra Paradise",
+   "Monster Ultra paradise"
+  ],
+  [
+   "Monster Energy Zero Sugar",
+   "Monster zero",
+   "Monster energy zero sucre"
+  ],
+  [
+   "Monster Energy Rio punch",
+   "Monster Rio punch"
+  ],
+  [
+   "Monster Energy Mango Loco",
+   "Monster Манго локо",
+   "Monster Energy Monster mango loco",
+   "Monster Energy Monster Monster Juice Mango"
+  ],
+  [
+   "Monster Energy The Doctor",
+   "MONSTER The Doctor",
+   "Monster Energy Drink - The Doctor",
+   "Monster Energy Valentino Rossi VR46 «The Doctor»"
+  ],
+  [
+   "Monster Energy Rehab Peach Tea",
+   "Monster Rehab Peach"
+  ],
+  [
+   "Monster Energy Ultra",
+   "Monster Ultra White",
+   "Monster Energy Ultra Zero White"
+  ],
+  [
+   "Monster Energy Nitro",
+   "Monster Energy Monster nitro",
+   "Monster Nitro"
+  ],
+  [
+   "Monster energy ripper",
+   "Monster energy juiced ripper"
+  ],
+  [
+   "Monster Pacific Punch",
+   "Punch monster pacific punch"
+  ],
+  [
+   "Monster Ultra Watermelon",
+   "Monster ultra watermelon flavor energy drink",
+   "Monster Energy Ultra Watermelon без сахара арбуз"
+  ],
+  [
+   "Monster Energy Bad apple",
+   "Monster Energy Juiced Monster Bad Apple"
+  ],
+  [
+   "Monster Energy Ultra Gold",
+   "Monster Energy Ultra Golden Pineapple",
+   "Monster Energy Company Monster Energy Ultra Golden Pineapple"
+  ],
+  [
+   "Monster Energy Ultra Rosà",
+   "Monster Energy Ultra Rosa"
+  ],
+  [
+   "Monster ultra fiesta mango",
+   "Monster Energy Ultra Fiesta Mango манго без сахара"
+  ],
+  [
+   "Monster Mixxd punch energy",
+   "Monster Energy Monster punch energy MIXXD"
+  ],
+  [
+   "Monster Energy Nitro, Cosmic Peach",
+   "Monster Nitro Cosmic Peach"
+  ],
+  [
+   "MONSTER ENERGY ULTRA PEACHY KEEN",
+   "Monster Energy Monster ultra peachy keen",
+   "Monster Energy Energy Drink Ultra Peachy Keen"
+  ],
+  [
+   "Adrenaline Rush",
+   "Adrenalin Rush",
+   "Адреналин Раш",
+   "Адреналин Rush",
+   "Adrenaline Раш",
+   "Адреналин",
+   "Adrenaline",
+   "Adrenalin",
+   "Adrenaline Rush Original"
+  ],
+  [
+   "Adrenaline Rush Zero Sugar",
+   "Adrenaline Rush Zero",
+   "Adrenaline Rush без сахара",
+   "Adrenalin Rush Zero Sugar",
+   "Adrenalin Rush Zero",
+   "Адреналин Раш без сахара"
+  ],
+  [
+   "Adrenaline Rush со вкусом Гуанабана-Лацм",
+   "Adrenaline Rush Гуанабана Лайм"
+  ],
+  [
+   "Adrenaline Game Fuel",
+   "Adrenaline Rush Игровая Энергия"
+  ],
+  [
+   "Adrenaline Rush Juiced Berry Energy",
+   "Adrenaline Rush Ягодный",
+   "Adrenaline Rush Ягодная энергия"
+  ],
+  [
+   "Flash Energy Original",
+   "FLASH UP",
+   "Flash Энергетик",
+   "Flash UP Energy",
+   "Flash Up Original"
+  ],
+  [
+   "Flash Up Ultra Energy",
+   "Энергетик Flash Up Ultra Energy"
+  ],
+  [
+   "Flash Up Energy Blueberry Donut",
+   "Энергетический напиток FLASH UP Blueberry Donut"
+  ],
+  [
+   "Flash Up Zero Mode Peach Bilberry",
+   "Flash Up Zero Mode персик-голубика без сахара"
+  ],
+  [
+   "Tornado Energy Bubble",
+   "Tornado Bubble"
+  ],
+  [
+   "Tornado Max Energy Bubble",
+   "Tornado Max Bubble"
+  ],
+  [
+   "Tornado Max Energy Green Apple",
+   "Tornado Max Energy Greenapple яблока"
+  ],
+  [
+   "Tornado Energy Iceberry",
+   "Tornado Iceberry"
+  ],
+  [
+   "Tornado Max Energy Razzberry",
+   "Tornado Энергетик Торнадо Макс Энерджи раззберри"
+  ],
+  [
+   "Энергетический напиток торнадо ориджинал",
+   "Tornado Energy Original"
+  ],
+  [
+   "Volt Energy Вишня-кола",
+   "Volt кола черри"
+  ],
+  [
+   "Volt Energy",
+   "Энергетический напиток VOLT Energy"
+  ],
+  [
+   "Gorilla energy drink",
+   "Gorilla",
+   "Gorilla Original"
+  ],
+  [
+   "GORILLA MANGO COCONUT",
+   "Gorilla energy mango coconut",
+   "Gorilla energy drink mango coconut"
+  ],
+  [
+   "Gorilla Личи-Груша",
+   "Gorilla Личи и груша"
+  ],
+  [
+   "Drive me Original",
+   "Drive Me"
+  ],
+  [
+   "Drive Me Bubble Blast",
+   "Drive Me Bubble Blast драйв смотка"
+  ],
+  [
+   "Drive Me Max",
+   "Drive Me Max с кофеином и таурином"
+  ],
+  [
+   "Genesis Yellow Star",
+   "Генезис Желтая звезда"
+  ],
+  [
+   "Genesis Green Star",
+   "Genesis Зелёная звезда"
+  ],
+  [
+   "Genesis Purple Star",
+   "Genesis Фиолетовая звезда",
+   "Генезис Фиолетовая звезда"
+  ],
+  [
+   "Genesis Рубиновая звезда",
+   "Genesis Руби Стар"
+  ],
+  [
+   "Jaguar Free",
+   "Ягуар Фри"
+  ],
+  [
+   "Rockstar Original",
+   "Rockstar Классик"
+  ],
+  [
+   "Hell Классик",
+   "Hell Energy Drink"
+  ],
+  [
+   "Озверин В тёмном",
+   "OZVERIN темный"
+  ],
+  [
+   "Озверин В светлом",
+   "OZVERIN светлый"
+  ],
+  [
+   "Озверин Ультра зелёный",
+   "OZVERIN Ультра зеленый"
+  ],
+  [
+   "Сова Апельсин",
+   "С.О.В.А. Оранж",
+   "S.O.V.A. Orange"
+  ],
+  [
+   "Bombbar Energy L-Карнитин с гуараной «Лайм-Мята»",
+   "Bombbar Лайм-мята"
+  ],
+  [
+   "Байкал Natural Energy Кофе-лимон",
+   "Байкал Кофе и лимон"
+  ],
+  [
+   "Байкал Natural Energy Малина-дикая смородина",
+   "Байкал Малина и дикая смородина"
+  ],
+  [
+   "My Element Оригинальный",
+   "MY ELEMENT"
+  ],
+  [
+   "Alligator Классик",
+   "Alligator Ориджинал"
+  ],
+  [
+   "Storm Ville Original",
+   "Storm Ville Energy"
+  ],
+  [
+   "Бодряк Original",
+   "Бодряк"
+  ],
+  [
+   "MTV Классик",
+   "MTV Original"
+  ]
+ ]
+}

@@ -223,6 +223,18 @@ export async function exactCodes({blocks,upperBounds,categories},codes){
 }
 // The reference list is deliberately outside the drink index. It does
 // not contribute to drink totals, ranking, pagination or exactCodes().
+// Confirmed on https://hqd-energy.ru/ on 2026-12-18, no verified GTIN.
+// Do not guess the code or treat DYNAMO as Zero Classic Power.
+export const pendingEnergy=[
+ ['HQD Energy','HQD Energy Mandarin Ginger · Мандарин и имбирь'],
+ ['HQD Energy','HQD Energy DYNAMO Power · Сила Динамо без сахара']
+];
+export function energyReferences({cat,query='',offset}){
+ if(offset||cat&&cat!=='Энергетики'||/\d/u.test(query))return [];
+ const words=query.trim().split(/\s+/u).map(spelling).filter(Boolean);
+ if(words.join('').length<3)return [];
+ return pendingEnergy.map(([,name])=>name).filter(name=>words.every(w=>spelling(name).includes(w)))
+}
 export function preparationMatches({preparations={}},{cat='',query=''}){
  const term=query.trim(),key=spelling(term);
  if(cat&&cat!=='Цикорий'||!cat&&!key||term&&!key)return [];
@@ -241,7 +253,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index;
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.2.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.2.1',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
@@ -255,6 +267,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    // lookup for ordinary result pages, and no global rows in Russian results.
    if(data.ru&&!result.total)result.world=search(rows,{...data,ru:false}).total;
    const file=await snapshot,{packageMl}=file;
+   result.references=energyReferences(data);
    if(!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
    for(const item of result.items){
     const ml=packageMl?.[item.code];

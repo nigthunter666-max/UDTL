@@ -52,6 +52,8 @@ module.exports=function fixture(){
    insert into udtl_xp.collectors110(account) select id from sample;
    insert into udtl_xp.medals110(account,medal) select account,'cup' from udtl_xp.collectors110;
    insert into udtl_xp.medals110(account,medal) select account,'brand:Red Bull' from udtl_xp.collectors110 limit 6;
+   -- Owner already earned Burn before the Russian checklist was introduced.
+   select public.udtl_issue110('${a}',array['brand:Burn']);
    select public.udtl_issue110('${b}',array['star','chat','map','cup']);
    select public.udtl_issue110('${c}',array['cup','brand:Red Bull']);
    select public.udtl_issue110('${c}',array['cup','brand:Red Bull','brand:Monster Energy']);`);

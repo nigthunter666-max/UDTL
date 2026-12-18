@@ -1,4 +1,4 @@
-import {collections} from '../supabase/functions/profile-style/collections.mjs?v=1.2.0';
+import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.2.1';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
 const crown='M3 6l5 4 4-7 4 7 5-4-2 12H5zM6 22h12';
@@ -70,14 +70,19 @@ export function createCollector(api){
   if(!next?.owned)throw Error('offline');
   status=next;stamp=Date.now();return next
  }
- const available=g=>held().includes(brandKey(g))||g.done===g.rows.length;
- const prize=g=>({...line102(g.label,g.done,g.rows.length),earned:available(g),retained:g.done!==g.rows.length&&available(g)});
+ const available=g=>held().includes(brandKey(g))||complete(g);
+ const prize=g=>{
+  const award=line102(g.label,g.done,g.rows.length);
+  if(g.energy)award.goal=g.rows.length<2?'Медаль откроется, когда в РФ подтвердят минимум два вкуса.':
+   complete(g)?'Собраны все вкусы линейки РФ.':'Оцени все вкусы из списка «Для медали». Объём банки не важен.';
+  return {...award,earned:available(g),retained:!complete(g)&&available(g),pendingLine:g.energy&&g.rows.length<2}
+ };
  function chip(id){
   const level=rarity(id,status);
   return level?'<span class="rarity110 tier'+level.tier+'">'+level.name+' · '+esc(level.label)+'</span>':''
  }
  function target(){
-  return groups().find(g=>g.label===status?.favorite)||near(groups(),held())[0]
+  return groups().find(g=>g.label===status?.favorite&&g.rows.length>1)||near(groups(),held())[0]
  }
  function tracker(g){
   return '<button class="track110" data-track110="'+g.idx+'">'+
@@ -103,16 +108,16 @@ export function createCollector(api){
  function overview(list,friend){
   const next=near(list,held()).slice(0,3);
   const completed=list.filter(available).length;
-  const compare=friend?list.filter(g=>g.rows.every(({d})=>friend.grades.has(d))).length:0;
+  const compare=friend?list.filter(g=>g.rows.length>=2&&g.rows.every(r=>gradeFor(r,friend))).length:0;
   let common=0,mine=0,theirs=0;
   if(friend)for(const g of list)for(const row of g.rows){
-   const f=friend.grades.has(row.d);
+   const f=gradeFor(row,friend);
    if(row.mine&&f)common++;else if(row.mine)mine++;else if(f)theirs++
   }
   const stats=(items)=>'<div class="stats110">'+items.map(([v,k])=>'<span><b>'+v+'</b>'+k+'</span>').join('')+'</div>';
   return '<section class="vault110" data-near110>'+
    '<div><h2>'+(friend?'Вкусы и линейки':'Ближайшие медали')+'</h2><button data-board110>'+glyph(crown)+'Рейтинг</button></div>'+
-   (friend?'<p>Собрано сейчас · ты '+list.filter(g=>g.done===g.rows.length).length+' · '+esc(friend.name)+' '+compare+'</p>'+
+   (friend?'<p>Собрано сейчас · ты '+list.filter(complete).length+' · '+esc(friend.name)+' '+compare+'</p>'+
     stats([[common,'Общие'],[mine,'Только у тебя'],[theirs,'Только у друга']]):
     (next.length?'<div class="podium110">'+next.map(g=>'<button data-jump110="'+g.idx+'">'+awardImage(prize(g))+
      '<b>'+esc(g.label)+'</b><span>Ещё '+(g.rows.length-g.done)+'</span></button>').join('')+'</div>':
@@ -120,9 +125,10 @@ export function createCollector(api){
  }
  function focus(g,friend){
   if(friend){
-   const both=g.rows.filter(({d,mine})=>mine&&friend.grades.has(d)).length;
+   const both=g.rows.filter(r=>r.mine&&gradeFor(r,friend)).length;
    return '<div class="compare110">Общих вкусов · '+both+' из '+g.rows.length+'</div>'
   }
+  if(g.rows.length<2&&status?.favorite!==g.label)return '';
   const on=status?.favorite===g.label;
   return (available(g)?chip(brandKey(g)):'')+
    (prize(g).retained?'<p class="note100">Медаль сохранена навсегда. Можно оценить новые вкусы.</p>':'')+
@@ -263,27 +269,42 @@ export function createCollector(api){
   }
   await load()
  }
+ function locate(list,d){
+  if(!d)return;
+  for(const g of list){
+   const row=g.rows.find(row=>ownsDrink(row,d));
+   if(row)return {g,row};
+   if(g.other?.includes(d))return {g}
+  }
+ }
  function scan(node,product){
   if(!node.isConnected)return;
   const {cat,name,d}=product,own=d?.ratings.find(row=>row.author===me);
-  let group=groups().find(g=>g.rows.some(row=>row.d===d));
-  if(!group&&!d&&cat&&name){
+  let hit=locate(groups(),d);
+  if(!hit&&!d&&cat&&name){
    const sample={name,cat,ratings:[]};
-   group=collections([...all(),{items:[sample]}],me).find(g=>g.rows.some(row=>row.d===sample))
+   hit=locate(collections([...all(),{items:[sample]}],me),sample)
   }
-  if(!own&&!group){node.remove();return}
+  if(!own&&!hit){node.remove();return}
   node.className='scan110';
-  node.innerHTML=(own?'<strong>Ты уже оценил этот напиток · '+esc(own.grade)+'</strong>':'')+
-   (group?'<span>'+esc(group.label)+' · '+group.done+' из '+group.rows.length+'</span>'+
-    progressBar(group.done,group.rows.length)+'<small>'+(own?'Повторная оценка не изменит прогресс':
-    'После оценки · '+(group.done+1)+' из '+group.rows.length+(group.done+1===group.rows.length?' · Линейка собрана!':''))+'</small>':'')
+  let text=own?'<strong>Ты уже оценил этот напиток · '+esc(own.grade)+'</strong>':'';
+  if(hit){
+   const {g,row}=hit,total=g.rows.length;
+   text+='<span>'+esc(g.label)+(total?' · '+g.done+' из '+total:'')+'</span>';
+   if(!row)text+='<small>Вне зачёта. Этот вкус не входит в линейку РФ.</small>';
+   else if(total<2)text+='<small>Для открытия медали нужно подтвердить ещё один вкус в РФ.</small>';
+   else text+=progressBar(g.done,total)+'<small>'+(own?'Повторная оценка не изменит прогресс':
+    row.mine?'Этот вкус уже засчитан в другой упаковке.':
+    'После оценки · '+(g.done+1)+' из '+total+(g.done+1===total?' · Линейка собрана!':''))+'</small>'
+  }
+  node.innerHTML=text
  }
  async function completed(drink,previous){
-  const group=!previous&&groups().find(g=>g.rows.some(row=>row.d===drink)&&g.done===g.rows.length);
+  const hit=!previous&&locate(groups(),drink);
+  const group=hit?.row&&complete(hit.g)&&!held().includes(brandKey(hit.g))&&hit.g;
   try{
    const next=await sync(true);
-   if(!group)return;
-   if(!next.owned.includes(brandKey(group)))return;
+   if(!group||!next.owned.includes(brandKey(group))||hit.row.matches?.some(d=>d!==drink&&d.ratings.some(r=>r.author===me)))return;
    await brandArt();
    if(!api.alive()||document.hidden||document.querySelector('dialog[open]'))return;
    inspectAward({...prize(group),completed:true},true)
