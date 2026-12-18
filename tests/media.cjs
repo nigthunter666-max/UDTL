@@ -77,6 +77,11 @@ async function scheduler(browser){
   await again.update({entries20:rows});
   const afterReload=[again.memory.has(first),await again.load(last)==='/9j/'+last,requests];
   again.close(true);
+  let started=0;
+  const limited=udtlMedia('launch-100',async id=>{started++;return '/9j/'+id});
+  await limited.update({entries20:rows},24);
+  const window100=[started,limited.memory.has(last),await limited.load(last)==='/9j/'+last,started];
+  limited.close(true);
   let attempts=0,abort=false;
   const changing=udtlMedia('offline-demo',async(id,signal)=>{
    if(++attempts===1){
@@ -100,9 +105,9 @@ async function scheduler(browser){
   await stale.update({entries20:rows.slice(0,3)});
   const offline=[downloads,await stale.load(rows[2].image),await stale.load(first),downloads];
   stale.close();
-  return {hot,afterReload,recovered,abort,fresh,offline}
+  return {window100,hot,afterReload,recovered,abort,fresh,offline}
  });
- assert.deepEqual(results,{hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
+ assert.deepEqual(results,{window100:[24,false,true,25],hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS 200 photos, first covers retained, disk reuse, reconnect in flight and superseded revision')
 }

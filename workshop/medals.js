@@ -14,6 +14,10 @@
  // Each series has a coloured enamel field and a different raised symbol.
  // The three ranks share the photography medals' bronze, silver and gold dies.
  const devices=new Map([
+  ['founder','#080e19','#233242','M-25 -22H25L19 34H-19Z M-17 -14L-12 26H12L17 -14Z M-15 4Q-4 -1 15 3L12 23H-12Z M-3 8L10 -39H33V-32H16L4 10Z'],
+  ['brand0','#0d3469','#22dcd7','M-30 -25Q-30 -33 -23 -33H23Q30 -33 30 -25V28Q30 36 22 36H-22Q-30 36 -30 28Z M-20 -21V-14H20V-21Z M-17 7L-4 22 18 0 12 -6 -4 10 -11 1Z'],
+  ['brand1','#43235a','#ef72ee','M-16 -40H16V-29H-16Z M-13 -24H13V-14Q28 -6 28 8V37H-28V8Q-28 -6 -13 -14Z M-18 6V22H18V6Z'],
+  ['brand2','#123d27','#57cf75','M-35 -20H35L25 37H-25Z M-24 -11L-21 1Q-9 -6 20 1L24 -11Z M-21 -31H-10L-7 -23H-18Z M0 -25L8 -42H30V-35H14L10 -25Z'],
   ['drinks','#12509d','#16bcff','M0 -43 13 -15 44 -12 21 10 27 41 0 25 -27 41 -21 10 -44 -12 -13 -15Z'],
   ['reviews','#a62c15','#ff9055','M-40 -15Q-40 -34 -19 -34H19Q40 -34 40 -15V6Q40 25 19 25H-4L-29 40 -24 25Q-40 24 -40 6Z M-24 -16V-8H24V-16Z M-24 2V10H8V2Z'],
   ['categories','#005a57','#21dfb6','M0 -45 10 -10 45 0 10 10 0 45 -10 10 -45 0 -10 -10Z M-5 -2 -1 4 5 2 1 -4Z'],
@@ -74,7 +78,8 @@
   const scale=canvas.width/211;
   const shine=clamp(sin(yaw*2)*.75+lx,-1.6,1.6),lift=clamp(sin(pitch)+ly,-1.2,1.2);
   const theta=-.92+shine*.95+lift*.48;
-  const colors=palettes[k],mesh=meshes[k],rim=rims[k];
+  const founding=family==='founder',carbon=['#040812','#1a2636','#7790ac','#0b111c','#36425b','#9db8d8','#0a1220'];
+  const colors=founding?carbon:palettes[k],mesh=meshes[k],rim=rims[k];
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
   c.translate(canvas.width/2,canvas.height/2+(k===1?4*scale:0));c.scale(scale,scale);
   c.lineJoin=c.lineCap='round';
@@ -138,18 +143,24 @@
     line(shape,metal(['#2513069c','#fffa','#fff5','#fff'],r,theta-.34),.84)
    })
   }
-  const enamel=(k===4?spectrum:colors.concat(colors));
+  const enamel=(founding||k===4?spectrum:colors.concat(colors));
   plane(depth,()=>{
    top(rim,1,colors.concat(colors),.8);
    top(rim,.981,enamel,.06);
    top(rim,.914,colors,1.2);
    if(k===1)c.translate(0,-1);
    c.scale(.89,.89);
-   const p=k===4?['#1b1524','#433f4e','#62606b','#383445','#514d5f','#282834']:k===3?titanium:
+   const p=k===4?['#1b1524','#433f4e','#62606b','#383445','#514d5f','#282834']:k===3?colors:
     [colors[0],colors[3],colors[4],colors[1],colors[2],colors[3]];
    face(rim,p);
    line(rim,'#241326ab',2);
-   if(k===3){
+   if(founding){
+    for(let i=0;i<64;i++){
+     c.rotate(tau/64);c.fillStyle=i%4?'#a2badb77':'#ceebff';c.fillRect(-.72,81,1.44,i%4?4:7)
+    }
+    line(circle(77),circular(spectrum,theta),2.6);
+    line(circle(72),metal(carbon),1.6)
+   }else if(k===3){
     for(let i=0;i<6;i++){
      c.save();c.rotate(i*pi/3);c.scale(1.065,1.065);
      fill(blade,metal(i%3===0?['#1f1656','#5b3baf','#d995ff','#553595']:['#120f39','#213ea3','#8849b8','#db8aff'],77,theta+i*pi/3+.9));
@@ -166,7 +177,19 @@
    })
   });
   const symbol=k>2?silver:colors;
-  if(side>0&&device){
+  if(founding){
+   plane(9,()=>{
+    fill(circle(60),metal(['#0b111d','#242c38','#091525','#0b0f17'],60,theta));
+    const iridescent=metal(['#4afaff','#a394ff','#ff9ff1','#fff7a4','#56ffcf','#72aaff'],51,theta+shine*.62);
+    c.textAlign='center';c.textBaseline='middle';
+    function engrave(label,size,y){
+     c.font='900 '+size+'px system-ui, sans-serif';c.fillStyle='#020611';c.fillText(label,1,y+2,112);
+     c.fillStyle=iridescent;c.fillText(label,0,y,112)
+    }
+    if(side>0){engrave('UDTL',36,-9);engrave('1.0',20,24)}
+    else{engrave('ОСНОВАТЕЛЬ',12,-28);engrave('№ '+String(number).padStart(5,'0'),21,0);engrave('UDTL   •   1.0',11,28)}
+   })
+  }else if(side>0&&device){
    const center=()=>{if(k===1)c.translate(0,6);if(k!==0)c.scale(.86,.86)};
    plane(8.7,()=>{
     center();
@@ -191,6 +214,11 @@
    plane(9,()=>{
     if(k===1)c.translate(0,5);
     c.textAlign='center';c.textBaseline='middle';
+    if(family?.startsWith('brand')){
+     c.font='900 24px system-ui, sans-serif';c.fillStyle='#18121d';c.fillText(number,0,0,113);
+     c.fillStyle=symbol[2];c.fillText(number,0,-2,113);
+     c.fillStyle='#23192c';c.font='bold 11px system-ui, sans-serif';c.fillText('U D T L',0,26);return
+    }
     c.font='900 57px system-ui, sans-serif';c.fillStyle='#1009149c';c.fillText(String(number||goal),1,0);
     c.fillStyle=k>2?'#e7e6fb':symbol[2];c.fillText(String(number||goal),0,-2);
     c.font='bold 12px system-ui, sans-serif';c.fillStyle=k>2?'#fff':'#20120c';c.fillText('U D T L',0,32)

@@ -122,8 +122,40 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     }
     state.entries20.find(r=>r.name==='Зелёный чай с манго').taste={...liked,sweetness:2}
   }
+  if(sandbox?.queues?.passport){
+    const labels=[
+      ['Red Bull','RB','#284d91','A','B','S'],['Red Bull Tropical','SUN','#bd6509','S','S','B'],
+      ['Red Bull Red Edition','RED','#bd2941','','','A'],['Red Bull Sugarfree','ICE','#0980a8','','A',''],
+      ['Burn Original','FIRE','#371829','B','A','C'],['Burn Apple Kiwi','KIWI','#377d43','A','','B'],
+      ['Burn Mango','SUN','#d54e24','S','S',''],
+      ['Monster Energy','M','#165138','','B','D'],['Monster Energy Ultra','ULTRA','#67769b','A','A','C'],
+      ['Monster Energy Mango Loco','LOCO','#1661a7','','',''],
+      ['Monster Energy Pipeline Punch','PUNCH','#bc4488','','',''],
+      ['Adrenaline Rush','RUSH','#292f50','A','C',''],['Adrenaline Rush Zero','ZERO','#467b92','','','']
+    ];
+    const today=Date.now()-40000;
+    for(const [i,[name,label,color,...grades]] of labels.entries()){
+      for(const [j,g] of [...grades,'A'].entries())if(g){
+        const person=['self','other','demo-1','demo-2'][j];
+        seed('Энергетики',name,g,color,'#fff484',label,'',person);
+        const row=state.entries20.at(-1);
+        row.at=today-(Math.floor(i/2)+1)*86400000;
+        row.taste={sweetness:[2,4,1,3,2][i%5],acidity:1+i%3,intensity:5,finish:3+i%2};
+        row.xpMeta={first:row.at,own:true,added:false};
+        row.nick=['Саша','Мира','Алиса','Кирилл'][j]
+      }
+    }
+    const first=state.entries20[0];first.at=today;first.xpMeta={first:today,own:true,added:true};
+  }
   if(sandbox?.queues&&!sandbox.queues.gameEntries){
-    sandbox.queues.gameEntries=state.entries20.map(({cat,name,image,grade,author})=>({cat,name,image,grade,mine:author==='self'}))
+    sandbox.queues.gameEntries=state.entries20.map(({cat,name,image,grade,author})=>({cat,name,image,grade,author,mine:author==='self'}))
+  }
+  if(sandbox?.queues?.passport&&sandbox.role==='participant'){
+    state.identity.nick='Мира';
+    for(const row of state.entries20){
+      if(row.author==='self'){row.author='other';row.nick='Саша'}
+      else if(row.author==='other')row.author='self'
+    }
   }
   if(postExample){
     const first=state.entries20[0];
@@ -171,9 +203,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   const key=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,'');
   // Synthetic relationships for an offline walkthrough. The last two
   // accounts have never rated a drink. No live RPCs or real accounts.
-  const myId='426981735',contacts=[
-    {id:'531208644',name:'Мира',author:'other',status:'friend'},
-    {id:'781509342',name:'Алиса',author:'demo-1',status:'friend'},
+  const guest100=sandbox?.queues?.passport&&sandbox.role==='participant';
+  const myId=guest100?'531208644':'426981735',contacts=[
+    {id:guest100?'426981735':'531208644',name:guest100?'Саша':'Мира',author:'other',status:'friend'},
+    {id:'781509342',name:'Алиса',author:'demo-1',status:guest100?'none':'friend'},
     {id:'214671908',name:'Марк Лебедев',author:'demo-0',status:'incoming'},
     {id:'639152486',name:'Юля',author:'demo-3',status:'outgoing'},
     {id:'685132479',name:'Кирилл',status:'none',author:'demo-2'},

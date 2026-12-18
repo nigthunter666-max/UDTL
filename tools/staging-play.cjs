@@ -4,20 +4,20 @@ const {randomUUID}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 module.exports=function fixture(){
- const sql=['20261218065011_udtl_play_rooms','20261218065012_udtl_play_scores','20261218065013_udtl_play_alerts']
+ const sql=['20261218065011_udtl_play_rooms','20261218065012_udtl_play_scores','20261218065013_udtl_play_alerts','20261218073052_udtl_passport']
   .map(name=>readFileSync(join(__dirname,'../supabase/migrations',name+'.sql'),'utf8')).join('\n');
  async function start(room){
   const {PGlite}=require('@electric-sql/pglite');
   const db=new PGlite(),a=randomUUID(),b=randomUUID(),c=randomUUID(),pair=randomUUID(),other=randomUUID();
   await db.exec(`create role anon;create role authenticated;create schema auth;create schema udtl_xp;
-   create schema udtl_social;create schema udtl_private;create table auth.users(id uuid primary key);
+   create schema udtl_social;create schema udtl_private;create table auth.users(id uuid primary key,created_at timestamptz default now());
    create function auth.uid() returns uuid language sql stable as $$ select current_setting('request.jwt.claim.sub')::uuid $$;
    create table public.telegram_accounts(user_id uuid,telegram_user_id bigint);
    create table udtl_social.members(account uuid,nickname text);
    create table udtl_social.connections(ticket uuid primary key,sender uuid,recipient uuid,accepted boolean);
    create table udtl_private.entries21(uid uuid,id uuid,cat text,title text,norm text,grade text,stamp timestamptz,hidden boolean);
    create table udtl_xp.duels97(id uuid,pair uuid,host uuid,guest uuid,ends timestamptz,home_score int,away_score int,phase text);
-   insert into auth.users values('${a}'),('${b}'),('${c}');
+   insert into auth.users(id) values('${a}'),('${b}'),('${c}');
    insert into public.telegram_accounts values('${a}',7),('${b}',8);
    insert into udtl_social.members values('${a}','Саша'),('${b}','Мира'),('${c}','Соня');
    insert into udtl_social.connections values('${pair}','${a}','${b}',true),('${other}','${a}','${c}',true);
@@ -26,6 +26,11 @@ module.exports=function fixture(){
    insert into udtl_xp.duels97 values(gen_random_uuid(),'${other}','${a}','${c}',now()-interval '10 seconds',5,12,'done');`);
   for(const [i,row] of room.gameEntries.entries()){
    const {cat,name,image,grade}=row;
+   if(room.passport){
+    const who=({self:a,other:b,'demo-1':c})[row.author]||randomUUID();
+    await db.query("insert into udtl_private.entries21 values ($1,$2,$3,$4,$4,$5,now(),false)",[who,image,cat,name,grade]);
+    continue
+   }
    if(!row.mine){
     await db.query("insert into udtl_private.entries21 values ($1,$2,$3,$4,$4,$5,now(),false)",[randomUUID(),image,cat,name,grade]);
     continue
@@ -33,10 +38,15 @@ module.exports=function fixture(){
    await db.query("insert into udtl_private.entries21 values ($1,$2,$3,$4,$4,$5,now(),false)",[a,image,cat,name,grade]);
    await db.query("insert into udtl_private.entries21 values ($1,$2,$3,$4,$4,$5,now(),false)",[b,randomUUID(),cat,name,'SABCDF'[i%6]]);
   }
+  if(room.passport)await db.exec(`update udtl_social.members set nickname='Алиса' where account='${c}';
+   update auth.users set created_at=now()-interval '10 days' where id='${a}';
+   insert into udtl_xp.duels97 values(gen_random_uuid(),'${pair}','${a}','${b}',now()+interval '22 hours',0,0,'pending'),
+    (gen_random_uuid(),'${other}','${a}','${c}',now()+interval '16 hours',225,165,'active');`);
   await db.exec(sql);
   return {close:()=>db.close(),query:(role,name,args)=>db.transaction(async tx=>{
    await tx.exec(`set local role authenticated;set local request.jwt.claim.sub='${role==='owner'?a:b}'`);
-   const rsp=name==='udtl_play99'?await tx.query('select public.udtl_play99($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
+   const rsp=name==='udtl_compass100'?await tx.query('select public.udtl_compass100($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
+     name==='udtl_play99'?await tx.query('select public.udtl_play99($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
      await tx.query('select public.udtl_alerts99($1,$2) v',[args.topic??null,args.onoff??null]);
    return {data:rsp.rows[0].v}
   })}

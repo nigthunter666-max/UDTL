@@ -15,10 +15,11 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 function browserClient(drawLabel){
  const demo=new URLSearchParams(location.search).get('demo')==='moderation';
  const activityDemo=new URLSearchParams(location.search).get('demo')==='activity';
+ const passport=new URLSearchParams(location.search).get('demo')==='passport';
  const gamesDemo=new URLSearchParams(location.search).get('demo')==='games';
  const discovery=new URLSearchParams(location.search).get('demo')==='discovery';
  const medallist=new URLSearchParams(location.search).get('demo')==='medals';
- const key='udtl-test-session-0990'+(gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-1000'+(passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -56,7 +57,7 @@ function browserClient(drawLabel){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -175,7 +176,7 @@ async function createStage(options){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','workshop/groove.mp3','scanner/v2/reader.mjs',
+   'workshop/medals.js','workshop/passport.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
@@ -205,7 +206,11 @@ async function createStage(options){
    res.writeHead(code,{'Content-Type':mime});res.end(req.method==='HEAD'?'':value)
   };
   try{
-   const url=new URL(req.url,'http://staging.invalid').pathname;
+   const target=new URL(req.url,'http://staging.invalid'),url=target.pathname;
+   if(process.env.STAGE_DEMO==='passport'&&url==='/'&&!target.searchParams.has('demo')){
+    target.searchParams.set('demo','passport');
+    res.writeHead(302,{Location:'/index.html'+target.search});return res.end()
+   }
    if(req.method==='GET'||req.method==='HEAD'){
     if(!assets.has(url))return end(404);
     let value=assets.get(url);
@@ -241,7 +246,7 @@ async function createStage(options){
    for(const [key,item] of sessions)if(now-item.last>8*3600000){item.games?.then(game=>game.close());sessions.delete(key)}
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{activityDemo:req.headers['x-udtl-demo']==='activity',discovery:['games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
+    sessions.set(id,{passport:req.headers['x-udtl-demo']==='passport',activityDemo:['activity','passport'].includes(req.headers['x-udtl-demo']),discovery:['passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
    // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;
@@ -256,7 +261,9 @@ async function createStage(options){
    if(req.headers['x-udtl-demo']==='moderation')
     await (sandbox.ready??=catalogue.seed(account('participant').invoke,sandbox));
    const item=account(role);
-   const reply=url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99'].includes(name)?
+   const reply=name==='udtl_compass100'&&args.op==='brief'&&!sandbox.games&&!sandbox.passport?
+    {data:{duels:sandbox.activityDemo?2:0,tasting:0,received:0}}:
+    url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100'].includes(name)?
     await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}

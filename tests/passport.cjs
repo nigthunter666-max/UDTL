@@ -1,0 +1,89 @@
+const assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+const {once}=require('node:events');
+const {createStage}=require('../tools/staging.cjs');
+(async()=>{
+ const small=process.env.NARROW==='1',stage=await createStage();
+ stage.listen(0,'127.0.0.1');await once(stage,'listening');
+ const host='http://127.0.0.1:'+stage.address().port;
+ const b=await (small?webkit:chromium).launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
+ try{
+  const context=await b.newContext({viewport:small?{width:320,height:640}:{width:390,height:844},deviceScaleFactor:1,
+   locale:'ru-RU',hasTouch:true,isMobile:true,serviceWorkers:'block',colorScheme:small?'light':'dark',
+   reducedMotion:small?'reduce':'no-preference'});
+  const errors=[];
+  context.setDefaultTimeout(13000);
+  context.on('page',p=>p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)}));
+  await context.addInitScript(()=>{
+   Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d}});
+   Object.defineProperty(navigator,'canShare',{value:()=>true});
+  });
+  let offline=false;
+  await context.route(/^https?:/,r=>{
+   const url=new URL(r.request().url());
+   if(url.origin!==host){errors.push(url.origin);return r.abort()}
+   if(offline&&url.pathname==='/_stage/rpc'&&r.request().postDataJSON().name==='udtl_compass100')return r.abort();
+   return r.continue()
+  });
+  const a=await context.newPage();
+  const tap=(s,page=a)=>page.locator(s).first().click(),ready=(s,page=a)=>page.waitForSelector(s);
+  const shot=async(name,page=a)=>{
+   await page.waitForTimeout(process.env.CAPTURE?720:320);
+   if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/'+name+(small?'-small':'')+'.png'});
+   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main,#book100,#home100,.surface,.map100,.row100')]
+    .filter(x=>x.scrollWidth>x.clientWidth+1&&x.clientWidth).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[])
+  };
+  const landing=host+'/index.html?demo=passport';
+  const go=async(page,suffix='')=>{
+   await page.goto(landing+suffix);await page.locator('#launch').waitFor({state:'detached'})
+  };
+  await go(a);await ready('#home100');await shot('overview');
+  await tap('.pass100');await ready('[data-do=founder]');
+  await shot('chart');assert.equal(await a.locator('[data-axis100]').count(),4);
+  const old=await a.innerText('#explain100');await tap('[data-axis100="2"]');
+  assert.notEqual(await a.innerText('#explain100'),old);
+  await tap('[data-do=founder]');await ready('.award-stage canvas[aria-keyshortcuts]');
+  assert.match(await a.innerText('.award-dialog'),/№ 00001/);
+  await tap('.award-stage canvas');await tap('.award-dialog .dismiss');
+  await tap('[data-do=share]');await ready('#tier-export a:visible');
+  await a.waitForFunction(()=>document.querySelector('#tier-export img')?.naturalWidth>0);
+  assert.deepEqual(await a.locator('#tier-export img').evaluate(el=>[el.naturalWidth,el.naturalHeight]),[1080,1350]);
+  if(process.env.CAPTURE&&!small)require('node:fs').writeFileSync(process.env.CAPTURE+'/passport.png',Buffer.from(await a.locator('#tier-export img')
+   .evaluate(async el=>Array.from(new Uint8Array(await (await fetch(el.src)).arrayBuffer())))));
+  await tap('.export-actions button');assert.equal(await a.evaluate(()=>window.shared.files[0].type),'image/png');
+  await tap('#tier-export .dismiss');await tap('#back100');
+  await tap('#layout100');await tap('[data-next=guide]');await shot('guide');
+  await tap('[data-do=more]');await tap('[data-do=more]');await ready('[data-do=scan]');
+  await tap('[data-do=skip]');await tap('[data-id=card][data-shift="1"]');await tap('[data-do=save]');
+  await go(a);await ready('#home100>.short100:first-child');
+  await tap('[data-route100=collections]');await ready('#peer100');await shot('collections');
+  await a.selectOption('#peer100',{label:'Мира'});await tap('[data-award="1"]');
+  await ready('.award-stage canvas');assert.match(await a.innerText('.award-dialog'),/Burn/);
+  await tap('.award-dialog .dismiss');
+  await tap('[data-group="0"]');await tap('[data-filter="1"]');
+  assert.equal(await a.locator('[data-product]').count(),2);
+  assert.match(await a.innerText('#book100'),/Мира ·/);
+  await tap('[data-product]');await ready('.drink');await tap('#to-picks');await ready('#peer100');
+  await ready('[data-filter="1"][aria-pressed=true]');await tap('#back100');await tap('#back100');
+  offline=true;
+  await tap('[data-route100=together]');await ready('[data-do=reload]');offline=false;
+  await tap('[data-do=reload]');await ready('[data-person]');await shot('peers');
+  await a.locator('[data-person]').filter({hasText:'Мира'}).click();await ready('#choose100');await shot('together');
+  await tap('[data-do=compare]');await ready('#peer100');
+  assert.equal(await a.locator('#peer100 option:checked').innerText(),'Мира');await tap('#back100');
+  await ready('#choose100');await tap('[data-choose]');
+  await tap('[data-do=want]');await ready('[data-do=want]:disabled');await tap('[data-do=send]');
+  await ready('[data-do=send]:disabled');assert.equal(await a.locator('[data-remove]').count(),2);
+  const guest=await context.newPage();await go(guest,'&as=participant#together');
+  await tap('[data-person]',guest);await ready('[data-remove]',guest);
+  assert.equal(await guest.locator('[data-remove]').count(),2);
+  assert.match(await guest.innerText('#book100'),/От друга/);
+  await tap('[data-remove]',guest);await guest.waitForFunction(()=>document.querySelectorAll('[data-remove]').length===1);
+  await tap('[data-do=reload]');await a.waitForFunction(()=>document.querySelectorAll('[data-remove]').length===1);
+  await go(a,'#passport');await tap('[data-product]');await tap('#edit');await tap('#taste100');
+  await ready('.taste-fields');assert.equal(await a.locator('.taste-fields input:checked').count(),4);
+  await tap('#taste100');assert.equal(await a.locator('.taste-fields').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','1.0 onboarding, layout, passport, award, share, friend collections, retry, shared list, advice, optional taste')
+ }finally{await b.close();stage.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

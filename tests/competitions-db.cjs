@@ -39,5 +39,6 @@ module.exports=async({db,sql,as,one})=>{
  await db.exec('reset role');
  await require('./rivals-db.cjs')({db,sql,as,one});
  await require("./play-db.cjs")({db,sql,as,one});
+ await require("./passport-db.cjs")({db,sql,as,one});
  console.log('PASS daily, weekly, freeze, tie, real ratings, awards, archives, revoke friendship and no solitary wins')
 }

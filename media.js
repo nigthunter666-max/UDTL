@@ -150,7 +150,7 @@ function udtlMedia(account,fetchPhoto){
   }else if(visible){job.visible=true;if(background.delete(id))urgent.add(id)}
   pump();return job.promise
  }
- function update(data){
+ function update(data,maxWarm=Infinity){
   const next=new Map(),covers=new Set(),rest=[],seen=new Set();
   if(data.avatar?.length===36){next.set(data.avatar,'avatar');covers.add(data.avatar)}
   for(const r of data.entries20||[]){
@@ -167,7 +167,10 @@ function udtlMedia(account,fetchPhoto){
   revisions=next;
   if(ready)prune();
   const warming=[];
+  // Bound speculative work during launch. All revisions stay available
+  // to the visible queue, including covers outside the initial window.
   for(const id of new Set([...covers,...rest])){
+   if(warming.length>=maxWarm)break;
    if(memory.has(id)||previous.get(id)===next.get(id)&&!jobs.has(id))continue;
    const promise=load(id,false);
    warming.push(promise.then(()=>undefined))
