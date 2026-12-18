@@ -3029,8 +3029,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #medal-notice .view-new small{color:#b4e6ff;font-size:.875rem}
 #medal-notice .view-new strong{font-size:1.06rem}
 #shell #medal-notice .medal-art{width:55px}
-@media(max-height:700px){
+@media(max-height:780px){
  #medal-model{width:min(28dvh,60vw)}
+ /* Keep the award, instructions and all three actions in view on short phones. */
+ #medal-dialog:has(#medal-prism:not([hidden])) #medal-model{width:min(64vw,clamp(140px,94dvh - 388px,34dvh))}
+ #shell #medal-dialog{padding-bottom:10px}
+ #medal-dialog .mint-stage{margin:0 0 5px}
+ #shell #medal-dialog .mint-options button{margin-top:6px}
  #medal-dialog h2{margin-top:8px}
  #medal-dialog .mint-pick{margin-top:8px;padding-top:6px}
  #medal-dialog header{padding-top:2px}

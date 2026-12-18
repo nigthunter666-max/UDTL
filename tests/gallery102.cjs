@@ -81,7 +81,14 @@ const {once}=require('node:events');
   await click('[data-pin="season3"]');await click(action+'[aria-pressed=true]:enabled');
   await ready(action+'[aria-pressed=false]:enabled');await close();assert.deepEqual(await pins(),['brand:Burn','founder-1']);
   await click('[data-edit-pins]');await ready('#filter102 select');
-  await go('profile','','medals');await click('.photo-ribbon');await click('[data-choose="5"]');await pin();await close();
+  await go('profile','','medals');await click('.photo-ribbon');await click('[data-choose="50"]');
+  const viewport=p.viewportSize();
+  for(const [width,height] of [[320,568],[375,710]]){
+   await p.setViewportSize({width,height});await ready('#medal-prism');
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   assert.ok(await p.locator('#medal-dialog').evaluate(d=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1),'Photo actions at '+height)
+  }
+  await p.setViewportSize(viewport);await click('[data-choose="5"]');await pin();await close();
   await ready('[data-pin="photo5"]');
   await click('#style-open');await click('[data-choice="space"]');await click('#style-prism');
   await pin();await close();await click('#style-save');await ready('.account.scene-space [data-pin="photo50"]');

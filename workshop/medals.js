@@ -414,7 +414,7 @@
   let origin,enabled=false,asked=false;
   const needsPermission=()=>typeof device?.requestPermission==='function'&&!media.matches&&!enabled&&!asked;
   function instructions(){
-   hint.textContent=needsPermission()?'Удержи медаль для бликов при наклоне':'Проведи по медали или коснись её'
+   hint.textContent=needsPermission()?'Удержи медаль и наклони телефон':'Проведи по медали или коснись её'
   }
   function orientation(e){
    if(!Number.isFinite(e.gamma)||!Number.isFinite(e.beta)||document.hidden||media.matches)return;
