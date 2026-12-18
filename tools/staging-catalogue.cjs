@@ -40,6 +40,12 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   }
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
+   if(name==='udtl_records98'){
+    const done=games.filter(g=>g.phase==='done'),demo=room.activityDemo&&owner;
+    return {data:{photos:stats().photoCount,bestXP:demo?445:0,bestRun:demo?8:0,bestCount:demo?6:0,
+     bestDate:demo?new Date(start-86400000).toISOString().slice(0,10):null,weeks:+demo,months:+demo,
+     won:done.filter(g=>g.my>g.their).length,lost:done.filter(g=>g.my<g.their).length,drawn:done.filter(g=>g.my===g.their).length}}
+   }
    if(name==='udtl_streak96'){
     if(typeof args.remind==='boolean')remind=args.remind;
     return {data:{enabled:remind}}

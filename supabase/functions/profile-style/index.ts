@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {validStyle,canWear} from './styles.mjs';
+import {validStyle,canWear,isExtra} from './styles.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -89,12 +89,13 @@ Deno.serve(async req=>{
       if(!style&&target===undefined&&path!==privateKey)return response(200,{style:await read(privateKey)});
       return response(200,{style});
     }
-    if(input.style.badges.length){
-      const [snapshot,links]=await Promise.all([
-        client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks()
+    if(input.style.badges.length||input.style.pick){
+      const [snapshot,links,records]=await Promise.all([
+        client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks(),
+        input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null
       ]);
-      if(snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
-      if(!canWear(input.style,snapshot.data.entries20,links))return response(200,{error:'locked'});
+      if(records?.error||snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
+      if(!canWear(input.style,snapshot.data.entries20,links,records?.data??{}))return response(200,{error:'locked'});
     }
     await ensureBucket();
     const {error}=await objects.upload(path,JSON.stringify(input.style),{

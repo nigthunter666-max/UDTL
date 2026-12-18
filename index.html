@@ -1,16 +1,16 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="0.97.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="0.98.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=0.97.0" as="script">
-<link rel="preload" href="./workshop/badges.js?v=0.97.0" as="script">
-<link rel="preload" href="./cup-levels.js?v=0.97.0" as="script">
+<link rel="preload" href="./media.js?v=0.98.0" as="script">
+<link rel="preload" href="./workshop/badges.js?v=0.98.0" as="script">
+<link rel="preload" href="./cup-levels.js?v=0.98.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=0.97.0">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=0.98.0">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -1373,6 +1373,68 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  background:radial-gradient(ellipse 75% 160px at 100% 0%,color-mix(in srgb,var(--accent) var(--wash),transparent),transparent),
             radial-gradient(ellipse 94% 165px at 60% 0%,color-mix(in srgb,var(--glow) 11%,transparent),transparent),var(--paper)
 }
+/* Profile. The existing background, frame and Prism colours stay in charge. */
+.account .shelf-label,.adjust98,.record-caption,.record-caption>span,.spotlight98,.record-score{display:flex;align-items:center}
+.account .shelf-label,.record-caption,.record-score{justify-content:space-between;gap:8px}
+.account .shelf-label{border-top:1px solid var(--line);margin-top:14px;min-height:44px;font-size:15px}
+.account .adjust98{width:auto;background:none;color:var(--blue);font-size:14px;gap:4px;padding:0 0 0 6px;min-height:44px}
+.account .adjust98 svg,.records98 svg{width:17px;height:17px}
+.account .shelf-label+.look-rack{margin:0;padding:0;border:0;gap:8px}
+.account .look-rack:empty{display:none}
+#shell .account .look-rack [data-pin]{justify-content:start;gap:7px;line-height:1.24;font-size:clamp(12px,3.35vw,15px);text-wrap:balance}
+#shell :is(.look-rack,.for-badges) .pin-mark{width:100%;height:auto;border-radius:0}
+#shell .pin-mark .medal-art{width:min(100%,clamp(56px,17vw,80px))}
+#shell :is(#style-preview,.for-badges) .pin-mark .medal-art{width:48px}
+#shell .look-rack button:focus-visible,#shell .spotlight98:focus-visible,#shell .battle98:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#shell .account .spotlight98{
+ width:100%;text-align:left;background:transparent;color:var(--ink);gap:10px;
+ padding:14px 0 0;margin-top:14px;border-radius:0;border-top:1px solid var(--line);line-height:1.23
+}
+#shell .account .stats+.spotlight98{border-top:0;margin-top:7px}
+#shell .spotlight98 .grow>*{display:block;overflow-wrap:anywhere}
+.spotlight98 small,.spotlight98 .grow>span{font-size:13px;font-weight:550;color:var(--dim)}
+.spotlight98 .grow strong{font-size:17px;letter-spacing:-.25px;margin:3px 0}
+#shell .spotlight98 .thumb{width:54px;height:62px;border-radius:12px}
+#shell .spotlight98>svg{width:16px;flex:none}
+.month-select98{display:block;font-weight:690;font-size:16px;margin:17px 0 8px}
+.pick-control #pick-note98{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#month-pick98{width:100%;min-height:46px;color:var(--ink);background-color:var(--paper);font-size:16px;text-overflow:ellipsis}
+#pick-note98,.records98 p,.battle-empty{font-size:14px;color:var(--dim);font-weight:500;line-height:1.35;margin:8px 0 0}
+.records98{padding:16px;margin:14px 0;font-variant-numeric:tabular-nums}
+.records98 p:only-child{margin:0}
+.records98 .record-caption [role=img]{color:var(--dim);flex:none}
+.records98 h2,.records98 .record-caption>b{margin:0;font-size:18px;line-height:1.25;letter-spacing:-.3px}
+.records98 .record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0 0}
+.record-grid span{color:var(--dim);font-weight:520;font-size:clamp(13px,3.3vw,15px);text-wrap:balance}
+.record-grid b{color:var(--ink);font-size:clamp(21px,5.75vw,26px);display:block;line-height:1.22;margin-bottom:3px;overflow-wrap:anywhere}
+#shell .battle98{display:block;width:100%;text-align:left;border-top:1px solid var(--line);color:var(--ink);margin:14px 0 0;padding:14px 0 2px;background:none;border-radius:0}
+.battle98 .record-caption>span{font-size:15px;color:var(--blue);gap:4px}
+.battle-empty{display:block}
+.record-bar{display:flex;overflow:hidden;height:7px;border-radius:7px;margin:13px 0 10px}
+.record-bar i:first-child{background:light-dark(#0c896f,#68e2c6)}
+.record-bar i:nth-child(2){background:light-dark(#7190ac,#abc5e2)}
+.record-bar i:last-child{background:light-dark(#ce5362,#ff95a5)}
+.record-score{font-size:clamp(12px,3.45vw,15px);font-weight:550;color:var(--dim);flex-wrap:wrap}
+.record-score b{color:var(--ink)}
+@media(max-width:355px){
+ #shell .account .spotlight98{gap:7px}
+ #shell .spotlight98 .thumb{width:42px;height:54px}
+ #shell .spotlight98>svg{display:none}
+ #shell .for-badges{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shell .records98 .record-score{gap:6px;justify-content:space-between}
+ #shell .record-score b{display:block;font-size:16px;margin-top:2px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .scene-enter98.prism-profile::before{animation:prism98 280ms cubic-bezier(.16,.76,.22,1)}
+ @keyframes prism98{from{opacity:.15;transform:rotate(-25deg) scaleX(.86)}}
+ .scene-enter98 .look-scene{animation:contours98 280ms cubic-bezier(.16,.76,.22,1)}
+ .scene-enter98 .look-frame:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(112deg,transparent 37%,#ffffff57 49%,transparent 61%) center/100% 100%;
+  animation:sheen98 275ms cubic-bezier(.21,.57,.33,1) both}
+ @keyframes contours98{from{transform:translate3d(12px,-3px,0) scale(1.035);opacity:.08}}
+ @keyframes sheen98{from{opacity:0;transform:translateX(-22%)}38%{opacity:1}to{opacity:0;transform:translateX(26%)}}
+}
+
 .scene-ocean{--accent:#0ca4db;--glow:#2b7edf}
 .scene-sunset{--accent:#f19d5a;--glow:#c76183}
 .scene-grove{--accent:#11b095;--glow:#0c9fa7}
@@ -1424,7 +1486,8 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #style-preview .account{padding:16px;min-height:0}
 #style-preview .look-rack{margin-top:12px;padding-top:9px}
 #style-preview .look-rack button{min-height:52px}
-#style-preview .look-rack .pin-mark{width:29px;height:29px;border-radius:10px}
+#style-preview .look-rack .pin-mark{width:100%;height:auto}
+#style-preview .look-rack button:has(.pin-mark){justify-content:start;padding:2px;gap:6px;line-height:1.28;text-wrap:balance}
 
 .style-tabs.scope{max-width:none;margin:14px 0 0;gap:2px}
 .style-tabs.scope button{padding:7px 2px;letter-spacing:-.25px;font-size:clamp(13px,3.65vw,16px)}
@@ -3609,13 +3672,13 @@ const udtlLaunch=(()=>{
 </div><main></main><svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs><filter id="aquaRefraction" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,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" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="waterField"/><feDisplacementMap in="SourceGraphic" in2="waterField" scale=".055" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><nav aria-label="Меню"><i></i><button data-tab="0"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg><span>Рейтинг</span></button><button data-tab="1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg><span>Тир-листы</span></button><button data-tab="2"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="tube"><path d="M24 28L28 7Q29 4 33 5L40 7" stroke-width="4"/><path class="shine" d="M24 28L28 7Q29 4 33 5L40 7"/><ellipse cx="40" cy="7" rx="1.7" ry="2" fill="currentColor" stroke="none"/><ellipse cx="40" cy="7" rx=".7" ry="1" class="detail" stroke="none"/></g><path class="depth" d="M10 15H38L34 36Q33 40 29 40H19Q15 40 14 36Z"/><path class="water" d="M14 27Q19 24 24 27T34 27L32 36Q32 38 29 38H19Q16 38 16 36Z"/><circle class="bubble" cx="21" cy="34" r="1.3" fill="currentColor" stroke="none"/><circle class="bubble" cx="29" cy="36" r="1" fill="currentColor" stroke="none"/><path class="shine" d="M15 20L18 33"/><path d="M8 15H40"/></svg><span>Добавить</span></button><button data-tab="3"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="person"><circle class="depth" cx="24" cy="13" r="8"/><path class="depth" d="M9 35Q9 24 24 24T39 35Q39 40 34 40H14Q9 40 9 35Z"/><path class="shine" d="M20 10Q21 8 24 8M14 33Q16 29 21 28"/></g><circle class="orbit" cx="24" cy="24" r="22" stroke-dasharray="30 109"/></svg><span>Профиль</span></button><div id="indicator" aria-hidden="true"><div id="lensOptics"><div id="lensContent"></div></div></div></nav><div hidden id="toast" role="status"></div>
 </template>
 <template id="mascot-template"><svg id="mood-face" viewBox="-127 -146 254 259" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><image id="cup-palm" x="-18.0" y="-18.0" width="36" height="36" xlink:href="./art/ratings/cup-palm.c0fe41985a.png"/><image id="cup-fist" x="-15.0" y="-15.0" width="30" height="30" xlink:href="./art/ratings/cup-fist.fe484002cb.png"/> <radialGradient id="cup-pink" cx=".33" cy=".28" r=".8"><stop stop-color="#ff9cab"/><stop offset=".45" stop-color="#ff366d"/><stop offset=".9" stop-color="#de074e"/><stop offset="1" stop-color="#a50548"/></radialGradient> <radialGradient id="cup-plump" cx=".35" cy=".25" r=".83"><stop stop-color="#e5ff94"/><stop offset=".58" stop-color="#b7e942"/><stop offset="1" stop-color="#7caa22"/></radialGradient> <linearGradient id="cup-gold"><stop stop-color="#dd7610"/><stop offset=".24" stop-color="#ffd640"/><stop offset=".42" stop-color="#fff094"/><stop offset=".64" stop-color="#ffb416"/><stop offset="1" stop-color="#eb6518"/></linearGradient> <radialGradient id="cup-rose"><stop stop-color="#ff7394" stop-opacity=".99"/><stop offset="1" stop-color="#ff8193" stop-opacity="0"/></radialGradient> <linearGradient id="cup-gum" x2="0" y2="1"><stop stop-color="#210d27"/><stop offset="1" stop-color="#781e3d"/></linearGradient> <linearGradient id="cup-red" x2="0" y2="1"><stop stop-color="#d8beff"/><stop offset=".48" stop-color="#b091dc"/><stop offset="1" stop-color="#8663ba"/></linearGradient> <g id="cup-love"><path d="M0 15 C-4 12 -23 0 -16 -12 Q-9 -21 0 -11 Q9 -21 16 -12 C23 0 4 12 0 15" fill="url(#cup-pink)" stroke="#ae164b" stroke-width="1.5"/><path d="M-13 -6 Q-12 -13 -6 -12" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></g> <path id="cup-glow" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#ffda54" stroke="#fff0b0" stroke-width="1.4"/> <image id="cup-mitt" x="-14.0" y="-14.0" width="28" height="28" xlink:href="./art/ratings/cup-mitt.8d9155df48.png"/><image id="cup-toe" x="-15.0" y="-15.0" width="30" height="30" xlink:href="./art/ratings/cup-toe.1628b5b40e.png"/><image id="cup-bead" x="-11.0" y="-11.0" width="22" height="22" xlink:href="./art/ratings/cup-bead.b006496d5d.png"/><radialGradient id="cup-ill"><stop stop-color="#b9ec49"/><stop offset=".54" stop-color="#a8de36" stop-opacity=".85"/><stop offset="1" stop-color="#acf14a" stop-opacity="0"/></radialGradient><radialGradient id="cup-socket"><stop stop-color="#161430" stop-opacity=".48"/><stop offset="1" stop-color="#17152d" stop-opacity="0"/></radialGradient> <clipPath id="cup-cut0" clipPathUnits="userSpaceOnUse"><path id="cup-mask0" fill="#fff"/></clipPath> <clipPath id="cup-cut1" clipPathUnits="userSpaceOnUse"><path id="cup-mask1" fill="#fff"/></clipPath><clipPath id="cup-inside"><path id="cup-lips" fill="black"/></clipPath></defs><ellipse id="cup-shadow" fill="#071125" cy="0" rx="54" ry="6"/><path id="cup-leg00" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg01" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg02" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-leg03" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><path id="cup-leg10" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg11" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg12" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-leg13" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><use id="cup-foot0" xlink:href="#cup-toe"/><use id="cup-foot1" xlink:href="#cup-toe"/><g id="cup-body"> <g stroke-linecap="round" fill="none">  <path id="cup-straw-base" stroke="#8472aa" stroke-width="13"/>  <path id="cup-straw" stroke="#fffaff" stroke-width="12"/>  <path id="cup-stripes" stroke="url(#cup-red)" stroke-width="12" stroke-dasharray="11 11" stroke-linecap="butt"/>  <path id="cup-straw-shine" stroke="#fff" opacity=".66" transform="translate(-1 -2)" stroke-width="2.4"/> </g> <image id="cup-studio" x="-90.0" y="-90.0" width="180" height="180" xlink:href="./art/ratings/cup-studio.4861644e10.png"/><ellipse id="cup-sick" rx="45" ry="29" cy="-6" fill="url(#cup-ill)" fill-opacity=".29"/><g fill="url(#cup-rose)" id="cup-rosy"><ellipse cx="-30" cy="-6" rx="15" ry="10"/><ellipse cx="30" cy="-6" rx="15" ry="10"/></g> <g id="cup-expression">  <g id="cup-eye0"> <g id="cup-white0"> <ellipse rx="17" ry="15" cy="1" fill="url(#cup-socket)" opacity=".19"/> <g clip-path="url(#cup-cut0)">  <use xlink:href="#cup-bead"/><g id="cup-look0"><circle cx="-1.8" cy="-4" r="2" fill="white"/></g></g></g> <path id="cup-lid0" stroke="#27162a" fill="none" stroke-linecap="round"/> </g><g id="cup-eye1"> <g id="cup-white1"> <ellipse rx="17" ry="15" cy="1" fill="url(#cup-socket)" opacity=".19"/> <g clip-path="url(#cup-cut1)">  <use xlink:href="#cup-bead"/><g id="cup-look1"><circle cx="-1.8" cy="-4" r="2" fill="white"/></g></g></g> <path id="cup-lid1" stroke="#27162a" fill="none" stroke-linecap="round"/> </g><g stroke="#26182a" fill="none" stroke-linecap="round" stroke-width="2.8"><path id="cup-brow0"/><path id="cup-brow1"/></g><g id="cup-hearts"><use xlink:href="#cup-love" id="cup-heart0"/><use xlink:href="#cup-love" id="cup-heart1"/></g>  <path id="cup-mouth" fill="url(#cup-gum)" stroke="#341127" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>  <g id="cup-grin" clip-path="url(#cup-inside)"><ellipse cy="12" rx="9" ry="7" fill="url(#cup-pink)"/></g><g id="cup-cheeks" fill="url(#cup-ill)" fill-opacity=".68"><ellipse cx="-27" cy="-4" rx="17" ry="12"/><ellipse cx="27" cy="-4" rx="17" ry="12"/></g> </g> <g transform="translate(-16 55) skewX(-8) scale(.65 .73)" fill="#326b96" opacity=".65" fill-rule="evenodd">  <use xlink:href="#cup-logo" y="1.4" fill="#c6eaff"/><path id="cup-logo" d="M0 0H4V9Q6 13 8 9V0H12V9Q12 15 6 15Q0 15 0 9Z M14 0H20C29 0 29 15 20 15H14ZM18 4V11H20C24 11 24 4 20 4Z M27 0H39V4H35V15H31V4H27Z M41 0H45V11H52V15H41Z"/> </g> <path id="cup-arm00" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm01" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm02" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-arm03" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><path id="cup-arm10" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm11" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm12" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-arm13" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><use id="cup-open0" xlink:href="#cup-palm"/><use id="cup-tight0" xlink:href="#cup-fist"/><use id="cup-hand0" xlink:href="#cup-mitt"/><use id="cup-open1" xlink:href="#cup-palm"/><use id="cup-tight1" xlink:href="#cup-fist"/><use id="cup-hand1" xlink:href="#cup-mitt"/><g id="cup-queasy" fill="none" stroke="#c6f977" stroke-width="4" stroke-linecap="round"><path d="M-91 -15Q-85 -19 -81 -13T-71 -11 M-91 -2Q-85 -6 -81 0T-71 2 M-91 11Q-85 7 -81 13T-71 15"/></g> <g id="cup-flush" fill="url(#cup-rose)"><ellipse cx="-29" cy="-8" rx="16" ry="12"/><ellipse cx="29" cy="-8" rx="16" ry="12"/></g><g id="cup-angry" stroke="#ff5651" stroke-linecap="round" fill="none" stroke-width="4.5"><path d="M-78 -70Q-75 -61 -85 -60M-68 -70Q-70 -61 -60 -61M-60 -51Q-70 -52 -69 -42M-85 -50Q-75 -52 -77 -42"/></g> <g id="cup-crown" stroke="#e89317" stroke-linejoin="round" fill="url(#cup-gold)"><path d="M-19 -6L-8 3 0 -11 9 3 19 -6 15 13Q0 9 -15 13Z"/><circle cx="-19" cy="-6" r="3"/><circle cy="-11" r="3"/><circle cx="19" cy="-6" r="3"/><path d="M-14 9 Q0 5 14 9" stroke="#fff08c" stroke-width="2" fill="none"/></g> <g id="cup-lights"><use id="cup-spark0" xlink:href="#cup-glow"/><use id="cup-spark1" xlink:href="#cup-glow"/><use id="cup-spark2" xlink:href="#cup-glow"/></g> <g id="cup-rays" stroke="#ffc941" stroke-linecap="round" stroke-width="4.5"><path d="M-9 3L-15 -4 M0 0L-1 -11 M9 3L15 -5"/></g></g></svg></template>
-<script src="./media.js?v=0.97.0"></script>
-<script src="./experience.js?v=0.97.0"></script>
-<script src="./cup-levels.js?v=0.97.0"></script>
-<script src="./workshop/badges.js?v=0.97.0"></script>
-<script defer src="./workshop/medals.js?v=0.97.0"></script>
+<script src="./media.js?v=0.98.0"></script>
+<script src="./experience.js?v=0.98.0"></script>
+<script src="./cup-levels.js?v=0.98.0"></script>
+<script src="./workshop/badges.js?v=0.98.0"></script>
+<script defer src="./workshop/medals.js?v=0.98.0"></script>
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=0.97.0"></script>
+<script defer src="./workshop/studio.js?v=0.98.0"></script>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous"></script>
@@ -4019,7 +4082,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='0.97.0')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='0.98.0')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -7105,7 +7168,7 @@ async function catalogueAction(body,signal=lifetime.signal){
 
 const searchMark=glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6');
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=0.97.0',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=0.98.0',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -7941,10 +8004,16 @@ function bindMedals(){
 function displayMedals(account,stats,own){
  if(!account?.isConnected||!stats)return;
  const count=stats.photoCount||0,awards=awardByCount(count),favorite=awards.find(([goal])=>goal===stats.photoPin);
+ if(Number.isSafeInteger(stats.photoCount)){
+  for(const node of account.querySelectorAll('[data-pin^="photo"]')){
+   if(+node.dataset.pin.slice(5)>count)node.remove()
+  }
+  if(!own&&!account.querySelector('[data-pin]'))account.querySelector('.shelf-label')?.remove()
+ }
  const prism=stats.photoPrism&&count>=50;
  account.classList.toggle('prism-profile',!!prism);
  let ribbon=account.querySelector('.photo-ribbon');
- if(!awards.length){ribbon?.remove();return}
+ if(!awards.length||account.querySelector(favorite?'[data-pin="photo'+favorite[0]+'"]':'[data-pin^="photo"]')){ribbon?.remove();return}
  if(!ribbon){
   ribbon=document.createElement('button');ribbon.className='photo-ribbon';ribbon.type='button';
   ribbon.setAttribute('aria-haspopup','dialog');account.append(ribbon)
@@ -9269,7 +9338,7 @@ function detail(cat,id,origin=null){
  };
  if($('to-leaders'))$('to-leaders').onclick=()=>{rank();main.scrollTop=origin.top;focusRow('[data-leader]',id,cat)};
  if($('to-results'))$('to-results').onclick=()=>{lists();main.scrollTop=origin.top;focusRow('[data-match]',id,cat)};
- if($('to-profile'))$('to-profile').onclick=()=>{profile(origin.top);focusRow('[data-item]',id,cat)};
+ if($('to-profile'))$('to-profile').onclick=()=>{profile(origin.top,origin.from);main.querySelector('[data-spotlight]')?.focus({preventScroll:true})};
  if($('to-board'))$('to-board').onclick=()=>{
   board(cat,origin?.rankTop,origin?.top);focusRow('.tile',id,cat)
  };
@@ -9526,7 +9595,7 @@ function afterRemoval(d,origin){
  if(origin?.type==='library')return libraryPage(origin.list,origin.profileTop,origin.top,origin.limit,origin.mode,origin.tier);
  if(origin?.type==='leaderboard'){rank();main.scrollTop=origin.top;return}
  if(origin?.type==='results'){lists();main.scrollTop=origin.top;return}
- if(origin?.type==='profile')return profile(origin.top);
+ if(origin?.type==='profile')return profile(origin.top,origin.from);
  board(d.cat,origin?.rankTop,origin?.top)
 }
 function confirmRemoval(d,own,draftId,full){
@@ -9895,13 +9964,126 @@ const looks={
  title:[['none','Без титула'],['rookie','Новичок'],['taster','Дегустатор'],['scout','Искатель вкусов'],['gourmet','Гурман'],['master','Мастер вкуса'],['legend','Легенда UDTL']]
 };
 const defaultLook=()=>({background:'ocean',frame:'plain',title:'none',badges:[]});
+// The server validates additional pins on save. A friend's public showcase
+// never needs a request for their private records or list of opponents.
+function extraMedals(records){
+ const list=streakGoals.map(([target,name],rank)=>({
+  key:'streak',icon:'fire'+target,target,rank,name,count:target,
+  goal:'Серия из '+streakDays(target)+'.',earned:true,field:'bestRun'
+ }));
+ for(const [target,name] of photoGoals)list.push({key:'photo',icon:'photo'+target,target,name,earned:true,field:'photos'});
+ for(const [prize,icon,field] of [[duelPrize,'winner','won'],[weeklyAward,'weekly','weeks'],[monthPrize,'monthly','months']])
+  list.push({...prize,icon,field});
+ return records?list.filter(a=>records[a.field]>=a.target):list
+}
+function shelfAwards(progress,records,pins=[]){
+ const base=progress.awards.map(a=>({...a,rank:series.find(s=>s.key===a.key).steps.findIndex(row=>row[0]===a.target)}));
+ return base.concat(extraMedals(records).filter(a=>records||pins.includes(a.icon)))
+}
+function monthStamp(at){
+ return validTime(at)&&at<8640000000000000-10800000?new Date(at+10800000).toISOString().slice(0,7):''
+}
+function drinkSelection(rows,look){
+ const now=xpClock(),month=monthStamp(now);
+ const options=rows.filter(({r})=>ratingTime(r)<=now&&monthStamp(ratingTime(r))===month)
+  .sort((a,b)=>letters.indexOf(b.r.grade)-letters.indexOf(a.r.grade)||ratingTime(b.r)-ratingTime(a.r)||a.r.image.localeCompare(b.r.image));
+ const chosen=look?.pick?.month===month?options.find(({r})=>r.image===look.pick.image):null;
+ return {month,options,chosen,drink:chosen||options.find(({r})=>['S','A'].includes(r.grade))}
+}
+function drinkSpotlight(item){
+ if(!item)return '';
+ const {d,cat,r}=item;
+ return '<button class="spotlight98" type="button" data-spotlight>'+img(r.image,'thumb')+
+  '<span class="grow"><small>Любимый напиток месяца</small><strong>'+esc(d.name)+'</strong><span>'+esc(cat)+'</span></span>'+
+  badge(r.grade)+chevron+'</button>'
+}
+function stylePick(options,chosen){
+ if(!options.length)return '';
+ const auto=options.find(({r})=>['S','A'].includes(r.grade));
+ return '<label class="month-select98" for="month-pick98">Любимый напиток месяца</label>'+
+  '<select id="month-pick98" aria-describedby="pick-note98"><option value="">'+(auto?'Авто · '+esc(auto.d.name):'Автоматически')+'</option>'+
+  options.map(({r,d,cat},i)=>'<option value="'+i+'"'+(r.image===chosen?.r?.image?' selected':'')+'>'+r.grade+' · '+esc(d.name)+' · '+esc(cat)+'</option>').join('')+
+  '</select><p id="pick-note98">Автовыбор по лучшей оценке S или A. При равенстве — по самой недавней.</p>'
+}
+let recordsRequest;
+function profileRecords(){
+ if(!recordsRequest)recordsRequest=(async()=>{
+  const data=await result(client.rpc('udtl_records98',{}));
+  if(!data||!['bestXP','bestRun','bestCount','photos','weeks','months','won','lost','drawn']
+   .every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw Error('offline');
+  return data
+ })().finally(()=>recordsRequest=null);
+ return recordsRequest
+}
+async function loadRecords(root,from){
+ if(!root)return;
+ const card=root.parentElement.querySelector('.account');
+ const backToProfile=()=>{const top=main.scrollTop;return ()=>profile(top,from)};
+ try{
+  const data=await profileRecords();
+  if(!root.isConnected)return;
+  const {bestXP,bestDate,bestRun,bestCount,won,drawn,lost}=data;
+  const total=won+drawn+lost,rate=total?Math.round(won/total*100):0;
+  const date=bestXP&&/^\d{4}-\d\d-\d\d$/.test(bestDate)?new Date(bestDate).toLocaleDateString('ru-RU',
+    {timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'';
+  const figure=(n,copy)=>'<span><b>'+n.toLocaleString('ru-RU')+'</b>'+copy+'</span>';
+  root.innerHTML='<div class="record-caption"><h2>Личные рекорды</h2><span role="img" aria-label="Видно только тебе">'+outfitLock+'</span>'+'</div>'+
+   (bestXP||bestCount||bestRun?'<div class="record-grid">'+figure(bestRun,'Дней подряд')+figure(bestXP,'XP за день')+
+     figure(bestCount,'Оценок за день')+'</div>'+(date?'<p>Лучший день по XP · '+date+'</p>':''):
+     '<p>Здесь появятся твои рекорды после первой новой оценки.</p>')+
+   '<button class="battle98" type="button"><span class="record-caption"><b>Дуэли</b><span>'+
+   (total?rate+'% побед':'Вызвать друга')+chevron+'</span></span>'+
+   (total?'<span class="record-bar" aria-hidden="true"><i style="flex:'+won+'"></i><i style="flex:'+drawn+'"></i><i style="flex:'+lost+'"></i></span>'+
+    '<span class="record-score"><span>Победы <b>'+won+'</b></span><span>Ничьи <b>'+drawn+'</b></span><span>Поражения <b>'+lost+'</b></span></span>':
+    '<span class="battle-empty">Завершённых дуэлей пока нет.</span>')+'</button>';
+  root.removeAttribute('aria-busy');
+  root.querySelector('.battle98').onclick=()=>personalActivity(3,backToProfile(),'Профиль');
+  // A photo may have been withdrawn or a friendship ended after the pin was saved.
+  const allowed=new Set(extraMedals(data).map(a=>a.icon));
+  for(const node of card.querySelectorAll('[data-pin][data-extra]'))if(!allowed.has(node.dataset.pin))node.remove();
+  if(!card.querySelector('[data-pin]')&&card.querySelector('[data-edit-pins]'))
+   card.querySelector('[data-edit-pins]').innerHTML='Выбрать медали'+chevron;
+ }catch{
+  if(!root.isConnected)return;
+  root.removeAttribute('aria-busy');
+  root.innerHTML='<p role="status">Не удалось загрузить рекорды и статистику дуэлей.</p><button class="ghost">Повторить</button>';
+  root.querySelector('button').onclick=e=>{
+   root.setAttribute('aria-busy','true');e.currentTarget.disabled=true;e.currentTarget.textContent='Загружаем…';loadRecords(root,from)
+  }
+ }
+}
+function bindShowcase(card,progress,look,openDrink,own,from){
+ if(!card)return;
+ const awards=shelfAwards(progress,null,Array.isArray(look.badges)?look.badges:[]);
+ for(const node of card.querySelectorAll('[data-pin]')){
+  const a=awards.find(row=>row.icon===node.dataset.pin);
+  node.onclick=()=>{
+   if(!a||shell.querySelector('dialog[open]'))return;
+   if(a.key==='photo')inspectMedal(a.target,own?null:{photoCount:a.target});
+   else inspectAward(a,false,!own)
+  }
+ }
+ const edit=card.querySelector('[data-edit-pins]');
+ if(edit)edit.onclick=()=>customize(main.scrollTop,from,'badges');
+ const spot=card.querySelector('[data-spotlight]');
+ if(spot)spot.onclick=openDrink;
+ mint(card);
+ const scene=card.closest('#peer')||card;
+ const style=look.background+' '+look.frame;
+ if(activeMotion()&&scene.dataset.scene!==style)card.classList.add('scene-enter98');
+ scene.dataset.scene=style
+}
 function availableLook(raw,progress){
  const value=defaultLook();
  if(!raw||!progress)return value;
  for(const [key,items] of Object.entries(looks)){
   if(items.some(([id])=>id===raw[key]))value[key]=raw[key]
  }
- if(Array.isArray(raw.badges))value.badges=[...new Set(raw.badges)].filter(icon=>progress.awards.some(a=>a.icon===icon&&a.earned)).slice(0,3);
+ if(Array.isArray(raw.badges)){
+  const allowed=shelfAwards(progress,progress.records,raw.badges);
+  value.badges=[...new Set(raw.badges)].filter(icon=>allowed.some(a=>a.icon===icon&&a.earned)).slice(0,3)
+ }
+ if(raw.pick?.month===monthStamp(xpClock())&&typeof raw.pick.image==='string')value.pick={month:raw.pick.month,image:raw.pick.image};
  return value
 }
 const brush=glyph('M3 16c3-4 5-2 6 0s-1 5-7 5c1-1 1-3 1-5zm5-3L18 3q2-2 3 0c1 1 0 2-1 4L11 16z');
@@ -9943,7 +10125,7 @@ const profileMarks={
  sprout:'M11 20v-3Q10 5 21 5q0 11-10 10M11 17Q2 17 3 9q5 0 8 5'
 };
 function pinMark(a){
- return '<span class="pin-mark">'+awardArt(a)+'</span>'
+ return '<span class="pin-mark'+(a.earned?'':' locked')+'">'+awardImage(a)+'</span>'
 }
 function lookTitle(key){
  if(key==='none')return '';
@@ -9962,8 +10144,8 @@ function rememberOwnerStyle(look){
  ownerStyle.look=look||defaultLook();
  ownerStyle.confirmed=true;
  if(ownerStyleKey)try{
-  const {background,frame,title,badges}=ownerStyle.look;
-  localStorage.setItem(ownerStyleKey,JSON.stringify({background,frame,title,badges}))
+  const {background,frame,title,badges,pick}=ownerStyle.look;
+  localStorage.setItem(ownerStyleKey,JSON.stringify({background,frame,title,badges,pick}))
  }catch{}
 }
 function friendStyleFor(person){
@@ -9993,29 +10175,32 @@ function loadStyle(entry=ownerStyle){
 function photoMarkup(name,avatar){
  return avatar?img(avatar,'avatar'):'<span class="avatar">'+esc(Array.from(name)[0].toUpperCase())+'</span>'
 }
-function displayRack(style,progress,edit=false){
- if(!style.badges.length&&!edit)return '';
- const medals=style.badges.map(icon=>progress.awards.find(a=>a.icon===icon));
+function displayRack(style,progress,edit,canEdit){
+ if(!style.badges.length&&!edit&&!canEdit)return '';
+ const pool=shelfAwards(progress,progress?.records,style.badges);
+ const medals=style.badges.map(icon=>pool.find(a=>a.icon===icon)).filter(Boolean);
  const slots=edit?3:medals.length;
- return '<div class="look-rack" role="group" aria-label="Витрина достижений">'+Array.from({length:slots},(_,i)=>{
-  const a=medals[i];
-  const art=a?pinMark(a)+'<span>'+a.name+'</span>':'<span class="look-empty">'+glyph('M5 12h14M12 5v14')+'</span>';
-  return edit?'<button data-slot="'+i+'" aria-label="'+(a?'Снять награду '+a.name:'Добавить награду')+'">'+art+'</button>':
-   '<span data-pin="'+a.icon+'">'+art+'</span>'
- }).join('')+'</div>'
+ const action=canEdit?'<button type="button" class="adjust98" data-edit-pins>'+ (slots?'Изменить':'Выбрать медали')+chevron+'</button>':'';
+ return (edit?'':'<div class="shelf-label"><b>Витрина</b>'+action+'</div>')+
+  '<div class="look-rack" role="group" aria-label="Витрина достижений">'+Array.from({length:slots},(_,i)=>{
+   const a=medals[i];
+   const art=a?pinMark(a)+'<span>'+a.name+'</span>':'<span class="look-empty">'+glyph('M5 12h14M12 5v14')+'</span>';
+   return edit?'<button data-slot="'+i+'" aria-label="'+(a?'Снять награду '+a.name:'Добавить награду')+'">'+art+'</button>':
+    '<button type="button" data-pin="'+a.icon+'"'+(a.field?' data-extra':'')+' aria-label="Посмотреть медаль «'+a.name+'»" aria-haspopup="dialog">'+art+'</button>'
+  }).join('')+'</div>'
 }
-function memberBanner(name,avatar,subline,totals,settingsButton='',look=defaultLook(),progress=null,edit=false){
+function memberBanner(name,avatar,subline,totals,settingsButton='',look=defaultLook(),progress=null,edit=false,drink=null){
  const picture=framed(photoMarkup(name,avatar),look.frame);
  const stats=totals&&[[totals.drinks,'Оценки'],[totals.categories,'Категории'],[totals.reviews,'Отзывы']];
  return '<section class="surface account scene-'+look.background+'">'+scenery(look.background)+
   '<div class="identity">'+picture+'<div class="grow"><strong dir="auto">'+esc(name)+'</strong>'+lookTitle(look.title)+
-  subline+'</div>'+settingsButton+'</div>'+displayRack(look,progress,edit)+
-  (stats?'<div class="stats">'+stats.map(([n,label])=>'<span><b>'+n+'</b>'+label+'</span>').join('')+'</div>':'')+'</section>'
+  subline+'</div>'+settingsButton+'</div>'+(progress?displayRack(look,progress,edit,!!settingsButton&&me!=='preview'&&progress.unlocked>0):'')+
+  (stats?'<div class="stats">'+stats.map(([n,label])=>'<span><b>'+n+'</b>'+label+'</span>').join('')+'</div>':'')+drinkSpotlight(drink)+'</section>'
 }
-function identityCard(name,avatar,progress,own=false,id='',style=null,quickLinks=''){
+function identityCard(name,avatar,progress,own=false,id='',style=null,quickLinks='',drink=null){
  const look=availableLook(own?ownerStyle.look:style,progress);
  return memberBanner(name,avatar,own?'<div id="own-code"></div>':'<div class="user-code">ID '+formatCode(id)+'</div>',progress.totals,
-  own?'<button id="settings" aria-label="Изменить профиль" title="Изменить профиль">'+pencil+'</button>':'',look,progress)+quickLinks+levelPanel(progress,own?'profile':'friend')
+  own?'<button id="settings" aria-label="Изменить профиль" title="Изменить профиль">'+pencil+'</button>':'',look,progress,false,drink)+quickLinks+levelPanel(progress,own?'profile':'friend')
 }
 function refreshPrismOption(){
  const button=$('style-prism');
@@ -10024,7 +10209,7 @@ function refreshPrismOption(){
  button.textContent=state.photoPrism?'«Призма» поверх фона · Управление':'Оформление «Призма» · Включить';
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
-function customize(top,from){
+function customize(top,from,startTab='background'){
  const restore=()=>profile(top,from);
  show(3,'<div class="look-toolbar">'+back('Профиль','id="style-back"')+
   '<button class="primary" id="style-save" disabled>Сохранить</button></div><div class="look-heading"><h1>Оформление</h1>'+
@@ -10032,21 +10217,26 @@ function customize(top,from){
   '<div id="style-editor"><div class="surface library-empty" role="status">Загружаем оформление…</div></div>',1);
  const editor=$('style-editor'),saveButton=$('style-save'),reset=$('style-reset');
  $('style-back').onclick=restore;
- loadStyle().then(look=>{
+ Promise.all([loadStyle(),profileRecords().catch(()=>null)]).then(([look,records])=>{
   if(!editor.isConnected)return;
-  edit(look)
+  edit(look,records)
  }).catch(()=>{
   if(!editor.isConnected)return;
   editor.innerHTML='<div class="surface library-empty"><p>Не удалось загрузить оформление. Проверь соединение.</p>'+
    '<button class="ghost">Повторить</button></div>';
-  editor.querySelector('button').onclick=()=>customize(top,from)
+  editor.querySelector('button').onclick=()=>customize(top,from,startTab)
  });
- function edit(raw){
-  const progress=playerProgress(catalogueRatings(r=>r.author===me),true);
+ function edit(raw,records){
+  const rows=catalogueRatings(r=>r.author===me);
+  const progress=playerProgress(rows,true);
+  progress.records=records;
   const initial=availableLook(raw,progress);
+  const choices=shelfAwards(progress,records,initial.badges).sort((a,b)=>Number(b.earned)-Number(a.earned));
+  const {month,options:drinks98,chosen}=drinkSelection(rows,initial);
+  if(!chosen)delete initial.pick;
   const tabs={background:'Фоны',frame:'Рамки',title:'Титулы',badges:'Награды'};
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  let draft=initial,tab='background',trial=null,warning='';
+  let draft=initial,tab=startTab,trial=null,warning='';
   const selection=(look,id)=>{
    if(tab!=='badges')return {...look,[tab]:id};
    const badges=look.badges.includes(id)?look.badges.filter(key=>key!==id):[...look.badges.slice(0,2),id];
@@ -10054,9 +10244,16 @@ function customize(top,from){
   };
   editor.innerHTML='<div id="style-preview"></div>'+
    (state.photoCount>=50?'<button class="ghost" id="style-prism" aria-haspopup="dialog"></button>':'')+
+   '<div class="pick-control">'+stylePick(drinks98,chosen)+'</div>'+
    '<div class="scope style-tabs" role="group" aria-label="Что изменить">'+
    Object.entries(tabs).map(([id,label])=>'<button data-style-tab="'+id+'" aria-pressed="'+(id===tab)+'">'+label+'</button>').join('')+
    '</div><div id="style-message" role="status"></div><div class="motion-window"><div id="style-options"></div></div>';
+  if($('month-pick98'))$('month-pick98').onchange=e=>{
+   const selected=drinks98[e.target.value];
+   draft={...draft};delete draft.pick;
+   if(selected)draft.pick={month,image:selected.r.image};
+   paint()
+  };
   if($('style-prism'))$('style-prism').onclick=()=>inspectMedal(50);
   function option(id,label,locked,art){
    const selected=tab==='badges'?draft.badges.includes(id):draft[tab]===id;
@@ -10066,7 +10263,7 @@ function customize(top,from){
     (selected?'<span class="style-check">'+(tab==='badges'?draft.badges.indexOf(id)+1:outfitCheck)+'</span>':locked?'<span class="style-locked">'+outfitLock+locked+'</span>':'')+'</button>'
   }
   function options(){
-   if(tab==='badges')return progress.awards.map(a=>option(a.icon,a.name,a.earned?'':a.count+' / '+a.target,pinMark(a))).join('');
+   if(tab==='badges')return choices.map(a=>option(a.icon,a.name,a.earned?'':a.count+' / '+a.target,pinMark(a))).join('');
    return looks[tab].map(([id,label])=>{
     const art=tab==='background'?'<span class="scene-sample scene-'+id+'">'+scenery(id)+'</span>':
      tab==='frame'?'<span class="frame-sample">'+framed(photoMarkup(nick(),state.avatar),id)+'</span>':
@@ -10078,6 +10275,7 @@ function customize(top,from){
    const view=trial?selection(draft,trial.id):draft;
    $('style-preview').innerHTML=memberBanner(nick(),state.avatar,'',null,'',view,progress,true);
    refreshPrismOption();
+   if($('month-pick98'))$('month-pick98').value=draft.pick?String(drinks98.findIndex(row=>row.r.image===draft.pick.image)):'';
    const area=$('style-options');area.className='style-options for-'+tab;area.innerHTML=options();
    editor.querySelectorAll('[data-style-tab]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.styleTab===tab));
    saveButton.disabled=!!trial||equal(initial,draft);
@@ -10085,24 +10283,27 @@ function customize(top,from){
    const message=$('style-message');
    message.className=trial?'trial-note':warning?'style-warning':'';
    message.innerHTML=trial?'<span>'+trial.hint+'</span><button aria-label="Закрыть примерку" data-untry>'+xIcon+'</button>':
-    warning||(tab==='badges'?'Выбери до трёх достижений. Нажми ещё раз, чтобы снять.':'');
+    warning||(tab==='badges'?(records?'Выбери до трёх медалей в нужном порядке. Чтобы снять, нажми ещё раз.':
+     'Часть медалей недоступна. Открой оформление заново, чтобы обновить список.'):'');
    loadImages();
+   mint(editor);
    if(focus)editor.querySelector('[data-choice="'+focus+'"]')?.focus({preventScroll:true})
   }
   function choose(id){
    warning='';
    if(trial?.id===id){trial=null;paint(id);return}
-   const medal=tab==='badges'?progress.awards.find(a=>a.icon===id):null;
+   const medal=tab==='badges'?choices.find(a=>a.icon===id):null;
    trial=medal&&!medal.earned?{id,hint:medal.goal}:null;
    if(!trial){
     if(medal&&draft.badges.length>=3&&!draft.badges.includes(id))warning='На витрине уже три награды. Сними одну, чтобы добавить другую.';
     else draft=selection(draft,id)
    }
    paint(id);
-   if(trial||warning)$('style-preview').scrollIntoView({block:'nearest',behavior:reduced()?'instant':'smooth'});
-   const changed={background:'.look-scene',frame:'.look-frame',title:'.look-title',badges:'.look-rack'};
+   if(trial||warning)$('style-preview').scrollIntoView({block:'nearest',behavior:activeMotion()?'smooth':'instant'});
+   const changed={background:'.look-scene',frame:'.look-scene',title:'.look-title',badges:'.look-rack'};
    const target=$('style-preview').querySelector(changed[tab]);
-   if(!warning&&target)tween(target,[{opacity:.15},{opacity:getComputedStyle(target).opacity}],165)
+   if(!warning&&['frame','background'].includes(tab)&&activeMotion())target?.closest('.account')?.classList.add('scene-enter98');
+   else if(!warning&&target&&activeMotion())tween(target,[{opacity:.15},{opacity:getComputedStyle(target).opacity}],165)
   }
   editor.onclick=e=>{
    const button=e.target.closest('button');
@@ -10113,7 +10314,8 @@ function customize(top,from){
    if(slot!==undefined){
     const pinned=draft.badges[+slot];
     if(pinned&&!trial)draft={...draft,badges:draft.badges.filter(icon=>icon!==pinned)};
-    trial=null;warning='';tab='badges';paint();return
+    trial=null;warning='';tab='badges';paint();
+    if(keyboardAction)editor.querySelector('[data-slot="'+slot+'"]')?.focus({preventScroll:true});return
    }
    if(!styleTab||tab===styleTab)return;
    trial=null;warning='';tab=styleTab;
@@ -10281,6 +10483,7 @@ function openAuthor(trigger,source,comment=null){
    if(self)profile(0,from);else friendPage(id,0,0,24,'',from)
   };
   function photo(){
+   if(progress)bindShowcase(intro.querySelector('.account'),progress,entry?.look||ownerStyle.look,null,self);
    const pic=intro.querySelector('img[data-photo]');
    if(pic){waitingPhotos.add(pic);drainPhotos()}
   }
@@ -10637,7 +10840,10 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
   if(Number.isSafeInteger(state.medalXP))medalRequest('friend',{target:id}).then(data=>{
    friendMedals=data;
    // Count the public contribution without exposing private XP receipts.
-   if(!data.photoCount)return;
+   if(!data.photoCount){
+    if(peer.isConnected&&!comparison)displayMedals(peer.querySelector('.account'),data,false);
+    return
+   }
    const xp=progress.xp+data.photoCount*50+awardByCount(data.photoCount).reduce((sum,row)=>sum+row[2],0);
    Object.assign(progress,udtlXP.levelAt(xp),{xp});
    if(!peer.isConnected||comparison)return;
@@ -10672,7 +10878,8 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
     '<button class="row mine-row" data-item="'+d.id+'" data-group="'+esc(cat)+'">'+img(r.image,'thumb')+
     '<span class="grow">'+esc(d.name)+'<small>'+esc(cat)+'</small>'+
     (reading?'<span class="review-excerpt">'+esc(r.body)+'</span>':'')+'</span>'+badge(r.grade)+chevron+'</button>').join('');
-   peer.innerHTML=identityCard(displayName(p.name),p.avatar,progress,false,id,friendStyle)+tasteLink(tastes)+
+   const pick=drinkSelection(ratings,friendStyle).drink;
+   peer.innerHTML=identityCard(displayName(p.name),p.avatar,progress,false,id,friendStyle,'',pick)+tasteLink(tastes)+
     (reviews.length?'<div class="scope friend-modes" role="group" aria-label="Публикации друга">'+
      '<button data-friend-mode="ratings" aria-pressed="'+!reading+'">Оценки · '+ratings.length+'</button>'+
      '<button data-friend-mode="reviews" aria-pressed="'+reading+'">Отзывы · '+reviews.length+'</button></div>':
@@ -10683,6 +10890,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
      '<div class="surface library-empty">У друга пока нет оценок</div>')+
     (selected.length>limit?'<button class="ghost people-more" id="friend-more">Показать ещё</button>':'')+
     '<button class="quiet-action" id="unfriend">Убрать из друзей</button>';
+   bindShowcase(peer.querySelector('.account'),progress,friendStyle||{},()=>openDrink(pick.cat,pick.d.id),false);
    displayMedals(peer.querySelector('.account'),friendMedals,false);
    bindLevelBadge(peer);
    $('taste-open').onclick=toggleComparison;
@@ -12166,16 +12374,16 @@ function awardImage(a){
  const fallback=['duel','month'].includes(a.key)?glyph('M3 6l5 4 4-7 4 7 5-4-2 12H5z'):a.key==='streak'?glyph('M13 2C14 9 6 8 7 15L4 12Q3 22 12 22C22 22 22 10 13 2Z'):a.key==='photo'?cameraIcon:awardArt(a);
  return '<span class="medal-art" aria-hidden="true" data-mint="'+awardDesign(a)+'">'+fallback+'</span>'
 }
-function inspectAward(a,replay=false){
+function inspectAward(a,replay=false,friend=false){
  if(a.key==='photo')return inspectMedal(a.target,null,replay);
  const dialog=document.createElement('dialog');
  dialog.className='surface award-dialog';dialog.setAttribute('aria-labelledby','award-name');
  dialog.innerHTML='<button class="dismiss" aria-label="Закрыть">'+xIcon+'</button>'+
   '<div class="award-stage">'+awardImage(a)+'</div><div id="award-hint"></div>'+
-  '<small>'+(a.earned?'Достижение получено':'Цель')+'</small>'+
+  '<small>'+(friend?'Медаль друга':a.earned?'Достижение получено':'Цель')+'</small>'+
   '<h2 id="award-name">'+a.name+'</h2><p>'+a.goal+'</p>'+
   '<div class="award-total">'+Math.min(a.count,a.target)+' из '+a.target+'</div>'+progressBar(a.count,a.target)+
-  (a.earned?'<button type="button" class="replay-award">Повторить вручение</button>':'');
+  (a.earned&&!friend?'<button type="button" class="replay-award">Повторить вручение</button>':'');
  shell.append(dialog);present(dialog);
  let viewer;
  const stage=dialog.querySelector('.award-stage');
@@ -12196,7 +12404,7 @@ function inspectAward(a,replay=false){
   stage.replaceChildren(canvas);
   viewer=window.UDTLMedals.viewer(canvas,$('award-hint'));
   viewer.select(awardDesign(a),replay);
-  if(a.earned&&canNavigateWithMotion())awardSparks(stage)
+  if(a.earned&&!friend&&canNavigateWithMotion())awardSparks(stage)
  }
  if(again)again.onclick=celebrate;
  const cleanup=()=>{
@@ -12547,8 +12755,11 @@ function chooseTheme(){
  draw(position);
  present(dialog)
 }
-function profileMarkup(){
- const lists=libraryRows(),progress=playerProgress(lists.current.map(({cat,d,mine:r})=>({cat,d,r})),true);
+function profileMarkup(lists=libraryRows(),progress,drink){
+ if(!progress){
+  const rows=lists.current.map(({cat,d,mine:r})=>({cat,d,r}));
+  progress=playerProgress(rows,true);drink=drinkSelection(rows,ownerStyle.look).drink
+ }
  return '<div class="look-heading"><h1>Профиль</h1>'+
   (me==='preview'?'':'<button id="requests-shortcut" hidden>'+peopleIcon+'<b></b></button>'+
     '<button id="style-open" aria-label="Оформление" title="Оформление">'+brush+'<span>Оформление</span></button>')+
@@ -12556,10 +12767,11 @@ function profileMarkup(){
     '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.4A9 9 0 0 1 8.6 3.5 9 9 0 1 0 20.5 15.4Z"/></svg>'+
     '<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>'+
   '</button></div>'+
-  identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists))+
+  identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists),drink)+
+  (me==='preview'?'':'<section class="surface records98" aria-label="Личная статистика" aria-busy="true"><p role="status">Загружаем рекорды…</p></section>')+
   (appData.welcome?.setting()||'')+
   insightLink()+moderationMarkup()+'<section id="friends-area"></section>' +
-  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 0.97.0</small></div>'+
+  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 0.98.0</small></div>'+
   '<button class="back" id="out">Выйти из аккаунта</button>'
 }
 function setRequestCount(button,data){
@@ -12597,7 +12809,11 @@ function friendsMarkup(data){
      '<span class="grow">Добавить друга<small>Введи его ID и отправь заявку.</small></span>'+chevron+'</button>')+'</div></div>');
 }
 function profile(top=0,from=null){
- show(3,(from?back(from.label,'id="discussion-back"'):'')+profileMarkup());
+ const lists=libraryRows(),rows=lists.current.map(({cat,d,mine:r})=>({cat,d,r}));
+ const progress=playerProgress(rows,true),drink=drinkSelection(rows,ownerStyle.look).drink;
+ show(3,(from?back(from.label,'id="discussion-back"'):'')+profileMarkup(lists,progress,drink));
+ bindShowcase(main.querySelector('.account'),progress,ownerStyle.look,()=>detail(drink.cat,drink.d.id,{type:'profile',top:main.scrollTop,from}),true,from);
+ loadRecords(main.querySelector('.records98'),from);
  displayMedals(main.querySelector('.account'),state,true);
  bindInsights(3,from);
  if(from)$('discussion-back').onclick=from.restore;
@@ -14002,7 +14218,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 0.97.0 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 0.98.0 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

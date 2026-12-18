@@ -1,11 +1,12 @@
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 module.exports=async({db,sql,as,one})=>{
- const migration=['20261217205542_udtl_duels', '20261217225022_udtl_rivals_scoreboard', '20261217225023_udtl_rivals_notifications'].map(sql).join('\n');
+ const migration=['20261217205542_udtl_duels', '20261217225022_udtl_rivals_scoreboard', '20261217225023_udtl_rivals_notifications','20261218022719_udtl_profile_records'].map(sql).join('\n');
  await db.exec(migration);await db.exec(migration);
  const a=randomUUID(),b=randomUUID(),c=randomUUID(),pair=randomUUID(),unconfirmed=randomUUID();
  const duel=(op='list',payload={})=>one("select public.udtl_duels97($1,$2) x",[op,payload]);
  const pref=(name=null,on=null)=>one('select public.udtl_preferences97($1,$2) x',[name,on]);
+ const records=()=>one('select public.udtl_records98() x');
  const standings=()=>one('select public.udtl_competitions97() x');
  const claim=()=>one('select udtl_xp.claim97() x');
  await db.exec(`insert into auth.users values('${a}'),('${b}'),('${c}');
@@ -14,8 +15,13 @@ module.exports=async({db,sql,as,one})=>{
  insert into udtl_social.connections(ticket,sender,recipient,accepted) values('${pair}','${a}','${b}',true),('${unconfirmed}','${a}','${c}',false);
  set role anon`);
  await assert.rejects(duel(),/permission denied/); await assert.rejects(pref(),/permission denied/);
+ await assert.rejects(records(),/permission denied/);
  await assert.rejects(standings(),/permission denied/);
- await as(b); assert.deepEqual((await pref()).flags,{});
+ await db.exec("reset role; set role authenticated; set request.jwt.claim.sub=''");
+ await assert.rejects(records(),/authentication required/);
+ await as(b);
+ assert.deepEqual(await records(),{bestXP:0,bestDate:null,bestCount:0,bestRun:0,photos:0,won:0,lost:0,drawn:0,weeks:0,months:0});
+ assert.deepEqual((await pref()).flags,{});
  assert.equal((await pref('invite',true)).flags.invite,true);
  await assert.rejects(claim(),/permission denied/);
  await assert.rejects(db.exec('select * from udtl_xp.duels97'),/permission denied/);
@@ -51,6 +57,12 @@ module.exports=async({db,sql,as,one})=>{
  await db.exec('select udtl_xp.tick97()');
  await as(b);const fin=(await duel()).matches[0];
  assert.equal(fin.phase,'done');assert.equal(fin.my,50);assert.equal(fin.their,0);
+ assert.equal((await records()).won,1);
+ await as(a);assert.equal((await records()).lost,1);assert.equal((await records()).won,0);
+ await as(c);assert.equal((await records()).lost,0);assert.equal((await records()).won,0);
+ await db.exec(`reset role;insert into udtl_xp.duels97(pair,host,guest,days,phase,home_score,away_score,ends)
+   values('${pair}','${a}','${b}',1,'done',45,45,now())`);
+ await as(b);assert.equal((await records()).drawn,1);
  const re=(await duel('challenge',{pair,days:7})).matches[0];
  assert.equal(re.phase,'pending');await as(a);await duel('decline',{id:re.id});
  await as(b);assert.equal((await duel('challenge',{pair,days:1})).error,'limit');
@@ -62,7 +74,7 @@ module.exports=async({db,sql,as,one})=>{
  await as(a);assert.equal((await duel('cancel',{id:invite.id})).result,'cancel');
  await db.exec(`reset role; delete from udtl_social.connections where ticket='${pair}'`);
  assert.equal(await one("select count(*)::int x from udtl_xp.news97 where kind='invite' and account=$1",[b]),0);
- await as(b);assert.equal((await duel()).matches.length,0);
+ await as(b);assert.equal((await duel()).matches.length,0);assert.equal((await records()).won,0);assert.equal((await records()).drawn,0);
  await db.exec('reset role');
  // Replay a server clock in the disposable DB. January 31st was Sunday.
  const replay=async ts=>{
@@ -90,8 +102,11 @@ module.exports=async({db,sql,as,one})=>{
  await replay('2027-02-01 00:00');await tick();await tick();
  await as(a);const after=await standings();
  assert.equal(after.previousMonth.xp,150);assert.equal(after.month.xp,0);
+ const own=await records();
+ assert.equal(own.months,1);assert.equal(own.weeks,1);assert.equal(own.bestXP,100);
+ assert(!JSON.stringify(own).includes(b));
  assert.deepEqual(after.monthWins,['2027-01-01']);await as(b);
- assert.deepEqual((await standings()).monthWins,[]);
+ assert.deepEqual((await standings()).monthWins,[]);assert.equal((await records()).months,0);
  await db.exec('reset role');
  await replay('2027-02-01 09:00');await tick();
  assert.deepEqual((await claim()).map(x=>x.kind),['summary']);

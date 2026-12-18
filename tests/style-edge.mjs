@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {canWear,validStyle} from '../supabase/functions/profile-style/styles.mjs';
+let records={};
 let serve,storage=false,accepted=true,unavailable=false,legacy=false,links={};
 const origin='https://nigthunter666-max.github.io';
 const credentials={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'server'};
@@ -22,6 +23,7 @@ globalThis.fetch=async (url,options)=>{
   const peer=who==='alice'?'bob':'alice';
   return reply({id:ids[who],items:[{id:ids[peer],status:accepted?'friend':'incoming'}]})
  }
+ if(path==='/rest/v1/rpc/udtl_records98'&&ids[who])return reply(records);
  if(path==='/rest/v1/rpc/udtl_tiers21'&&ids[who])return reply({entries20});
  if(who!=='server')throw Error('wrong session');
  if(path==='/storage/v1/bucket/'+bucket)return storage?reply({public:false}):missing();
@@ -59,6 +61,23 @@ for(const patch of [{badges:['cup','cup']},{badges:['cup','book','compass','chat
 }
 assert.equal((await send({op:'save',style:{...style,badges:['trophy']}})).error,'locked');
 assert.equal(media.size,0);
+const special={...style,badges:['fire7','winner','photo25']};
+assert.equal((await send({op:'save',style:special})).error,'locked');
+records={bestRun:7,won:1,photos:25};
+assert.deepEqual((await send({op:'save',style:special})).style,special);
+assert.deepEqual((await send(alice,'bob')).style,special);
+for(const badge of ['monthly','weekly','fire30','photo50'])
+ assert.equal((await send({op:'save',style:{...style,badges:[badge]}})).error,'locked');
+const pick={month:new Date(Date.now()+10800000).toISOString().slice(0,7),image:'a'.repeat(36)};
+const chosen={...special,pick};
+assert.equal((await send({op:'save',style:chosen})).error,'locked');
+entries20.push({...base,at:Date.now(),image:pick.image,author:'other'});
+assert.equal((await send({op:'save',style:chosen})).error,'locked');
+entries20.at(-1).author='self';
+assert.deepEqual((await send({op:'save',style:chosen})).style,chosen);
+assert.equal((await send({op:'save',style:{...chosen,pick:{...pick,month:'2000-01'}}})).error,'locked');
+assert.equal((await send({op:'save',style:{...chosen,pick:{...pick,image:'<b>'}}})).error,'invalid');
+entries20.pop();media.clear();
 const custom={background:'space',frame:'crown',title:'legend',badges:[]};
 const ratings=entries20;
 entries20=[];

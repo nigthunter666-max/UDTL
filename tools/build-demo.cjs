@@ -82,6 +82,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     ]})
   }
   if(sandbox?.queues?.activityDemo){
+    for(const row of state.entries20)if(row.author==='self')row.at=Date.now()-1000;
     // Retained personal credits span two months without adding fake public reviews.
     const ms=86400000,today=Math.floor((Date.now()+10800000)/ms);
     const start=Math.floor(new Date(today*ms).setUTCDate(1)/ms);
