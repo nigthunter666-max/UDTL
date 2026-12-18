@@ -428,6 +428,12 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       if(name==='community')return {data:await community(body,{actor,store:communityStore,
         catalog:async()=>state,social:async(op,target)=>friends({op,target})})};
       if(name==='profile-style'){
+        if(sandbox?.queues?.passport){
+          const profiles=sandbox.queues.styles??=new Map();
+          if(body.target&&!contacts.some(c=>c.id===body.target&&c.status==='friend'))return {data:{error:'forbidden'}};
+          if(body.op==='save')profiles.set(myId,structuredClone(body.style));
+          if(profiles.has(body.target||myId))return {data:{style:structuredClone(profiles.get(body.target||myId))}}
+        }
         if(body.op==='save')profileStyle=structuredClone(body.style);
         const style=body.target==='531208644'?{background:'citrus',frame:'tide',title:'scout',badges:['star','chat','map']}:
           body.target?null:profileStyle;

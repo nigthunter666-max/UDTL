@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {canWear,validStyle} from '../supabase/functions/profile-style/styles.mjs';
 let records={};
+const proof={earned:{finished:1,hits:9,perfect:0},league:{table:[{me:true,wins:3},{me:false,wins:10}],awards:[{wins:6}]}};
 let serve,storage=false,accepted=true,unavailable=false,legacy=false,links={};
 const origin='https://nigthunter666-max.github.io';
 const credentials={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'server'};
@@ -23,6 +24,8 @@ globalThis.fetch=async (url,options)=>{
   const peer=who==='alice'?'bob':'alice';
   return reply({id:ids[who],items:[{id:ids[peer],status:accepted?'friend':'incoming'}]})
  }
+ if(path==='/rest/v1/rpc/udtl_compass100'&&ids[who])return reply({serial:who==='alice'?12:19});
+ if(path==='/rest/v1/rpc/udtl_play99'&&ids[who])return reply(proof);
  if(path==='/rest/v1/rpc/udtl_records98'&&ids[who])return reply(records);
  if(path==='/rest/v1/rpc/udtl_tiers21'&&ids[who])return reply({entries20});
  if(who!=='server')throw Error('wrong session');
@@ -110,3 +113,31 @@ assert.equal(canWear({badges:['compass']},[
  {...base,cat:'Саке',name:'Классический'},{...base,cat:'Саке',name:'[UDTL1:S] Соджа'}
 ],{}),true);
 console.log('PASS distinct categories in profile badges on a legacy catalogue')
+
+// The person viewing Alice's shelf must see her serial, never their own.
+accepted=true;legacy=false;
+const pin=(...badges)=>send({op:'save',style:{...style,badges}});
+assert.equal((await pin('founder-19')).error,'locked');
+assert.equal((await pin('founder-12','founder-19')).error,'invalid');
+assert.equal((await pin('founder-012')).error,'invalid');
+assert.equal((await pin('brand:<img>')).error,'invalid');
+assert.equal((await pin('brand:Burn')).error,'locked');
+assert.equal((await pin('season10')).error,'locked');
+assert.equal((await pin('target99')).error,'locked');
+assert.equal((await pin('ace99')).error,'locked');
+assert.deepEqual((await pin('lens99','season3','season6')).style.badges,['lens99','season3','season6']);
+assert.deepEqual((await pin('founder-12')).style.badges,['founder-12']);
+const line=['Burn Original','Бёрн Манго','Burn Apple'].map((name,i)=>({...base,cat:'Энергетики',name,author:i===2?'other':'self'}));
+entries20=line;
+assert.equal((await pin('brand:Burn')).error,'locked');
+entries20.push({...line[2],author:'self'});
+const shown=['founder-12','brand:Burn','season6'];
+assert.deepEqual((await pin(...shown)).style.badges,shown);
+assert.deepEqual((await send(alice,'bob')).style,{...style,badges:shown});
+assert.equal((await send({op:'save',style:{...style,badges:shown}},'bob')).error,'locked');
+accepted=false;assert.equal((await send(alice,'bob')).error,'forbidden');
+entries20=[line[0],line[0]];assert.equal((await pin('brand:Burn')).error,'locked');
+assert.deepEqual((await send(read)).style.badges,shown);
+proof.earned.hits=10;proof.earned.perfect=1;proof.league.table[0].wins=10;
+assert.deepEqual((await pin('target99','ace99','season10')).style.badges,['target99','ace99','season10']);
+console.log('PASS 1.0.2 verified serial, complete brand, private game milestones, prior seasons, forged and duplicate pins');

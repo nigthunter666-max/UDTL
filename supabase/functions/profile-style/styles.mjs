@@ -1,3 +1,4 @@
+import {brandNames,collections} from './collections.mjs';
 import {catalogueEntry,catalogueRefs,ref} from '../drink-duplicates/reports.mjs';
 
 export const styleOptions={
@@ -17,6 +18,10 @@ export const extras={
  winner:['won',1],weekly:['weeks',1],monthly:['months',1]
 };
 export const isExtra=key=>typeof key==='string'&&Object.hasOwn(extras,key);
+const quiz={lens99:['finished',1],target99:['hits',10],ace99:['perfect',1]};
+export const isGame=id=>Object.hasOwn(quiz,id)||/^season(3|6|10)$/.test(id);
+export const isFounder=id=>/^founder-[1-9]\d{0,14}$/.test(id);
+const isBrand=id=>id.startsWith('brand:')&&brandNames.has(id.slice(6));
 const validPick=p=>p&&typeof p.image==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(p.image)&&
  typeof p.month==='string'&&/^\d{4}-(0[1-9]|1[012])$/.test(p.month)&&Object.keys(p).length===2;
 const fields=Object.keys(styleOptions);
@@ -25,26 +30,34 @@ export function validStyle(value){
   (!Object.hasOwn(value,'pick')||validPick(value.pick))&&
   fields.every(k=>styleOptions[k].includes(value[k]))&&
   Array.isArray(value.badges)&&value.badges.length<=3&&new Set(value.badges).size===value.badges.length&&
-  value.badges.every(icon=>icons.has(icon)||isExtra(icon))
+  value.badges.filter(id=>typeof id==='string'&&isFounder(id)).length<=1&&
+  value.badges.every(icon=>typeof icon==='string'&&(icons.has(icon)||isExtra(icon)||isGame(icon)||isFounder(icon)||isBrand(icon)))
 }
 function time(r){
  const n=Number(r.at);
  return Number.isFinite(n)?n>=1e9&&n<1e11?n*1000:n:Date.parse(r.at)||0
 }
-export function canWear(value,rows,links,records={},now=Date.now()){
+export function canWear(value,rows,links,records={},now=Date.now(),proof={}){
  if(value.pick){
   const month=at=>new Date(at+10800000).toISOString().slice(0,7);
   const rating=rows.find(r=>r.author==='self'&&r.image===value.pick.image);
   if(!rating||month(now)!==value.pick.month||month(time(rating))!==value.pick.month)return false
  }
+ // Use the entire visible catalogue for collection size. Only a self rating counts toward completion.
+ const catalogue=value.badges.some(isBrand)?new Map():null;
  const current=new Map(),categories=new Map();
  const currentRef=catalogueRefs(rows);
  links=Object.fromEntries(Object.entries(links).map(([k,v])=>[currentRef(k),catalogueEntry(v)]));
  for(const raw of rows){
   const r=catalogueEntry(raw);
-  if(r?.author!=='self'||typeof r.cat!=='string'||typeof r.name!=='string'||!r.name.trim()||
+  if(!r||typeof r.cat!=='string'||typeof r.name!=='string'||!r.name.trim()||
      typeof r.image!=='string'||!r.image.trim()||!/^[SABCDF]$/.test(r.grade))continue;
   const drink=links[ref(r)]||r,key=ref(drink);
+  if(catalogue){
+   if(!catalogue.has(key))catalogue.set(key,{cat:drink.cat,name:drink.name,ratings:[]});
+   if(r.author==='self')catalogue.get(key).ratings.push(r)
+  }
+  if(r.author!=='self')continue;
   const old=current.get(key);
   if(!old||time(r)>=time(old.r))current.set(key,{r,cat:drink.cat})
  }
@@ -55,7 +68,18 @@ export function canWear(value,rows,links,records={},now=Date.now()){
   categories.set(cat,n);depth=Math.max(depth,n)
  }
  const counts={drinks:current.size,reviews,categories:categories.size,depth};
+ const groups=catalogue?collections([{items:[...catalogue.values()]}],'self'):[];
  return value.badges.every(icon=>{
+  if(isFounder(icon))return Number.isSafeInteger(proof.serial)&&icon==='founder-'+proof.serial;
+  if(isBrand(icon))return groups.some(g=>g.label===icon.slice(6)&&g.done===g.rows.length);
+  if(isGame(icon)){
+   if(Object.hasOwn(quiz,icon)){
+    const [field,min]=quiz[icon];
+    return Number.isSafeInteger(proof.earned?.[field])&&proof.earned[field]>=min
+   }
+   const league=proof.league,required=Number(icon.slice(6));
+   return [league?.table?.find(r=>r.me),...league?.awards||[]].some(r=>Number.isSafeInteger(r?.wins)&&r.wins>=required)
+  }
   if(!isExtra(icon))return Object.entries(medals).some(([k,goals])=>counts[k]>=goals[icon]);
   const [field,min]=extras[icon];
   return Number.isSafeInteger(records[field])&&records[field]>=min

@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {validStyle,canWear,isExtra} from './styles.mjs';
+import {validStyle,canWear,isExtra,isGame,isFounder} from './styles.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -90,12 +90,16 @@ Deno.serve(async req=>{
       return response(200,{style});
     }
     if(input.style.badges.length||input.style.pick){
-      const [snapshot,links,records]=await Promise.all([
+      const [snapshot,links,records,passport,games]=await Promise.all([
         client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks(),
-        input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null
+        input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null,
+        input.style.badges.some(isFounder)?client.rpc('udtl_compass100',{op:'brief',payload:{}}):null,
+        input.style.badges.some(isGame)?client.rpc('udtl_play99',{op:'list',payload:{}}):null
       ]);
-      if(records?.error||snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
-      if(!canWear(input.style,snapshot.data.entries20,links,records?.data??{}))return response(200,{error:'locked'});
+      if(passport?.error||games?.error||passport?.data?.error||games?.data?.error||records?.error||snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
+      if(!canWear(input.style,snapshot.data.entries20,links,records?.data??{},Date.now(),{
+        serial:passport?.data?.serial,earned:games?.data?.earned,league:games?.data?.league
+      }))return response(200,{error:'locked'});
     }
     await ensureBucket();
     const {error}=await objects.upload(path,JSON.stringify(input.style),{

@@ -57,7 +57,9 @@ const {createStage}=require('../tools/staging.cjs');
   assert.equal(await a.locator('.big99').textContent(),points+' / 10');
   await tap('[data-op=rematch]');await ready('[data-guess=S]');await tap('[data-op=home]');
   await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);
-  await tap('.won[data-trophy="0"]');await ready('.award-stage canvas');await shot('medal');await tap('.award-dialog .dismiss');
+  await tap('.won[data-trophy="0"]');await ready('.award-stage canvas');await shot('medal');
+  await tap('[data-toggle-pin]:enabled');await ready('[data-toggle-pin][aria-pressed=true]:enabled');
+  await tap('.award-dialog .dismiss');
   await a.locator('.award-dialog').waitFor({state:'detached'});
   const retired='#drink99,[data-op=invite],[data-op=telegram],[data-vote],[data-op=taste],[data-op=leave],[data-alert99=tasting]';
   assert.deepEqual(await a.locator('.tabs99 button:visible').allTextContents(),['Угадай','Архив','Сезон']);
@@ -96,7 +98,7 @@ const {createStage}=require('../tools/staging.cjs');
   await tap('[data-season]');await ready('.award-stage canvas');await tap('.award-dialog .dismiss');
   await tap('.prefs99 summary');await ready('[data-alert99=finish]:enabled');await tap('[data-alert99=finish]');await ready('[data-alert99=finish][aria-checked=true]');
   assert.equal(await a.locator(retired).count(),0);
-  await tap('#back99');await ready('#games99-open');
+  await tap('#back99');await ready('#games99-open');await ready('[data-pin=lens99]');
   // An unsized SVG can squeeze the label without overflowing the button.
   const entry=await a.locator('#games99-open').evaluate(button=>{
    const [pad,text,arrow]=button.children;
