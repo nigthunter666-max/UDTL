@@ -74,12 +74,15 @@ const {createStage}=require('../tools/staging.cjs');
   await ready('.reveal99',p);
   assert.deepEqual(await p.locator('.reveal99 .tier').allTextContents(),['B','S']);
   await tap('[data-op=home]',p);await ready('[data-room]',p);
+  // Let the fixture finish warming photos before replacing its document.
+  // WebKit reports cancelled fetches as page errors during navigation.
+  await p.waitForLoadState('networkidle');
   await p.goto(legacy.replace('#','&old=1#')+'2');await p.locator('#launch').waitFor({state:'detached'});
   await ready('[data-room]',p);
   assert.match(await p.locator('#status99').innerText(),/Результат недоступен/);
   assert.equal(await p.locator(retired+',.reveal99').count(),0);
   assert.doesNotMatch(await p.locator('#play99').innerText(),/Незаконченная/);
-  await p.close();await a.bringToFront();
+  await p.waitForLoadState('networkidle');await p.close();await a.bringToFront();
   assert.deepEqual(await a.locator('.reveal99 .tier').allTextContents(),['S','B']);
   assert.equal(await a.locator('.axis99').count(),4);
   await tap('[data-op=share]');await ready('#tier-export a:visible');
