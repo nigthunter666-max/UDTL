@@ -97,8 +97,8 @@ export function start(api){
  const friend=()=>data?.people.find(p=>p.pair===pair);
  const serial=n=>String(n).padStart(5,'0');
  const first=n=>({...weeklyAward,name:'Основатель UDTL',goal:'Участник № '+serial(n)+' · До выхода версии 1.0',key:'founder',rank:3,number:n,earned:true,target:1,count:1});
- const prize=g=>({...weeklyAward,name:esc(g.label),key:'brand'+(g.idx%3),rank:[2,1,0][g.idx%3],
-  goal:'Оцени все напитки '+esc(g.label)+' из рейтинга UDTL.',count:g.done,target:g.rows.length,number:g.label,earned:g.done===g.rows.length});
+ const prize=g=>({name:esc(g.label),key:'brand',brand:g.label,
+  goal:'Оцени все напитки '+esc(g.label)+' из рейтинга UDTL.',count:g.done,target:g.rows.length,earned:g.done===g.rows.length});
  const medalRow=(a,copy,extra,op)=>'<button class="row100 medal100" data-do="'+op+'" aria-haspopup="dialog">'+awardImage(a)+
   '<span>'+copy+'<small>'+extra+'</small></span>'+chevron+'</button>';
  function founderView(){

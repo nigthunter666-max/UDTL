@@ -15,9 +15,6 @@
  // The three ranks share the photography medals' bronze, silver and gold dies.
  const devices=new Map([
   ['founder','#080e19','#233242','M-25 -22H25L19 34H-19Z M-17 -14L-12 26H12L17 -14Z M-15 4Q-4 -1 15 3L12 23H-12Z M-3 8L10 -39H33V-32H16L4 10Z'],
-  ['brand0','#0d3469','#22dcd7','M-30 -25Q-30 -33 -23 -33H23Q30 -33 30 -25V28Q30 36 22 36H-22Q-30 36 -30 28Z M-20 -21V-14H20V-21Z M-17 7L-4 22 18 0 12 -6 -4 10 -11 1Z'],
-  ['brand1','#43235a','#ef72ee','M-16 -40H16V-29H-16Z M-13 -24H13V-14Q28 -6 28 8V37H-28V8Q-28 -6 -13 -14Z M-18 6V22H18V6Z'],
-  ['brand2','#123d27','#57cf75','M-35 -20H35L25 37H-25Z M-24 -11L-21 1Q-9 -6 20 1L24 -11Z M-21 -31H-10L-7 -23H-18Z M0 -25L8 -42H30V-35H14L10 -25Z'],
   ['drinks','#12509d','#16bcff','M0 -43 13 -15 44 -12 21 10 27 41 0 25 -27 41 -21 10 -44 -12 -13 -15Z'],
   ['reviews','#a62c15','#ff9055','M-40 -15Q-40 -34 -19 -34H19Q40 -34 40 -15V6Q40 25 19 25H-4L-29 40 -24 25Q-40 24 -40 6Z M-24 -16V-8H24V-16Z M-24 2V10H8V2Z'],
   ['categories','#005a57','#21dfb6','M0 -45 10 -10 45 0 10 10 0 45 -10 10 -45 0 -10 -10Z M-5 -2 -1 4 5 2 1 -4Z'],
@@ -70,7 +67,8 @@
  function draw(canvas,goal,yaw=0,pitch=0,lx=0,ly=0){
   const [family,rank,number]=typeof goal==='string'?goal.split('/'):[];
   const device=devices.get(family);
-  const k=device?Number(rank):targets.indexOf(goal),c=canvas.getContext('2d');
+  const emblem=goal?.layers?goal:null;
+  const k=emblem?emblem.die:device?Number(rank):targets.indexOf(goal),c=canvas.getContext('2d');
   if(!c||!meshes[k])return;
   // R = Rx(pitch) Ry(yaw). Object coordinates are in hundredths of the radius.
   const a=cos(yaw),b=sin(yaw)*sin(pitch),d=cos(pitch),zx=sin(yaw),zy=-a*sin(pitch);
@@ -79,7 +77,7 @@
   const shine=clamp(sin(yaw*2)*.75+lx,-1.6,1.6),lift=clamp(sin(pitch)+ly,-1.2,1.2);
   const theta=-.92+shine*.95+lift*.48;
   const founding=family==='founder',carbon=['#040812','#1a2636','#7790ac','#0b111c','#36425b','#9db8d8','#0a1220'];
-  const colors=founding?carbon:palettes[k],mesh=meshes[k],rim=rims[k];
+  const colors=emblem?palettes[emblem.alloy]:founding?carbon:palettes[k],mesh=meshes[k],rim=rims[k];
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
   c.translate(canvas.width/2,canvas.height/2+(k===1?4*scale:0));c.scale(scale,scale);
   c.lineJoin=c.lineCap='round';
@@ -154,6 +152,13 @@
     [colors[0],colors[3],colors[4],colors[1],colors[2],colors[3]];
    face(rim,p);
    line(rim,'#241326ab',2);
+   if(emblem){
+    // Leave the central enamel clear. The colour band follows the actual die.
+    line(rim,emblem.base,9);
+    line(rim,emblem.accent,4.6);
+    line(rim,metal(['#fff9','#fff0','#0006','#fff9','#fff0']),4.6);
+    return
+   }
    if(founding){
     for(let i=0;i<64;i++){
      c.rotate(tau/64);c.fillStyle=i%4?'#a2badb77':'#ceebff';c.fillRect(-.72,81,1.44,i%4?4:7)
@@ -177,7 +182,52 @@
    })
   });
   const symbol=k>2?silver:colors;
-  if(founding){
+  if(emblem){
+   const {base,halo,accent,layers,name}=emblem;
+   const field=circle(76);
+   function center(){
+    if(k===1){c.translate(0,6);c.scale(.815,.815)}
+    else if(k===2)c.scale(.96,.96)
+   }
+   plane(depth+.2,()=>{
+    center();
+    fill(field,fillStops(c.createRadialGradient(shine*30,-24+lift*35,1,0,0,86),[halo,base,'#070814']));
+    line(field,circular(colors),3.6);
+    line(circle(72),accent+'85',.95);
+    // Hand-set minute marks are only visible in the full-size viewer.
+    if(canvas.width>180)for(let i=0;i<48;i++){
+     c.rotate(tau/48);c.fillStyle=i%4?'#ffffff52':accent;
+     c.fillRect(-.9,65,1.8,i%4?1.5:4.7)
+    }
+   });
+   if(side>0){
+    // Enamel inlays sit on one projecting metal silhouette. Each layer
+    // has its own depth and the reflection tracks the viewer's light.
+    const setup=()=>{center();c.scale(1.055,1.055)};
+    for(const [i,layer] of layers.entries()){
+     const {color,shape}=layer;
+     if(!i)emboss(shape,depth+.35,3.8,colors,57,setup,false);
+     plane(depth+4.25+.4*i,()=>{
+      setup();
+      fill(shape,color);
+      fill(shape,metal(['#ffffff70','#fff0','#0001','#05032045'],54,theta+pi));
+      if(!i){
+       line(shape,metal(colors,62,theta+pi),1.9);
+       line(shape,'#ffffff90',.7)
+      }
+     })
+    }
+   }else{
+    plane(depth+1.5,()=>{
+     center();c.textAlign='center';c.textBaseline='middle';
+     c.font='900 24px system-ui, sans-serif';
+     c.fillStyle='#050818';c.fillText(name,1,-1,118);
+     c.fillStyle=metal(['#fff',accent,'#fff'],64);c.fillText(name,0,-3,118);
+     c.font='bold 11px system-ui, sans-serif';c.fillStyle='#f8fcff';c.fillText('U D T L',0,24);
+     c.fillStyle=accent;c.rotate(pi/4);c.fillRect(-27,-27,6,6)
+    })
+   }
+  }else if(founding){
    plane(9,()=>{
     fill(circle(60),metal(['#0b111d','#242c38','#091525','#0b0f17'],60,theta));
     const iridescent=metal(['#4afaff','#a394ff','#ff9ff1','#fff7a4','#56ffcf','#72aaff'],51,theta+shine*.62);
@@ -214,11 +264,6 @@
    plane(9,()=>{
     if(k===1)c.translate(0,5);
     c.textAlign='center';c.textBaseline='middle';
-    if(family?.startsWith('brand')){
-     c.font='900 24px system-ui, sans-serif';c.fillStyle='#18121d';c.fillText(number,0,0,113);
-     c.fillStyle=symbol[2];c.fillText(number,0,-2,113);
-     c.fillStyle='#23192c';c.font='bold 11px system-ui, sans-serif';c.fillText('U D T L',0,26);return
-    }
     c.font='900 57px system-ui, sans-serif';c.fillStyle='#1009149c';c.fillText(String(number||goal),1,0);
     c.fillStyle=k>2?'#e7e6fb':symbol[2];c.fillText(String(number||goal),0,-2);
     c.font='bold 12px system-ui, sans-serif';c.fillStyle=k>2?'#fff':'#20120c';c.fillText('U D T L',0,32)
