@@ -99,6 +99,11 @@ async function check(browser,width){
  await tab(1);await expanded('Тир-листы');
  await tab(2);await expanded('Добавить оценку');
  await tab(3);await expanded('Профиль');
+ const menu=p.locator('main .profile-rows').first().locator('button');
+ assert.deepEqual(await menu.evaluateAll(items=>items.map(el=>el.id)),
+  ['pass-entry100','open-insights','club110','games99-open']);
+ assert(await menu.evaluateAll(items=>items.every(el=>el.offsetHeight>=44&&el.scrollWidth<=el.clientWidth+1)));
+ assert(await p.locator('.shortcut-top').evaluateAll(nodes=>new Set(nodes.map(el=>el.offsetTop)).size===1));
  assert.equal(await p.textContent('#buildTag'),'Версия '+await p.getAttribute('meta[name=udtl-version]','content'));
  await scroll(1000);await settled(true);
  await tab(0);await expanded('Рейтинг');

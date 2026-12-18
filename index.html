@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.3.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.3.1"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.3.0">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.3.1">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -324,9 +324,8 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   .section-bar::before{
    /* Keep the title legible even when the compositor skips blur. */
-   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--sky) 60%,transparent) 38% 62%,transparent),
-    color-mix(in srgb,var(--sky) 68%,transparent);
-   -webkit-backdrop-filter:saturate(155%) blur(18px);backdrop-filter:saturate(155%) blur(18px)
+   background:color-mix(in srgb,var(--sky) 94%,transparent);
+   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)
   }
  }
  @media(prefers-reduced-motion:no-preference){
@@ -359,7 +358,7 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 .catalog-search :focus-visible,#tiers button:focus-visible,#matches button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #tiers{display:grid;grid-template-columns:1.55fr repeat(6,1fr);gap:clamp(3px,1vw,8px);margin:12px 0}
 #tiers button{min-height:44px;padding:4px 0;position:relative;border-radius:14px;border:1px solid var(--line);font-size:16px}
-#tiers button:not(:first-child):not([aria-pressed=true])::after{content:'';position:absolute;left:32%;right:32%;bottom:4px;height:4px;border-radius:4px;background:var(--tone)}
+#tiers button:not(:first-child)::after{content:'';position:absolute;left:32%;right:32%;bottom:4px;height:4px;border-radius:4px;background:var(--tone)}
 #tiers button[aria-pressed=true]{color:#172e47;background:var(--tone);border-color:transparent;box-shadow:inset 0 0 0 2px #142c4740}
 #tiers button:first-child[aria-pressed=true]{background:#086cc6;color:white}
 .results-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px;min-height:44px}
@@ -686,7 +685,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .album{
  display:flex;align-items:center;justify-content:center;isolation:isolate;
  background:linear-gradient(145deg,#65e3f936,transparent),var(--ice);
- border-radius:16px;overflow:hidden;height:clamp(100px,28vw,142px)
+ border-radius:16px;overflow:hidden;height:clamp(88px,24vw,128px)
 }
 .collection:nth-child(4n+2) .album{background:linear-gradient(140deg,#ffc39150,#ff9bb52b),var(--sky)}
 .collection:nth-child(4n+3) .album{background:linear-gradient(135deg,#d0b1ff4f,#aa90ff33),var(--sky)}
@@ -757,10 +756,10 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .tile-data span,.category-data span{position:relative}
 .tile-data span:before,.category-data span:before{content:"·";position:absolute;right:100%;width:var(--separator,16px);text-align:center}
 .tile>svg{width:15px;height:15px;color:var(--dim)}
-.tier-gap{display:grid;grid-template-rows:1fr;overflow:hidden;margin-bottom:12px}
+.tier-gap{display:grid;grid-template-rows:1fr;overflow:hidden;margin-bottom:8px}
 .tier-row.vacant{align-self:start;align-items:center;gap:14px;margin:0;min-height:0;background:none;color:var(--dim)}
-.vacant .letter{background:color-mix(in srgb,var(--tone) 28%,var(--paper));color:var(--ink);font-size:1.125rem;padding:9px 0;width:var(--rail);border-radius:13px}
-.vacant small{font-size:.875rem}
+.vacant .letter{line-height:1;background:color-mix(in srgb,var(--tone) 28%,var(--paper));color:var(--ink);font-size:1.125rem;padding:7px 0;width:var(--rail);border-radius:12px}
+.vacant small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .vacant:after{content:"";flex:1;margin-right:8px;border-top:1px dashed color-mix(in srgb,var(--dim) 32%,transparent)}
 .filled-only .tier-gap{grid-template-rows:0fr;margin:0;visibility:hidden;opacity:0}
 @media(prefers-reduced-motion:no-preference){
@@ -1029,8 +1028,8 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #cover-list{display:grid;gap:14px;margin-bottom:14px}
 #cover-list :is(strong,small){overflow-wrap:anywhere}
 #cover-list .line button{min-width:0;padding-inline:5px;white-space:normal}
-.scan-help{margin-top:14px;padding:0 16px}
-.scan-help>div{display:flex;align-items:flex-start;gap:12px;padding:14px 0}
+.scan-help{margin-top:8px;padding:0 6px}
+.scan-help>div{display:flex;align-items:flex-start;gap:12px;padding:12px 0}
 .scan-help>div+div{border-top:1px solid var(--line)}
 .scan-help svg{width:36px;height:36px;flex:none;color:var(--blue);background:var(--sky);padding:7px;border-radius:11px}
 .scan-help p{font-size:.875rem;line-height:1.42;margin:0;color:var(--dim)}
@@ -2154,7 +2153,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .rank-head h1{margin:0;white-space:nowrap}
 .rank-head .scope{padding:3px;margin:0;max-width:174px;width:50%;border-radius:16px}
 .rank-head .scope button{padding:6px;min-height:36px;font-size:14px;border-radius:13px}
-.scope.rank-views{max-width:none;gap:3px}
+.scope.rank-views{max-width:none;gap:3px;margin-bottom:10px}
 .rank-views button{flex:1 1 0;padding-inline:1px;font-size:clamp(13px,3.8vw,15px)}
 
 .sort-drinks{margin:0;position:relative;color:var(--blue);min-width:0}
@@ -2296,7 +2295,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .feed-person>svg{color:var(--dim);width:15px}
 .feed-card .feed-rating{padding:0 13px 13px}
 .feed-product{padding:10px;background:var(--sky);border-radius:16px;gap:11px;font-size:16px}
-.feed-product .thumb{width:54px;height:63px;flex:none;background:var(--paper)}
+.feed-product .thumb{width:48px;height:58px;flex:none;background:var(--paper)}
 .feed-product .rank{flex:none}
 .feed-review{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:12px 4px 0;font-weight:450;font-size:16px;line-height:1.4;white-space:pre-wrap}
 .feed-card .votes{margin:0 14px;padding:3px 0 5px;border-top:1px solid var(--line);min-height:53px}
@@ -2535,8 +2534,8 @@ a{text-underline-offset:.18em;text-decoration-thickness:from-font}
 #shell .review.post-body>p{font-size:clamp(1.0625rem,4.5vw,1.1875rem);line-height:1.5;font-weight:470}
 #shell :is(.product-card h2,.feed-product .grow,.leader strong,.mine-row .grow,.collection-title){text-wrap:pretty;line-height:1.32}
 #shell .feed-review{font-size:var(--text-copy);line-height:1.5}
-.feed-card .feed-product{border-radius:15px;background:light-dark(#f0f6ff,#0f2034);box-shadow:inset 0 0 0 1px var(--panel-edge);padding:11px}
-.feed-card .feed-person{padding-block:15px 12px}
+.feed-card .feed-product{background:transparent;padding:0;gap:12px}
+.feed-card .feed-person{padding-block:12px 10px}
 .feed-person .person-avatar{border-radius:50%}
 .feed-product .thumb,.leader .thumb,.mine-row .thumb{border-radius:12px;box-shadow:0 2px 4px #0e23410a}
 .feed-card .votes{border-color:var(--line)}
@@ -2555,7 +2554,7 @@ a{text-underline-offset:.18em;text-decoration-thickness:from-font}
 }
 #shell .rank-views button[aria-pressed=true]{color:white}
 #shell .rank-views button[aria-pressed=true]:focus-visible{outline-color:white}
-#shell :is(.rank-head,.look-heading,.scan-heading){margin-bottom:15px}
+#shell :is(.rank-head,.look-heading,.scan-heading){margin-bottom:10px}
 #shell .rank-head .scope{background:light-dark(#d5e5f6ad,#08192b99);padding:3px}
 #shell .rank-head .scope button{min-height:37px}
 #shell nav{
@@ -2572,7 +2571,7 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
  display:flex;align-items:center;text-align:left;position:relative;isolation:isolate;overflow:hidden;padding:0 14px 0 clamp(16px,5vw,23px);gap:6px;
  min-height:88px;border-radius:21px;border:1px solid var(--panel-edge);background:var(--paper);box-shadow:var(--panel-shadow)
 }
-.category-row .grow{padding-block:15px;line-height:1.24;font-size:clamp(1.0625rem,4.75vw,1.1875rem);letter-spacing:-.016em;font-weight:730;text-wrap:balance}
+.category-row .grow{padding-block:11px;line-height:1.24;font-size:clamp(1.0625rem,4.75vw,1.1875rem);letter-spacing:-.016em;font-weight:730;text-wrap:balance}
 .category-data small{font:inherit;line-height:inherit}
 .category-still{display:block;flex:none;width:clamp(76px,25vw,110px);height:84px;background:transparent center / contain no-repeat}
 .category-still::before{
@@ -2614,9 +2613,9 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
  border-color:#589efb59;box-shadow:inset 0 1px #ffffff38,0 6px 15px #114cae26
 }
 .scan-start.ocean::before,.scan-start.ocean::after{display:none}
-.scan-start .scan-art{width:min(80%,244px);filter:drop-shadow(0 6px 14px #07247563)}
+.scan-start .scan-art{width:min(68%,210px)}
 .scan-start h2{line-height:1.2;letter-spacing:-.018em}
-.scan-start p{font-size:var(--text-label);color:#e1eeff;line-height:1.47;max-width:38ch;text-wrap:balance}
+.scan-start p{margin-bottom:16px;font-size:var(--text-label);color:#e1eeff;line-height:1.47;max-width:38ch;text-wrap:balance}
 .scan-start .scan-button{color:#094eae;box-shadow:0 3px 8px #081c4d29}
 @media(max-height:740px){
  .scan-start.ocean{padding-block:14px}
@@ -2633,13 +2632,11 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
 /* A quiet frame around the user's own choice of avatar and theme. */
 main>.account{--wash:30%;--filament:.43}
 :where([data-theme=dark]) main>.account{--wash:38%;--filament:.55}
-main>.account .stats{border-top:0;padding:12px 0;margin:16px -6px -6px;background:light-dark(#e4effb83,#08182b66);border-radius:15px}
+main>.account .stats{border-top:0;padding:10px 0;margin:12px -6px -6px;background:light-dark(#e4effb83,#08182b66);border-radius:15px}
 main>.account .stats span+span{border-color:light-dark(#d5e4f6,#334c66)}
 main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .shortcuts button{border-radius:18px}
-.shortcuts button:nth-child(1){background:linear-gradient(155deg,#fa477711,transparent 70%),var(--paper)}
-.shortcuts button:nth-child(2){background:linear-gradient(155deg,#9158ff14,transparent 70%),var(--paper)}
-.shortcuts button:nth-child(3){background:linear-gradient(155deg,#418eff14,transparent 70%),var(--paper)}
+
 .look-heading>button:not(.back){box-shadow:inset 0 0 0 1px var(--panel-edge)}
 .level-card .level-row{background:radial-gradient(ellipse 75% 180% at 0% 50%,light-dark(#d9eeff,#193d62),transparent)}
 .level-card .level-link{min-height:45px;border-color:var(--line)}
@@ -2674,10 +2671,10 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 }
 /* Rating overview: keep the artwork, make the first place legible. */
 #shell main .ocean.first :is(button.primary,#send.primary):not(:disabled){background:#fff;color:#0c539f}
-.ranking-context{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;font-weight:680}
+.ranking-context{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;font-weight:680}
 .ranking-context .scope{width:50%;max-width:210px;margin:0}
 .ranking-context .scope button{padding-inline:3px}
-.ranking-note{font-size:.875rem;color:var(--dim);margin:10px 0 0}
+.ranking-note{font-size:.875rem;color:var(--dim);margin:0 0 8px}
 .category-row .grow{min-width:0;overflow-wrap:anywhere}
 .category-best{display:flex;align-items:center;gap:6px;min-width:0;margin-top:8px;font-size:.875rem;letter-spacing:0;font-weight:620}
 .category-best b{display:grid;place-items:center;flex:none;border-radius:50%;width:19px;height:19px;background:#ffe497;color:#724200;font-size:12px}
@@ -2819,8 +2816,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 }
 /* Rating and personal results */
 .category-index .category-still:before{
- background:linear-gradient(108deg,transparent 35%,color-mix(in srgb,var(--hue) 23%,transparent));
- box-shadow:inset 4px 0 color-mix(in srgb,var(--hue) 80%,var(--ink))
+ background:linear-gradient(108deg,transparent 35%,color-mix(in srgb,var(--hue) 18%,transparent))
 }
 :where([data-theme=dark]) #shell :is(.category-row,.drink,.portrait,.periods-card,.picks,.leaders,.insight-link){
  background:linear-gradient(155deg,#1d3550,#122338 86%);border-color:#304b66;box-shadow:0 6px 16px #020e1e30
@@ -3414,7 +3410,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #layout100 svg,.short100 svg,.guide100 svg{width:23px;height:23px}
 #home100,#book100{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:0 0 16px}
 #home100 #home-picks{margin:0;min-width:0}
-#home100{container-type:inline-size}
+#home100{container-type:inline-size;gap:8px;margin-bottom:9px}
 @container (min-width:660px){
  #home100 .banner100{display:flex}
  #shell #home100 .banner100 .pass100{flex:1.04 1 0;min-width:0}
@@ -3424,23 +3420,23 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #home100 .choice-rail{margin-inline:0;padding-bottom:3px;scrollbar-width:none}
 @media(prefers-reduced-motion:no-preference){#home100 .choice-rail{scroll-snap-type:x mandatory}}
 #shell #home100 #open-picks{padding:0;min-height:44px;background:transparent}
-#home100 .choice{grid-template-columns:52px minmax(0,1fr);gap:10px}
-#home100 .choice .thumb{width:52px;height:68px}
+#home100 .choice{grid-template-columns:43px minmax(0,1fr);gap:10px}
+#home100 .choice .thumb{width:43px;height:54px}
 #home100 .choice small{font-weight:550}
 #home100 .choice b{font-size:16px}
 #shell .guide100{color:var(--blue);display:flex;align-items:center;justify-content:space-between;font-size:16px;min-height:46px;background:var(--ice)}
 .banner100,.license100{border-radius:23px;position:relative;overflow:hidden;color:white;isolation:isolate;
  background:radial-gradient(ellipse at 87% 22%,#137194ba,transparent 58%),linear-gradient(124deg,#122b70,#16458f 50%,#082955)}
 #shell .banner100 button{color:white;display:flex;align-items:center;background:transparent;border-radius:0;text-align:left;gap:8px;line-height:1.24}
-#shell .banner100 .pass100{position:relative;justify-content:space-between;padding:14px 15px 13px 19px;isolation:isolate}
+#shell .banner100 .pass100{position:relative;justify-content:space-between;padding:11px 15px 10px 17px;isolation:isolate}
 .weave100{position:absolute;inset:0;width:100%;height:100%;color:#70edff;opacity:.22;pointer-events:none;z-index:-1}
 .pass100>span{display:grid;gap:4px;min-width:0}
 .pass100 small,.pass100 span span{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:650;color:#cff7ff}
 .pass100 small svg{width:14px;height:14px}
 .pass100 b{font-size:23px;letter-spacing:-.6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;min-width:0}
-.pass100 .compass100{width:29%;max-width:106px;flex:none}
+.pass100 .compass100{width:24%;max-width:86px;flex:none}
 .pass100 span span{color:white;font-weight:560}
-#shell .banner100 .day100{margin:0;padding:12px 0 14px;background:#051b4155;gap:0;align-items:stretch}
+#shell .banner100 .day100{margin:0;padding:9px 0 10px;background:#051b4155;gap:0;align-items:stretch}
 .day100>span{display:grid;gap:3px;padding:0 6px;flex:1;align-content:center;justify-content:center;text-align:center;color:#c2e9ff;font-size:13px;font-weight:530;min-width:0}
 .day100>span+span{border-left:1px solid #e8ffff45}
 .day100 b{font-size:16px;font-weight:760;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
@@ -3783,6 +3779,78 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .tools120 button:active:not(:focus-visible){transform:scale(.97)}
 }
 
+/* Related profile actions share a single surface and one alignment grid. */
+.profile-rows{padding:1px 14px;margin:12px 0}
+#shell .profile-rows>button,#shell .profile-rows>#games99-open{
+ display:flex;align-items:center;text-align:left;gap:12px;min-height:54px;margin:0;padding:10px 0;
+ background:transparent;box-shadow:none;border:0;border-radius:0;color:var(--ink);font-size:1rem;line-height:1.28
+}
+#shell .profile-rows>button+button,#shell .profile-rows>#games99-open{border-top:1px solid var(--line)}
+#shell .profile-rows>button>span{font-size:inherit;font-weight:690;overflow-wrap:anywhere;min-width:0}
+#shell .profile-rows>button small{margin-top:3px;line-height:1.3;font-size:.875rem;font-weight:500;text-wrap:pretty}
+#shell .profile-rows>button>svg:first-child{width:37px;height:37px;padding:7px;background:var(--ice);color:var(--blue);border-radius:12px}
+#shell .profile-rows>button>svg:last-child{width:17px;height:17px;color:var(--dim)}
+#shell .profile-rows>button:focus-visible{outline-offset:2px;border-radius:10px}
+#shell .shortcuts{gap:0;padding-block:10px;margin-top:12px}
+#shell .shortcuts button{background:transparent;justify-content:flex-start;text-align:center;align-items:center;gap:5px;padding:2px 6px;border-radius:0}
+#shell .shortcuts button+button{border-inline-start:1px solid var(--line)}
+.shortcut-top{justify-content:center;gap:7px}
+.shortcuts .list-icon{width:25px;height:25px;background:none}
+@media(max-width:300px){
+ #shell .shortcuts button+button{border:0;border-top:1px solid var(--line)}
+ #shell .shortcuts button{justify-content:space-between;padding:8px 12px}
+ #shell .shortcuts .shortcut-top{width:auto}
+}
+@container (min-width:340px){
+ #shell .short100 button{flex-direction:row;gap:5px;min-height:46px;font-size:.875rem}
+ #shell .short100 svg{width:20px;height:20px;flex:none}
+ #shell .short100 i{left:auto;right:2px;top:-3px}
+}
+#shell .short100 button{line-height:1.3;overflow-wrap:anywhere}
+#shell .catalog-search select{appearance:none;padding-right:36px;background:var(--paper);color:var(--ink)}
+.catalog-search{position:relative}
+.catalog-search:after{content:"";position:absolute;right:17px;bottom:21px;width:7px;height:7px;transform:rotate(45deg);border:solid var(--dim);border-width:0 2px 2px 0;pointer-events:none}
+#shell .catalog-search select:focus{border-color:var(--blue)}
+#shell .leader{padding-block:10px}
+#shell .feed-review{margin:9px 0 0}
+#shell .feed-list .feed-card{margin-bottom:10px}
+#shell .feed-card .votes{min-height:48px;padding-block:1px 3px}
+#shell .scan-help strong{margin-bottom:3px}
+#shell .scan-help svg{background:none;padding:5px}
+@media(prefers-reduced-motion:no-preference){
+ /* One short entrance on the live page. Snapshots used for swipes stay still. */
+ body>#shell>main #home100 .plot100{animation:taste-shape 280ms cubic-bezier(.22,.74,.24,1)}
+ body>#shell>main .drink-grades .distribution{transform-origin:left center;animation:goal-fill 240ms cubic-bezier(.22,.74,.24,1)}
+ body>#shell>main :is(.day100,.level-card,.xp-goal) .meter i{animation:goal-fill 260ms cubic-bezier(.22,.74,.24,1)}
+ body>#shell>main .board-heading .category-still{animation:board-art 230ms cubic-bezier(.2,.72,.24,1)}
+ body>#shell>main .short100 i{animation:notice-in 180ms ease-out}
+ main :is(.profile-rows,.short100)>button>svg:first-child,
+ main .shortcut-top .list-icon,main .podium,main .feed-product .thumb,main .scan-heading svg,
+ main .tools120 button svg,main .tile .tile-photo,main .leader .thumb,main .album .mini{
+  transition:transform 180ms cubic-bezier(.2,.72,.24,1)
+ }
+ main :is(.profile-rows,.short100)>button:active>svg:first-child,
+ main .shortcuts button:active .list-icon,main .scan-heading button:active svg,
+ main .tools120 button:active svg{transform:scale(.88);transition-duration:85ms}
+ main .category-row:active .podium,main button:active .feed-product .thumb,
+ main .leader:active .thumb,main .tile:active .tile-photo{transform:scale(.94);transition-duration:90ms}
+ main .collection:active .mini{transform:rotate(0) scale(.96);transition-duration:100ms}
+ main .profile-rows>button>svg:last-child{transition:transform 155ms ease-out}
+ main .profile-rows>button:active>svg:last-child{transform:translateX(3px)}
+ main .catalog-search select{transition:border-color 150ms ease-out}
+ main #tiers button:after{transition:transform 160ms ease-out}
+ main #tiers button[aria-pressed=true]:after{transform:scaleY(0)}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ main .category-row:hover:not(:active) .podium{transform:translateY(-2px)}
+ main .profile-rows>button:hover>svg:last-child{transform:translateX(3px)}
+ main .collection:hover:not(:active) .mini:first-child:not(:only-child){transform:translate(-5%,1%) rotate(-16deg)}
+ main .collection:hover:not(:active) .mini:last-child:nth-child(2){transform:translate(5%,1%) rotate(13deg)}
+}
+@keyframes board-art{from{transform:translateY(5px) scale(.95);opacity:.5}to{transform:none;opacity:1}}
+@keyframes taste-shape{from{transform:scale(.72);opacity:.2}to{transform:scale(1);opacity:1}}
+@keyframes goal-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes notice-in{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
 </style><body>
 <main id="box"><div class="crest"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg></div><b>UDTL</b><h1>Тир-листы напитков</h1><p>Отсканируй код напитка и поставь оценку от F до S. Если хочешь, добавь отзыв.</p><div id="telegram-widget" hidden></div><p role="status" id="status">Проверяем доступ…</p><button type="button" id="retry-start" hidden>Повторить загрузку</button><button hidden id="exit">Сменить аккаунт</button><small>Войди через Telegram, чтобы увидеть общий рейтинг.</small></main>
 <style>
@@ -4563,7 +4631,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.3.0')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.3.1')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -5312,9 +5380,9 @@ const loader=new IntersectionObserver(rows=>{
  }
  drainPhotos()
 },{root:main,rootMargin:'180px 0px'});
-function loadImages(){
+function loadImages(root=main){
  loader.disconnect();waitingPhotos.clear();
- main.querySelectorAll('img[data-photo]').forEach(x=>{
+ root.querySelectorAll('img[data-photo]').forEach(x=>{
   const data=photos.get(x.dataset.photo);
   if(data&&!x.hasAttribute('src'))displayPhoto(x,data);
   else if(!data&&!x.hasAttribute('src')&&!x.alt&&x.matches('.drink-main .cover img,.product-card .cover img')){
@@ -6648,7 +6716,7 @@ function drinkMarkup(){
    '<p>В каждой категории свой рейтинг. По баллам выше напиток с лучшей средней оценкой. По популярности выше тот, который оценило больше людей.</p>'+
    'Учитывается последняя оценка каждого участника. При равном результате напитки делят место.</details>'
  }
- return rankHeader(sorter)+'<p class="ranking-note">Общий рейтинг · учитываются оценки всех участников</p><div class="motion-window"><div class="rank-stream">'+content+'</div></div>'
+ return rankHeader(sorter)+'<p class="ranking-note">По оценкам всех участников</p><div class="motion-window"><div class="rank-stream">'+content+'</div></div>'
 }
 function drinkRanking(){
  if(all.length<=1||!all.some(c=>c.name===drinkCategory))drinkCategory='';
@@ -6977,7 +7045,7 @@ function categoryStill(name){
 const insightsMark=glyph('M4 20V12M10 20V4M16 20V9M22 20V15');
 function insightLink(){
  return '<button class="insight-link surface" id="open-insights">'+insightsMark+
-  '<span>Мой вкус<small>Статистика, подборка и тир-лист</small></span>'+chevron+'</button>'
+  '<span>Мой вкус<small>Статистика и тир-лист</small></span>'+chevron+'</button>'
 }
 function bindInsights(tab,from=null){
  const open=$('open-insights');
@@ -7735,6 +7803,18 @@ function showCategories(){
  })
 }
 const filters={query:'',category:'',tier:''};
+// Normalize each drink once while typing. A catalogue refresh creates new
+// drink objects. A moderation decision can replace the aliases independently.
+const matchForms=new WeakMap();
+function searchForms(d){
+ let cached=matchForms.get(d);
+ if(cached?.version!==decisionVersion){
+  const forms=catalogueNames(d.cat,d.id).map(form=>({form,latin:suggestionSpelling(form)}));
+  cached={version:decisionVersion,forms};
+  matchForms.set(d,cached)
+ }
+ return cached.forms
+}
 function renderMatches(animate=true,find=$){
  const query=key(searchShortcuts(filters.query)),hasQuery=!!filters.query.trim(),latin=suggestionSpelling(query);
  const active=hasQuery||!!filters.category||!!filters.tier;
@@ -7746,7 +7826,7 @@ function renderMatches(animate=true,find=$){
  for(const button of find('tiers').children)button.setAttribute('aria-pressed',String(button.dataset.tier===filters.tier));
  const matches=fuzzy=>!active?[]:all.filter(c=>!filters.category||filters.category===c.name)
   .flatMap(c=>c.items.filter(d=>(!filters.tier||filters.tier===d.tier)&&(!hasQuery||(query&&
-   catalogueNames(c.name,d.id).some(form=>fuzzy?nearLabel(latin,suggestionSpelling(form)):form.includes(query)||(latin.length>=3&&suggestionSpelling(form).includes(latin)))))));
+   searchForms(d).some(({form,latin:alias})=>fuzzy?nearLabel(latin,alias):form.includes(query)||(latin.length>=3&&alias.includes(latin)))))));
  let matched=matches(false);
  const corrected=hasQuery&&!matched.length&&/^[a-z]{5,32}$/.test(latin);
  if(corrected)matched=matches(true);
@@ -7763,7 +7843,9 @@ function renderMatches(animate=true,find=$){
   button.onclick=()=>browseDrinks(filters.query);
   if(matched.length)find('matches').prepend(button);else find('matches').append(button)
  }
- loadImages();
+ // show() already observed the initial grid. Only observe the visible list
+ // after a filter change, including when restoring a search on return.
+ if(animate||active)loadImages(find(active?'matches':'catalog-default'));
  if(animate&&(!filters.query||switching||find('query')!==document.activeElement))
   reveal($(active?'matches':'catalog-default'),6,180)
 }
@@ -8329,9 +8411,10 @@ const rejectReasons={
 };
 function moderationMarkup(){
  if(me==='preview')return '';
- const personal=typeof state.coverOwner==='boolean'?'<button class="surface insight-link" type="button" id="photo-notices">'+bellIcon+
+ const personal=typeof state.coverOwner==='boolean'?'<div class="profile-rows surface" role="group" aria-label="Уведомления и фото">'+
+   '<button class="insight-link" type="button" id="photo-notices">'+bellIcon+
    '<span>Уведомления<small role="status">Проверяем события…</small></span><b hidden></b>'+chevron+'</button>'+
-   '<button class="surface insight-link" id="need-photos">'+cameraIcon+'<span>Напитки без фото<small>Добавить снимок · +50 XP</small></span>'+chevron+'</button>':'';
+   '<button class="insight-link" id="need-photos">'+cameraIcon+'<span>Напитки без фото<small>Добавить снимок · +50 XP</small></span>'+chevron+'</button></div>':'';
  if(state.mod!==true)return personal;
  const owner=state.coverOwner===true;
  const row=(id,icon,label,key)=>'<button type="button" class="mod-row" id="'+id+'">'+icon+
@@ -9890,9 +9973,9 @@ function bindLists(cat,id){
 const archiveRows=()=>Array.isArray(state.archive)?state.archive.filter(a=>a&&typeof a==='object'):[];
 function shortcuts(rows){
  const count=rows.current.length;
- return '<div class="shortcuts" role="group" aria-label="Мои списки и история">'+Object.keys(sections).map(k=>{
+ return '<div class="shortcuts surface" role="group" aria-label="Мои списки и история">'+Object.keys(sections).map(k=>{
   const label=k==='history'?'История':sections[k].title,n=k==='history'?count:rows[k].length;
-  return '<button class="surface" data-library="'+k+'" aria-label="'+sections[k].title+', '+n+'">'+
+  return '<button data-library="'+k+'" aria-label="'+sections[k].title+', '+n+'">'+
    '<span class="shortcut-top"><span class="list-icon">'+sections[k].icon+'</span><b>'+n+'</b></span>'+label+'</button>'
  }).join('')+'</div>'
 }
@@ -14151,16 +14234,17 @@ function profileMarkup(lists=libraryRows(),progress,drink){
     '<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>'+
   '</button></div>'+
   identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists),drink)+
-  (me==='preview'?'':'<button class="pass-entry100 surface" id="pass-entry100">'+glyph(marks100.passport)+
-   '<span>Паспорт вкуса<small>Твой вкус, коллекции и друзья</small></span>'+chevron+'</button>'+
-   '<button class="pass-entry100 surface" id="club110">'+glyph(marks100.collections)+
-   '<span>Коллекционер<small>Рейтинг, уведомления и сияние профиля</small></span>'+chevron+'</button>'+
-   '<button id="games99-open" class="surface">'+glyph('M5 6h14a3 3 0 0 1 3 3v7q0 5-6 0H8q-6 5-6 0V9a3 3 0 0 1 3-3ZM8 9v4m-2-2h4m5 1h.1M18 10h.1')+
-   '<span>Игры с друзьями<small>Угадай вкус и следи за сезоном дуэлей</small></span>'+chevron+'</button>'+
+  (me==='preview'?'':'<div class="profile-rows surface" role="group" aria-label="Разделы профиля">'+
+   '<button class="pass-entry100" id="pass-entry100">'+glyph(marks100.passport)+
+   '<span>Паспорт вкуса<small>Коллекции и друзья</small></span>'+chevron+'</button>'+insightLink()+
+   '<button class="pass-entry100" id="club110">'+glyph(marks100.collections)+
+   '<span>Коллекционер<small>Рейтинг и награды</small></span>'+chevron+'</button>'+
+   '<button id="games99-open">'+glyph('M5 6h14a3 3 0 0 1 3 3v7q0 5-6 0H8q-6 5-6 0V9a3 3 0 0 1 3-3ZM8 9v4m-2-2h4m5 1h.1M18 10h.1')+
+   '<span>Игры с друзьями<small>Угадай вкус и дуэли</small></span>'+chevron+'</button></div>'+
    '<section class="surface records98" aria-label="Личная статистика" aria-busy="true"><p role="status">Загружаем рекорды…</p></section>')+
   (appData.welcome?.setting()||'')+
-  insightLink()+moderationMarkup()+'<section id="friends-area"></section>' +
-  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.3.0</small></div>'+
+  (me==='preview'?insightLink():'')+moderationMarkup()+'<section id="friends-area"></section>' +
+  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.3.1</small></div>'+
   '<button class="back" id="out">Выйти из аккаунта</button>'
 }
 function setRequestCount(button,data){
@@ -14992,16 +15076,16 @@ function addMarkup(){
     <path d="M51 75H189" stroke="#e1fff9" stroke-width="1.5"/>
    </g>
   </svg>`+
-  '<h2>Что пробуешь сегодня?</h2><p>Сканируй код, выбирай тир'+(requiresTaste(state)?' и оценивай вкус':'')+'. Текст отзыва по желанию.</p>'+
+  '<h2>Что пробуешь сегодня?</h2><p>Выбери тир'+(requiresTaste(state)?' и оцени вкус':'')+'. Отзыв по желанию.</p>'+
   scanButton('Сканировать код')+'<button type="button" class="scan-toggle"></button></section>'+
   (me==='preview'||location.protocol==='file:'?'':'<div class="catalogue-actions"><button id="browse-drinks" aria-label="Найти в каталоге">'+searchMark+
    '<span class="grow">Найти в каталоге<small>По названию или коду</small></span>'+categoryStill('Газированные напитки')+categoryStill('Какао')+chevron+'</button>'+
    '<button id="my-requests"'+(submitted.length?'':' hidden')+'>Мои заявки</button></div>')+
   recentScans()+
-  '<section class="surface scan-help" aria-label="Какой код подойдёт?">'+
-  '<div>'+barsIcon+'<p><strong>Штрихкод</strong>Покажи камере все полоски и цифры или выбери фото кода.</p></div>'+
+  '<section class="scan-help" aria-label="Какой код подойдёт?">'+
+  '<div>'+barsIcon+'<p><strong>Штрихкод</strong>Покажи код целиком или выбери фото.</p></div>'+
   '<div>'+glyph('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7 0h3m4-7h.01')+
-   '<p><strong>QR и Data Matrix</strong>Если код ведёт на сайт, найди на упаковке штрихкод с цифрами.</p></div></section>'
+   '<p><strong>QR и Data Matrix</strong>Открылся сайт? Используй штрихкод с цифрами.</p></div></section>'
 }
 // The mascot only appears in the rating editor. Warm it on the routes leading there.
 let mascotWarmed=false;

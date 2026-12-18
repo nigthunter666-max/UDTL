@@ -32,6 +32,22 @@ async function check(browser,width){
   await settle();
   assert.ok(await p.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  };
+ // Sample artwork synchronously and interrupt it by changing the OS preference.
+ const openBoard=()=>p.evaluate(()=>{
+  document.querySelector('main [data-cat]').click();
+  const el=document.querySelector('main .board-heading .category-still');
+  return el.getAnimations().map(a=>a.animationName)
+ });
+ await settle();
+ assert.deepEqual(await openBoard(),['board-art']);
+ await preference('reduce');await settle();
+ assert.equal(await p.locator('.board-heading .category-still').evaluate(el=>getComputedStyle(el).transform),'none');
+ await p.click('#to-rank');
+ assert.deepEqual(await openBoard(),[]);
+ await p.click('#to-rank');
+ // Back restores the category in view. Start the fixed-header checks at the top.
+ await p.locator('main').evaluate(el=>el.scrollTop=0);await settle();
+ await preference('no-preference');
  await switchTo('[data-scope="1"]','.rank-stream');
  await switchTo('[data-scope="0"]','.rank-stream');
  await switchTo('[data-rank-view="drinks"]','.rank-stream');
