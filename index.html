@@ -3382,6 +3382,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #layout100 svg,.short100 svg,.guide100 svg{width:23px;height:23px}
 #home100,#book100{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:0 0 16px}
 #home100 #home-picks{margin:0;min-width:0}
+#home100{container-type:inline-size}
+@container (min-width:660px){
+ #home100 .banner100{display:flex}
+ #shell #home100 .banner100 .pass100{flex:1.04 1 0;min-width:0}
+ #shell #home100 .banner100 .day100{flex:1 1 0;min-width:0;align-items:center}
+ #home100 .pass100 .compass100{max-width:84px}
+}
 #home100 .choice-rail{margin-inline:0;padding-bottom:3px;scrollbar-width:none}
 @media(prefers-reduced-motion:no-preference){#home100 .choice-rail{scroll-snap-type:x mandatory}}
 #shell #home100 #open-picks{padding:0;min-height:44px;background:transparent}
