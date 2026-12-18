@@ -38,6 +38,9 @@ const {once}=require('node:events');
   };
   const filter=i=>tap('[data-filter="'+i+'"]');
   const want='[data-wish]',saved=want+'[aria-pressed=true]';
+  // The loading message and the empty state share .note100. Only the
+  // resolved list can prove that another brand has no saved flavours.
+  const emptyList=()=>p.locator('#flavours121 .note100').filter({hasText:/закладкой/}).waitFor();
   const touch=async q=>p.locator(q).first().scrollIntoViewIfNeeded();
   await open(3);await shot('rush');
   await open(1,'5060608742790');
@@ -52,11 +55,11 @@ const {once}=require('node:events');
   assert.equal(await p.locator(want).count(),1);
   assert.match(await p.innerText('#flavours121'),/Burn Тёмная/i);
   await shot('wishlist');
-  await open(2);await filter(3);await ready('#flavours121 .note100');
+  await open(2);await filter(3);await emptyList();
   assert.match(await p.innerText('#flavours121'),/закладкой/);
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});await ready('#peer100');
   await open(1);await filter(3);await ready(saved);
-  await tap(saved);await ready('#flavours121 .note100');
+  await tap(saved);await emptyList();
   assert.equal(await p.locator(want).count(),0);
   await open(87);await filter(4);await ready('[data-pack121]');
   assert.equal(await p.locator('#flavours121 .product100').count(),4);
