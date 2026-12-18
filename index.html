@@ -3031,13 +3031,17 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell #medal-notice .medal-art{width:55px}
 @media(max-height:780px){
  #medal-model{width:min(28dvh,60vw)}
- /* Keep the award, instructions and all three actions in view on short phones. */
- #medal-dialog:has(#medal-prism:not([hidden])) #medal-model{width:min(64vw,clamp(140px,94dvh - 388px,34dvh))}
- #shell #medal-dialog{padding-bottom:10px}
- #medal-dialog .mint-stage{margin:0 0 5px}
+ /* Size the model after wrapping the text and all three actions. */
+ #shell #medal-dialog[open]:has(#medal-prism:not([hidden])){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(100px,1fr) repeat(4,auto);
+  height:94dvh;padding-bottom:10px
+ }
+ #medal-dialog:has(#medal-prism:not([hidden])) #medal-model{width:auto;height:min(100%,68vw,36dvh)}
+ #medal-dialog .mint-stage{margin:0 0 5px;grid-template:minmax(0,1fr)/minmax(0,1fr)}
  #shell #medal-dialog .mint-options button{margin-top:6px}
  #medal-dialog h2{margin-top:8px}
- #medal-dialog .mint-pick{margin-top:8px;padding-top:6px}
+ #medal-dialog .mint-hint{margin-bottom:0}
+ #medal-dialog .mint-pick{width:100%;margin-top:8px;padding-top:6px}
  #medal-dialog header{padding-top:2px}
  #shell #medal-dialog .medal-art{width:min(100%,40px)}
 }

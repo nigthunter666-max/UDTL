@@ -86,7 +86,12 @@ const {once}=require('node:events');
   for(const [width,height] of [[320,568],[375,710]]){
    await p.setViewportSize({width,height});await ready('#medal-prism');
    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
-   assert.ok(await p.locator('#medal-dialog').evaluate(d=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1),'Photo actions at '+height)
+   const box=await p.locator('#medal-dialog').evaluate(d=>({
+    overflow:[d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth],
+    button:d.querySelector('[data-choose]').offsetWidth,model:d.querySelector('canvas').clientWidth,
+    rows:[...d.children].map(c=>c.offsetHeight)
+   }));
+   assert.ok(box.overflow.every(px=>px<=1)&&box.model>=94&&box.button>=44,'Photo actions at '+height+' '+JSON.stringify(box))
   }
   await p.setViewportSize(viewport);await click('[data-choose="5"]');await pin();await close();
   await ready('[data-pin="photo5"]');
