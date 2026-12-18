@@ -123,13 +123,19 @@ function udtlMedia(account,fetchPhoto){
    active--;queueMicrotask(pump)
   }
  }
+ // A slow radio needs room for a card the user actually opened.
+ function metered(){
+  const link=navigator.connection;
+  return !!link&&(link.saveData||['slow-2g','2g','3g'].includes(link.effectiveType))
+ }
  function pump(){
   if(!ready||closed)return;
-  while(active<4){
+  const limit=metered()?2:4;
+  while(active<limit){
    let id=urgent.values().next().value;
    if(id)urgent.delete(id);
    else{
-    if(!background.size||document.hidden||paused||active>=3)return;
+    if(!background.size||document.hidden||paused||active>=limit-1)return;
     id=background.values().next().value;
     background.delete(id)
    }
@@ -169,6 +175,7 @@ function udtlMedia(account,fetchPhoto){
   const warming=[];
   // Bound speculative work during launch. All revisions stay available
   // to the visible queue, including covers outside the initial window.
+  if(metered())maxWarm=Math.min(maxWarm,4);
   for(const id of new Set([...covers,...rest])){
    if(warming.length>=maxWarm)break;
    if(memory.has(id)||previous.get(id)===next.get(id)&&!jobs.has(id))continue;
@@ -187,7 +194,7 @@ function udtlMedia(account,fetchPhoto){
  document.addEventListener('visibilitychange',pump,{signal});
  window.addEventListener('online',()=>{
   connection++;
-  if(!navigator.connection?.saveData)for(const id of revisions.keys())
+  if(!metered())for(const id of revisions.keys())
    if(!memory.has(id)&&!saved.has(id))load(id,false);
   pump()
  },{signal});

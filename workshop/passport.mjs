@@ -1,5 +1,5 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names} from '../supabase/functions/profile-style/collections.mjs?v=1.1.0';
+import {collections,fold,names} from '../supabase/functions/profile-style/collections.mjs?v=1.2.0';
 export {collections};
 
 function passportCard(name,x,axes){

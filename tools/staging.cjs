@@ -105,9 +105,11 @@ function stageHTML(original,drawLabel,revision){
  const workshop=[];
  const welcome=createHash('sha256').update('udtl:welcome:v1:staging-user').digest('hex');
  const html=original
+  .replace('test:null, // Food label fixture on the isolated server only.',
+   "test:async code=>code==='4006381333931'?{status:1,product:{code,nutrition_data_per:'100ml',nutriments:{sugars_100g:0,caffeine_100g:.032,'energy-kcal_100g':3}}}:{status:0},")
   // Rehearse a known code without camera permission, only in the isolated catalogue.
   .replace("else if(location.hash==='#scans'&&me!=='preview')addPage();",
-    "else if(location.hash==='#sample'&&me!=='preview'&&new URLSearchParams(location.search).get('demo')==='passport'){addPage();openScanner({lookupCode:'4006381333931'})}$&")
+    "else if(['#sample','#burn'].includes(location.hash)&&me!=='preview'&&new URLSearchParams(location.search).get('demo')==='passport'){addPage();openScanner({lookupCode:location.hash==='#burn'?'96385074':'4006381333931'})}$&")
   .replace('if(!lookupCode)rememberScan(product,code);',"if(!lookupCode||location.hash==='#sample')rememberScan(product,code);")
   .replace(/const welcomeDigest='[a-f0-9]{64}'/,
    "const welcomeDigest=new URLSearchParams(location.search).get('demo')==='welcome'?'"+welcome+"':''")
@@ -181,7 +183,7 @@ async function createStage(options){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','workshop/collector.mjs','supabase/functions/profile-style/collections.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
+   'workshop/medals.js','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){

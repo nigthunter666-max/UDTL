@@ -254,6 +254,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
         seed('Энергетики',name,g,color,'#fff484',label,'',person);
         const row=state.entries20.at(-1);
         row.at=today-(Math.floor(i/2)+1)*86400000;
+        if(name==='Burn Original'&&j>0){
+          row.at-=j*86400000;
+          row.body=['','Понравилась кислинка и аромат вишни.','На мой вкус слишком сладкий, но с кислинкой.','Хороший аромат и немного кислоты.'][j]
+        }
         row.taste={sweetness:[2,4,1,3,2][i%5],acidity:1+i%3,intensity:5,finish:3+i%2};
         row.xpMeta={first:row.at,own:true,added:false};
         row.nick=['Саша','Мира','Алиса','Кирилл'][j]

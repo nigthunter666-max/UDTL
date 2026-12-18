@@ -1,4 +1,4 @@
-import {collections} from '../supabase/functions/profile-style/collections.mjs?v=1.1.0';
+import {collections} from '../supabase/functions/profile-style/collections.mjs?v=1.2.0';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
 const crown='M3 6l5 4 4-7 4 7 5-4-2 12H5zM6 22h12';

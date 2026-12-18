@@ -64,6 +64,9 @@ async function photos(browser){
 async function scheduler(browser){
  const {page:p,errors}=await openPage(browser,390,[tea]);
  const results=await p.evaluate(async()=>{
+  // The host/browser network estimate can be 3g even on an offline fixture.
+  const link={saveData:false,effectiveType:'4g'};
+  Object.defineProperty(navigator,'connection',{configurable:true,value:link});
   const rows=Array.from({length:200},(_,i)=>({name:String(i),image:String(i).padStart(36,'0'),at:1}));
   const first=rows[0].image,last=rows.at(-1).image;
   let requests=0;
@@ -82,6 +85,18 @@ async function scheduler(browser){
   await limited.update({entries20:rows},24);
   const window100=[started,limited.memory.has(last),await limited.load(last)==='/9j/'+last,started];
   limited.close(true);
+  link.effectiveType='3g';
+  let reads=0;
+  const slow=udtlMedia('slow-signal',async()=>'/9j/'+(++reads));
+  await slow.update({entries20:rows});
+  const onSlow=[reads,await slow.load(last),reads];
+  slow.close(true);
+  link.saveData=true;
+  const saver=udtlMedia('save-data',async()=>'/9j/'+(++reads));
+  await saver.update({entries20:rows});
+  const onSaver=[reads,await saver.load(first),reads];
+  saver.close(true);
+  link.saveData=false;link.effectiveType='4g';
   let attempts=0,abort=false;
   const changing=udtlMedia('offline-demo',async(id,signal)=>{
    if(++attempts===1){
@@ -105,9 +120,9 @@ async function scheduler(browser){
   await stale.update({entries20:rows.slice(0,3)});
   const offline=[downloads,await stale.load(rows[2].image),await stale.load(first),downloads];
   stale.close();
-  return {window100,hot,afterReload,recovered,abort,fresh,offline}
+  return {onSlow,onSaver,window100,hot,afterReload,recovered,abort,fresh,offline}
  });
- assert.deepEqual(results,{window100:[24,false,true,25],hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
+ assert.deepEqual(results,{onSlow:[4,'/9j/5',5],onSaver:[5,'/9j/6',6],window100:[24,false,true,25],hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS 200 photos, first covers retained, disk reuse, reconnect in flight and superseded revision')
 }
