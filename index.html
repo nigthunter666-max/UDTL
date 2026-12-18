@@ -2298,7 +2298,9 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .feed-product .thumb{width:48px;height:58px;flex:none;background:var(--paper)}
 .feed-product .rank{flex:none}
 .feed-review{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:12px 4px 0;font-weight:450;font-size:16px;line-height:1.4;white-space:pre-wrap}
-.feed-card .votes{margin:0 14px;padding:3px 0 5px;border-top:1px solid var(--line);min-height:53px}
+/* Reserve one 44px action row, its padding and border before votes arrive.
+   A height change above the restored scroll anchor would move the post. */
+.feed-card .votes{margin:0 14px;padding:1px 0 3px;border-top:1px solid var(--line);min-height:49px}
 .feed-card .thread{margin:3px 0 8px;padding-top:10px}
 .feed-card .thread form textarea{min-width:0}
 .feed-card .thread form button{flex:none}
@@ -3814,7 +3816,6 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .leader{padding-block:10px}
 #shell .feed-review{margin:9px 0 0}
 #shell .feed-list .feed-card{margin-bottom:10px}
-#shell .feed-card .votes{min-height:48px;padding-block:1px 3px}
 #shell .scan-help strong{margin-bottom:3px}
 #shell .scan-help svg{background:none;padding:5px}
 @media(prefers-reduced-motion:no-preference){
