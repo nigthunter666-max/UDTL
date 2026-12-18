@@ -4,7 +4,7 @@ const {randomUUID}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 module.exports=function fixture(){
- const sql=['20261218065011_udtl_play_rooms','20261218065012_udtl_play_scores','20261218065013_udtl_play_alerts','20261218073052_udtl_passport']
+ const sql=['20261218065011_udtl_play_rooms','20261218065012_udtl_play_scores','20261218065013_udtl_play_alerts','20261218073052_udtl_passport','20261218125554_udtl_tasting_archive']
   .map(name=>readFileSync(join(__dirname,'../supabase/migrations',name+'.sql'),'utf8')).join('\n');
  async function start(room){
   const {PGlite}=require('@electric-sql/pglite');
@@ -43,6 +43,15 @@ module.exports=function fixture(){
    insert into udtl_xp.duels97 values(gen_random_uuid(),'${pair}','${a}','${b}',now()+interval '22 hours',0,0,'pending'),
     (gen_random_uuid(),'${other}','${a}','${c}',now()+interval '16 hours',225,165,'active');`);
   await db.exec(sql);
+  if(!room.passport){
+   const {cat,name}=room.gameEntries.find(d=>d.name.includes('Манго и маракуйя'))||room.gameEntries[0];
+   const host={grade:'S',sweetness:4,acidity:3,intensity:5,finish:2};
+   const guest={grade:'B',sweetness:3,acidity:5,intensity:4,finish:4};
+   await db.query(`insert into udtl_xp.taste99(id,pair,host,guest,title,category,a,b,done) values
+    ('dddd0000-0000-0000-0000-000000000001',$1,$2,$3,$4,$5,$6,$7,now()-interval '1 day'),
+    ('dddd0000-0000-0000-0000-000000000002',$1,$2,$3,'Незаконченная',$5,$6,null,null)`,
+    [pair,a,b,name,cat,JSON.stringify(host),JSON.stringify(guest)])
+  }
   return {close:()=>db.close(),query:(role,name,args)=>db.transaction(async tx=>{
    await tx.exec(`set local role authenticated;set local request.jwt.claim.sub='${role==='owner'?a:b}'`);
    const rsp=name==='udtl_compass100'?await tx.query('select public.udtl_compass100($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):

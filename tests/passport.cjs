@@ -39,6 +39,7 @@ const {createStage}=require('../tools/staging.cjs');
    await page.goto(landing+suffix);await page.locator('#launch').waitFor({state:'detached'})
   };
   await go(a);await ready('#home100');await shot('overview');
+  assert.deepEqual(await a.locator('.short100 button').evaluateAll(nodes=>nodes.map(b=>b.dataset.route100)),['collections','together','duel']);
   await tap('.pass100');await ready('[data-do=founder]');
   await shot('chart');assert.equal(await a.locator('[data-axis100]').count(),4);
   const old=await a.innerText('#explain100');await tap('[data-axis100="2"]');
@@ -140,6 +141,12 @@ const {createStage}=require('../tools/staging.cjs');
   assert.equal(await input.inputValue(),'adrenaline');
   assert.equal(await a.locator('[data-group]:visible').count(),1);
   await ready('[data-group="3"]');
+  await go(a,'#games');await ready('#friend99');
+  assert.deepEqual(await a.locator('.tabs99 button:visible').allTextContents(),['Угадай','Сезон']);
+  await go(a,'#tasting');await ready('#play99 .surface');
+  assert.match(await a.innerText('#play99'),/Старые приглашения больше не действуют/);
+  await tap('[data-mode99="0"]');await ready('#friend99');
+  assert.equal(await a.locator('[data-mode99="1"]:visible').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','1.0 onboarding, layout, passport, award, share, friend collections, retry, shared list, advice, optional taste')
  }finally{await b.close();stage.close()}

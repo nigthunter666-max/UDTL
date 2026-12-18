@@ -58,30 +58,28 @@ const {createStage}=require('../tools/staging.cjs');
   await tap('[data-op=rematch]');await ready('[data-guess=S]');await tap('[data-op=home]');
   await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);
   await tap('.won[data-trophy="0"]');await ready('.award-stage canvas');await shot('medal');await tap('.award-dialog .dismiss');
-  await tap('[data-mode99="1"]');await ready('#drink99');await shot('invite');
-  await tap('.prefs99 summary');await ready('[data-alert99=tasting]:enabled');
-  await tap('[data-alert99=tasting]');await ready('[data-alert99=tasting][aria-checked=true]');
-  const drinks=await a.locator('#drink99 option').allTextContents();
-  await a.selectOption('#drink99',{index:drinks.findIndex(s=>s.includes('Манго и маракуйя'))});
-  await tap('[data-op=invite]');await ready('[data-vote],#retry99');assert.ok(await a.locator('[data-vote]').count(),await a.locator('#status99').innerText());await shot('vote');
-  await tap('[data-op=telegram]');
-  const link=await a.evaluate(()=>window.shared.url);
-  assert.match(link,/#tasting\/[0-9a-f-]{36}$/);
-  const vote=async(page,grade,values)=>{
-   await tap('[data-vote='+grade+']',page);
-   assert.ok(await page.locator('[data-op=taste]').isDisabled());
-   for(const [i,k] of ['sweetness','acidity','intensity','finish'].entries())await tap('[data-axis='+k+'][data-value="'+values[i]+'"]',page);
-   await tap('[data-op=taste]',page)
-  };
-  await vote(a,'S',[4,3,5,2]);await ready('[data-op=refresh]');
-  assert.equal(await a.locator('.reveal99').count(),0);
+  await a.locator('.award-dialog').waitFor({state:'detached'});
+  const retired='#drink99,[data-op=invite],[data-op=telegram],[data-vote],[data-op=taste],[data-op=leave],[data-alert99=tasting]';
+  assert.deepEqual(await a.locator('.tabs99 button:visible').allTextContents(),['Угадай','Архив','Сезон']);
+  await a.locator('[data-mode99="1"]').press('Enter');await ready('[data-room]');await shot('archive');
+  assert.equal(await a.locator('[data-room]').count(),1);
+  assert.equal(await a.locator(retired+',.prefs99').count(),0);
+  assert.ok(await a.locator('#play99 h2').evaluate(el=>el===document.activeElement));
+  await a.locator('.tabs99').evaluate(t=>{for(const i of [2,0,1])t.children[i].click()});
+  await tap('[data-room]');await ready('.reveal99');await shot('result');
+  assert.equal(await a.locator(retired).count(),0);
   const p=await context.newPage();
-  await p.goto(host+'/index.html?demo=games&as=participant'+new URL(link).hash);
-  await p.locator('#launch').waitFor({state:'detached'});
-  await ready('[data-vote]',p);assert.equal(await p.locator('.reveal99').count(),0);
-  await vote(p,'B',[3,5,4,4]);await ready('.reveal99',p);
+  const legacy=host+'/index.html?demo=games&as=participant#tasting/dddd0000-0000-0000-0000-00000000000';
+  await p.goto(legacy+'1');await p.locator('#launch').waitFor({state:'detached'});
+  await ready('.reveal99',p);
   assert.deepEqual(await p.locator('.reveal99 .tier').allTextContents(),['B','S']);
-  await a.bringToFront();await ready('.reveal99');await shot('together');
+  await tap('[data-op=home]',p);await ready('[data-room]',p);
+  await p.goto(legacy+'2');await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+  await ready('[data-room]',p);
+  assert.match(await p.locator('#status99').innerText(),/Результат недоступен/);
+  assert.equal(await p.locator(retired+',.reveal99').count(),0);
+  assert.doesNotMatch(await p.locator('#play99').innerText(),/Незаконченная/);
+  await p.close();await a.bringToFront();
   assert.deepEqual(await a.locator('.reveal99 .tier').allTextContents(),['S','B']);
   assert.equal(await a.locator('.axis99').count(),4);
   await tap('[data-op=share]');await ready('#tier-export a:visible');
@@ -94,6 +92,7 @@ const {createStage}=require('../tools/staging.cjs');
   assert.deepEqual(await a.locator('.runs99 b').allTextContents(),['6','3','3']);
   await tap('[data-season]');await ready('.award-stage canvas');await tap('.award-dialog .dismiss');
   await tap('.prefs99 summary');await ready('[data-alert99=finish]:enabled');await tap('[data-alert99=finish]');await ready('[data-alert99=finish][aria-checked=true]');
+  assert.equal(await a.locator(retired).count(),0);
   await tap('#back99');await ready('#games99-open');
   // An unsized SVG can squeeze the label without overflowing the button.
   const entry=await a.locator('#games99-open').evaluate(button=>{
@@ -103,6 +102,7 @@ const {createStage}=require('../tools/staging.cjs');
   });
   assert.deepEqual(entry.icons,[[37,37],[17,17]]);
   assert(entry.wraps&&entry.textWidth>entry.buttonWidth/2,'game label should have most of the row');
+  assert.doesNotMatch(await a.innerText('#games99-open'),/дегустац/i);
   offline=true;
   await a.locator('#games99-open').press('Enter');await ready('#retry99');
   offline=false;await tap('#retry99');await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);
@@ -113,6 +113,6 @@ const {createStage}=require('../tools/staging.cjs');
   if(small)assert.equal(await a.locator('.award-spark').count(),0);
   await tap('.award-dialog .dismiss');await tap('[data-game] [data-prize]');await ready('dialog.victory99 canvas');
   assert.deepEqual(errors,[]);
-  console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','0.99 quiz, shared tasting, private answers, image export, medals, streaks, season, alerts, retry and victory')
+  console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','1.0.1 quiz, private archive, old links, image export, medals, streaks, season, alerts, retry and victory')
  }finally{await b.close();stage.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

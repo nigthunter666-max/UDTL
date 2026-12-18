@@ -262,7 +262,7 @@ async function createStage(options){
     await (sandbox.ready??=catalogue.seed(account('participant').invoke,sandbox));
    const item=account(role);
    const reply=name==='udtl_compass100'&&args.op==='brief'&&!sandbox.games&&!sandbox.passport?
-    {data:{duels:sandbox.activityDemo?2:0,tasting:0,received:0}}:
+    {data:{duels:sandbox.activityDemo?2:0,received:0}}:
     url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100'].includes(name)?
     await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
