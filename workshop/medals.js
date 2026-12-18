@@ -192,6 +192,14 @@
    plane(depth+.2,()=>{
     center();
     fill(field,fillStops(c.createRadialGradient(shine*30,-24+lift*35,1,0,0,86),[halo,base,'#070814']));
+    if(emblem.stripes&&side>0){
+     c.save();c.clip(field);c.rotate(.42);
+     for(let i=0;i<10;i++){
+      c.fillStyle=i%3?'#98bfff25':'#dae4ff45';
+      c.fillRect(22+i*5,-18-i*5,1+i%3,110)
+     }
+     c.restore()
+    }
     line(field,circular(colors),3.6);
     line(circle(72),accent+'85',.95);
     // Hand-set minute marks are only visible in the full-size viewer.
@@ -205,14 +213,14 @@
     // has its own depth and the reflection tracks the viewer's light.
     const setup=()=>{center();c.scale(1.055,1.055)};
     for(const [i,layer] of layers.entries()){
-     const {color,shape}=layer;
+     const {color,shape,finish}=layer;
      if(!i)emboss(shape,depth+.35,3.8,colors,57,setup,false);
      plane(depth+4.25+.4*i,()=>{
       setup();
-      fill(shape,color);
+      fill(shape,finish?metal(finish,53,theta+pi):color);
       fill(shape,metal(['#ffffff70','#fff0','#0001','#05032045'],54,theta+pi));
       if(!i){
-       line(shape,metal(colors,62,theta+pi),1.9);
+       line(shape,metal(colors,62,theta+pi),finish?0.75:1.9);
        line(shape,'#ffffff90',.7)
       }
      })

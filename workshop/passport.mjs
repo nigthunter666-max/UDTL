@@ -1,23 +1,52 @@
 // UDTL 1.0. Loaded only when a passport, collection or friend page opens.
+// Indexes are used when restoring a collection after a drink detail page.
+// Keep the original groups in order, and separate energy-only prefixes from
+// general ones (e.g. Крым, Конг and Prime also sell other kinds of drinks).
 const brands=[
- ['Red Bull','Ред Булл','Ред Бул'],['Burn','Бёрн'],['Monster Energy','Monster','Монстр Энерджи','Монстр'],
- ['Adrenaline Rush','Adrenalin Rush','Адреналин Раш','Адреналин','Adrenaline','Adrenalin'],
+ ['Red Bull','RedBull','Ред Булл','Ред Бул','Редбулл','Редбул','Рэд Булл'],['Burn','Бёрн','Бэрн'],['Monster Energy','Monster','Монстр Энерджи','Монстр','MonsterEnergy'],
+ ['Adrenaline Rush','Adrenalin Rush','AdrenalineRush','AdrenalinRush','Адреналин Раш','Адреналинраш','Адреналин Rush','Adrenaline Раш','Адреналин','Adrenaline','Adrenalin'],
  ['Coca-Cola','Кока-Кола'],['Pepsi','Пепси'],['Fanta','Фанта'],['Sprite','Спрайт'],['7UP'],
- ['Flash Up','Flash','Флеш Ап'],['Tornado','Торнадо'],['Volt','Вольт'],['Schweppes','Швепс'],
+ ['Flash Up','Flash','FlashUp','Флеш','Флэш','Флэш Ап','Флеш Ап','Флешап','Флэшап'],['Tornado','Торнадо'],['Volt','Вольт'],['Schweppes','Швепс'],
  ['Добрый'],['Rich','Рич'],['Lipton','Липтон'],['Fuse Tea','Фьюз Ти'],['Nestea','Нести'],
- ['Evervess','Эвервесс'],['Cool Cola'],['Gorilla','Горилла'],['Drive Me','Драйв Ми'],['Black Monster'],
+ ['Evervess','Эвервесс'],['Cool Cola'],['Gorilla','Горилла','Горила'],['Drive Me','DriveMe','Драйв Ми','Драйвми'],['Black Monster','BlackMonster','Блэк Монстр','Блек Монстр','The Doctor VR 46 Black Monster'],
  ['J7'],['Любимый'],['Чудо'],['Агуша'],['Боржоми','Borjomi'],['Святой Источник'],['Байкал','Baikal']
 ];
+const energy=[
+ ['LIT Energy','Lit','Лит','Лит Энерджи','LitEnergy'],['HQD Energy','HQD','Ашкуди','Аш Ку Ди','ХКД'],
+ ['E-ON','Eon','Еон','Е-он','Еон Энерджи'],['Genesis','Генезис','Дженезис'],['Power Torr','PowerTorr','Пауэр Торр','Пауэр Тор'],
+ ['Jaguar','Ягуар','Ягуар Культ'],['Rockstar','Rock Star','Рокстар'],['HELL Energy','Hell','Хелл'],['PulseUp','Pulse Up','Пульс Ап','Пульсап'],
+ ['Solar Power','Солар Пауэр'],['Iguana','Игуана'],['The Scandalist','Scandalist','Скандалист'],['Reckful','Рекфул'],
+ ['Нефть','Neft'],['Озверин','Ozverin'],['Сова','С.О.В.А.','Sova'],['By Баста','By Basta','Баста'],
+ ['King Kong','Кинг Конг'],['Mr Be','Мистер Би'],['WK UP','WKUP'],['Bombbar','Бомббар'],['King Energy','Кинг Энерджи'],
+ ['Байкал Natural Energy','Baikal Natural Energy','Байкал Энерджи','Байкал','Baikal'],['Borjomi Energia','Боржоми Энергия','Боржоми Энерджи','Borjomi','Боржоми'],
+ ['Ninja Star','Ниндзя Стар'],['Powercell','Power Cell'],['Battery','Бэттери'],['Target','Таргет'],['Крым Energy','Крым Энерджи'],
+ ['Krating Daeng','Кратинг Даенг','Kratingdaeng'],['Black Flame'],['Black Wolf'],['Rocket Ride'],['Динамит','Dynamit','Dynamite'],
+ ['Milano'],['Dizzy'],['Powran'],['Tusa'],['Doma'],['Bizon','Бизон'],['Fitness Shock'],['Buzz'],['X-Turbo'],['Actibo'],
+ ['Денеб Турбо'],['Реактив'],['Spring Energy'],['Шокер'],['Madforce'],['Дерни'],['My Element'],['Alligator','Аллигатор'],
+ ['Rave Energy','Rave'],['EZO'],['Sweet Life'],['T.G.R. Force','TGR Force'],['Slam'],['Storm Ville'],['Бенерджи'],['Hi Energy'],
+ ['Non Stop','Nonstop','Нон Стоп'],['ENR Trigger'],['Vast'],['Конг'],['Бодряк'],['Well'],['Мустанг'],['MTV'],['Армия России'],
+ ['Nitro Energy'],['Rusking'],['Ritmfruit'],['NRGet'],['Effect','Эффект'],['Derzi'],['Berdinberg Energy'],['Из Лавки'],
+ ['Инвок'],['WOW Energy'],['Haunt'],['Dragon'],["Let's Go",'Lets Go'],['The King'],['Terminator','Терминатор'],['Solar','Солар Энерджи'],
+ ['Celsius','Цельсиус'],['C4 Energy','C4'],['Ghost Energy','Ghost'],['Reign'],['Prime Energy','Прайм Энерджи'],
+ ['Bang Energy','Bang'],['NOCCO'],['Kong Strong'],['Predator Energy','Predator'],['Alani Nu'],['Rubicon Raw'],['Lucozade Energy'],
+ ['Black Energy'],['Tiger Energy','Tiger'],['Hype Energy','Hype'],['NOS Energy'],['Shark Energy','Shark']
+];
 const fold=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,' ').trim();
-const prefixes=brands.flatMap(([label,...aliases],idx)=>[label,...aliases].map(s=>({label,idx,prefix:fold(s)+' '})))
- .sort((a,b)=>b.prefix.length-a.prefix.length);
+const lines=[...brands,...energy];
+const names=lines.map(aliases=>aliases.map(fold));
+const prefixes=names.flatMap((aliases,idx)=>aliases.map(alias=>({idx,prefix:alias+' '})))
+ .sort((a,b)=>b.prefix.length-a.prefix.length||b.idx-a.idx);
+const general=prefixes.filter(b=>b.idx<brands.length);
 export function collections(all,me){
  const groups=new Map();
  for(const {items} of all)for(const d of items){
-  const name=fold(d.name)+' ',brand=prefixes.find(b=>name.startsWith(b.prefix));
+  const isEnergy=d.cat==='Энергетики';
+  let name=fold(d.name)+' ';
+  if(isEnergy)name=name.replace(/^(?:энергетический (?:безалкогольный )?напиток|энергетик|energy drink) /,'');
+  const brand=(isEnergy?prefixes:general).find(b=>name.startsWith(b.prefix));
   if(!brand)continue;
-  const {idx,label}=brand;
-  if(!groups.has(idx))groups.set(idx,{idx,label,rows:[],done:0});
+  const {idx}=brand;
+  if(!groups.has(idx))groups.set(idx,{idx,label:lines[idx][0],rows:[],done:0});
   const group=groups.get(idx),mine=d.ratings.find(r=>r.author===me);
   group.rows.push({d,mine});
   if(mine)group.done++
@@ -87,9 +116,9 @@ export function start(api){
  const drink=(d,sub='',extra='')=>'<button class="row100 product100" data-product="'+keys.get(d)+'">'+pack(d)+
   '<span>'+esc(d.name)+'<small>'+esc(sub||d.cat)+'</small></span>'+extra+chevron+'</button>';
  const say=t=>'<p class="note100">'+t+'</p>';
- function display(html,move=true){
+ function display(html,move=true,deferIcons=false){
   if(!full())return;
-  root.innerHTML=html;mint(root);loadImages();
+  root.innerHTML=html;if(!deferIcons)mint(root);loadImages();
   if(move)main.scrollTop=0
  }
  const move=()=>{if(activeMotion())root.firstElementChild?.animate([{opacity:.3,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:192,easing:'cubic-bezier(.15,.75,.22,1)'})};
@@ -160,23 +189,59 @@ export function start(api){
   return '<label class="picker100">'+(allowSolo?'Сравнить с другом':'Выбери друга')+'<select id="peer100">'+
    (allowSolo?'<option value="">Только мои оценки</option>':'')+data.people.map(p=>'<option value="'+esc(p.pair)+'" '+(pair===p.pair?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label>'
  }
+ const initialBrand=route==='collections'?new URLSearchParams(location.search).get('brand'):null;
+ let query=api.resume?.query??initialBrand?.slice(0,70)??'',listY=api.resume?.listY||0;
+ // Render only the medals near the viewport. The SVG stays visible until minting.
+ const nearby=route==='collections'&&'IntersectionObserver' in window?new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting&&target.isConnected){
+   nearby.unobserve(target);mint(target)
+  }
+ },{rootMargin:'320px'}):null;
+ function filterBrands(){
+  const term=fold(query).replaceAll(' ','');
+  let count=0;
+  for(const row of root.querySelectorAll('[data-line]')){
+   row.hidden=!names[row.dataset.line].some(s=>s.replaceAll(' ','').includes(term));
+   if(!row.hidden)count++
+  }
+  root.querySelector('#line-count').textContent=count?'Линейки · '+count:'Ничего не найдено';
+  root.querySelector('#line-empty').hidden=!!count
+ }
+ root.oninput=e=>{
+  if(e.target.id==='line-query'){query=e.target.value;filterBrands()}
+ };
  function catalogue(reset=true){
   const peer=friend(),count=g=>g.rows.filter(({d})=>peer?.grades.has(d)).length;
-  const button=g=>'<button class="row100 brand100" data-group="'+g.idx+'">'+
-   '<span class="fans100">'+g.rows.slice(0,3).map(r=>pack(r.d)).join('')+'</span>'+
+  const button=g=>'<div class="line100" data-line="'+g.idx+'">'+
+   '<button class="medal100" data-award="'+g.idx+'" aria-haspopup="dialog" aria-label="Медаль '+esc(g.label)+' в 3D">'+awardImage(prize(g))+'</button>'+
+   '<button class="row100 brand100" data-group="'+g.idx+'">'+
    '<span><b>'+esc(g.label)+'</b><small>'+g.done+' из '+g.rows.length+(g.done===g.rows.length?' · Собрано':'')+'</small>'+progressBar(g.done,g.rows.length)+
    (peer?'<small>'+esc(peer.name)+' · '+count(g)+' из '+g.rows.length+'</small>'+progressBar(count(g),g.rows.length):'')+'</span>'+
-   (g.done===g.rows.length?awardImage(prize(g)):chevron)+'</button>';
+   chevron+'</button></div>';
   const top=data?.people.length?peersSelect(true):!data?'<div role="status" id="reading100">Загружаем друзей…</div>':'';
   title.textContent=group?group.label:'Коллекции';
   backText(group?'Коллекции':source);
-  back.onclick=group?()=>{group=null;missing=false;catalogue()}:returnTo;
+  back.onclick=group?()=>{
+   const idx=group.idx;group=null;missing=false;catalogue();main.scrollTop=listY;
+   root.querySelector('[data-group="'+idx+'"]')?.focus({preventScroll:true})
+  }:returnTo;
+  nearby?.disconnect();
   if(!group){
-   display(top+(groups.length?'<section class="surface slab100">'+groups.map(button).join('')+'</section>'+
-    say('В коллекции входят бренды с двумя и более вкусами в рейтинге UDTL. Медаль открыта, пока оценены все вкусы бренда.')+
-    '<section class="surface slab100"><h2>Медали коллекций</h2>'+groups.map(g=>'<button class="row100 medal100 '+(g.done===g.rows.length?'':'locked')+'" data-award="'+g.idx+'">'+awardImage(prize(g))+
-     '<span>'+esc(g.label)+'<small>'+(g.done===g.rows.length?'Собрано':g.done+' из '+g.rows.length)+'</small></span>'+chevron+'</button>').join('')+'</section>':
-    '<section class="surface slab100"><h2>Собери свою первую коллекцию</h2>'+say('Здесь появятся бренды с двумя и более вкусами в рейтинге.')+act('add','Оценить напиток','primary')+'</section>'),reset);return
+   const caret=document.activeElement?.id==='line-query'?document.activeElement.selectionStart:null;
+   display(top+(groups.length?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
+    '<input type="search" id="line-query" maxlength="70" enterkeyhint="search" placeholder="Найти бренд" aria-label="Найти бренд"></label>'+
+    '<section class="surface slab100"><h2 id="line-count" role="status"></h2>'+
+    '<div id="line-empty" hidden>'+say('Попробуй другое название. Линейка появится, когда в рейтинге будет хотя бы два вкуса.')+act('clear','Показать все')+'</div>'+
+    groups.map(button).join('')+'</section>'+
+    say('Линейка появится, когда в рейтинге UDTL будет хотя бы два вкуса бренда. Для медали оцени их все.'):
+    '<section class="surface slab100"><h2>Собери свою первую коллекцию</h2>'+say('Здесь появятся бренды с двумя и более вкусами в рейтинге.')+act('add','Оценить напиток','primary')+'</section>'),reset,!!nearby);
+   const input=root.querySelector('#line-query');
+   if(input){
+    input.value=query;filterBrands();
+    if(caret!==null){input.focus({preventScroll:true});input.setSelectionRange(caret,caret)}
+    if(nearby)for(const el of root.querySelectorAll('[data-award]'))nearby.observe(el)
+   }
+   return
   }
   const g=group,rows=g.rows.filter(row=>!missing||!row.mine);
   display(top+'<section class="surface slab100">'+medalRow(prize(g),'Твоя коллекция','Собрано '+g.done+' из '+g.rows.length,'award')+progressBar(g.done,g.rows.length)+
@@ -315,7 +380,7 @@ export function start(api){
   if(next){render(next,home,title.textContent,tab);return}
   if(product!==undefined){
    const d=list[+product],y=main.scrollTop;
-   return detail(d.cat,d.id,{type:'discovery',label:title.textContent,restore:()=>render(route,returnTo,source,tab,{pair,idx:group?.idx,missing,y})})
+   return detail(d.cat,d.id,{type:'discovery',label:title.textContent,restore:()=>render(route,returnTo,source,tab,{pair,idx:group?.idx,missing,query,listY,y})})
   }
   if(shift){
    const i=order.indexOf(id),j=i+Number(shift);
@@ -326,7 +391,7 @@ export function start(api){
    return
   }
   if(award!==undefined){const a=prize(groups.find(g=>g.idx===+award));return inspectAward(a,a.earned)}
-  if(idx!==undefined){group=groups.find(g=>g.idx===+idx);catalogue();move();return}
+  if(idx!==undefined){listY=main.scrollTop;group=groups.find(g=>g.idx===+idx);catalogue();move();return}
   if(filter!==undefined){missing=!!+filter;catalogue(false);root.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});return}
   if(person){pair=person;choice='';together();move();return}
   if(choose!==undefined){
@@ -349,6 +414,10 @@ export function start(api){
     try{localStorage.setItem(pref100('blocks'),JSON.stringify(order))}
     catch{toast('Не удалось сохранить порядок на этом устройстве');return}
     confirmPulse();returnTo();return;
+   case 'clear':{
+    const input=root.querySelector('#line-query');
+    input.value=query='';filterBrands();input.focus();return
+   }
    case 'reload':return read(['passport','founder'].includes(route)?'brief':'list');
    case 'compare':return render('collections',()=>render(route,returnTo,source,tab,{pair}),friend().name,tab,{pair});
    case 'send':case 'want':return read(op,{pair,photo:choice})
@@ -363,4 +432,5 @@ export function start(api){
   case 'collections':catalogue();read().then(()=>{if(full()&&api.resume?.y)main.scrollTop=api.resume.y});break;
   case 'together':read().then(()=>{if(full()&&api.resume?.y)main.scrollTop=api.resume.y});break
  }
+ return ()=>nearby?.disconnect()
 }

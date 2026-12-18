@@ -60,20 +60,49 @@ const {createStage}=require('../tools/staging.cjs');
   assert.equal(artRequests,0,'only fetch collection artwork when opening the catalogue');
   await tap('[data-route100=collections]');await ready('#peer100');await shot('collections');
   assert.equal(artRequests,1);
-  const icons=await a.locator('[data-award] .medal-art').evaluateAll(nodes=>nodes.map(el=>el.style.backgroundImage));
-  assert.equal(new Set(icons).size,4);
-  assert(icons.every(url=>url.includes('data:image/png')));
+  await ready('[data-award="1"] .medal-art[style]');
+  assert.equal(await a.locator('[data-award]').count(),110);
+  assert.equal(await a.locator('[data-group]').count(),110);
   assert.equal(await a.locator('[data-award="1"] .medal-art').getAttribute('aria-label'),'Языки пламени');
   assert.match(await a.locator('[data-award="2"] .medal-art').getAttribute('aria-label'),/монстр/);
+  assert.match(await a.locator('[data-award="3"] .medal-art').getAttribute('aria-label'),/Золотая буква А/);
   const {emblems}=await import('../workshop/collection-art.mjs');
   const {collections}=await import('../workshop/passport.mjs');
-  const drinks=[...emblems.keys()].flatMap(name=>[' One',' Two'].map(s=>({name:name+s,ratings:[]})));
+  const drinks=[...emblems.keys()].flatMap(name=>[' One',' Two'].map(s=>({
+   cat:['Боржоми','Байкал'].includes(name)?'Вода':'Энергетики',name:name+s,ratings:[]})));
   const sets=collections([{items:drinks}],'self');
-  assert.equal(sets.length,30);
+  assert.equal(sets.length,132);
   assert.deepEqual(new Set(sets.map(g=>g.label)),new Set(emblems.keys()));
   assert.equal(new Set([...emblems.values()].map(m=>m.layers.map(l=>l.d).join())).size,sets.length);
-  const aliases=['Берн','Бёрн','Монстр','Monster'].map(name=>({name,ratings:[]}));
-  assert.deepEqual(collections([{items:aliases}],'self').map(g=>g.label),['Burn','Monster Energy']);
+  const linesFor=(names,cat='Энергетики')=>collections([{items:names.map(name=>({cat,name,ratings:[]}))}],'self').map(g=>g.label);
+  assert.deepEqual(linesFor(['Берн','Бёрн','Монстр','Monster']),['Burn','Monster Energy']);
+  for(const [label,...names] of [
+   ['Adrenaline Rush','Адреналин Раш','AdrenalinRush Zero'],
+   ['Red Bull','RedBull','Редбул зелёный'],['LIT Energy','Лит Манго','Lit Energy Original'],
+   ['HQD Energy','Ашкуди','HQD Energy Mango'],['E-ON','Eon','Е-ОН лимон'],
+   ['Flash Up','Флэшап','Flash Energy Lime'],['Black Monster','Black Monster','Блэк Монстр Khaos'],
+   ['Tornado','Энергетический напиток торнадо ориджинал','Tornado Energy Skill'],
+   ['Байкал Natural Energy','Байкал Natural Energy','Baikal Energy'],['Borjomi Energia','Боржоми Энергия','Borjomi Energia Citrus']
+  ])assert.deepEqual(linesFor(names),[label]);
+  assert.deepEqual(linesFor(['LIT Energy','Liter Cola','HQD','Energy Drink','Energy Drink 2']),[]);
+  assert.deepEqual(linesFor(['Prime Energy','Prime Energy Blue','Сова','Сова Апельсин'],'Сок'),[]);
+  const input=a.locator('#line-query');
+  const search=async term=>input.fill(term);
+  await search('ашкуди');await search('еон');await search('адреналин');
+  assert.equal(await a.locator('[data-group]:visible').count(),1);
+  await ready('[data-award="3"] .medal-art[style]');
+  await tap('[data-award="3"]');await ready('.award-stage canvas[data-side=front]');
+  assert.match(await a.innerText('.award-dialog'),/Adrenaline Rush/);await shot('rush');await tap('.award-dialog .dismiss');
+  await a.locator('.award-dialog').waitFor({state:'detached'});
+  await search('Лит');await tap('[data-group="30"]');await ready('[data-do=award]');
+  await tap('#back100');assert.equal(await input.inputValue(),'Лит');
+  await search('незнакомый бренд');await ready('#line-empty');await tap('[data-do=clear]');
+  assert.equal(await input.inputValue(),'');
+  await a.locator('[data-award]').last().scrollIntoViewIfNeeded();
+  await a.waitForFunction(()=>document.querySelector('[data-line]:last-child .medal-art').style.backgroundImage.includes('data:image/png'));
+  const icons=await a.locator('[data-award] .medal-art[style]').evaluateAll(nodes=>nodes.map(el=>el.style.backgroundImage));
+  assert(icons.length>3);assert.equal(new Set(icons).size,icons.length);
+  assert(icons.every(url=>url.includes('data:image/png')));
   await a.selectOption('#peer100',{label:'Мира'});await tap('[data-award="1"]');
   const model=a.locator('.award-stage canvas');
   await ready('.award-stage canvas[data-side=front]');assert.match(await a.innerText('.award-dialog'),/Burn/);
@@ -107,6 +136,10 @@ const {createStage}=require('../tools/staging.cjs');
   await go(a,'#passport');await tap('[data-product]');await tap('#edit');await tap('#taste100');
   await ready('.taste-fields');assert.equal(await a.locator('.taste-fields input:checked').count(),4);
   await tap('#taste100');assert.equal(await a.locator('.taste-fields').count(),0);
+  await go(a,'&brand=adrenaline#collections');await ready('#peer100');
+  assert.equal(await input.inputValue(),'adrenaline');
+  assert.equal(await a.locator('[data-group]:visible').count(),1);
+  await ready('[data-group="3"]');
   assert.deepEqual(errors,[]);
   console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','1.0 onboarding, layout, passport, award, share, friend collections, retry, shared list, advice, optional taste')
  }finally{await b.close();stage.close()}
