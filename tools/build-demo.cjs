@@ -421,6 +421,13 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   const product=({name,cat,image})=>({name,cat,photo:media.get(image)});
   const codes=new Map([['04006381333931',product(state.entries20[0])],
     ['00000096385074',product(state.entries20.find(row=>row.name==='Ванильный латте'))]]);
+  if(sandbox){
+    sandbox.collectorRows=()=>state.entries20;
+    if(sandbox.queues?.passport){
+      for(const [code,name] of [['04006381333931','Adrenaline Rush Zero'],['00000096385074','Burn Original']])
+        codes.set(code,product(state.entries20.find(row=>row.name===name)))
+    }
+  }
   let profileStyle=null;
   if(sandbox)sandbox.drawLabel=label;
   (sandbox||window).supabase={createClient:()=>({

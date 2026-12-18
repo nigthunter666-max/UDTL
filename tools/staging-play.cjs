@@ -9,7 +9,7 @@ module.exports=function fixture(){
  async function start(room){
   const {PGlite}=require('@electric-sql/pglite');
   const db=new PGlite(),a=randomUUID(),b=randomUUID(),c=randomUUID(),pair=randomUUID(),other=randomUUID();
-  await db.exec(`create role anon;create role authenticated;create schema auth;create schema udtl_xp;
+  await db.exec(`create role anon;create role service_role;create role authenticated;create schema auth;create schema udtl_xp;
    create schema udtl_social;create schema udtl_private;create table auth.users(id uuid primary key,created_at timestamptz default now());
    create function auth.uid() returns uuid language sql stable as $$ select current_setting('request.jwt.claim.sub')::uuid $$;
    create table public.telegram_accounts(user_id uuid,telegram_user_id bigint);
@@ -43,6 +43,19 @@ module.exports=function fixture(){
    insert into udtl_xp.duels97 values(gen_random_uuid(),'${pair}','${a}','${b}',now()+interval '22 hours',0,0,'pending'),
     (gen_random_uuid(),'${other}','${a}','${c}',now()+interval '16 hours',225,165,'active');`);
   await db.exec(sql);
+  await db.exec(`alter table udtl_social.members add column code text;
+   update udtl_social.members set code=case account when '${a}' then '426981735' when '${b}' then '531208644' else '781509342' end;`);
+  await db.exec(readFileSync(join(__dirname,'../supabase/migrations/20261218152000_udtl_collector.sql'),'utf8'));
+  // Test cohort only. No fixed percentages, all aggregates go through the real SQL.
+  if(room.passport)await db.exec(`with sample as (
+   insert into auth.users(id) select gen_random_uuid() from generate_series(1,37) returning id)
+   insert into udtl_xp.collectors110(account) select id from sample;
+   insert into udtl_xp.medals110(account,medal) select account,'cup' from udtl_xp.collectors110;
+   insert into udtl_xp.medals110(account,medal) select account,'brand:Red Bull' from udtl_xp.collectors110 limit 6;
+   select public.udtl_issue110('${b}',array['star','chat','map','cup']);
+   select public.udtl_issue110('${c}',array['cup','brand:Red Bull']);
+   select public.udtl_issue110('${c}',array['cup','brand:Red Bull','brand:Monster Energy']);`);
+
   if(!room.passport){
    const {cat,name}=room.gameEntries.find(d=>d.name.includes('Манго и маракуйя'))||room.gameEntries[0];
    const host={grade:'S',sweetness:4,acidity:3,intensity:5,finish:2};
@@ -52,9 +65,20 @@ module.exports=function fixture(){
     ('dddd0000-0000-0000-0000-000000000002',$1,$2,$3,'Незаконченная',$5,$6,null,null)`,
     [pair,a,b,name,cat,JSON.stringify(host),JSON.stringify(guest)])
   }
+  const initialized=new Set();
   return {close:()=>db.close(),query:(role,name,args)=>db.transaction(async tx=>{
+   if(name==='issue110'){
+    const actor=role==='owner'?a:b;
+    const issued=await tx.query('select public.udtl_issue110($1,$2) v',[actor,args.badges]);
+    if(room.passport&&!initialized.has(actor)){
+     await tx.query("update udtl_xp.collectors110 set seen=now()-interval '1 day' where account=$1",[actor]);
+     initialized.add(actor)
+    }
+    return {data:issued.rows[0].v}
+   }
    await tx.exec(`set local role authenticated;set local request.jwt.claim.sub='${role==='owner'?a:b}'`);
-   const rsp=name==='udtl_compass100'?await tx.query('select public.udtl_compass100($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
+   const rsp=name==='udtl_collector110'?await tx.query('select public.udtl_collector110($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
+     name==='udtl_compass100'?await tx.query('select public.udtl_compass100($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
      name==='udtl_play99'?await tx.query('select public.udtl_play99($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
      await tx.query('select public.udtl_alerts99($1,$2) v',[args.topic??null,args.onoff??null]);
    return {data:rsp.rows[0].v}

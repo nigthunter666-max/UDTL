@@ -1,5 +1,5 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names} from '../supabase/functions/profile-style/collections.mjs?v=1.0.2';
+import {collections,fold,names} from '../supabase/functions/profile-style/collections.mjs?v=1.1.0';
 export {collections};
 
 function passportCard(name,x,axes){
@@ -73,7 +73,7 @@ export function start(api){
  const friend=()=>data?.people.find(p=>p.pair===pair);
  const serial=n=>String(n).padStart(5,'0');
  const first=api.founder102;
- const prize=g=>api.line102(g.label,g.done,g.rows.length);
+ const prize=g=>api.club.prize(g);
  const medalRow=(a,copy,extra,op)=>'<button class="row100 medal100" data-do="'+op+'" aria-haspopup="dialog">'+awardImage(a)+
   '<span>'+copy+'<small>'+extra+'</small></span>'+chevron+'</button>';
  function founderView(){
@@ -142,7 +142,7 @@ export function start(api){
   for(const {target,isIntersecting} of entries)if(isIntersecting&&target.isConnected){
    nearby.unobserve(target);mint(target)
   }
- },{rootMargin:'320px'}):null;
+ },{root:main,rootMargin:'330px'}):null;
  function filterBrands(){
   const term=fold(query).replaceAll(' ','');
   let count=0;
@@ -161,7 +161,7 @@ export function start(api){
   const button=g=>'<div class="line100" data-line="'+g.idx+'">'+
    '<button class="medal100" data-award="'+g.idx+'" aria-haspopup="dialog" aria-label="Медаль '+esc(g.label)+' в 3D">'+awardImage(prize(g))+'</button>'+
    '<button class="row100 brand100" data-group="'+g.idx+'">'+
-   '<span><b>'+esc(g.label)+'</b><small>'+g.done+' из '+g.rows.length+(g.done===g.rows.length?' · Собрано':'')+'</small>'+progressBar(g.done,g.rows.length)+
+   '<span><b>'+esc(g.label)+'</b><small>'+g.done+' из '+g.rows.length+(g.done===g.rows.length?' · Собрано':api.club.available(g)?' · Медаль получена':'')+'</small>'+progressBar(g.done,g.rows.length)+
    (peer?'<small>'+esc(peer.name)+' · '+count(g)+' из '+g.rows.length+'</small>'+progressBar(count(g),g.rows.length):'')+'</span>'+
    chevron+'</button></div>';
   const top=data?.people.length?peersSelect(true):!data?'<div role="status" id="reading100">Загружаем друзей…</div>':'';
@@ -174,7 +174,7 @@ export function start(api){
   nearby?.disconnect();
   if(!group){
    const caret=document.activeElement?.id==='line-query'?document.activeElement.selectionStart:null;
-   display(top+(groups.length?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
+   display(api.club.overview(groups,peer)+top+(groups.length?'<label class="picker-search">'+glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6')+
     '<input type="search" id="line-query" maxlength="70" enterkeyhint="search" placeholder="Найти бренд" aria-label="Найти бренд"></label>'+
     '<section class="surface slab100"><h2 id="line-count" role="status"></h2>'+
     '<div id="line-empty" hidden>'+say('Попробуй другое название. Линейка появится, когда в рейтинге будет хотя бы два вкуса.')+act('clear','Показать все')+'</div>'+
@@ -183,15 +183,20 @@ export function start(api){
     '<section class="surface slab100"><h2>Собери свою первую коллекцию</h2>'+say('Здесь появятся бренды с двумя и более вкусами в рейтинге.')+act('add','Оценить напиток','primary')+'</section>'),reset,!!nearby);
    const input=root.querySelector('#line-query');
    if(input){
-    input.value=query;filterBrands();
+    input.value=query;filterBrands();mint(root.querySelector('.vault110'));
     if(caret!==null){input.focus({preventScroll:true});input.setSelectionRange(caret,caret)}
-    if(nearby)for(const el of root.querySelectorAll('[data-award]'))nearby.observe(el)
+    if(nearby){
+     let warm=4;
+     for(const el of root.querySelectorAll('[data-award]')){
+      if(!el.parentNode.hidden&&warm>0){mint(el);warm--}else nearby.observe(el)
+     }
+    }
    }
    return
   }
   const g=group,rows=g.rows.filter(row=>!missing||!row.mine);
   display(top+'<section class="surface slab100">'+medalRow(prize(g),'Твоя коллекция','Собрано '+g.done+' из '+g.rows.length,'award')+progressBar(g.done,g.rows.length)+
-   (peer?say(esc(peer.name)+' · '+count(g)+' из '+g.rows.length)+progressBar(count(g),g.rows.length):'')+'</section>'+
+   api.club.focus(g,peer)+(peer?say(esc(peer.name)+' · '+count(g)+' из '+g.rows.length)+progressBar(count(g),g.rows.length):'')+'</section>'+
    '<div class="scope" role="group" aria-label="Вкусы">'+['Все','Не пробовал'].map((s,i)=>'<button data-filter="'+i+'" aria-pressed="'+(+missing===i)+'">'+s+'</button>').join('')+'</div>'+
    '<section class="surface slab100">'+(rows.map(({d,mine})=>drink(d,'Ты · '+(mine?.grade||'—')+(peer?'　'+peer.name+' · '+(peer.grades.get(d)?.grade||'—'):''))).join('')||say('Ты уже оценил все вкусы этой коллекции.'))+'</section>',reset)
  }
@@ -288,7 +293,7 @@ export function start(api){
   const status=root.querySelector('#pair-status100');
   if(status)status.textContent=writing?'Сохраняем…':'Обновляем…';
   try{
-   const next=await rpc100(op,payload);
+   const [next]=await Promise.all([rpc100(op,payload),route==='collections'?api.club.sync().catch(()=>null):null]);
    if(!full()||n!==reading)return;
    if(op!=='brief'&&(!Array.isArray(next.people)||!Array.isArray(next.items)))throw Error();
    data=next;
@@ -323,6 +328,11 @@ export function start(api){
   const el=e.target.closest('button');
   if(!el||el.disabled)return;
   const {do:op,product,group:idx,award,person,choose,remove,shift,id,next,filter}=el.dataset;
+  if(el.hasAttribute('data-fav110'))return api.club.favorite(el,group);
+  if(el.hasAttribute('data-board110'))return render('collectors',()=>render(route,returnTo,source,tab,{pair,query,y:main.scrollTop}),title.textContent,tab);
+  if(el.hasAttribute('data-jump110')){
+   listY=main.scrollTop;group=groups.find(g=>g.idx===+el.dataset.jump110);catalogue();move();return
+  }
   if(next){render(next,home,title.textContent,tab);return}
   if(product!==undefined){
    const d=list[+product],y=main.scrollTop;

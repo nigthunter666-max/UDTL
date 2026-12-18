@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {validStyle,canWear,isExtra,isGame,isFounder} from './styles.mjs';
+import {validStyle,canWear,receipts,isExtra,isGame,isFounder} from './styles.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -63,7 +63,7 @@ Deno.serve(async req=>{
     if(!session.data.user||session.error)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
     const op=input?.op,target=input?.target;
-    if(!['get','save'].includes(op)||target!==undefined&&
+    if(!['get','save','collect'].includes(op)||target!==undefined&&
        (op!=='get'||typeof target!=='string'||!/^[1-9][0-9]{8}$/.test(target))||
        op==='save'&&!validStyle(input.style))return response(400,{error:'invalid'});
 
@@ -89,17 +89,34 @@ Deno.serve(async req=>{
       if(!style&&target===undefined&&path!==privateKey)return response(200,{style:await read(privateKey)});
       return response(200,{style});
     }
-    if(input.style.badges.length||input.style.pick){
+    const issue=op==='collect';
+    if(issue||input.style.badges.length||input.style.pick){
       const [snapshot,links,records,passport,games]=await Promise.all([
         client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks(),
-        input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null,
-        input.style.badges.some(isFounder)?client.rpc('udtl_compass100',{op:'brief',payload:{}}):null,
-        input.style.badges.some(isGame)?client.rpc('udtl_play99',{op:'list',payload:{}}):null
+        issue||input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null,
+        issue||input.style.badges.some(isFounder)?client.rpc('udtl_compass100',{op:'brief',payload:{}}):null,
+        issue||input.style.badges.some(isGame)?client.rpc('udtl_play99',{op:'list',payload:{}}):null
       ]);
       if(passport?.error||games?.error||passport?.data?.error||games?.data?.error||records?.error||snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
-      if(!canWear(input.style,snapshot.data.entries20,links,records?.data??{},Date.now(),{
+      const proof={
         serial:passport?.data?.serial,earned:games?.data?.earned,league:games?.data?.league
-      }))return response(200,{error:'locked'});
+      };
+      if(issue){
+        if(!records?.data||records.data.error||!games?.data?.earned||!games.data.league||!passport?.data)throw Error('offline');
+        const admin=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
+        const badges=receipts(snapshot.data.entries20,links,records.data,proof);
+        const issued=await admin.rpc('udtl_issue110',{actor:session.data.user.id,badges});
+        if(issued.error)throw Error('ledger');
+        const status=await client.rpc('udtl_collector110',{op:'read',payload:{}});
+        if(status.error||!status.data?.owned)throw Error('ledger');
+        return response(200,{...status.data,fresh:issued.data});
+      }
+      const eligible=(receipts:string[])=>canWear(input.style,snapshot.data.entries20,links,records?.data??{},Date.now(),{...proof,receipts});
+      if(!eligible([])){
+        const past=input.style.badges.some((s:string)=>s.startsWith('brand:'))?
+          await client.rpc('udtl_collector110',{op:'read',payload:{}}):null;
+        if(!past?.data?.owned||!eligible(past.data.owned))return response(200,{error:'locked'});
+      }
     }
     await ensureBucket();
     const {error}=await objects.upload(path,JSON.stringify(input.style),{

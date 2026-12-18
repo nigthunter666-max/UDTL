@@ -105,6 +105,10 @@ function stageHTML(original,drawLabel,revision){
  const workshop=[];
  const welcome=createHash('sha256').update('udtl:welcome:v1:staging-user').digest('hex');
  const html=original
+  // Rehearse a known code without camera permission, only in the isolated catalogue.
+  .replace("else if(location.hash==='#scans'&&me!=='preview')addPage();",
+    "else if(location.hash==='#sample'&&me!=='preview'&&new URLSearchParams(location.search).get('demo')==='passport'){addPage();openScanner({lookupCode:'4006381333931'})}$&")
+  .replace('if(!lookupCode)rememberScan(product,code);',"if(!lookupCode||location.hash==='#sample')rememberScan(product,code);")
   .replace(/const welcomeDigest='[a-f0-9]{64}'/,
    "const welcomeDigest=new URLSearchParams(location.search).get('demo')==='welcome'?'"+welcome+"':''")
   .replace(/<link rel="preload" href="\.\/(?:media|experience|cup-levels|workshop\/badges)\.js[^"]*" as="script">/g,'')
@@ -156,6 +160,7 @@ function encoding(header=''){
 async function createStage(options){
  const catalogue=await require('./staging-catalogue.cjs')(options);
  const play=require('./staging-play.cjs')();
+ const {receipts}=await import('../supabase/functions/profile-style/styles.mjs');
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
@@ -176,7 +181,7 @@ async function createStage(options){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','supabase/functions/profile-style/collections.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
+   'workshop/medals.js','workshop/collector.mjs','supabase/functions/profile-style/collections.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
@@ -253,17 +258,26 @@ async function createStage(options){
    const role=req.headers['x-udtl-test-role']==='participant'?'participant':'owner';
    function account(key){
     if(!sandbox[key]){
-     const client=fixture(sandbox,key).supabase.createClient();
-     sandbox[key]={client,invoke:catalogue.session(client,sandbox,key==='owner')}
+     const target=fixture(sandbox,key),client=target.supabase.createClient();
+     sandbox[key]={client,rows:target.collectorRows,invoke:catalogue.session(client,sandbox,key==='owner')}
     }
     return sandbox[key]
    }
    if(req.headers['x-udtl-demo']==='moderation')
     await (sandbox.ready??=catalogue.seed(account('participant').invoke,sandbox));
    const item=account(role);
+   if(url==='/_stage/fn'&&name==='profile-style'&&args.op==='collect'){
+    const {data:passport}=await play(sandbox,role,'udtl_compass100',{op:'brief'});
+    const {data:games}=await play(sandbox,role,'udtl_play99',{op:'list'});
+    const {data:records}=await item.client.rpc('udtl_records98',{});
+    const badges=receipts(item.rows(),{},records,{serial:passport.serial,earned:games.earned,league:games.league});
+    const {data:fresh}=await play(sandbox,role,'issue110',{badges});
+    const {data}=await play(sandbox,role,'udtl_collector110',{op:'read'});
+    return end(200,JSON.stringify({data:{...data,fresh}}))
+   }
    const reply=name==='udtl_compass100'&&args.op==='brief'&&!sandbox.games&&!sandbox.passport?
     {data:{duels:sandbox.activityDemo?2:0,received:0}}:
-    url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100'].includes(name)?
+    url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100','udtl_collector110'].includes(name)?
     await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}

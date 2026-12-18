@@ -10,7 +10,7 @@ let serve,storage=false,accepted=true,unavailable=false,legacy=false,links={};
 const origin='https://nigthunter666-max.github.io';
 const credentials={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'server'};
 globalThis.Deno={env:{get:k=>credentials[k]},serve:callback=>{serve=callback}};
-const media=new Map(),bucket='udtl-profile-style-v1';
+const issued=new Map(),media=new Map(),bucket='udtl-profile-style-v1';
 const reply=(data,status=200)=>Response.json(data,{status});
 const missing=()=>reply({message:'Not found',statusCode:'404'},400);
 const base={cat:'Чай',name:'Чай',grade:'A',image:'x'.repeat(36),author:'self',body:'Вкусно',at:10};
@@ -28,6 +28,10 @@ globalThis.fetch=async (url,options)=>{
  if(path==='/rest/v1/rpc/udtl_play99'&&ids[who])return reply(proof);
  if(path==='/rest/v1/rpc/udtl_records98'&&ids[who])return reply(records);
  if(path==='/rest/v1/rpc/udtl_tiers21'&&ids[who])return reply({entries20});
+ if(path==='/rest/v1/rpc/udtl_collector110'&&ids[who])return reply({owned:issued.get(who)||[]});
+ if(path==='/rest/v1/rpc/udtl_issue110'&&who==='server'){
+  const {actor,badges}=await req.json();issued.set(actor,badges);return reply(badges)
+ }
  if(who!=='server')throw Error('wrong session');
  if(path==='/storage/v1/bucket/'+bucket)return storage?reply({public:false}):missing();
  if(path==='/storage/v1/bucket'&&req.method==='POST'){
@@ -141,3 +145,11 @@ assert.deepEqual((await send(read)).style.badges,shown);
 proof.earned.hits=10;proof.earned.perfect=1;proof.league.table[0].wins=10;
 assert.deepEqual((await pin('target99','ace99','season10')).style.badges,['target99','ace99','season10']);
 console.log('PASS 1.0.2 verified serial, complete brand, private game milestones, prior seasons, forged and duplicate pins');
+
+entries20=[...line,{...line[2],author:'self'}];accepted=true;
+const collected=await send({op:'collect',badges:['brand:Monster Energy']});
+assert(collected.owned.includes('brand:Burn')&&!collected.owned.includes('brand:Monster Energy'));
+entries20.push({...line[2],name:'Burn Blue'});
+assert.deepEqual((await pin('brand:Burn')).style.badges,['brand:Burn']);
+assert.equal((await pin('brand:Monster Energy')).error,'locked');
+console.log('PASS collector verification, untrusted claims ignored, permanent award after catalogue growth');

@@ -43,8 +43,14 @@ export function canWear(value,rows,links,records={},now=Date.now(),proof={}){
   const rating=rows.find(r=>r.author==='self'&&r.image===value.pick.image);
   if(!rating||month(now)!==value.pick.month||month(time(rating))!==value.pick.month)return false
  }
+ const owned=awardSet(rows,links,records,proof,value.badges.some(isBrand));
+ return value.badges.every(id=>owned.has(id)||(isBrand(id)&&proof.receipts?.includes(id)))
+}
+
+// Resolve eligibility in one pass for both the profile editor and the private ledger.
+export function awardSet(rows,links,records={},proof={},withBrands=true){
  // Use the entire visible catalogue for collection size. Only a self rating counts toward completion.
- const catalogue=value.badges.some(isBrand)?new Map():null;
+ const catalogue=withBrands?new Map():null;
  const current=new Map(),categories=new Map();
  const currentRef=catalogueRefs(rows);
  links=Object.fromEntries(Object.entries(links).map(([k,v])=>[currentRef(k),catalogueEntry(v)]));
@@ -69,9 +75,12 @@ export function canWear(value,rows,links,records={},now=Date.now(),proof={}){
  }
  const counts={drinks:current.size,reviews,categories:categories.size,depth};
  const groups=catalogue?collections([{items:[...catalogue.values()]}],'self'):[];
- return value.badges.every(icon=>{
+ const candidates=[...icons,...Object.keys(extras),...Object.keys(quiz),'season3','season6','season10'];
+ if(Number.isSafeInteger(proof.serial)&&proof.serial>0)candidates.push('founder-'+proof.serial);
+ for(const g of groups)if(g.done===g.rows.length)candidates.push('brand:'+g.label);
+ return new Set(candidates.filter(icon=>{
   if(isFounder(icon))return Number.isSafeInteger(proof.serial)&&icon==='founder-'+proof.serial;
-  if(isBrand(icon))return groups.some(g=>g.label===icon.slice(6)&&g.done===g.rows.length);
+  if(isBrand(icon))return true;
   if(isGame(icon)){
    if(Object.hasOwn(quiz,icon)){
     const [field,min]=quiz[icon];
@@ -83,5 +92,8 @@ export function canWear(value,rows,links,records={},now=Date.now(),proof={}){
   if(!isExtra(icon))return Object.entries(medals).some(([k,goals])=>counts[k]>=goals[icon]);
   const [field,min]=extras[icon];
   return Number.isSafeInteger(records[field])&&records[field]>=min
- })
+ }))
+}
+export function receipts(rows,links,records,proof){
+ return Array.from(awardSet(rows,links,records,proof),id=>isFounder(id)?'founder':id)
 }
