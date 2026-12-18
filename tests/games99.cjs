@@ -95,6 +95,14 @@ const {createStage}=require('../tools/staging.cjs');
   await tap('[data-season]');await ready('.award-stage canvas');await tap('.award-dialog .dismiss');
   await tap('.prefs99 summary');await ready('[data-alert99=finish]:enabled');await tap('[data-alert99=finish]');await ready('[data-alert99=finish][aria-checked=true]');
   await tap('#back99');await ready('#games99-open');
+  // An unsized SVG can squeeze the label without overflowing the button.
+  const entry=await a.locator('#games99-open').evaluate(button=>{
+   const [pad,text,arrow]=button.children;
+   return {icons:[pad,arrow].map(el=>[el.clientWidth,el.clientHeight]),
+    textWidth:text.clientWidth,buttonWidth:button.clientWidth,wraps:text.scrollWidth<=text.clientWidth+1}
+  });
+  assert.deepEqual(entry.icons,[[37,37],[17,17]]);
+  assert(entry.wraps&&entry.textWidth>entry.buttonWidth/2,'game label should have most of the row');
   offline=true;
   await a.locator('#games99-open').press('Enter');await ready('#retry99');
   offline=false;await tap('#retry99');await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);

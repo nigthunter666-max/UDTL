@@ -3304,8 +3304,10 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 @media(max-width:350px){#shell .streak-card{padding:12px 10px}.streak-steps small{font-size:.72rem}}
 /* Games use the same tier colours, segmented controls and medal viewer as the profile. */
 #shell #games99-open{margin:14px 0;padding:13px 15px;display:flex;align-items:center;text-align:left;gap:12px;font-size:17px}
+#games99-open>svg{flex:none}
 #games99-open>svg:first-child{width:37px;height:37px;color:var(--blue)}
-#games99-open span{flex:1}
+#games99-open>svg:last-child{width:17px;height:17px;color:var(--dim)}
+#games99-open>span{flex:1;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
 #games99-open small,#play99 small,#play99 label,#play99 p,#alerts99 p{display:block;color:var(--dim);font-size:14px;line-height:1.4;font-weight:550;margin:0}
 #shell .tabs99 button{min-height:44px;padding-inline:4px}
 #play99,#play99 .surface{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
