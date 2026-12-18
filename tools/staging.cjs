@@ -15,9 +15,10 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 function browserClient(drawLabel){
  const demo=new URLSearchParams(location.search).get('demo')==='moderation';
  const activityDemo=new URLSearchParams(location.search).get('demo')==='activity';
+ const gamesDemo=new URLSearchParams(location.search).get('demo')==='games';
  const discovery=new URLSearchParams(location.search).get('demo')==='discovery';
  const medallist=new URLSearchParams(location.search).get('demo')==='medals';
- const key='udtl-test-session-0980'+(activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-0990'+(gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -55,7 +56,7 @@ function browserClient(drawLabel){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -153,6 +154,7 @@ function encoding(header=''){
 
 async function createStage(options){
  const catalogue=await require('./staging-catalogue.cjs')(options);
+ const play=require('./staging-play.cjs')();
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
@@ -231,15 +233,15 @@ async function createStage(options){
    const id=req.headers['x-udtl-test'];
    if(!/^[a-f0-9-]{36}$/.test(id||'')||req.headers['content-type']!=='application/json'||
       req.headers['sec-fetch-site']==='cross-site')return end(403);
-   if(url==='/_stage/reset'){sessions.delete(id);return end(200,'{}')}
+   if(url==='/_stage/reset'){sessions.get(id)?.games?.then(game=>game.close());sessions.delete(id);return end(200,'{}')}
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>1050000)return end(413);chunks.push(chunk)}
    const {name,args}=JSON.parse(Buffer.concat(chunks).toString());
    const now=Date.now();
-   for(const [key,item] of sessions)if(now-item.last>8*3600000)sessions.delete(key);
+   for(const [key,item] of sessions)if(now-item.last>8*3600000){item.games?.then(game=>game.close());sessions.delete(key)}
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{activityDemo:req.headers['x-udtl-demo']==='activity',discovery:req.headers['x-udtl-demo']==='discovery',medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
+    sessions.set(id,{activityDemo:req.headers['x-udtl-demo']==='activity',discovery:['games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
    // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;
@@ -254,7 +256,8 @@ async function createStage(options){
    if(req.headers['x-udtl-demo']==='moderation')
     await (sandbox.ready??=catalogue.seed(account('participant').invoke,sandbox));
    const item=account(role);
-   const reply=url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
+   const reply=url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99'].includes(name)?
+    await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}
  })

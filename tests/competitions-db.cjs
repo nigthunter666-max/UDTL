@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto');
 module.exports=async({db,sql,as,one})=>{
  const w='2027-01-18',a=randomUUID(),b=randomUUID(),c=randomUUID();
  const file=sql('20261217200328_udtl_competitions');
- await db.exec(`create view udtl_private.entries21 as select account uid,image id,body,false hidden from public.mock;
+ await db.exec(`create view udtl_private.entries21 as select account uid,image id,body,false hidden,cat,name as title,lower(name) norm,grade,now() as stamp from public.mock;
  insert into auth.users values('${a}'),('${b}'),('${c}');
  insert into udtl_social.members(account,code,nickname) values('${a}','298765432','Я'),('${b}','398765432','Юля'),('${c}','498765432','Аня');
  insert into udtl_social.connections(sender,recipient,accepted) values('${a}','${b}',true),('${a}','${c}',false)`);
@@ -38,5 +38,6 @@ module.exports=async({db,sql,as,one})=>{
  await as(c);assert.deepEqual((await one("select public.udtl_competitions96() x")).wins,[]);
  await db.exec('reset role');
  await require('./rivals-db.cjs')({db,sql,as,one});
+ await require("./play-db.cjs")({db,sql,as,one});
  console.log('PASS daily, weekly, freeze, tie, real ratings, awards, archives, revoke friendship and no solitary wins')
 }

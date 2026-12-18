@@ -35,3 +35,7 @@ verify_jwt = false
 [functions.udtl-rivals]
 # Cron authenticates with the existing Vault credential inside the handler.
 verify_jwt = false
+
+[functions.udtl-games]
+# Validate x-udtl-cron against Vault in the handler, as for udtl-rivals.
+verify_jwt = false

@@ -26,7 +26,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   const games=room.activityDemo?[
    {id:'aaaa0000-0000-0000-0000-000000000001',pair:'1',sent:false,days:1,phase:'pending',end:new Date(start+22*3600000)},
    {id:'2',pair:'2',sent:true,days:3,phase:'active',my:225,their:165,end:new Date(start+82000000)},
-   {id:'3',pair:'3',sent:true,days:7,phase:'done',my:835,their:720,end:new Date(start-86400000)}
+   {id:'aaaa0000-0000-0000-0000-000000000003',pair:'3',sent:true,days:7,phase:'done',my:835,their:720,end:new Date(start-86400000)}
   ]:[];
   let pin=room.medallist?50:0,prism=!!room.medallist;
   const awards=new Map([[1,25],[5,50],[10,100],[25,250],[50,500]]);

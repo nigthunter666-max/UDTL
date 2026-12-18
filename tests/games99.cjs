@@ -1,0 +1,110 @@
+const assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+const {once}=require('node:events');
+const {createStage}=require('../tools/staging.cjs');
+(async()=>{
+ const small=process.env.NARROW==='1',stage=await createStage();
+ stage.listen(0,'127.0.0.1');await once(stage,'listening');
+ const host='http://127.0.0.1:'+stage.address().port;
+ const b=await (small?webkit:chromium).launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
+ try{
+  const context=await b.newContext({viewport:small?{width:320,height:640}:{width:390,height:844},deviceScaleFactor:1,
+   locale:'ru-RU',hasTouch:true,isMobile:true,serviceWorkers:'block',colorScheme:small?'light':'dark',
+   reducedMotion:small?'reduce':'no-preference'});
+  const errors=[];
+  context.setDefaultTimeout(13000);
+  context.on('page',p=>p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)}));
+  await context.addInitScript(()=>{
+   Object.defineProperty(navigator,'share',{value:async d=>{window.shared=d}});
+   Object.defineProperty(navigator,'canShare',{value:()=>true});
+  });
+  let offline=false;
+  await context.route(/^https?:/,r=>{
+   const url=new URL(r.request().url());
+   if(url.origin!==host){errors.push(url.origin);return r.abort()}
+   if(offline&&url.pathname==='/_stage/rpc'&&r.request().postDataJSON().name==='udtl_play99')return r.abort();
+   return r.continue()
+  });
+  const a=await context.newPage();
+  const tap=(s,page=a)=>page.locator(s).first().click(),ready=(s,page=a)=>page.waitForSelector(s);
+  const shot=async(name,page=a)=>{
+   await page.waitForTimeout(process.env.CAPTURE?720:320);
+   if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/'+name+(small?'-small':'')+'.png'});
+   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main,#play99,.surface,fieldset,.line99,.trophies99 button')]
+    .filter(x=>x.scrollWidth>x.clientWidth+1&&x.clientWidth).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[])
+  };
+  await a.goto(host+'/index.html?demo=games#games');
+  await a.locator('#launch').waitFor({state:'detached'});
+  await ready('#friend99');await shot('start');
+  await a.selectOption('#friend99',{label:'Соня'});
+  await tap('[data-op=quiz]');await a.getByText(/Нужны пять/).waitFor();
+  await a.selectOption('#friend99',{label:'Мира'});
+  await tap('[data-op=quiz]');
+  let points=0;
+  for(let i=1;i<=5;i++){
+   await ready('[data-guess=S]');
+   assert.match(await a.locator('.score99').innerText(),new RegExp('Раунд '+i+' из 5'));
+   if(i===1)await shot('round');
+   await a.locator('[data-guess=A]').evaluate(b=>{b.click();b.click()});
+   await ready('.reveal99');
+   const [mine,peer]=await a.locator('.reveal99 .tier').allTextContents();
+   assert.equal(mine,'A');assert.ok('SABCDF'.includes(peer));
+   points+=peer==='A'?2:'SB'.includes(peer)?1:0;
+   if(i===1)await shot('reveal');
+   await tap('[data-op=next]')
+  }
+  await ready('.big99');await shot('score');
+  assert.equal(await a.locator('.big99').textContent(),points+' / 10');
+  await tap('[data-op=rematch]');await ready('[data-guess=S]');await tap('[data-op=home]');
+  await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);
+  await tap('.won[data-trophy="0"]');await ready('.award-stage canvas');await shot('medal');await tap('.award-dialog .dismiss');
+  await tap('[data-mode99="1"]');await ready('#drink99');await shot('invite');
+  await tap('.prefs99 summary');await ready('[data-alert99=tasting]:enabled');
+  await tap('[data-alert99=tasting]');await ready('[data-alert99=tasting][aria-checked=true]');
+  const drinks=await a.locator('#drink99 option').allTextContents();
+  await a.selectOption('#drink99',{index:drinks.findIndex(s=>s.includes('Манго и маракуйя'))});
+  await tap('[data-op=invite]');await ready('[data-vote],#retry99');assert.ok(await a.locator('[data-vote]').count(),await a.locator('#status99').innerText());await shot('vote');
+  await tap('[data-op=telegram]');
+  const link=await a.evaluate(()=>window.shared.url);
+  assert.match(link,/#tasting\/[0-9a-f-]{36}$/);
+  const vote=async(page,grade,values)=>{
+   await tap('[data-vote='+grade+']',page);
+   assert.ok(await page.locator('[data-op=taste]').isDisabled());
+   for(const [i,k] of ['sweetness','acidity','intensity','finish'].entries())await tap('[data-axis='+k+'][data-value="'+values[i]+'"]',page);
+   await tap('[data-op=taste]',page)
+  };
+  await vote(a,'S',[4,3,5,2]);await ready('[data-op=refresh]');
+  assert.equal(await a.locator('.reveal99').count(),0);
+  const p=await context.newPage();
+  await p.goto(host+'/index.html?demo=games&as=participant'+new URL(link).hash);
+  await p.locator('#launch').waitFor({state:'detached'});
+  await ready('[data-vote]',p);assert.equal(await p.locator('.reveal99').count(),0);
+  await vote(p,'B',[3,5,4,4]);await ready('.reveal99',p);
+  assert.deepEqual(await p.locator('.reveal99 .tier').allTextContents(),['B','S']);
+  await a.bringToFront();await ready('.reveal99');await shot('together');
+  assert.deepEqual(await a.locator('.reveal99 .tier').allTextContents(),['S','B']);
+  assert.equal(await a.locator('.axis99').count(),4);
+  await tap('[data-op=share]');await ready('#tier-export a:visible');
+  await a.waitForFunction(()=>document.querySelector('#tier-export img')?.naturalWidth>0);
+  assert.deepEqual(await a.locator('#tier-export img').evaluate(el=>[el.naturalWidth,el.naturalHeight]),[1080,1350]);
+  if(process.env.CAPTURE&&!small)require('node:fs').writeFileSync(process.env.CAPTURE+'/taste.png',Buffer.from(await a.locator('#tier-export img')
+   .evaluate(async el=>Array.from(new Uint8Array(await (await fetch(el.src)).arrayBuffer())))));
+  await tap('.export-actions button');assert.equal(await a.evaluate(()=>window.shared.files[0].type),'image/png');
+  await tap('#tier-export .dismiss');await tap('[data-mode99="2"]');await ready('.runs99');await shot('season');
+  assert.deepEqual(await a.locator('.runs99 b').allTextContents(),['6','3','3']);
+  await tap('[data-season]');await ready('.award-stage canvas');await tap('.award-dialog .dismiss');
+  await tap('.prefs99 summary');await ready('[data-alert99=finish]:enabled');await tap('[data-alert99=finish]');await ready('[data-alert99=finish][aria-checked=true]');
+  await tap('#back99');await ready('#games99-open');
+  offline=true;
+  await a.locator('#games99-open').press('Enter');await ready('#retry99');
+  offline=false;await tap('#retry99');await ready('[data-quiz]');assert.equal(await a.locator('[data-quiz]').count(),2);
+  await a.goto(host+'/index.html?demo=activity#duel-result/aaaa0000-0000-0000-0000-000000000003');
+  await a.locator('#launch').waitFor({state:'detached'});
+  await ready('dialog.victory99 canvas');await shot('victory');
+  assert.match(await a.locator('dialog.victory99').innerText(),/835 : 720 XP/);
+  if(small)assert.equal(await a.locator('.award-spark').count(),0);
+  await tap('.award-dialog .dismiss');await tap('[data-game] [data-prize]');await ready('dialog.victory99 canvas');
+  assert.deepEqual(errors,[]);
+  console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','0.99 quiz, shared tasting, private answers, image export, medals, streaks, season, alerts, retry and victory')
+ }finally{await b.close();stage.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

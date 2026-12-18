@@ -122,6 +122,9 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     }
     state.entries20.find(r=>r.name==='Зелёный чай с манго').taste={...liked,sweetness:2}
   }
+  if(sandbox?.queues&&!sandbox.queues.gameEntries){
+    sandbox.queues.gameEntries=state.entries20.map(({cat,name,image,grade,author})=>({cat,name,image,grade,mine:author==='self'}))
+  }
   if(postExample){
     const first=state.entries20[0];
     first.xpMeta={first:first.at,own:true,added:true};
