@@ -332,10 +332,13 @@
      if((elapsed>80&&abs(theta-dest)+abs(phi)<.0008)||elapsed>=1100)face(dest)
     }
    }
-   const f=1-Math.exp(-dt/90);
-   lx+=(sx-lx)*f;ly+=(sy-ly)*f;
-   const light=abs(lx-sx)+abs(ly-sy)>.006;
-   if(!light){lx=sx;ly=sy}
+   // A fingertip steers the same softbox as the tilt sensor, on either
+   // face of the medal. The sensor keeps its calibration during the drag.
+   const tx=grip?.lightX??sx,ty=grip?.lightY??sy;
+   const f=1-Math.exp(-dt/(grip?42:78));
+   lx+=(tx-lx)*f;ly+=(ty-ly)*f;
+   const light=abs(lx-tx)+abs(ly-ty)>.006;
+   if(!light){lx=tx;ly=ty}
    const res=Math.min(600,Math.round((canvas.clientWidth||220)*Math.min(2.5,devicePixelRatio||1)));
    if(canvas.width!==res)canvas.width=canvas.height=res;
    draw(canvas,goal,theta,phi,lx,ly);
@@ -355,15 +358,27 @@
    if(!media.matches&&celebrate){theta=-tau+.58;phi=-.24;to(0,1420)}
    else wake()
   }
+  function reflect(e){
+   if(media.matches||!grip.bounds)return;
+   const r=grip.bounds;
+   grip.lightX=clamp(.24+(e.clientX-r.left-r.width/2)*1.46/r.width,-1,1);
+   grip.lightY=clamp(.17+(e.clientY-r.top-r.height/2)*1.35/r.height,-1,1);
+   wake()
+  }
   on(canvas,'pointerdown',e=>{
    if(grip||e.button!==0||!e.isPrimary)return;
    // One half-turn per ~252 CSS pixels, even on a short phone.
    grip={id:e.pointerId,x:e.clientX,y:e.clientY,a:theta,b:phi,yaw:theta,pitch:phi,
     start:e.timeStamp,time:e.timeStamp,v:0,interrupted:!!turn};
    turn=null;
+   if(e.pointerType!=='mouse'){
+    grip.bounds=canvas.getBoundingClientRect();
+    reflect(e)
+   }
    canvas.setPointerCapture(e.pointerId)
   });
   function drag(e){
+   reflect(e);
    const dx=e.clientX-grip.x,dy=e.clientY-grip.y;
    if(!grip.moved&&Math.hypot(dx,dy)<5)return;
    if(!grip.moved){grip.moved=true;canvas.dataset.side='moving'}
@@ -387,6 +402,7 @@
    const g=grip,up=e?.type==='pointerup';
    if(up&&!g.moved)drag(e);
    grip=null;
+   if(g.bounds)wake();
    if(!g.moved&&up&&!g.interrupted){
     if(e.timeStamp-g.start<480)flip();
     else if(needsPermission())enableTilt();
