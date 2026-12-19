@@ -266,6 +266,24 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     }
     const first=state.entries20[0];first.at=today;first.xpMeta={first:today,own:true,added:true};
   }
+  // Real catalogue fronts, fictional ratings, isolated from the passport room.
+  if(sandbox?.queues?.cards){
+    const cards=[
+      ['4680036912698','Gorilla Mint',1,'S'],
+      ['4600494682100','Adrenaline Rush Juiced Berry Energy',2,'A'],
+      ['4600682557456','Flash UP Energy',5,'B'],
+      ['4600494694202','Adrenaline Rush',15,'S']
+    ];
+    const now=Date.now();
+    for(const [i,[code,name,count,grade]] of cards.entries()){
+      const photo=sandbox.cardPhoto(code);
+      for(let j=0;j<count;j++){
+        const image=id();media.set(image,photo);
+        state.entries20.push({cat:'Энергетики',name,grade:j?'SABCA'[j%5]:grade,
+          author:j?'demo-card-'+j:'self',body:'',nick:'Участник '+j,image,at:now-i*60000-j*1000})
+      }
+    }
+  }
   if(sandbox?.queues&&!sandbox.queues.gameEntries){
     sandbox.queues.gameEntries=state.entries20.map(({cat,name,image,grade,author})=>({cat,name,image,grade,author,mine:author==='self'}))
   }

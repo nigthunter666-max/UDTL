@@ -13,9 +13,9 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
  '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel,scenario){
- const demo=scenario==='moderation',activityDemo=scenario==='activity',passport=scenario==='passport';
+ const cards=scenario==='cards',demo=scenario==='moderation',activityDemo=scenario==='activity',passport=scenario==='passport';
  const gamesDemo=scenario==='games',discovery=scenario==='discovery',medallist=scenario==='medals';
- const key='udtl-test-session-1000'+(passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-1000'+(cards?'-cards':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -53,7 +53,7 @@ function browserClient(drawLabel,scenario){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':cards?'cards':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -166,7 +166,10 @@ async function createStage(options){
  const almost=options?.finishSeries?(await import('../supabase/functions/profile-style/energy121.mjs')).series[3]
   .map(([name])=>name).filter(name=>!['Adrenaline Rush','Adrenaline Rush Zero Sugar'].includes(name)):[];
  const fixture=(queues,role)=>{
-  const target={queues,role,almost};installDemo(reports,false,false,community,target);
+  const target={queues,role,almost,cardPhoto:code=>{
+   const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':OFF:'+code);
+   return Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,read('art/catalogue/'+code+'.jpg').subarray(2)]).toString('base64')
+  }};installDemo(reports,false,false,community,target);
   return target
  };
  // Immutable snapshot. A partial edit on disk cannot mix two builds.
@@ -186,7 +189,7 @@ async function createStage(options){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','workshop/club160.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
+   'workshop/medals.js','workshop/club160.mjs','workshop/cards.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
@@ -253,7 +256,7 @@ async function createStage(options){
    for(const [key,item] of sessions)if(now-item.last>8*3600000){item.games?.then(game=>game.close());sessions.delete(key)}
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{passport:req.headers['x-udtl-demo']==='passport',activityDemo:['activity','passport'].includes(req.headers['x-udtl-demo']),discovery:['passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
+    sessions.set(id,{cards:req.headers['x-udtl-demo']==='cards',passport:req.headers['x-udtl-demo']==='passport',activityDemo:['activity','passport'].includes(req.headers['x-udtl-demo']),discovery:['passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
    // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;
