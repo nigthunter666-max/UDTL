@@ -409,7 +409,7 @@ async function run(){
    await compact.reload();await compact.locator('#launch').waitFor({state:'detached'});
    await compact.click('nav [data-tab="1"]');
    await compact.waitForSelector('#category');
-   assert(await compact.locator('nav [data-tab]').evaluateAll(els=>els.length===4&&els.every(el=>{
+   assert(await compact.locator('nav [data-tab]').evaluateAll(els=>els.length===5&&els.every(el=>{
     const rect=el.getBoundingClientRect();
     return el.scrollWidth<=el.clientWidth+1&&rect.bottom<=innerHeight+1&&
      document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)?.closest('button')===el

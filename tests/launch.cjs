@@ -359,11 +359,12 @@ async function homeScreen(browser){
   const dockBottom=bottom-(top&&height===812?10:34);
   assert.equal((await rect('nav')).bottom,dockBottom);
   const labels=page.locator('nav button[data-tab] span');
-  assert.equal(await labels.count(),4);
+  assert.equal(await labels.count(),5);
+  assert.deepEqual(await labels.allTextContents(),['Рейтинг','Тир-листы','Оценить','Клуб','Профиль']);
   async function tapTabs(){
    assert((await rect('main')).bottom<(await rect('nav')).top);
-   for(const tab of [1,2,3,0]){
-    const label=await labels.nth(tab).boundingBox();
+   for(const tab of [1,2,4,3,0]){
+    const label=await page.locator('nav [data-tab="'+tab+'"] span').boundingBox();
     assert(label.y+label.height<=dockBottom,'tab label stays inside the dock');
     await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
     await page.clock.runFor(600);

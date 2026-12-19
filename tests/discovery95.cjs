@@ -42,6 +42,7 @@ async function visit(host,small){
    assert(!(await p.innerText('#home-picks')).includes('Колд-брю'));
    if(!small){
     const cdp=await p.context().newCDPSession(p);
+    await center('#home-picks .choice-rail');
     const {x,y,width,height}=await p.locator('#home-picks .choice-rail').boundingBox();
     for(let i=0;i<9;i++){
      await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x:x+width*.86-i*24,y:y+height*.56}]});

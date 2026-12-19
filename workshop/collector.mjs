@@ -91,7 +91,7 @@ export function createCollector(api){
    glyph(status?.favorite===g.label?star:crown)+'<span><small>'+(status?.favorite===g.label?'Избранная линейка':'Ближайшая награда')+'</small>'+
    '<b>'+esc(g.label)+'</b>'+progressBar(g.done,g.rows.length)+'</span><strong>'+g.done+' / '+g.rows.length+'</strong>'+chevron+'</button>'
  }
- async function home(el,back){
+ async function home(el,back,tab=0,source='Рейтинг'){
   const area=el.querySelector('.track-slot110');
   if(!area)return;
   const draw=()=>{
@@ -100,8 +100,8 @@ export function createCollector(api){
    area.innerHTML=(g?tracker(g):'')+(news?.length?'<button data-news110>'+glyph(bell)+'<span>'+esc(news[0].name||'Друг')+' · '+label102(news[0].medal)+'</span>'+chevron+'</button>':'');
    area.hidden=!area.childElementCount;
    area.onclick=e=>{
-    if(e.target.closest('[data-news110]'))open100('collectors',back(),'Рейтинг');
-    else if(e.target.closest('[data-track110]'))open100('collections',back(),'Рейтинг',0,{idx:g.idx})
+    if(e.target.closest('[data-news110]'))open100('collectors',back(),source,tab);
+    else if(e.target.closest('[data-track110]'))open100('collections',back(),source,tab,{idx:g.idx})
    }
   };
   draw();

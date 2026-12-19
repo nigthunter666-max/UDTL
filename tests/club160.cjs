@@ -32,7 +32,7 @@ async function run(){
    await tap('#tier-export .dismiss');await first('#tier-export').waitFor({state:'detached'})
   };
   await p.goto(host+'/?demo=passport');
-  await tap('[data-open160="league"]');
+  await tap('nav [data-tab="4"]');await tap('[data-open160="league"]');
   await wait('.match160');
   await first('.pick160').evaluate(el=>{el.click();el.click()});
   await wait('.chosen:disabled');

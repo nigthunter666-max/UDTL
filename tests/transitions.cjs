@@ -74,7 +74,8 @@ async function check(browser,width){
   assert.equal(await p.locator('.motion-layer:not([hidden])').count(),1);
   assert.equal(await p.getAttribute('nav [aria-current=page]','data-tab'),source);
   await touch(cancel?'Cancel':'End');await settle();
-  assert.equal(+(await p.getAttribute('nav [aria-current=page]','data-tab')),+source+(cancel?0:forward?1:-1));
+  const order=['0','1','2','4','3'];
+  assert.equal(await p.getAttribute('nav [aria-current=page]','data-tab'),order[order.indexOf(source)+(cancel?0:forward?1:-1)]);
   assert.equal(await p.locator('main').evaluate(el=>getComputedStyle(el).transform),'none')
  };
  await gesture(true);await gesture(false);
@@ -85,7 +86,10 @@ async function check(browser,width){
  // Keep the gesture on the heading. Scrolling to the review field can put
  // a taste radio or the grade slider at this screen coordinate.
  await p.locator('main').evaluate(el=>el.scrollTop=0);await settle();
- await gesture(true);await gesture(false);await gesture(false,false);
+ await gesture(true);await gesture(false);await p.waitForSelector('#club-index');
+ await gesture(false);await p.waitForSelector('#buildTag');
+ await gesture(false,false);await p.waitForSelector('#club-index');
+ await gesture(false,false);
  await require('./scan.cjs').resume(p);await settle();
  assert.equal(await p.inputValue('#body'),'Матча');
  await gesture(false,false);

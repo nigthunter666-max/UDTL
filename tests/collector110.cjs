@@ -63,7 +63,7 @@ const fs=require('node:fs');
   await tap('[data-alert110]');await ready('[data-alert110][aria-checked=false]');
   assert.equal(await p.locator('.news110').count(),0);
   await tap('[data-light110=sun]');await ready('[data-light110=sun][aria-pressed=true]');await shot('lights');
-  await go('');await ready('[data-track110="2"]');await shot('home');
+  await go('club');await ready('[data-track110="2"]');await shot('club');
   await tap('[data-track110]');await ready('[data-fav110][aria-pressed=true]');await tap('[data-fav110]');await ready('[data-fav110][aria-pressed=false]:enabled');
   await go('collectors');await ready('[data-alert110][aria-checked=false]');await tap('[data-alert110]');await ready('[data-alert110][aria-checked=true]');
   await go('profile',true);await tap('[data-friend="426981735"]');
