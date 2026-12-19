@@ -84,7 +84,21 @@ async function run(){
   await wait('#club-index [data-track110]');
   assert.equal(await p.locator('#club-index').count(),1);
   assert.equal(await current(),'4');
-  await fits();assert.deepEqual(errors,[]);
+  await fits();
+  if(!small){
+   const cdp=await p.context().newCDPSession(p);
+   await p.emulateMedia({reducedMotion:'reduce'});
+   await p.setViewportSize({width:320,height:640});
+   await tab(0);
+   // A previous single-row tap must not swallow a tap in the compact layout.
+   await cdp.send('Page.setFontSizes',{fontSizes:{standard:20}});
+   await tab(4);
+   assert.equal(await current(),'4');await wait('#club-index');await fits();
+   await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
+   await tab(3);await wait('#my-cards');await fits();
+   console.log('PASS touch during text scaling and 200% sizing')
+  }
+  assert.deepEqual(errors,[]);
   console.log('PASS personal album, deep link, fast switching and layout')
  }finally{await browser?.close();server.close()}
 }

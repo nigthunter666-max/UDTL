@@ -6050,9 +6050,11 @@ function outsideDock(x,y){
  return y<r.top-48||y>r.bottom+48||x<r.left-24||x>r.right+24
 }
 nav.addEventListener('pointerdown',e=>{
- if(compactDock.matches||e.pointerType==='touch'||!e.isPrimary||e.button!==0||busy)return;
- if(slide)return;
+ // Suppress only the synthetic click from the preceding swipe. A fresh tap
+ // can already be in the two-row layout after a zoom or orientation change.
+ if(!e.isPrimary||e.button!==0)return;
  ignoreUntil=0;
+ if(compactDock.matches||e.pointerType==='touch'||busy||slide)return;
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false};
  beginGlass(visible?glassPos:active)
 });
