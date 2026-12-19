@@ -5,7 +5,9 @@ function udtlMedia(account,fetchPhoto){
  const life=new AbortController(),signal=life.signal;
  const name='udtl-photos-v1:'+account;
  let revisions=new Map(),active=0,chars=0,closed=false,paused=false,ready=false,db;
- const budget=40*1024*1024,ram=12*1024*1024;
+ const small=navigator.deviceMemory<=2;
+ const budget=40*1024*1024,ram=(small?4:12)*1024*1024,capacity=small?60:180;
+ const windowSize=small?8:24;
  const saved=new Map();
  let used=0,connection=0;
  function forget(id){
@@ -14,7 +16,7 @@ function udtlMedia(account,fetchPhoto){
  }
  function keep(id,data){
   forget(id);memory.set(id,data);chars+=data.length;
-  while(chars>ram||memory.size>180)forget(memory.keys().next().value)
+  while(chars>ram||memory.size>capacity)forget(memory.keys().next().value)
  }
  function remove(id){
   used-=saved.get(id)?.size||0;
@@ -97,7 +99,7 @@ function udtlMedia(account,fetchPhoto){
    // Keep the first covers hot. Loading the entire disk cache into a
    // smaller RAM cache would evict them just before the first scroll.
    const stored=saved.get(id);
-   if(!job.visible&&stored&&(memory.size>=180||chars+stored.size>ram))return;
+   if(!job.visible&&stored&&(memory.size>=capacity||chars+stored.size>ram))return;
    let data=await disk(id,job.rev);
    if(closed||jobs.get(id)!==job)return;
    if(!data){
@@ -106,7 +108,7 @@ function udtlMedia(account,fetchPhoto){
     if(!job.visible&&(navigator.onLine===false||navigator.connection?.saveData))return;
     // Reserve room for visible items. A large catalogue must not trigger
     // eviction and re-download of the same background photos every launch.
-    if(!job.visible&&(db?used>budget-1000000||saved.size>=1199:memory.size>=180||chars>=ram))return;
+    if(!job.visible&&(db?used>budget-1000000||saved.size>=1199:memory.size>=capacity||chars>=ram))return;
     const started=connection;
     data=await transfer(id,job);
     if(!data&&started!==connection&&jobs.get(id)===job&&(job.visible||navigator.onLine!==false))data=await transfer(id,job);
@@ -115,7 +117,7 @@ function udtlMedia(account,fetchPhoto){
     if(!data.startsWith('/9j/')||data.length>1000000)return;
     persist(id,job.rev,data)
    }
-   if(job.visible||memory.size<180&&chars+data.length<=ram)keep(id,data);
+   if(job.visible||memory.size<capacity&&chars+data.length<=ram)keep(id,data);
    job.resolve(data)
   }catch{}finally{
    job.resolve(null);
@@ -130,7 +132,7 @@ function udtlMedia(account,fetchPhoto){
  }
  function pump(){
   if(!ready||closed)return;
-  const limit=metered()?2:4;
+  const limit=small||metered()?2:4;
   while(active<limit){
    let id=urgent.values().next().value;
    if(id)urgent.delete(id);
@@ -157,12 +159,12 @@ function udtlMedia(account,fetchPhoto){
   pump();return job.promise
  }
  function update(data,maxWarm=Infinity){
-  const next=new Map(),covers=new Set(),rest=[],seen=new Set();
+  const next=new Map(),covers=new Set(),seen=new Set();
   if(data.avatar?.length===36){next.set(data.avatar,'avatar');covers.add(data.avatar)}
   for(const r of data.entries20||[]){
    if(typeof r?.image!=='string'||r.image.length!==36)continue;
    const key=r.cat+'\n'+r.name;
-   if(!seen.has(key)){covers.add(r.image);seen.add(key)}else rest.push(r.image);
+   if(!seen.has(key)){covers.add(r.image);seen.add(key)}
    next.set(r.image,'photo:'+String(r.at??''))
   }
   for(const [id,rev] of revisions)if(next.get(id)!==rev){
@@ -175,13 +177,18 @@ function udtlMedia(account,fetchPhoto){
   const warming=[];
   // Bound speculative work during launch. All revisions stay available
   // to the visible queue, including covers outside the initial window.
-  if(metered())maxWarm=Math.min(maxWarm,4);
-  for(const id of new Set([...covers,...rest])){
-   if(warming.length>=maxWarm)break;
-   if(memory.has(id)||previous.get(id)===next.get(id)&&!jobs.has(id))continue;
-   const promise=load(id,false);
-   warming.push(promise.then(()=>undefined))
+  if(small||metered())maxWarm=Math.min(maxWarm,metered()?4:windowSize);
+  // next already contains the unique remaining photos. No second catalogue-sized copy.
+  function warm(ids,skipCovers){
+   for(const id of ids){
+    if(warming.length>=maxWarm)break;
+    if(skipCovers&&covers.has(id))continue;
+    if(memory.has(id)||previous.get(id)===next.get(id)&&!jobs.has(id))continue;
+    warming.push(load(id,false).then(()=>undefined))
+   }
   }
+  warm(covers,false);
+  if(warming.length<maxWarm&&next.size>covers.size)warm(next.keys(),true);
   return Promise.all(warming)
  }
  function close(clear=false){
@@ -194,8 +201,16 @@ function udtlMedia(account,fetchPhoto){
  document.addEventListener('visibilitychange',pump,{signal});
  window.addEventListener('online',()=>{
   connection++;
-  if(!metered())for(const id of revisions.keys())
-   if(!memory.has(id)&&!saved.has(id))load(id,false);
+  // Never enqueue the whole catalogue when a radio reconnects. Visible
+  // photos are retried separately and take priority over this window.
+  if(!metered()){
+   let remaining=windowSize-background.size;
+   for(const id of revisions.keys()){
+    if(remaining<=0)break;
+    if(memory.has(id)||saved.has(id)||jobs.has(id))continue;
+    load(id,false);remaining--
+   }
+  }
   pump()
  },{signal});
  return {memory,update,load,close,pause(value){paused=value;pump()},invalidate(id){forget(id);remove(id)}}

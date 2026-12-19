@@ -60,6 +60,24 @@ for(const [q,full] of [['рб','red bull'],['CC','Coca-Cola'],['мэ','Monster E
  assert(results.total>0);
  assert.deepEqual(results,searchResults(full))
 }
+for(const [mixed,query] of [['Моnster Еnergy','Monster Energy'],['Сосa-Сola','Coca-Cola'],['Вurn','Burn']]){
+ assert.deepEqual(searchResults(mixed),searchResults(query))
+}
+for(const [code,display] of [
+ ['4600494687587','Adrenaline Rush Гуанабана-Лайм'],['4600721000196','Volt Energy Ягодное драже'],
+ ['5060608742707','Burn Тропический микс'],['5060639125395','Black Monster Energy Ultra'],
+ ['5056784915660','Monster Energy Ultra Peachy Keen'],['5060639121700','Monster Energy Juice Mango']
+]){
+ const item=searchResults(code).items[0];
+ assert.equal(item.display,display);
+ assert.equal(item.name,(await exactCodes(data,[code]))[0].name);
+ assert(searchResults(display).items.some(r=>r.code===code),display)
+}
+const separated=[{code:'4006381333931',name:'Monster Energy Ultra Paradise',cat:'Энергетики',key:null,flags:1}];
+assert.equal(search(separated,{query:'paradise monstре'}).total,1);
+assert.equal(search(separated,{query:'paradise mosnter'}).total,1);
+assert.equal(search(separated,{query:'paradsie mosnter'}).total,0);
+assert.equal(search(separated,{query:'paradise mosnter 3991'}).total,0);
 const mango=[{code:'4006381333931',name:'Сок Манго',cat:'Соки',key:null,flags:1}];
 for(const query of ['маног','Mnago','mango','мангго','Манко'])assert.equal(search(mango,{query}).total,1,query);
 for(const query of ['4006381333932','mango 3991','арабика'])assert.equal(search(mango,{query}).total,0,query);

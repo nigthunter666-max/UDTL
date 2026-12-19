@@ -500,6 +500,7 @@ const html=input
  .replace(/<script src="\.\/media\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','media.js'),'utf8')+'</script>')
  .replace(/<script src="\.\/experience\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','experience.js'),'utf8')+'</script>')
  .replace("'./workshop/groove.mp3'",()=>"'data:audio/mpeg;base64,"+workshop('groove.mp3').toString('base64')+"'")
+ .replace(/<template id="cup-dependencies">([\s\S]*?)<\/template>/,(_,scripts)=>scripts)
  .replace(/<script (?:defer )?src="\.\/workshop\/([a-z.]+)(?:\?[^"]*)?"><\/script>/g,(_,name)=>'<script>'+workshop(name)+'</script>')
  .replace(/<script src="\.\/cup-levels\.js[^"]*"><\/script>/,()=>'<script>'+cups+'</script>')
  .replace("'./scanner/v2/reader.mjs'",()=>"'data:text/javascript;base64,"+reader+"'")

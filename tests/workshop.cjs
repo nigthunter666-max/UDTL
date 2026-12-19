@@ -155,7 +155,10 @@ async function firstView(browser){
   await tab(3);await page.click('.level-link');await page.click('#levels-open');
   await page.click('[data-cup="2"]')
  };
- const playback=()=>page.getAttribute('.cup-art','data-playback');
+ const playback=async()=>{
+  await page.waitForSelector('.cup-art[data-playback]');
+  return page.getAttribute('.cup-art','data-playback')
+ };
  const key='udtl-cup-view-v2:account-1:2';
  await page.evaluate(k=>localStorage.setItem(k,'new'),key);
  await page.reload();await openGallery();
@@ -310,6 +313,31 @@ async function models(browser){
  console.log('PASS 20 models, 19 matching transitions and 20 individual badge motions with matching frames')
 }
 
+async function lazyStudio(browser){
+ const {page,tab,errors}=await openPage(browser,390,[tea]);
+ assert.equal(await page.evaluate(()=>typeof THREE),'undefined');
+ let attempts=0,release;
+ const gate=new Promise(resolve=>release=resolve);
+ await page.route('**/workshop/three.min.js*',async route=>{
+  attempts++;await gate;await route.abort()
+ });
+ await tab(3);
+ const open=()=>page.click('#achievements .cup-badge');
+ await open();await page.waitForSelector('.cup-art[aria-busy] img');
+ await page.click('.cup-dialog .dismiss');
+ await page.locator('.cup-dialog').waitFor({state:'detached'});
+ await open();release();
+ await page.waitForSelector('.cup-art:not([aria-busy]) img');
+ assert.equal(attempts,1);
+ assert.equal(await page.locator('.cup-controls,.cup-art canvas').count(),0);
+ await page.click('.cup-dialog .dismiss');
+ await page.locator('.cup-dialog').waitFor({state:'detached'});
+ await open();await page.waitForSelector('.cup-art:not([aria-busy]) img');
+ assert.equal(attempts,2);
+ assert.deepEqual(errors,[]);await page.close();
+ console.log('PASS deferred 3D, quick close, one download, static fallback and retry')
+}
+
 async function lockedRoute(browser){
  const {page,errors}=await openPage(browser,320,[other]);
  await page.route('**/evolution-preview.html*',r=>r.fulfill({path:path.join(__dirname,'..','evolution-preview.html')}));
@@ -328,6 +356,7 @@ async function lockedRoute(browser){
  assert.equal(await page.locator('.cup-grid [data-cup]').count(),1);
  assert.equal(await page.locator('.cup-grid .locked').count(),19);
  await page.click('[data-cup="1"]');
+ await page.waitForFunction(()=>window.glRequests.length>0);
  assert.deepEqual(await page.evaluate(()=>window.glRequests),['webgl2']);
  assert.equal(await page.locator('.cup-art img').count(),1);
  assert(await page.locator('.cup-art .level-cup[data-level="1"] img').evaluate(async img=>{
@@ -343,7 +372,7 @@ async function lockedRoute(browser){
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
   if(!process.argv.includes('--renderer')){await promotion(browser);await firstView(browser)}
-  await models(browser);await lockedRoute(browser)
+  await lazyStudio(browser);await models(browser);await lockedRoute(browser)
  }
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

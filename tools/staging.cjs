@@ -102,7 +102,6 @@ function stageHTML(original,drawLabel,revision){
  // In particular, a stalled script on the preview proxy must not stop
  // the parser before start(). Even deferred scripts compete for bandwidth
  // when the preload scanner sees them halfway through the document.
- const workshop=[];
  const welcome=createHash('sha256').update('udtl:welcome:v1:staging-user').digest('hex');
  const html=original
   .replace('test:null, // Food label fixture on the isolated server only.',
@@ -117,11 +116,6 @@ function stageHTML(original,drawLabel,revision){
   .replace(/<script src="\.\/((?:media|experience|cup-levels|workshop\/badges)\.js)(?:\?[^"]*)?"><\/script>/g,
    (_,file)=>'<script>'+read(file).toString()+'\n</script>')
   .replace(/<script defer src="\.\/workshop\/medals\.js[^"]*"><\/script>/,()=>'<script>'+read('workshop/medals.js').toString()+'\n</script>')
-  .replace(/<script defer src="\.\/workshop\/(?:three\.min|studio)\.js[^"]*"><\/script>/g,tag=>{
-   workshop.push(tag.replace('defer','defer fetchpriority="low"'));
-   return ''
-  })
-  .replace('</body>',()=>workshop.join('\n')+'</body>')
   .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(new URLSearchParams(location.search).get('demo')||'')+':')")
   .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(new URLSearchParams(location.search).get('demo')||'')+':')")
   // Only the activity fixture has a month of simulated history before the live reset.

@@ -33,11 +33,11 @@ async function run(){
   assert.equal(changed.headers.get('content-encoding'),'gzip');
   assert.equal(await changed.text(),html);
   assert.equal((await fetch(url+'/_stage/health')).headers.get('cache-control'),'private, no-store');
-  // A slow external script must not stop the parser between the splash
-  // timer and the entry point. The 3D pair may still download in parallel.
-  assert.doesNotMatch(html,/<script src=|<link rel="preload"[^>]+as="script"/);
-  assert.equal((html.match(/<script defer [^>]+src="[^"]+"/g)||[]).length,2);
-  assert.ok(html.indexOf('<script defer')>html.lastIndexOf('start();'));
+  // The workshop stays inert until a cup is opened, even on the preview proxy.
+  const deps=html.match(/<template id="cup-dependencies">([\s\S]*?)<\/template>/);
+  assert.ok(deps);
+  assert.equal((deps[1].match(/<script defer src="\.\/workshop\/(?:studio|three\.min)\.js/g)||[]).length,2);
+  assert.doesNotMatch(html.replace(deps[0],''),/<script (?:defer )?src=|<link rel="preload"[^>]+as="script"/);
   assert.ok(html.includes('ТЕСТ · '+version));assert.ok(!page.includes('X-UDTL-Test'));
   assert.doesNotMatch(html,/supabase\.co|sb_publishable_|telegram\.org|github\.io/);
   assert.match(response.headers.get('content-security-policy'),/connect-src 'self' blob: data:;/);

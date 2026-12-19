@@ -65,6 +65,7 @@ async function scheduler(browser){
  const {page:p,errors}=await openPage(browser,390,[tea]);
  const results=await p.evaluate(async()=>{
   // The host/browser network estimate can be 3g even on an offline fixture.
+  Object.defineProperty(navigator,'deviceMemory',{value:8,configurable:true});
   const link={saveData:false,effectiveType:'4g'};
   Object.defineProperty(navigator,'connection',{configurable:true,value:link});
   const rows=Array.from({length:200},(_,i)=>({name:String(i),image:String(i).padStart(36,'0'),at:1}));
@@ -120,9 +121,20 @@ async function scheduler(browser){
   await stale.update({entries20:rows.slice(0,3)});
   const offline=[downloads,await stale.load(rows[2].image),await stale.load(first),downloads];
   stale.close();
-  return {onSlow,onSaver,window100,hot,afterReload,recovered,abort,fresh,offline}
+  Object.defineProperty(navigator,'deviceMemory',{value:2,configurable:true});
+  let sent=0;
+  const small=udtlMedia('low-memory',async id=>{sent++;return '/9j/'+id});
+  await small.update({entries20:rows},24);
+  Object.defineProperty(navigator,'onLine',{value:true});
+  dispatchEvent(new Event('online'));
+  await small.load(rows[7].image,false);
+  const resumed=sent;
+  for(const {image} of rows.slice(-70))await small.load(image);
+  const capped=[resumed,sent,small.memory.size,small.memory.has(last)];
+  small.close(true);
+  return {capped,onSlow,onSaver,window100,hot,afterReload,recovered,abort,fresh,offline}
  });
- assert.deepEqual(results,{onSlow:[4,'/9j/5',5],onSaver:[5,'/9j/6',6],window100:[24,false,true,25],hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
+ assert.deepEqual(results,{capped:[8,78,60,true],onSlow:[4,'/9j/5',5],onSaver:[5,'/9j/6',6],window100:[24,false,true,25],hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS 200 photos, first covers retained, disk reuse, reconnect in flight and superseded revision')
 }

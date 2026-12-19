@@ -405,6 +405,16 @@ async function recovery(browser){
  assert.equal(await sdkPage.evaluate(()=>typeof window.supabase?.createClient),'function');
  assert.equal(await sdkPage.locator('#retry-start').isHidden(),true);
  await sdkPage.close();
+ for(const event of ['TOKEN_REFRESHED','USER_UPDATED']){
+  const page=await open(browser,'normal',390,844,'reduce');
+  await mounted(page);
+  await page.evaluate(e=>window.authEvent(e,{user:{id:'demo'}}),event);
+  assert.equal(await page.locator('#shell').count(),1);
+  await page.evaluate(e=>window.authEvent(e,{user:{id:'different'}}),event);
+  assert.equal(await page.locator('#shell').count(),0);
+  assert.match(await page.textContent('#status'),/Аккаунт изменился/);
+  await page.close()
+ }
  const profile=await open(browser,'avatar',390,844,'reduce');
  await mounted(profile);
  await profile.locator('nav [data-tab="3"]').dispatchEvent('click');

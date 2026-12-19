@@ -20,7 +20,7 @@ function cupDemo(){
  let canvas,studio;
  function stage(){
   return '<div id="demo-stage"><canvas id="demo-model" aria-label="Стаканчик. Проведи по горизонтали для поворота."></canvas>'+
-   '<span class="demo-version">Демо 1.3.1</span><span class="demo-rotate">'+rotate+'Вращай</span></div>'
+   '<span class="demo-version">Демо 1.3.2</span><span class="demo-rotate">'+rotate+'Вращай</span></div>'
  }
  function release(){
   studio?.destroy();studio=null;canvas=null
@@ -244,11 +244,11 @@ module.exports=function buildCupDemo(html){
  inject("const ledger=ledgerKeys.map","const ledger=(demoCups.bonus?'<div class=\"xp-sum\"><span class=\"grow\">Опыт в демо</span><b>'+demoCups.bonus+' XP</b></div>':'')+ledgerKeys.map");
  // Keep the profile's own level row and its 3D button in place.
  inject(`id="achievements" class="surface level-card">'+row+`,`id="achievements" class="surface level-card">'+demoCups.stage()+row+demoCups.actions()+`);
- inject("identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists))",
-  `'<div id="demo-layout">'+identityCard(nick(),state.avatar,progress,true)+demoCups.markup(progress)+'</div>'+shortcuts(lists)`);
+ inject("identityCard(nick(),state.avatar,progress,true,'',null,shortcuts(lists),drink)",
+  `'<div id="demo-layout">'+identityCard(nick(),state.avatar,progress,true,'',null,'',drink)+demoCups.markup(progress)+'</div>'+shortcuts(lists)`);
  inject("$('profile-level').onclick=$('achievements')","demoCups.bind(from);\n $('achievements')");
- inject('else rank();\ninstallAndroidBack();',
-  "else if(new URLSearchParams(location.search).get('collection')==='1')demoCups.collection();\nelse profile();\ninstallAndroidBack();");
+ inject('openLink();\ninstallAndroidBack();',
+  "if(new URLSearchParams(location.search).get('collection')==='1')demoCups.collection();\nelse profile();\ninstallAndroidBack();");
  // Only the offline --cups bundle recognises the two sample modes.
  inject('const limit=Math.min(p.level,myProgress().level,cupLevels.max);',
   "const sample=mode==='sample'||mode==='sample-series';\n const limit=sample?cupLevels.max:Math.min(p.level,myProgress().level,cupLevels.max);");

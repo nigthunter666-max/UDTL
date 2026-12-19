@@ -108,19 +108,39 @@ async function unpack(block){
 function marketFlags(code,name,flags){
  return code==='4630372408003'&&(flags&4)&&name==='Reckful Energy Orange Blast Zero Sugar'?flags|1:flags
 }
+// Reviewed labels for search and display only. Keep the original name and
+// category as the identity of the rating, including on an exact scan.
+const labelFixes=new Map([
+ ['4600494687587',['Adrenaline Rush со вкусом Гуанабана-Лацм','Adrenaline Rush Гуанабана-Лайм']],
+ ['4600721000196',['VOLT ENERGY ЯГОДНОЕ ДЖАЖЕ','Volt Energy Ягодное драже']],
+ ['5060608742707',['Burn Берн тропический микс','Burn Тропический микс']],
+ ['5060639125395',['Black Monster Monster energy ultra','Black Monster Energy Ultra']],
+ ['5056784915660',['Monster Energy Energy Drink Ultra Peachy Keen','Monster Energy Ultra Peachy Keen']],
+ ['5060639121700',['Monster Energy Monster Monster Juice Mango','Monster Energy Juice Mango']]
+]);
 export async function buildIndex({blocks,categories}){
  const rows=[];
  for(let i=0;i<blocks.length;i+=8){
   for(const part of await Promise.all(blocks.slice(i,i+8).map(unpack))){
-   for(const [code,index,name,,flags] of part)rows.push({code,cat:categories[index],name,flags:marketFlags(code,name,flags),key:null})
+   for(const [code,index,name,,flags] of part){
+    const row={code,cat:categories[index],name,flags:marketFlags(code,name,flags),key:null};
+    const fix=labelFixes.get(code);
+    if(fix&&fix[0]===name)row.display=fix[1];
+    rows.push(row)
+   }
   }
  }
  // Prefer manually verified labels and products sold in Russia.
  rows.sort((a,b)=>(b.flags&5)-(a.flags&5)||(a.flags&16)-(b.flags&16)||a.name.length-b.name.length||a.code.localeCompare(b.code));
  return rows
 }
+// Fold lookalikes only inside a mixed-script search word. Never rewrite a saved name.
 function searchShortcuts(term){
- return term.trim().replace(/^(рб|rb|кк|cc|мэ|me)(?=\s|$)/i,abbr=>({
+ const latin={а:'a',в:'b',е:'e',к:'k',м:'m',н:'h',о:'o',р:'p',с:'c',т:'t',у:'y',х:'x'};
+ return term.trim().replace(/[а-яёa-z]+/gi,word=>{
+  if(!/[a-z]/i.test(word)||!/^[a-zавекмнорстух]+$/i.test(word))return word;
+  return word.replace(/[авекмнорстух]/gi,c=>latin[c.toLowerCase()])
+ }).replace(/^(рб|rb|кк|cc|мэ|me)(?=\s|$)/i,abbr=>({
   рб:'red bull',rb:'red bull',кк:'coca-cola',cc:'coca-cola',мэ:'monster energy',me:'monster energy'
  })[abbr.toLowerCase()])
 }
@@ -139,6 +159,18 @@ function nearLabel(needle,text){
  return false
 }
 
+// A flavour may be separated from its brand by other label text. Require
+// one intact word and allow at most one typo in the remaining words.
+function nearWords(words,text){
+ if(words.length<2||words.length>5)return false;
+ let missed;
+ for(const word of words){
+  if(text.includes(word))continue;
+  if(missed||word.length<5)return false;
+  missed=word
+ }
+ return !!missed&&words.some(w=>w!==missed&&w.length>=3)&&nearLabel(missed,text)
+}
 function oneTypo(a,b){
  if(Math.abs(a.length-b.length)>1)return false;
  let i=0;
@@ -192,7 +224,8 @@ function find(rows,{query='',cat='',ru=false,offset=0},ending='',fuzzy=false){
     // Reuse spelling across keystrokes while this search dialog is open.
     if(row.key===null){
      const extra=row.cat==='Энергетики'&&energyLabelWords.get(row.code);
-     row.key=spelling(extra?row.name+' '+extra:row.name)
+     row.key=spelling(extra?row.name+' '+extra:row.name);
+     if(row.display)row.key=spelling(row.display)+' '+row.key
     }
     if(row.key===q)rank=0;
     // HQD Voltage is a flavour of HQD, unrelated to the Volt brand.
@@ -204,14 +237,15 @@ function find(rows,{query='',cat='',ru=false,offset=0},ending='',fuzzy=false){
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
     else if(related&&row.cat==='Энергетики'&&related.every(([word,alias])=>
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
-    else if(fuzzy&&nearLabel(q,row.key))rank=3;
+    else if(fuzzy&&(nearLabel(q,row.key)||nearWords(words,row.key)))rank=3;
     else continue
    }
   }
   total++;
   if(groups[rank].length<offset+limit)groups[rank].push(row)
  }
- const items=groups.flat().slice(offset,offset+limit).map(({code,name,cat})=>({code,name,cat}));
+ const items=groups.flat().slice(offset,offset+limit).map(({code,name,cat,display})=>
+  display?{code,name,cat,display}:{code,name,cat});
  return {items,total,offset}
 }
 // Cross-check one failed scan or one moderation page. Only unpack the

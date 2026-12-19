@@ -138,6 +138,11 @@ async function run(){
   });
   assert.equal(await p.locator('#scanner').count(),0);
   await search.locator('[data-code="6954767440576"]').waitFor();
+  await search.locator('input').fill('Гуанабана-Лайм');
+  const lime=search.locator('[data-code="4600494687587"]');
+  await lime.waitFor();
+  assert.match(await lime.innerText(),/Гуанабана-Лайм/);
+  assert.equal(await lime.locator('.front130 img').getAttribute('src'),'./art/catalogue/4600494687587.jpg');
   await search.locator('input').fill('адреналин');
   await search.locator('[data-code="4600494223013"]').click();
   await p.waitForSelector('#scanner');

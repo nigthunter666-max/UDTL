@@ -78,8 +78,10 @@ async function run(browser,width){
  await p.getByText(/Не удалось загрузить ленту/).waitFor();
  assert.equal(await p.locator('.feed-card').count(),0);
  await p.evaluate(()=>{window.communityMock=async({op})=>op==='feed'?{data:{friends:[]}}:{error:'offline'}});
- await p.click('#feed-refresh');
+ if(width===320)await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+ else await p.click('#feed-refresh');
  await p.waitForSelector('#feed-friends');
+ assert.equal(await p.locator('.feed-placeholder,.feed-error,[aria-busy=true]#feed-refresh').count(),0);
  await capture('empty');
  await p.click('[data-feed-scope=all]');
  await p.waitForSelector('.feed-review');
