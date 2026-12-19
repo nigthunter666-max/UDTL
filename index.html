@@ -1368,10 +1368,14 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  .theme-auto{transition:background-color .24s ease}
 }
 @media(max-height:400px){.theme-landscape,.theme-labels{max-width:330px;margin-inline:auto}}
+.look-toolbar,.look-toolbar+.look-heading{flex-wrap:wrap}
 .look-toolbar .back{padding:9px 0}
-#style-save{width:auto;min-height:42px;margin:0;padding:8px 16px;font-size:15px}
+#style-save,#style-reset{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ width:auto;min-width:110px;min-height:44px;margin:0 0 0 auto;padding:8px 12px;border-radius:999px;
+ font-size:15px;white-space:nowrap
+}
 #style-save:disabled{background:var(--ice);color:var(--blue);opacity:.84}
-#style-reset{padding:6px 1px;min-height:38px}
 .account,.scene-sample{
  position:relative;isolation:isolate;overflow:hidden;
  --wash:21%;--filament:.32;

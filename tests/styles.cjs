@@ -13,6 +13,26 @@ const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
  document.querySelectorAll('main,.identity,.look-heading,.look-rack,.style-item-label,.style-tabs,.user-code,.look-title,.title-sample,.level-cup'))
  .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[]);
 
+// A label can touch its outline even when the entire row fits the viewport.
+async function checkActions(p){
+ for(const id of ['style-save','style-reset']){
+  const m=await p.locator('#'+id).evaluate(button=>{
+   const range=document.createRange();range.selectNodeContents(button);
+   const text=range.getBoundingClientRect(),box=button.getBoundingClientRect();
+   const row=button.parentElement.getBoundingClientRect();
+   const sibling=button.previousElementSibling.getBoundingClientRect();
+   return {height:button.offsetHeight,left:text.left-box.left,right:box.right-text.right,
+    top:text.top-box.top,bottom:box.bottom-text.bottom,lines:range.getClientRects().length,
+    fits:box.left>=row.left-1&&box.right<=row.right+1&&
+     (box.left>=sibling.right+5||box.top>=sibling.bottom+5)}
+  });
+  const why=id+' at '+p.viewportSize().width+'px '+JSON.stringify(m);
+  assert(m.height>=44&&m.lines===1&&m.fits,why);
+  assert(Math.min(m.left,m.right)>=12&&Math.abs(m.left-m.right)<=2,why);
+  assert(Math.min(m.top,m.bottom)>=6&&Math.abs(m.top-m.bottom)<=4,why)
+ }
+}
+
 async function profilePhoto(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[tea]);
  const workers=[];
@@ -88,7 +108,7 @@ async function check(browser,width){
  await reload();await fit(p);
  assert.deepEqual(await pins(),[]);
  await p.click('#style-open');await p.waitForSelector('[data-choice]');
- assert(await p.isDisabled('#style-save'));await fit(p);
+ assert(await p.isDisabled('#style-save'));await fit(p);await checkActions(p);
  const {styleOptions}=await import('../supabase/functions/profile-style/styles.mjs');
  for(const [key,items] of Object.entries(styleOptions)){
   await section(key);
@@ -101,6 +121,7 @@ async function check(browser,width){
  await p.waitForSelector('.account.scene-space');assert(await p.isEnabled('#style-save'));
  await pick('sunset');await section('frame');await pick('crown');
  await p.waitForSelector('#style-preview .frame-crown');assert(await p.isEnabled('#style-save'));
+ await checkActions(p);
  await pick('amber');await section('title');await pick('taster');
  await p.waitForSelector('#style-preview .frame-amber');
  await p.click('[data-slot="0"]');await p.waitForSelector('.for-badges');
