@@ -1,6 +1,33 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
 import {labelInfo} from './labels130.mjs?v=1.3.0';
+import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
+import {series} from '../supabase/functions/profile-style/energy121.mjs?v=1.3.0';
+
+// Group only verified packages, never fuzzy matches.
+const packLines=new Map(),brands=[...brandNames],filterBrand=new WeakMap();
+for(const [brand,flavours] of Object.entries(series)){
+ flavours.forEach(([,packs],flavour)=>{
+  for(const pack of packs.split(' '))packLines.set(pack.split(':')[0],{brand:+brand,flavour})
+ })
+}
+function brandFor(row){
+ if(!filterBrand.has(row))filterBrand.set(row,packLines.get(row.code)?.brand??brandIndex(row));
+ return filterBrand.get(row)
+}
+// Only explicit label claims. An unknown sugar content is never treated as zero.
+const sugarLabels={
+ zero:/(?:^|[^a-zа-яё])(?:без\s+сахара|зеро|sugar[ -]?free|zero(?:\s+sugar)?|no\s+sugar|0\s*г\s*сахара)(?![a-zа-яё])/iu,
+ less:/(мало сахара|пониженн\S* содержани\S* сахара|меньше сахара|low sugar|reduced sugar|less sugar)/iu,
+ added:/(без (?:добавления|добавленного) сахара|no added sugar)/iu
+};
+export function lineFor(query){
+ const term=fold(query||'');
+ if(!term||/^\d+$/.test(term))return;
+ const idx=names.findIndex(words=>words.includes(term));
+ if(idx>=0)return idx
+}
+
 const latin=['a','b','v','g','d','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya'];
 function spelling(s){
  const base=s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
@@ -98,6 +125,12 @@ function queryKey(term){
  const flavour=litFlavours.get(q.slice('litenergy'.length));
  return flavour?'litenergy'+flavour:q
 }
+const filters140=new Map([
+ ['Цитрус','лимон|лайм|апельсин|грейпфрут|мандарин|юдзу|цитрус|lemon|orange|lime|citrus|grapefruit|yuzu|mandarin'],
+ ['Тропики','манго|маракуй|ананас|гуав|киви|кокос|тропик|mango|pineapple|tropic|guava|coconut|kiwi|passion ?fruit'],
+ ['Ягоды','клубник|малин|смородин|клюкв|вишн|черник|голубик|ежевик|ягод|berr(?:y|ies)|cherry|currant'],
+ ['Садовые фрукты','яблок|груш|персик|абрикос|слив[аы]|apple|pear|peach|apricot|plum'],['Мята','мят|mint'],['Ваниль','ванил|vanilla'],['Шоколад','шоколад|какао|choco|cocoa']
+].map(([label,pattern])=>[label,new RegExp(pattern,'iu')]));
 async function unpack(block){
  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(block):Uint8Array.from(atob(block),c=>c.charCodeAt(0));
  const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
@@ -192,7 +225,11 @@ export function search(rows,options){
  if(!/^[a-z]{5,32}$/.test(q)||/\d/.test(original))return result;
  return find(rows,options,'',true)
 }
-function find(rows,{query='',cat='',ru=false,offset=0},ending='',fuzzy=false){
+function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''},ending='',fuzzy=false){
+ const idx=brand?brands.indexOf(brand):-1;
+ const flavor=filters140.get(taste);
+ const claim=Object.hasOwn(sugarLabels,sugar)?sugarLabels[sugar]:null;
+ const requested=lineFor(query);
  const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
  const code=number?q.padStart(14,'0'):'';
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
@@ -209,6 +246,9 @@ function find(rows,{query='',cat='',ru=false,offset=0},ending='',fuzzy=false){
  for(const row of rows){
   if(ru&&!(row.flags&1)||cat&&cat!==row.cat)continue;
   if(ending&&!row.code.endsWith(ending))continue;
+  if(brand&&(idx===-1||brandFor(row)!==idx))continue;
+  if(flavor&&!flavor.test(row.display||row.name))continue;
+  if(claim&&(!claim.test(row.display||row.name)||sugar==='zero'&&sugarLabels.added.test(row.name)))continue;
   // Single-flavour packs should not duplicate cans in browse or prefix results.
   if((row.flags&32)&&(!number||row.code.padStart(14,'0')!==code))continue;
   let rank=0;
@@ -228,6 +268,7 @@ function find(rows,{query='',cat='',ru=false,offset=0},ending='',fuzzy=false){
      if(row.display)row.key=spelling(row.display)+' '+row.key
     }
     if(row.key===q)rank=0;
+    else if(requested!==undefined&&(idx===requested||packLines.get(row.code)?.brand===requested))rank=1;
     // HQD Voltage is a flavour of HQD, unrelated to the Volt brand.
     else if(volt&&row.key.includes('voltage')&&!row.key.startsWith('volt'))continue;
     else if(row.key.startsWith(q))rank=1;
@@ -346,10 +387,15 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    // lookup for ordinary result pages, and no global rows in Russian results.
    if(data.ru&&!result.total)result.world=search(rows,{...data,ru:false}).total;
    const file=await snapshot,{packageMl}=file;
-   result.references=energyReferences(data);
-   if(!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
+   const narrowed=data.taste||data.brand||data.sugar;
+   result.references=narrowed?[]:energyReferences(data);
+   result.line=data.brand?brands.indexOf(data.brand):lineFor(data.query);
+   if(!data.offset)result.brands=brands;
+   if(!narrowed&&!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
    for(const item of result.items){
     if(item.cat==='Энергетики')Object.assign(item,labelInfo(item.code));
+    const pack=packLines.get(item.code);
+    if(pack)item.pack=pack;
     const ml=packageMl?.[item.code];
     if(Number.isSafeInteger(ml)&&ml>0&&ml<=20000)item.ml=ml
    }

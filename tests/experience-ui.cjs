@@ -1,6 +1,22 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {openPage,xpTea:tea,other}=require('./ratings.cjs');
+async function gainDetails(browser){
+ const {page:p,tab,errors}=await openPage(browser,320,[{...tea,name:'Ассам'},other]);
+ p.setDefaultTimeout(11000);
+ await tab(0);await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();
+ await require('./scan.cjs').edit(p);await p.click('[data-grade=F]');await p.click('#send');
+ await p.waitForSelector('#xp-notice .xp-gain140');
+ assert.equal(await p.textContent('#xp-notice strong'),'+20 XP');
+ assert.match(await p.textContent('#toast'),/Место в категории 1 → 2/);
+ await p.click('.xp-gain140');
+ assert.match(await p.textContent('#gain-detail140'),/за фото/i);
+ await p.click('.xp-gain140');
+ assert.equal(await p.getAttribute('.xp-gain140','aria-expanded'),'false');
+ assert.equal(await p.evaluate(()=>window.writes),1);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS category movement and XP details after one confirmed rating')
+}
 async function challenge(browser,width){
  const first=Date.UTC(2026,11,16);
  const rows=[{...tea,name:'Ассам',xpMeta:{first}},{...tea,name:'Улун',xpMeta:{first}},other];
@@ -101,6 +117,6 @@ async function resetEdits(browser){
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await resetEdits(browser);await legacy(browser);await challenge(browser,320);await challenge(browser,390)}
+ try{await gainDetails(browser);await resetEdits(browser);await legacy(browser);await challenge(browser,320);await challenge(browser,390)}
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

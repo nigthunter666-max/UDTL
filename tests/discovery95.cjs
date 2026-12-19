@@ -51,7 +51,11 @@ async function visit(host,small){
     await p.waitForFunction(()=>document.querySelector('#home-picks .choice-rail')?.scrollLeft>25);
    }
    await click('#open-picks');await p.waitForSelector('#choice-peers .choice');
-   assert.equal(await p.locator('.choice-group').count(),5);
+   assert.equal(await p.locator('.choice-group').count(),6);
+   const titles=await p.locator('.choice-group .choice b').allTextContents();
+   assert.equal(new Set(titles).size,titles.length);
+   assert(await p.locator('#choice-liked .choice').count());
+   assert(await p.locator('#choice-recent .choice').count());
    await page('picks');
    await click('#choice-top .choice');await p.waitForSelector('#friend-marks .tier');
    assert.match(await p.textContent('.forecast'),/Скорее всего/);

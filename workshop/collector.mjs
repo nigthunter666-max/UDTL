@@ -1,3 +1,5 @@
+import {names,fold} from '../supabase/functions/profile-style/brands121.mjs';
+export {brandIndex,brandNames} from '../supabase/functions/profile-style/brands121.mjs';
 import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.3.0';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
@@ -123,14 +125,46 @@ export function createCollector(api){
      '<b>'+esc(g.label)+'</b><span>Ещё '+(g.rows.length-g.done)+'</span></button>').join('')+'</div>':
      '<p>'+(completed?'Все доступные медали за начатые линейки получены':'Оцени первый вкус из линейки, чтобы увидеть ближайшие награды.')+'</p>'))+'</section>'
  }
+ // Count a verified flavour once even if multiple package labels are in the rating.
+ function lookup(query){
+  const term=fold(query);
+  if(!term||/^\d+$/.test(term))return;
+  const idx=names.findIndex(words=>words.includes(term));
+  if(idx>=0)return groups().find(g=>g.idx===idx)
+ }
+ function stats(g){
+  let sum=0,n=0;
+  for(const row of g.rows){
+   const scores=(row.matches||[row.d]).filter(d=>Number.isFinite(d?.points)).map(d=>d.points);
+   if(scores.length){sum+=scores.reduce((a,b)=>a+b,0)/scores.length;n++}
+  }
+  const word=n%100>=11&&n%100<=14?'вкусов':n%10===1?'вкус':n%10>=2&&n%10<=4?'вкуса':'вкусов';
+  const score=n?'Средний балл · '+(sum/n).toLocaleString('ru',{maximumFractionDigits:1})+' из 100 · '+n+' '+word:'Пока нет оценок линейки';
+  const owners=status?.counts&&g.rows.length>=2?'Обладатели медали · '+(status.counts[brandKey(g)]||0).toLocaleString('ru'):'';
+  return {score,owners}
+ }
+ function nextTaste(predict,ignored,key,seen){
+  const pool=near(groups(),held()).sort((a,b)=>Number(b.label===status?.favorite)-Number(a.label===status?.favorite));
+  for(const g of pool){
+   const remaining=g.rows.filter(r=>!r.mine&&!(r.matches||[r.d]).some(d=>d&&(ignored.has(key(d))||seen.has(key(d)))));
+   if(!remaining.length)continue;
+   let row,high=-Infinity;
+   for(const r of remaining){
+    const value=predict(r.d||{name:r.name,cat:'Энергетики'});
+    if(value>high){high=value;row=r}
+   }
+   if(row)return {g,row}
+  }
+ }
  function focus(g,friend){
   if(friend){
    const both=g.rows.filter(r=>r.mine&&gradeFor(r,friend)).length;
    return '<div class="compare110">Общих вкусов · '+both+' из '+g.rows.length+'</div>'
   }
   if(g.rows.length<2&&status?.favorite!==g.label)return '';
-  const on=status?.favorite===g.label;
-  return (available(g)?chip(brandKey(g)):'')+
+  const on=status?.favorite===g.label,{score,owners}=stats(g);
+  return '<p class="stats140">'+esc(score)+(owners?'<br>'+esc(owners):'')+'</p>'+
+   (available(g)?chip(brandKey(g)):'')+
    (prize(g).retained?'<p class="note100">Медаль сохранена навсегда.</p>':'')+
    '<button class="fav110" title="Избранная линейка" data-fav110 aria-pressed="'+on+'">'+glyph(star)+(on?'В избранном · Убрать':'Сделать избранной')+'</button>'
  }
@@ -310,5 +344,5 @@ export function createCollector(api){
    inspectAward({...prize(group),completed:true},true)
   }catch{/* Retry verification when the catalogue is opened again. */}
  }
- return {home,overview,focus,prize,available,favorite,held,sync,board,aura,decorate,animate,completed,scan,chip}
+ return {groups,lookup,stats,nextTaste,home,overview,focus,prize,available,favorite,held,sync,board,aura,decorate,animate,completed,scan,chip}
 }

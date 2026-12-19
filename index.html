@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.3.2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.4.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.3.2">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.4.0">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -1943,6 +1943,10 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 }
 #xp-notice small{display:block;font-size:13px;color:#d6ecff;margin-top:2px}
 #xp-notice strong{color:#ffe28c;white-space:nowrap}
+#xp-notice .xp-gain140{pointer-events:auto;background:#ffffff14;border-radius:13px;flex:none;min-height:44px;padding:5px 9px;color:#d6ecff;font-size:13px}
+#xp-notice .xp-gain140 strong{display:block;font-size:16px}
+#xp-notice .xp-gain140:focus-visible{outline:2px solid #ffe28c;outline-offset:2px}
+#xp-notice .xp-gain140[aria-expanded=true]{background:#ffffff29}
 @media(max-width:365px){
  .level-line span{font-size:13px}
  .award-tile.surface{letter-spacing:-.5px}
@@ -3875,6 +3879,47 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #matches .search-empty .match-catalogue,.library-empty #browse-library{margin:0 auto;min-height:48px;max-width:310px;padding-inline:8px}
 .match-catalogue svg,#feed-refresh svg,.suggest-category svg{width:19px;height:19px;flex:none}
 :is(.library-empty,.feed-empty,.feed-heading,#matches) :is(button,select):focus-visible,#feed-refresh:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* Taste preferences, recommendations and verified collections. */
+#shell .preferences140{margin:12px 0;padding:0 15px;border:1px solid var(--panel-edge);border-radius:18px;background:var(--paper)}
+.preferences140 summary{min-height:48px;line-height:1.35;padding:13px 0;color:var(--blue);font-size:16px;font-weight:700;cursor:pointer}
+.preferences140[open]{padding-bottom:12px!important}
+.preferences140 .choice-info{margin:0 0 12px}
+#shell #flavors button{font-size:15px;line-height:1.2}
+.pick140{position:relative;display:flex;flex:0 0 min(87%,326px);min-width:0;scroll-snap-align:start}
+#shell .pick140 .choice{margin:0;flex:1;padding-right:42px;width:100%;scroll-snap-align:none;grid-template-columns:clamp(42px,14vw,62px) minmax(0,1fr);gap:10px}
+.pick140 .choice .thumb{width:100%;height:84px}
+#shell .pick140 [data-ignore]{position:absolute;inset:0 0 auto auto;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;color:var(--dim);background:transparent}
+.pick140 [data-ignore] svg{width:17px;height:17px}
+#shell .target140{display:flex;align-items:center;text-align:left;gap:12px;padding:14px 16px;margin:14px 0;font-weight:680;line-height:1.3}
+.target140 small,.line140 small{display:block;color:var(--blue);font-size:14px;font-weight:650;margin-bottom:4px}
+.target140>svg,.line140>svg{width:18px;height:18px;flex:none;color:var(--blue)}
+.estimate140,.date140{display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+.estimate140{padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid var(--panel-edge);font-size:14px;color:var(--dim)}
+.estimate140 strong{color:var(--ink);font-size:17px}
+.date140{border-top:1px solid var(--line);padding:11px 0;font-size:15px;overflow-wrap:anywhere}
+.date140 time,.stats140{color:var(--dim);font-size:14px;line-height:1.45}
+.stats140{margin:8px 0}
+#shell :is(.pick140 button,.preferences140 summary,#filters140 button,.target140,.line140,[data-tune]):focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){
+ .pick140 [data-ignore]:active svg{transform:scale(.88)}
+ .pick140 [data-ignore] svg{transition:transform 130ms ease-out}
+}
+#shell .filter-row140 [data-tune]{min-width:44px;padding:0 10px}
+#shell .filter-row140 [data-tune] svg{width:21px;height:21px;border:0;stroke:currentColor;stroke-width:1.75}
+#shell #drink-search .active140{color:var(--blue);font-weight:650;margin-bottom:0}
+#filters140{width:min(440px,calc(100% - 24px));max-height:90dvh;overflow-y:auto;padding:0}
+#filters140 form{padding:0 18px 16px}
+#filters140 label{display:block;color:var(--ink);font-weight:680;line-height:1.4;margin-top:8px}
+#shell #filters140 select{margin:5px 0 0;min-height:48px;width:100%;font-size:16px}
+#filters140 .hint{font-size:14px;line-height:1.45;margin:12px 0}
+#shell #filters140 .quiet-action{margin:4px auto 0}
+#shell #drink-search .picker-list .line140,#shell #matches .line140{display:flex;width:100%;align-items:center;margin:0 0 10px;padding:14px 16px;text-align:left;background:var(--ice);border-radius:16px;color:var(--ink)}
+#shell .line140 small{font-weight:600;margin:3px 0 0;color:var(--blue)}
+#shell .line140 small:last-child{font-size:13px;color:var(--ink)}
+#shell .filter-row140{display:flex;align-items:center;margin:0 16px 10px;gap:8px}
+#shell .filter-row140 .picker-search{min-width:0;flex:1;margin:0}
+#shell .filter-row140 [data-tune]{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;margin:0;background:var(--ice);color:var(--blue)}
+#shell .filter-row140 [data-tune].selected{background:var(--blue);color:var(--paper)}
 </style><body>
 <main id="box"><div class="crest"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg></div><b>UDTL</b><h1>Тир-листы напитков</h1><p>Отсканируй код напитка и поставь оценку от F до S. Если хочешь, добавь отзыв.</p><div id="telegram-widget" hidden></div><p role="status" id="status">Проверяем доступ…</p><button type="button" id="retry-start" hidden>Повторить загрузку</button><button hidden id="exit">Сменить аккаунт</button><small>Войди через Telegram, чтобы увидеть общий рейтинг.</small></main>
 <style>
@@ -4658,7 +4703,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.3.2')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.4.0')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -5395,7 +5440,7 @@ function drainPhotos(){
   const id=el.dataset.photo,cached=photos.get(id),pending=pendingPhotos.get(id);
   if(cached){cachePhoto(id,cached);displayPhoto(el,cached)}
   else if(pending)pending.add(el);
-  else if(activePhotos<4)requestPhoto(id,new Set([el]));
+  else if(activePhotos<(limitedHardware?2:4))requestPhoto(id,new Set([el]));
   else continue;
   waitingPhotos.delete(el)
  }
@@ -5407,7 +5452,7 @@ const loader=new IntersectionObserver(rows=>{
   if(!el.hasAttribute('src')&&!el.alt)waitingPhotos.add(el)
  }
  drainPhotos()
-},{root:main,rootMargin:'180px 0px'});
+},{root:main,rootMargin:limitedHardware?'90px 0px':'180px 0px'});
 function loadImages(root=main){
  loader.disconnect();waitingPhotos.clear();
  root.querySelectorAll('img[data-photo]').forEach(x=>{
@@ -5415,7 +5460,7 @@ function loadImages(root=main){
   if(data&&!x.hasAttribute('src'))displayPhoto(x,data);
   else if(!data&&!x.hasAttribute('src')&&!x.alt&&x.matches('.drink-main .cover img,.product-card .cover img')){
    x.fetchPriority='high';waitingPhotos.add(x)
-  }else if(!data)loader.observe(x)
+  }else if(!data&&!x.hasAttribute('src')&&!x.alt)loader.observe(x)
  });
  if(waitingPhotos.size)drainPhotos()
 }
@@ -6268,11 +6313,11 @@ main.addEventListener('focusin',event=>{
  const row=main.querySelector('.section-bar.compact+*');
  if(row?.contains(event.target)||event.target.closest('.ranking-context'))main.scrollTop=0
 },listen);
-function show(i,html,nextDepth=0){
+function show(i,html,nextDepth=0,fromPhoto=false){
  const tabChange=i!==page,direction=tabChange?Math.sign(i-page):Math.sign(nextDepth-depth);
  if(direction)stopTransition();
  // A confirmed removal already covers the route change with its own reveal.
- const slidePage=direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
+ const slidePage=!fromPhoto&&direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
  const outgoing=slidePage&&freeze(main);
  leaveScreen();
  page=i;depth=nextDepth;markTab(i);
@@ -6631,7 +6676,7 @@ function activityPage(){
   });
   list.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{
    const {cat,d,r}=items[+b.dataset.event].row;
-   detail(cat,d.id,{type:'activity',reviewPhoto:items[+b.dataset.event].discussion?r.image:null,...backToFeed(b)})
+   detail(cat,d.id,{type:'activity',reviewPhoto:items[+b.dataset.event].discussion?r.image:null,...backToFeed(b)},b)
   });
   if($('feed-more'))$('feed-more').onclick=()=>{rankLimit+=24;render(positionInFeed())};
   loadImages();
@@ -7372,11 +7417,13 @@ function writePrivate(suffix,items){
  catch{toast('Изменения доступны только до перезагрузки')}
 }
 const flavourGroups=[
- ['Цитрус','лимон|лайм|апельсин|грейпфрут|цитрус|lemon|orange|lime|citrus'],
- ['Тропики','манго|маракуй|ананас|гуав|тропик|mango|pineapple|tropic'],
- ['Ягоды','клубник|малин|смородин|клюкв|вишн|ягод|berry|cherry'],
- ['Мята','мят|mint'],['Ваниль','ванил|vanilla'],['Шоколад','шоколад|какао|choco|cocoa']
+ ['Цитрус','лимон|лайм|апельсин|грейпфрут|мандарин|юдзу|цитрус|lemon|orange|lime|citrus|grapefruit|yuzu|mandarin'],
+ ['Тропики','манго|маракуй|ананас|гуав|киви|кокос|тропик|mango|pineapple|tropic|guava|coconut|kiwi|passion ?fruit'],
+ ['Ягоды','клубник|малин|смородин|клюкв|вишн|черник|голубик|ежевик|ягод|berr(?:y|ies)|cherry|currant'],
+ ['Садовые фрукты','яблок|груш|персик|абрикос|слив[аы]|apple|pear|peach|apricot|plum'],['Мята','мят|mint'],['Ваниль','ванил|vanilla'],['Шоколад','шоколад|какао|choco|cocoa']
 ].map(([label,pattern])=>[label,new RegExp(pattern,'iu')]);
+let brandResolver140;
+const ignored140=new Set(readPrivate(':ignored').filter(k=>typeof k==='string'&&k.length<400));
 let preferred=readPrivate(':flavours').filter(x=>flavourGroups.some(([label])=>x===label));
 const flavourTags=name=>flavourGroups.filter(([,re])=>re.test(name)).map(([label])=>label);
 function labelParts(name){
@@ -7398,15 +7445,17 @@ function tasteModel(){
   if(score>v.top){v.top=score;v.name=name}
  }
  // Only recognise a brand from an explicit known prefix, never from a category.
- const brandOf=name=>{
-  const label=key(name);
+ const brandOf=d=>{
+  const idx=brandResolver140?.(d);
+  if(idx!==undefined)return 'brand:'+idx;
+  const label=key(d.name);
   return brandPrefixes.find(b=>label.startsWith(b.form))?.id
  };
  for(const {d,r,cat} of own){
   const score=gradePoints(r.grade);
   record(cats,cat,score,d.name);
   for(const word of labelParts(d.name))record(tokens,word,score,d.name);
-  const brand=brandOf(d.name);
+  const brand=brandOf(d);
   if(brand)record(brands,brand,score,d.name);
   for(const row of d.ratings)if(row.author!==me)
    record(profiles,row.author,100-Math.abs(gradePoints(row.grade)-score))
@@ -7415,7 +7464,7 @@ function tasteModel(){
  function predict(d){
   const ratings=d.ratings||[],tags=labelParts(d.name),votes=ratings.length;
   const popular=votes?(d.points*votes+120)/(votes+2):null;
-  const category=cats.get(d.cat),brand=brands.get(brandOf(d.name));
+  const category=cats.get(d.cat),brand=brands.get(brandOf(d));
   const score=x=>x?x.sum/x.count:null;
   const hits=[...new Set([...tags].map(t=>tokens.get(t)).filter(Boolean))];
   const similar=ratings.filter(r=>{
@@ -7433,23 +7482,29 @@ function tasteModel(){
   let sum=0,weight=0;
   for(const [w,value] of signals)if(value!==null){sum+=w*value;weight+=w}
   const choice=preferred.find(x=>tags.has(x));
-  const value=ready&&weight?sum/weight:(popular||0)+(choice?30:0);
+  // A preference influences the ranking, never the measured public score.
+  const estimate=ready&&weight?sum/weight:null;
+  const value=(estimate??popular??0)+(choice?(ready?12:30):0);
+  const best=hits.find(x=>x.top===100);
+  const evidence=Number(hits.length>0)+Number(similar.length>0)+Number(!!brand)+Number(!!(taste&&theirs));
+  const confidence=evidence>=3&&own.length>=10?'высокая':evidence>=2?'средняя':'низкая';
   const source=hits.find(x=>score(x)>=80)||((score(brand)>=80)&&brand);
   const reason=!ready?(choice?'Твой выбор · '+choice:'По общему рейтингу'):
-   source?'Похоже на «'+source.name+'»':signals[1][1]>=80?'Нравится людям с похожим вкусом':
+   choice?'Любимый вкус · '+choice:source?'Похоже на «'+source.name+'»':signals[1][1]>=80?'Нравится людям с похожим вкусом':
    signals[4][1]>=80?'Близко к твоему профилю вкуса':score(category)>=70?'Тебе нравится «'+d.cat+'»':
    !category?'Новая для тебя категория':value<50?'Похожие напитки ты оценил невысоко':'По общему рейтингу';
-  return {d,value,reason,source,choice,novel:!category,personal:ready&&weight>(popular===null?0:5)}
+  return {d,value,estimate,confidence,best,reason,source,choice,novel:!category,personal:ready&&weight>(popular===null?0:5)}
  }
  return {ready,predict,count:own.length}
 }
 function forecast(d){
  if(me==='preview'||d.ratings?.some(r=>r.author===me))return '';
  const model=tasteModel(),p=model.predict(d);
- const title=p.personal?p.value>=75?'Скорее всего, понравится':p.value>=50?'Возможно, понравится':'Может быть не в твоём вкусе':
+ const title=p.personal?p.estimate>=75?'Скорее всего, понравится':p.estimate>=50?'Возможно, понравится':'Может быть не в твоём вкусе':
   p.choice?'Совпадает с твоим выбором':'Пока мало данных для прогноза';
  const detail=p.personal||p.choice?p.reason:model.ready?'Ты ещё не оценивал похожие напитки.':'Для прогноза оцени 5 напитков. Сейчас '+model.count+' из 5.';
- return '<div class="forecast"><b>'+starIcon+title+'</b><small>'+esc(detail)+'</small></div>'
+ const expected=p.personal?'<div class="estimate140"><strong>Прогноз · '+tierForPoints(bound(p.estimate,0,100))+'</strong><span>Уверенность · '+p.confidence+'</span></div>':'';
+ return '<div class="forecast">'+expected+'<b>'+starIcon+title+'</b><small>'+esc(detail)+'</small></div>'
 }
 function friendGrades(friends){
  const byPhoto=new Map(),unique=new Set();
@@ -7476,14 +7531,16 @@ function withFriendGrades(host,render){
 function selection(model){
  const rows=[];
  for(const c of all)for(const d of c.items){
-  if(!d.ratings.some(r=>r.author===me))rows.push(model.predict(d))
+  if(!ignored140.has(drinkKey(d.cat,d.id))&&!d.ratings.some(r=>r.author===me))rows.push(model.predict(d))
  }
  return rows.sort((a,b)=>b.value-a.value||b.d.ratings.length-a.d.ratings.length||order(a.d,b.d))
 }
-function pickRail(rows){
- return '<div class="choice-rail">'+rows.slice(0,12).map(({d,reason},i)=>
-  '<button class="surface choice" data-choice="'+i+'">'+img(d.cover,'thumb')+
-  '<span><b>'+esc(d.name)+'</b><small>'+esc(reason)+'</small></span></button>').join('')+'</div>'
+function pickRail(rows,controls=false){
+ return '<div class="choice-rail">'+rows.slice(0,12).map(({d,reason},i)=>{
+  const card='<button class="surface choice" data-choice="'+i+'">'+img(d.cover,'thumb')+
+   '<span><b>'+esc(d.name)+'</b><small>'+esc(reason)+'</small></span></button>';
+  return controls?'<div class="pick140">'+card+'<button data-ignore="'+i+'" aria-label="Не интересно · '+esc(d.name)+'" title="Не интересно">'+xIcon+'</button></div>':card
+ }).join('')+'</div>'
 }
 function wireRail(host,rows,restore,left=0){
  const rail=host.querySelector('.choice-rail');
@@ -7494,7 +7551,7 @@ function wireRail(host,rows,restore,left=0){
   if(!el)return;
   const {d}=rows[+el.dataset.choice];
   const scroll=main.scrollTop,x=rail.scrollLeft;
-  detail(d.cat,d.id,{type:'discovery',restore:()=>restore(scroll,x,el.dataset.choice)})
+  detail(d.cat,d.id,{type:'discovery',restore:()=>restore(scroll,x,el.dataset.choice)},el)
  }
 }
 // The dashboard is synchronous. Friends, award serials and the full passport
@@ -7502,7 +7559,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.3.0').then(({createCollector})=>createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.4.0').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -7516,7 +7573,7 @@ function collector110(){
    if(!shell.isConnected||!data||data.error)throw Error(data?.error||'offline');
    return data
   }
- })).catch(err=>{collectorPromise110=null;throw err})
+ })}).catch(err=>{collectorPromise110=null;throw err})
 }
 function useClub110(task){
  if(me!=='preview'&&shell.isConnected)collector110().then(task).catch(()=>{})
@@ -7671,7 +7728,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
 
 function homePicks(rows){
  if(personal||me==='preview')return '';
- if(!rows.length)return '';
+ if(!rows.length&&!ignored140.size)return '';
  return '<section id="home-picks"><button id="open-picks"><b>Для тебя</b><span>Все подборки '+chevron+'</span></button>'+pickRail(rows)+'</section>'
 }
 function bindHomePicks(rows){
@@ -7685,58 +7742,104 @@ function bindHomePicks(rows){
  })
 }
 function discover(backTo){
- const model=tasteModel(),rows=selection(model);
- const groups=[];
- function group(id,title,items){
-  if(!items.length)return '';
-  groups.push([id,items]);
-  return '<section class="choice-group" id="choice-'+id+'"><h2>'+esc(title)+'</h2>'+pickRail(items)+'</section>'
- }
- const intro=model.ready?'Подбираем по твоим оценкам, вкусам и выбору людей с похожими предпочтениями.':
-  'Отметь любимые вкусы. После пяти оценок появится личная подборка. Сейчас '+model.count+' из 5.';
+ const model=tasteModel(),rows=selection(model),peerShelf=me!=='preview'&&appData.community!==false;
  const flavors=flavourGroups.map(([label])=>'<button data-prefer="'+label+'" aria-pressed="'+preferred.includes(label)+'">'+label+'</button>').join('');
- const similar=rows.filter(x=>x.source),first=similar[0]?.source;
- // Where possible, start each rail with a different drink.
- const featured=new Set([rows[0]?.d]);
- function rotate(list){
-  const next=list.findIndex(x=>!featured.has(x.d));
-  if(next<0)return list;
-  featured.add(list[next].d);
-  return [list[next],...list.slice(0,next),...list.slice(next+1)]
- }
- const peerShelf=me!=='preview'&&appData.community!==false;
- show(0,back('К рейтингу','id="from-picks"')+'<h1>Для тебя</h1><p class="choice-info">'+intro+'</p>'+
-  (!model.ready?'<div id="flavors">'+flavors+'</div>':'')+
-  (rows.length?group('top',model.ready?'Стоит попробовать':'Популярно сейчас',rows):'<p>Ты оценил все напитки рейтинга.</p>')+
-  (model.ready&&first?group('liked','Потому что тебе понравился «'+first.name+'»',rotate(similar.filter(x=>x.source.name===first.name).map(x=>({...x,reason:x.d.cat})))):'')+
-  group('new','Попробуй что-то новое',rotate(rows.filter(x=>x.novel)))+
-  group('rare','Скрытые жемчужины',rotate(rows.filter(({d})=>d.points>=80&&d.ratings.length<=3).map(x=>({...x,reason:'Высокая оценка · '+votes(x.d.ratings.length)}))))+
-  (peerShelf?'<div id="peer-picks" role="status">Проверяем оценки друзей…</div>':''),1);
+ const intro=model.ready?'Выбранные вкусы чаще попадают в подборку.':
+  'Отметь любимые вкусы. После пяти оценок появится личный прогноз. Сейчас '+model.count+' из 5.';
+ const savedTop=backTo?.scroll||0;
+ show(0,back('К рейтингу','id="from-picks"')+'<h1>Для тебя</h1>'+
+  '<details class="preferences140"'+(backTo?.preferences||!model.ready?' open':'')+'><summary>Любимые вкусы'+
+  (preferred.length?' · '+preferred.length:'')+'</summary><p class="choice-info">'+intro+'</p><div id="flavors">'+flavors+'</div></details>'+
+  '<div id="target140"></div><div id="rails140"></div>'+
+  (peerShelf?'<div id="peer-picks" role="status">Проверяем оценки друзей…</div>':'')+
+  (ignored140.size?'<button id="undo140" class="quiet-action">Вернуть скрытые · '+ignored140.size+'</button>':''),1);
+ const root=$('rails140'),details=main.querySelector('.preferences140');
  $('from-picks').onclick=()=>{rank();$('open-picks')?.focus({preventScroll:true})};
- function wire(id,items){
-  const host=$('choice-'+id);
-  wireRail(host,items,(scroll,x,i)=>discover({id,scroll,x,i}),backTo?.id===id?backTo.x:0);
-  if(backTo?.id===id){
-   main.scrollTop=backTo.scroll;
-   host.querySelectorAll('[data-choice]')[backTo.i]?.focus({preventScroll:true})
-  }
- }
- for(const [id,items] of groups)wire(id,items);
- main.querySelectorAll('[data-prefer]').forEach(el=>el.onclick=()=>{
+ const rebuild=(focus,preferences=details.open)=>{
+  const scroll=main.scrollTop;
+  discover({preferences,scroll});
+  const next=main.querySelector(focus)||$('undo140')||$('from-picks');
+  next?.focus({preventScroll:true})
+ };
+ for(const el of main.querySelectorAll('[data-prefer]'))el.onclick=()=>{
   const v=el.dataset.prefer;
   preferred=preferred.includes(v)?preferred.filter(x=>x!==v):[...preferred,v];
   writePrivate(':flavours',preferred);
-  changeSection(el,'#choice-top',()=>{discover();main.querySelector('[data-prefer="'+v+'"]')?.focus({preventScroll:true})})
- });
- const host=$('peer-picks');
- withFriendGrades(host,grades=>{
-  const items=rows.flatMap(x=>{
+  rebuild('[data-prefer="'+v+'"]',true)
+ };
+ if($('undo140'))$('undo140').onclick=()=>{
+  ignored140.clear();writePrivate(':ignored',[]);rebuild('.preferences140 summary')
+ };
+ let interacted=false;
+ root.addEventListener('pointerdown',()=>interacted=true,{once:true});
+ root.addEventListener('focusin',()=>interacted=true,{once:true});
+ const groupKey=d=>drinkKey(d.cat,d.id);
+ const recent=rows.filter(({d})=>validTime(d.firstAt)&&d.firstAt<=Date.now())
+  .sort((a,b)=>b.d.firstAt-a.d.firstAt).slice(0,12)
+  .map(x=>({...x,reason:'В рейтинге с '+new Date(x.d.firstAt).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}));
+ // Reserve the best item in each relevant section before filling the other slots.
+ // A slow roster may only append cards once the person starts interacting.
+ let used=new Set(),goalKey;
+ function paint(grades){
+  const friends=grades?rows.flatMap(x=>{
    const fav=grades(x.d).find(p=>gradePoints(p.grade)>=80);
    return fav?[{...x,reason:fav.name+' · '+fav.grade}]:[]
-  });
-  host.innerHTML=group('peers','Выбор друзей',items);
-  if(items.length){wire('peers',items);loadImages()}
- })
+  }):[];
+  const specs=[
+   ['top',model.ready?'Стоит попробовать':'Популярно сейчас',rows],
+   ['liked','Похоже на мои S-тиры',rows.filter(x=>x.best).map(x=>({...x,reason:'Похоже на «'+x.best.name+'»'}))],
+   ['peers','Выбор друзей',friends],
+   ['rare','Скрытые жемчужины',rows.filter(({d})=>d.points>=80&&d.ratings.length<=3).map(x=>({...x,reason:'Высокая оценка · '+votes(x.d.ratings.length)}))],
+   ['recent','Новинки рейтинга',recent],
+   ['new','Новые для тебя категории',rows.filter(x=>x.novel)]
+  ];
+  const append=grades&&interacted;
+  if(!append){root.replaceChildren();used=new Set(goalKey?[goalKey]:[])}
+  const sections=specs.filter(([id])=>!append||id==='peers').map(([id,title,items])=>({id,title,items,chosen:[],cursor:0}));
+  for(let turn=0;turn<12;turn++)for(const g of sections){
+   while(g.cursor<g.items.length){
+    const row=g.items[g.cursor++],key=groupKey(row.d);
+    if(used.has(key))continue;
+    g.chosen.push(row);used.add(key);break
+   }
+  }
+  for(const {id,title,chosen} of sections){
+   if(!chosen.length)continue;
+   const host=document.createElement('section');host.id='choice-'+id;host.className='choice-group';
+   host.innerHTML='<h2>'+esc(title)+'</h2>'+pickRail(chosen,true);
+   root.append(host);
+   wireRail(host,chosen,(scroll,x,i)=>discover({id,scroll,x,i,preferences:details.open}),backTo?.id===id?backTo.x:0);
+   for(const btn of host.querySelectorAll('[data-ignore]'))btn.onclick=()=>{
+    const row=chosen[+btn.dataset.ignore];
+    ignored140.add(groupKey(row.d));writePrivate(':ignored',[...ignored140]);
+    rebuild('#choice-'+id+' [data-ignore]');toast('Скрыто из подборок')
+   }
+   if(backTo?.id===id)host.querySelectorAll('[data-choice]')[backTo.i]?.focus({preventScroll:true})
+  }
+  if(!rows.length)root.innerHTML='<p class="choice-info">'+(ignored140.size?'Пока нет других рекомендаций. Верни скрытые напитки или загляни позже.':'Ты оценил все напитки рейтинга. Новые появятся здесь.')+'</p>';
+  if(!append&&savedTop)main.scrollTop=savedTop;
+  loadImages(root)
+ }
+ paint();
+ const target=$('target140');
+ useClub110(async c=>{
+  if(!target.isConnected)return;
+  await c.sync();
+  if(!target.isConnected)return;
+  const goal=c.nextTaste(d=>model.predict(d).value,ignored140,groupKey,used);
+  if(!goal)return;
+  const {g,row}=goal;
+  if(row.d){goalKey=groupKey(row.d);used.add(goalKey)}
+  target.innerHTML='<button class="surface target140"><span class="grow"><small>До медали '+esc(g.label)+' · ещё '+(g.rows.length-g.done)+'</small><b>'+esc(row.d?.name||row.name)+'</b></span>'+chevron+'</button>';
+  target.firstChild.onclick=()=>{
+   const scroll=main.scrollTop;
+   open100('collections',()=>discover({scroll,preferences:details.open}),'Для тебя',0,{idx:g.idx,view:1})
+  }
+ });
+ if(peerShelf){
+  const host=$('peer-picks');
+  withFriendGrades(host,grades=>{host.textContent='';paint(grades)})
+ }
 }
 
 let latestScans=readPrivate(':scans').filter(row=>barcodeValue(row?.code)&&categories.includes(row.cat)&&
@@ -7870,6 +7973,15 @@ function searchForms(d){
  }
  return cached.forms
 }
+function lineup140(c,g){
+ const {score}=c.stats(g);
+ return '<button class="line140" type="button"><span class="grow"><b>'+esc(g.label)+' · Вся линейка</b>'+
+  '<small>'+(g.rows.length>=2?'Для медали · '+g.done+' из '+g.rows.length:'Пока вне зачёта')+'</small>'+
+  '<small>'+esc(score)+'</small></span>'+chevron+'</button>'
+}
+function matchesCategory140(g,cat){
+ return !cat||(g.energy?cat==='Энергетики':g.rows.some(r=>r.d?.cat===cat))
+}
 function renderMatches(animate=true,find=$){
  const query=key(searchShortcuts(filters.query)),hasQuery=!!filters.query.trim(),latin=suggestionSpelling(query);
  const active=hasQuery||!!filters.category||!!filters.tier;
@@ -7899,7 +8011,18 @@ function renderMatches(animate=true,find=$){
   button.className='match-catalogue';
   button.innerHTML=searchMark+(matched.length?'Искать во всём каталоге':'Искать в каталоге напитков');
   button.onclick=()=>browseDrinks(filters.query);
-  if(matched.length)find('matches').prepend(button);else find('matches').querySelector('.search-empty').append(button)
+  if(matched.length)find('matches').prepend(button);else find('matches').querySelector('.search-empty').append(button);
+  if(!filters.tier)useClub110(c=>{
+   if(!button.isConnected)return;
+   const g=c.lookup(filters.query);
+   if(!g||!matchesCategory140(g,filters.category))return;
+   const target=find('matches');
+   target.insertAdjacentHTML('afterbegin',lineup140(c,g));
+   target.firstChild.onclick=()=>{
+    const top=main.scrollTop;
+    open100('collections',()=>{lists();main.scrollTop=top},'К результатам',1,{idx:g.idx})
+   }
+  })
  }
  // show() already observed the initial grid. Only observe the visible list
  // after a filter change, including when restoring a search on return.
@@ -7986,7 +8109,7 @@ async function catalogueAction(body,signal=lifetime.signal){
 
 const searchMark=glyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6');
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.3.2',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.4.0',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -8087,16 +8210,17 @@ function showPackage(shown,rows,scan){
  }
 }
 
-function browseDrinks(initial=''){
+function browseDrinks(initial='',saved=null){
  if($('drink-search'))return;
  const dialog=document.createElement('dialog');
  dialog.id='drink-search';dialog.setAttribute('aria-labelledby','search-title');
  dialog.innerHTML='<div class="picker-head"><h2 id="search-title">Каталог напитков</h2>'+
   '<button class="dismiss" aria-label="Закрыть" autofocus>'+xIcon+'</button></div>'+
-  '<label class="picker-search">'+searchMark+'<input type="search" enterkeyhint="search" maxlength="90" placeholder="Название или код" aria-label="Поиск напитка"></label>'+
+  '<div class="filter-row140"><label class="picker-search">'+searchMark+'<input type="search" enterkeyhint="search" maxlength="90" placeholder="Название или код" aria-label="Поиск напитка"></label>'+
+  '<button data-tune disabled aria-label="Фильтры каталога">'+glyph(marks100.layout)+'</button></div>'+
   '<div class="catalogue-filters"><select aria-label="Категория"><option value="">Все категории</option>'+
   categories.filter(c=>!approvedNames.has(c)).sort((a,b)=>a.localeCompare(b,'ru')).map(c=>'<option>'+esc(c)+'</option>').join('')+
-  '</select><button aria-pressed="false" aria-label="Рынок РФ" title="По данным магазинов, производителей и Open Food Facts или по бренду и названию из справочника штрихкодов">'+glyph('M5 12l5 5L19 7')+'<span class="market-label">Рынок </span>РФ</button></div>'+
+  '</select><button aria-pressed="false" aria-label="Рынок РФ" title="По данным магазинов, производителей и Open Food Facts или по бренду и названию из справочника штрихкодов">'+glyph('M5 12l5 5L19 7')+'<span class="market-label">Рынок </span>РФ</button></div><small class="active140" hidden></small>'+
   '<div class="query-history" hidden></div><small role="status">Загружаем каталог…</small><div class="picker-list"></div>'+
   '<small><span class="code-tip">Для оценки отсканируй код с упаковки.</span><br>UDTL, Barcode-list и Open Food Facts · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a></small>';
  const input=dialog.querySelector('input'),cat=dialog.querySelector('select'),ru=dialog.querySelector('[aria-pressed]');
@@ -8111,11 +8235,63 @@ function browseDrinks(initial=''){
  const groups=new Map(),products=new Map();
  let worker,timer,serial=0,filterChange=0,appear;
  input.value=initial;
+ const tune=dialog.querySelector('[data-tune]'),summary=dialog.querySelector('.active140');
+ let constraints={},brands=[],sheet;
+ function describe(){
+  const labels=[constraints.brand,constraints.taste,sugar[constraints.sugar]].filter(Boolean);
+  summary.hidden=!labels.length;
+  summary.textContent=labels.join(' · ');
+  tune.classList.toggle('selected',!!labels.length);
+  tune.setAttribute('aria-label',labels.length?'Фильтры · '+labels.join(', '):'Фильтры каталога')
+ }
+ const sugar={zero:'Без сахара',added:'Без добавленного сахара',less:'Меньше сахара'};
+ tune.onclick=()=>{
+  if(sheet?.isConnected)return;
+  sheet=document.createElement('dialog');sheet.id='filters140';sheet.className='surface taste-sheet';
+  sheet.setAttribute('aria-labelledby','filters-title');
+  function select(key,label,items){
+   return '<label>'+label+'<select name="'+key+'"><option value="">Любой вариант</option>'+
+    items.map(([id,text])=>'<option value="'+esc(id)+'"'+(id===constraints[key]?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>'
+  }
+  sheet.innerHTML='<div class="picker-head"><h2 id="filters-title">Фильтры каталога</h2><button class="dismiss" aria-label="Закрыть">'+xIcon+'</button></div>'+
+   '<form>'+select('brand','Бренд',brands.slice().sort((a,b)=>a.localeCompare(b,'ru')).map(x=>[x,x]))+
+   select('taste','Вкус',flavourGroups.map(([name])=>[name,name]))+select('sugar','Сахар',Object.entries(sugar))+
+   '<p class="hint">Вкус и сахар определяем по названию. Для точных значений сверься с этикеткой.</p>'+
+   '<button class="primary" type="submit">Применить</button><button type="button" class="quiet-action">Сбросить фильтры</button></form>';
+  const apply=value=>{
+   constraints=value;describe();sheet.close();request(0,true);
+   tune.focus({preventScroll:true})
+  };
+  sheet.querySelector('form').onsubmit=e=>{e.preventDefault();apply(Object.fromEntries(new FormData(e.target)))};
+  sheet.querySelector('.quiet-action').onclick=()=>{cat.value='';ru.setAttribute('aria-pressed','false');apply({})};
+  sheet.onclose=()=>sheet.remove();
+  shell.append(sheet);present(sheet,keyboardAction?null:tune)
+ };
+ function brandResult(data){
+  if(data.offset||!Number.isInteger(data.line)||data.line<0||me==='preview')return;
+  const target=document.createElement('div');list.prepend(target);
+  useClub110(c=>{
+   if(!target.isConnected||data.id!==serial)return;
+   const g=c.groups().find(g=>g.idx===data.line);
+   if(!g||!matchesCategory140(g,cat.value))return;
+   target.innerHTML=lineup140(c,g);
+   target.querySelector('button').onclick=()=>{
+    if(list.hasAttribute('aria-busy'))return;
+    const restore=page===1?lists:page===2?addPage:rank;
+    const saved={text:input.value,category:cat.value,market:ru.getAttribute('aria-pressed'),constraints};
+    dialog.close();
+    open100('collections',()=>{restore();browseDrinks(saved.text,saved)},'К поиску',page,{idx:g.idx})
+   }
+  })
+ }
+ if(saved){
+  cat.value=saved.category;ru.setAttribute('aria-pressed',saved.market);constraints=saved.constraints;describe()
+ }
  const historyBar=dialog.querySelector('.query-history');
  const historyUI=recentQueries(historyBar,input);
  function cleanup(){
   historyUI.save();
-  compact.removeEventListener('change',positionFoot);
+  sheet?.remove();compact.removeEventListener('change',positionFoot);
   clearTimeout(timer);worker?.terminate();dialog.remove();fitWindow();
   lifetime.signal.removeEventListener('abort',cleanup)
  }
@@ -8147,7 +8323,10 @@ function browseDrinks(initial=''){
  function addResults(items){
   const changed=new Set();
   for(const row of items){
-   const shown=canonical(row.cat,row.name),id=drinkKey(shown.cat,shown.id);
+   const shown=canonical(row.cat,row.name);
+   // One search card for equivalent verified flavours, with all exact codes intact.
+   const id=row.pack&&shown.cat===row.cat&&shown.name===row.name?
+    'series:'+row.pack.brand+'/'+row.pack.flavour:drinkKey(shown.cat,shown.id);
    if(!groups.has(id)){
     const el=document.createElement('div');el.dataset.drink='';
     // Preserve the canonical key and any explicit moderation decision.
@@ -8202,7 +8381,8 @@ function browseDrinks(initial=''){
   if(data.id!==serial||!dialog.open)return;
   if(data.error)return failed();
   list.removeAttribute('aria-busy');
-  const filtered=cat.value||ru.getAttribute('aria-pressed')==='true';
+  if(data.brands){brands=data.brands;tune.disabled=false}
+  const filtered=cat.value||ru.getAttribute('aria-pressed')==='true'||Object.values(constraints).some(Boolean);
   status.textContent=data.total?(input.value.trim()||filtered?'Найдено · ':'В поиске · ')+countCodes(data.total):'Совпадений нет';
   if(!data.offset){
    appear?.cancel();
@@ -8251,9 +8431,11 @@ function browseDrinks(initial=''){
    }
    list.innerHTML=(filtered?'<p>Попробуй тот же запрос без фильтров.</p><button data-unfilter>Сбросить фильтры</button>':
     '<p>Проверь название или отсканируй код. Если напитка ещё нет, его можно предложить для каталога.</p>')+
-    '<button data-scan>Сканировать упаковку</button>'
+    '<button data-scan>Сканировать упаковку</button>';
+   if(!filtered)brandResult(data);
    return
   }
+  brandResult(data);
   addResults(data.items);
   showReference();
   const next=data.offset+data.items.length;
@@ -8271,7 +8453,7 @@ function browseDrinks(initial=''){
     worker=catalogueWorker();
     worker.onmessage=e=>{showPage(e);positionFoot()};worker.onerror=failed
    }
-   worker.postMessage({id:++serial,query:input.value,cat:cat.value,ru:ru.getAttribute('aria-pressed')==='true',offset})
+   worker.postMessage({...constraints,id:++serial,query:input.value,cat:cat.value,ru:ru.getAttribute('aria-pressed')==='true',offset})
   }catch{failed()}
  }
  list.onclick=e=>{
@@ -8283,7 +8465,7 @@ function browseDrinks(initial=''){
    ru.focus({preventScroll:true});return
   }
   if(e.target.closest('[data-unfilter]')){
-   cat.value='';ru.setAttribute('aria-pressed','false');request(0,true);
+   constraints={};describe();cat.value='';ru.setAttribute('aria-pressed','false');request(0,true);
    cat.focus({preventScroll:true})
   }
   if(e.target.closest('[data-scan]'))scan();
@@ -10121,7 +10303,7 @@ function libraryPage(list,profileTop,top=0,limit=24,mode='current',tier=''){
  });
  main.querySelectorAll('[data-library-item]').forEach(b=>b.onclick=e=>{
   e.stopPropagation();
-  if(!busy)detail(b.dataset.group,b.dataset.item,{type:'library',list,profileTop,top:main.scrollTop,limit,mode,tier})
+  if(!busy)detail(b.dataset.group,b.dataset.item,{type:'library',list,profileTop,top:main.scrollTop,limit,mode,tier},b)
  });
  refreshLibrary=()=>libraryPage(list,profileTop,main.scrollTop,limit,mode,tier)
 }
@@ -10212,9 +10394,29 @@ function revealScan120(){
  else image.addEventListener('load',arrive,{once:true})
 }
 
-function detail(cat,id,origin=null){
+function photoStart140(trigger,d){
+ if(!trigger||limitedHardware||!canNavigateWithMotion())return;
+ const img=trigger.querySelector('img');
+ if(!img?.naturalWidth||(img.dataset.photo?img.dataset.photo!==d.cover:!img.src.endsWith(d.cover)))return;
+ const box=img.getBoundingClientRect();
+ if(box.width&&box.height&&box.bottom>0&&box.top<innerHeight)return box
+}
+function openPhoto140(from){
+ const cover=main.querySelector('.drink-main .cover');
+ if(!cover||!from)return;
+ const box=cover.getBoundingClientRect();
+ if(!box.width||!box.height)return;
+ const dx=from.x-box.x+(from.width-box.width)/2,dy=from.y-box.y+(from.height-box.height)/2;
+ const scale=Math.min(from.width/box.width,from.height/box.height);
+ const card=cover.closest('.drink');
+ card.style.overflow='visible';
+ tween(cover,[{transform:shift(dx,dy)+' scale('+scale+')'},{transform:'none'}],275,easeOut,()=>card.style.removeProperty('overflow'));
+ reveal(main.querySelector('.drink-main .drink-info'),6,180)
+}
+function detail(cat,id,origin=null,trigger=null){
  const d=drinkById(all,cat,id);
  if(!d){board(cat);toast('Карточка больше недоступна');return}
+ const fromPhoto=photoStart140(trigger,d);
  warmMascot();
  const post=d.post?.body?d.post:null;
  const others=[...d.ratings.filter(r=>r.body&&r!==post),...d.earlier];
@@ -10262,7 +10464,8 @@ function detail(cat,id,origin=null){
   '<button class="quiet-action" id="report-issue" aria-haspopup="dialog">'+issueIcon+'Сообщить об ошибке</button>'+
   '<button class="quiet-action" id="report-duplicate"  aria-haspopup="dialog">'+duplicateIcon+'Сообщить о дубле</button></div></section>'+
   (others.length?'<h2>'+(post?'Другие отзывы':'Отзывы')+' · '+others.length+'</h2>'+others.map(r=>reviewCard(r,d.earlier.includes(r))).join(''):post?'':'<p class="hint no-reviews">Отзывов пока нет</p>')+
-  '<div role="status" id="error"></div>'+(compare?'</div>':''),origin?.comparison?3:2);
+  '<div role="status" id="error"></div>'+(compare?'</div>':''),origin?.comparison?3:2,!!fromPhoto);
+ openPhoto140(fromPhoto);
  bindDrink120(d,origin?.scan?.code||origin?.labelCode);
  if(origin?.offline){
   const note=document.createElement('p');note.className='stale120';note.setAttribute('role','status');
@@ -13972,6 +14175,25 @@ function inspectAward(a,replay=false,friend=false,code110){
  launch();
  if(!viewer&&a.earned)shineAward(stage)
 }
+async function medalDates140(box){
+ box.textContent='Загружаем даты…';
+ try{
+  const c=await collector110();
+  await c.sync();
+  const dates=await result(client.rpc('udtl_medal_dates140',{}));
+  if(!box.isConnected)return;
+  if(!Array.isArray(dates))throw Error('offline');
+  const label=id=>id==='founder'?'Основатель UDTL':id.startsWith('brand:')?'Коллекция · '+id.slice(6):label102(id);
+  const fmt=new Intl.DateTimeFormat('ru-RU',{year:'numeric',month:'short',day:'numeric',timeZone:'Europe/Moscow'});
+  box.innerHTML=dates.length?'<p class="choice-info">Даты подтверждения наград на сервере, по Москве. Старые медали могли подтвердиться позже получения.</p>'+
+   dates.map(({medal,earned})=>'<div class="date140"><b>'+esc(label(medal))+'</b><time datetime="'+esc(earned)+'">'+fmt.format(new Date(earned))+'</time></div>').join(''):
+   '<p>Здесь появятся даты твоих первых медалей.</p>'
+ }catch{
+  if(!box.isConnected)return;
+  box.innerHTML='<p>Не удалось загрузить даты.</p><button class="ghost">Повторить</button>';
+  box.querySelector('button').onclick=()=>medalDates140(box)
+ }
+}
 function showAchievements(top,from,history=false){
  const p=myProgress(),awards=milestones(p);
  const won=awards.filter(a=>a.earned).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -13999,10 +14221,15 @@ function showAchievements(top,from,history=false){
   '<div class="scope collection-switch" role="group" aria-label="Медали">'+
   '<button id="gallery-view" aria-pressed="'+!history+'">Коллекция</button>'+
   '<button id="history-view" aria-pressed="'+history+'">История</button></div>'+
-  '<div id="award-body">'+(history?log:gallery+
+  '<div id="award-body">'+(history?(me==='preview'?'':'<details class="preferences140" id="dates140"><summary>Даты подтверждения медалей</summary><div role="status"></div></details>')+log:gallery+
    (typeof state.coverOwner==='boolean'?photoMedals()+'<button id="award-contribute" class="hub-settings surface">'+cameraIcon+'Напитки без фото'+chevron+'</button>':''))+'</div>',1);
  mint(main);
  if($('award-contribute')){bindMedals();$('award-contribute').onclick=missingPhotos;celebratePhotos()}
+ const dates=$('dates140');
+ if(dates)dates.ontoggle=()=>{
+  const box=dates.querySelector('[role=status]');
+  if(dates.open&&!box.textContent)medalDates140(box)
+ };
  $('achievements-back').onclick=()=>profile(top,from);
  const returnHere=()=>{
   const scroll=main.scrollTop;
@@ -14073,6 +14300,9 @@ function notifyProgress(before,now){
   .filter(key=>now.xpTotals[key]>before.xpTotals[key]).map(key=>xpLabels[key]);
  const streaks=streakGoals.filter(([n])=>now.quest.streakDates.length>=n&&before.quest.streakDates.length<n);
  if(now.tasks.factor>before.tasks.factor)extra.unshift('Множитель '+factorLabel(now.tasks.factor));
+ const bonus=Math.max(0,now.boost-before.boost);
+ const multiplier=factorLabel(now.tasks.factor);
+ if(up&&bonus&&now.tasks.factor===before.tasks.factor)extra.unshift('Серия '+multiplier);
  const prize=[...awards.map(a=>a.name),...streaks.map(x=>x[1]),...extra].join(' · ');
  if(up){
   for(let n=before.level+1;n<=now.level;n++)if(!cupView(n))setCupView(n,'new');
@@ -14102,11 +14332,26 @@ function notifyProgress(before,now){
   schedule()
  }else{
   note.innerHTML=(awards.length?awardArt(awards[0]):levelCup(now.level,now.level,true,true))+
-   '<span class="grow"><b>'+title+'</b><small>'+(prize||levelCaption(now))+'</small></span><strong>+'+gain+' XP</strong>';
+   '<span class="grow"><b>'+title+'</b><small id="gain-detail140">'+(prize||levelCaption(now))+'</small></span>'+
+   '<button class="xp-gain140" aria-expanded="false" aria-controls="gain-detail140" aria-label="За что начислено '+gain+' XP. Множитель серии '+multiplier+'"><strong>+'+gain+' XP</strong>Серия '+multiplier+'</button>';
   shell.append(note);
   if(awards.length)shineAward(note.firstElementChild);
-  else pulseControl(note.querySelector("strong"));
-  setTimeout(()=>tween(note,[{opacity:1},{opacity:0}],300,glide,()=>note.remove()),awards.length?3700:2050)
+  const button=note.querySelector('.xp-gain140'),detail=note.querySelector('#gain-detail140'),summary=detail.textContent;
+  let timeout;
+  function schedule(){
+   clearTimeout(timeout);
+   if(!note.matches(':focus-within')||!keyboardAction)
+    timeout=setTimeout(()=>tween(note,[{opacity:1},{opacity:0}],220,glide,()=>note.remove()),4200)
+  }
+  button.onfocus=()=>clearTimeout(timeout);
+  button.onblur=schedule;
+  button.onclick=()=>{
+   const open=button.getAttribute('aria-expanded')!=='true';
+   button.setAttribute('aria-expanded',String(open));
+   detail.textContent=open?(bonus?'Включая бонус серии +'+bonus+' XP. ':'Бонус серии +0 XP. ')+'За фото множитель не действует.':summary;
+   pulseControl(button);schedule()
+  };
+  pulseControl(button);schedule()
  }
  reveal(note,-24,330)
 }
@@ -14335,7 +14580,7 @@ function profileMarkup(lists=libraryRows(),progress,drink){
    '<section class="surface records98" aria-label="Личная статистика" aria-busy="true"><p role="status">Загружаем рекорды…</p></section>')+
   (appData.welcome?.setting()||'')+
   (me==='preview'?insightLink():'')+moderationMarkup()+'<section id="friends-area"></section>' +
-  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.3.2</small></div>'+
+  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.4.0</small></div>'+
   '<button class="back" id="out">Выйти из аккаунта</button>'
 }
 function setRequestCount(button,data){
@@ -15376,7 +15621,7 @@ function editorMarkup(product,id){
    (own&&d.editable?'<button class="quiet-action" id="change-category" aria-haspopup="dialog">'+
     glyph('M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z')+'Изменить категорию</button>':
     own?'<small class="category-owner">Категорию меняет автор карточки</small>':'')+'</div></section>'+
-   (!d&&code?forecast({name,cat}):'')+
+   (code?forecast(d||{name,cat}):'')+
    '<section class="grade-panel surface"><div class="line"><div id="mascot"></div><div class="grow" id="meaning" aria-live="polite"></div></div>'+
     '<div id="scale" role="group" aria-label="Твоя оценка" aria-describedby="tier-reward grade-error"><i></i>'+
     [...letters].map((x,i)=>'<button style="--tone:'+tones[i]+'" data-grade="'+x+'" data-points="'+gradePoints(x)+'" aria-label="'+x+', '+gradePoints(x)+' из 100">'+x+'</button>').join('')+
@@ -15712,18 +15957,32 @@ function form(product,draftId,origin=null){
   const saved=drafts.get(id);
   if(saved&&!saved.pending)saveDrinkDraft(id,{...saved,pending:{account:sessionUser,key:publicationKey(),at:Date.now(),next:Date.now()+5000,attempt:0}})
  }else stopPending(id);
+ const rankPosition=()=>{
+  const group=all.find(g=>g.name===cat);
+  return group&&placedDrinks(group).find(r=>r.drink.id===(d?.id||drinkId(cat,name)))
+ };
+ const oldRank=d&&rankPosition();
  commit({draftId:id,entry:{name,cat,body,image,grade,taste},expected:own,code,catalogPhoto:!!d&&!own},()=>{
   captureScreen=null;saveDrinkDraft(id,null);
   if(d&&origin&&origin.type!=='board')detail(cat,d.id,origin);
   else board(cat,origin?.rankTop,origin?.top);
   const ref=d&&drinkKey(cat,d.id);
   if(!previous&&ref&&library.wishlist.includes(ref))offerTried(ref);
-  toast((body?'Отзыв сохранён':'Оценка сохранена')+' · '+grade);
+  const next=oldRank&&rankPosition();
+  const movement=next&&oldRank.place-next.place;
+  const tierChange=next&&letters.indexOf(oldRank.drink.tier)-letters.indexOf(next.drink.tier);
+  const position=movement?' · Место в категории '+oldRank.place+' → '+next.place:
+   tierChange?' · Общий тир '+oldRank.drink.tier+' → '+next.drink.tier:'';
+  toast((body?'Отзыв сохранён':'Оценка сохранена')+' · '+grade+position);
   const target=main.querySelector('.personal-result')||[...main.querySelectorAll('.tile')].find(row=>row.dataset.item===(d?.id||drinkId(cat,name)));
   if(target){
    target.classList.add('just-rated');
    setTimeout(()=>target.classList.remove('just-rated'),2200);
-   pulseControl(target)
+   if(position&&canNavigateWithMotion()){
+    const mark=target.matches('.personal-result')?main.querySelector('.drink-info .line'):target;
+    tween(mark,[{transform:shift(0,Math.sign(movement||tierChange)*18),opacity:.56},
+     {transform:'none',opacity:1}],290,easeOut)
+   }else pulseControl(target)
   }
  })
  }
@@ -15746,7 +16005,7 @@ shell.addEventListener('click',e=>{
  else if(cat){if(page===1)listOffset=main.scrollTop;board(cat,page===0?main.scrollTop:null)}
  else if(item){
   const type=b.hasAttribute('data-leader')?'leaderboard':b.hasAttribute('data-match')?'results':page===3?'profile':'board';
-  detail(group,item,{type,top:main.scrollTop,rankTop:type==='board'?boardReturn:null})
+  detail(group,item,{type,top:main.scrollTop,rankTop:type==='board'?boardReturn:null},b)
  }
 });
 connectAccount();
@@ -15811,7 +16070,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.3.2 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.4.0 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

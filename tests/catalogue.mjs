@@ -11,7 +11,7 @@ import {retail,byCategory} from '../tools/catalogue/retail.mjs';
 import {supplement} from '../tools/catalogue/supplement.mjs';
 import {volumeMl} from '../tools/catalogue/volume.mjs';
 import reference from '../tools/catalogue/preparations.json' with {type:'json'};
-import {buildIndex,search,exactCodes,preparationMatches} from '../scanner/catalogue.mjs';
+import {buildIndex,search,exactCodes,preparationMatches,lineFor} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
@@ -39,6 +39,19 @@ const packages=[
 const matched=await exactCodes(data,packages.map(([code])=>gtin(code)));
 assert.deepEqual(matched.map(({code,cat,name})=>[code,cat,name]),packages);
 const rows=await buildIndex(data);
+assert.equal(lineFor('Монстр'),lineFor('Monster Energy'));
+assert.equal(lineFor('Берн'),1);
+assert.equal(lineFor('4676090120254'),undefined);
+assert.equal(lineFor('Monster Mango'),undefined);
+const tropical=search(rows,{brand:'Monster Energy',taste:'Тропики',sugar:'zero'});
+assert(tropical.items.some(row=>row.code==='4676090120254'));
+assert(tropical.items.every(row=>/манго|гуав|mango|guava|tropic|tropical|kiwi|pineapple/iu.test(row.display||row.name)));
+const labels=['Газировка','Напиток без сахара','Сок без добавленного сахара','Чай меньше сахара']
+ .map((name,i)=>({name,code:'1000'+i,cat:'Чай',flags:0,key:null}));
+for(const [i,sugar] of ['zero','added','less'].entries()){
+ assert.deepEqual(search(labels,{sugar}).items.map(x=>x.code),[labels[i+1].code])
+}
+console.log('PASS brand aliases, combined filter, unknown and distinct sugar claims');
 assert.equal(rows.length,data.stats.codes);
 const searchResults=(query,filters={})=>search(rows,{query,...filters});
 for(const [query,cat,code] of [
