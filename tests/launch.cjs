@@ -1,5 +1,5 @@
 // Timeline and authentication checks with a paused clock and local responses only.
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto');
@@ -48,9 +48,9 @@ function mock(mode){
   }
  }}
 }
-async function open(browser,mode,width=390,height=844,reducedMotion='no-preference',screenHeight){
+async function open(browser,mode,width=390,height=844,reducedMotion='no-preference',screenHeight,deviceScaleFactor=1){
  const screen={width,height:screenHeight||height};
- const page=await browser.newPage({viewport:{width,height},screen,hasTouch:true,reducedMotion});
+ const page=await browser.newPage({viewport:{width,height},screen,hasTouch:true,reducedMotion,deviceScaleFactor});
  if(screenHeight)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
  page.on('pageerror',error=>errors.push(error.message));
  page.setDefaultTimeout(5000);
@@ -331,6 +331,35 @@ async function safeArea(browser){
  await page.close();
  console.log('PASS full viewport, single status inset, adaptive background, keyboard and rotation')
 }
+async function denseDisplay(browser){
+ for(const density of [2,3]){
+  const page=await open(browser,'slow',393,852,'no-preference',852,density);
+  const inset=await page.addStyleTag({content:':root{--safe-top:59px!important}#launch{bottom:59px!important}'});
+  await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+  await page.clock.runFor(525);
+  const canvas=page.locator('#launch canvas');
+  const bounds=await canvas.boundingBox();
+  assert.equal(bounds.y+bounds.height,852);
+  const centered=await canvas.evaluate(el=>{
+   const {width:w,height:h}=el,ctx=el.getContext('2d');
+   const pixels=ctx.getImageData(0,0,w,h).data;
+   let count=0,x=0,y=0;
+   for(let j=0;j<h;j+=5)for(let i=0;i<w;i+=5){
+    if(pixels[(j*w+i)*4+3]<128)continue;
+    count++;x+=i;y+=j
+   }
+   return Math.abs(x/count/w-.5)<.06&&Math.abs(y/count/h-.5)<.08
+  });
+  assert(centered,'the glass stays centered on a '+density+'x display');
+  await inset.evaluate(el=>el.remove());
+  await page.evaluate(()=>{window.dispatchEvent(new Event('resize'));window.release()});
+  await mounted(page);await page.clock.runFor(1150);
+  assert.equal(await coverage(page),1);
+  await page.clock.runFor(900);await done(page);
+  await page.close()
+ }
+ console.log('PASS centered glass, restored viewport and full wave on 2x and 3x displays')
+}
 async function homeScreen(browser){
  // iOS may report the same 812-point fixed layout with an opaque status
  // bar (top=0) or with the status bar inside the window (top=62).
@@ -531,8 +560,14 @@ async function exits(browser){
  console.log('PASS errors, Telegram retry, touch, reduced motion, Escape, sign-out, resize and fast start')
 }
 (async()=>{
+ if(process.env.NARROW==='1'){
+  const browser=await webkit.launch({executablePath:webkit.executablePath()});
+  try{await denseDisplay(browser);assert.deepEqual(errors,[])}finally{await browser.close()}
+  return
+ }
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await denseDisplay(browser);
   await personal(browser);
   await blockedPhoto(browser);
   await backgroundLaunch(browser);
