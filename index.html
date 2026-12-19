@@ -129,7 +129,9 @@ body>#shell{
 }
 main{width:min(100%,650px);margin:auto;padding:0 16px}.row,nav,article,.line{display:flex;align-items:center;gap:12px}small,.hint{color:var(--dim);font-size:15px;letter-spacing:0;font-weight:500}h1,h2,p{margin:0 0 14px;overflow-wrap:anywhere}h1{font-size:clamp(26px,7vw,34px);line-height:1.13;letter-spacing:-.9px}h2{font-size:19px;margin:22px 0 10px}button,input,textarea,select{font:inherit;color:inherit;width:100%;border:none;border-radius:16px;padding:13px;background:var(--paper);min-width:0}button{cursor:pointer;font-weight:680;transition:transform .15s;touch-action:manipulation}button:active{transform:scale(.97)}button:disabled{opacity:.55}.primary{background:#086cc6;color:white;margin-top:12px;border-radius:24px}.ghost{color:var(--blue);background:var(--ice)}.back{width:auto;padding:8px 0 15px;color:var(--blue);background:none}.card,article{border-radius:23px;background:var(--paper);padding:16px;margin:10px 0}.card p:last-child{margin-bottom:0}.row{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);border-radius:0}.row:first-child{border-radius:19px 19px 0 0}.row:last-child{border-radius:0 0 19px 19px;border:0}.row:only-child{border-radius:19px}.grow{flex:1;min-width:0;overflow-wrap:anywhere}.rank,.letter{width:37px;flex:none;text-align:center;border-radius:12px;background:var(--ice);color:var(--blue);padding:8px 0}.score{font-variant-numeric:tabular-nums;font-weight:800;font-size:21px}
 .thumb{width:52px;height:60px;object-fit:cover;border-radius:11px;display:block}.big{width:100%;max-height:360px;object-fit:contain;background:var(--sky);border-radius:14px}.avatar{width:74px;height:74px;border-radius:50%;object-fit:cover;background:var(--ice);display:grid;place-items:center;color:var(--blue);font-size:28px}
-label{display:block;font-weight:650;margin:15px 0 6px}input,textarea,select{border:1px solid var(--line);font-weight:450;margin-top:6px}textarea{resize:vertical;min-height:112px}#mood-face{width:38%;max-width:170px;flex:none;filter:drop-shadow(0 6px 7px #1232)}#error{color:#cf4c49;font-weight:650;margin:12px 0}main[inert] #error{color:inherit}
+label{display:block;font-weight:650;margin:15px 0 6px}input,textarea,select{border:1px solid var(--line);font-weight:450;margin-top:6px}textarea{resize:vertical;min-height:112px}#mood-face{width:38%;max-width:170px;flex:none;filter:drop-shadow(0 6px 7px #1232)}#error{color:#a21c35;font-weight:650;margin:12px 0}
+:where([data-theme=dark]) #error{color:#ffadbb}
+main[inert] #error{color:inherit}
 #upload-queue{display:grid;gap:7px;margin:12px 0;padding:14px;text-align:left}
 #upload-queue small,.error-code{display:block;font-size:13px;font-weight:500;line-height:1.4;opacity:.85}
 #upload-queue~#error{color:var(--dim);font-weight:550}
@@ -161,7 +163,7 @@ label{display:block;font-weight:650;margin:15px 0 6px}input,textarea,select{bord
 #transfer-panel .transfer-actions{display:flex;gap:8px;margin-top:12px}
 #transfer-panel .transfer-actions button{margin:0;padding:10px 6px;min-height:44px;font-size:14px;border-radius:15px}
 #transfer-panel .transfer-actions small{display:block;text-align:center;width:100%;color:var(--blue)}
-.error-code{margin-top:5px;font-variant-numeric:tabular-nums}#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#143855;color:white;padding:13px 20px;z-index:5;border-radius:28px;width:max-content;max-width:90%}
+.error-code{margin-top:5px;font-variant-numeric:tabular-nums;opacity:1;color:var(--dim);overflow-wrap:anywhere}#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#143855;color:white;padding:13px 20px;z-index:5;border-radius:28px;width:max-content;max-width:90%}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .water{fill:currentColor;fill-opacity:.22;stroke-width:1.2}.orbit{opacity:0}.rating-star{fill:currentColor;fill-opacity:.09;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
 .selected .rating-star{fill-opacity:.30}
@@ -4459,8 +4461,7 @@ function publicationError(e){
  if(e.message==='offline'||e.status===0||/failed to fetch|networkerror|load failed|timeout/i.test(e.message))
   return 'Сервер не подтвердил сохранение. Проверь подключение и открой рейтинг перед повтором.';
  if(e.status>=500)return 'Сервер временно недоступен. Проверь рейтинг перед повторной отправкой.';
- const code=/^(?:[0-9A-Z]{5}|PGRST\d{3})$/.test(e.code)?' · '+e.code:'';
- return 'Сервер не подтвердил сохранение'+code+'. Проверь данные перед повтором.'
+ return 'Сервер не подтвердил сохранение. Проверь рейтинг перед повторной отправкой.'
 }
 // Send the unchanged catalogue JPEG as bytes. Never retry a failed write through
 // another endpoint. Both transports return the same catalogue envelope.
@@ -15354,7 +15355,7 @@ async function resumeUpload(target){
    ['review_needed','changed_review'].includes(e.message)?'Карточка изменилась. Проверь черновик перед отправкой.':publicationError(e);
   const panel=$('transfer-panel');
   if(panel)panel.dataset.result=text;
-  if(currentEditor(id))$('error').textContent=text+' '+diagnostic(e,'RETRY',job.key);
+  if(currentEditor(id)){$('error').textContent=text;appendDiagnostic($('error'),e,'RETRY',job.key)}
   else toast(text)
  }finally{
   retrying='';appData.media?.pause(busy);queueNote(id);scheduleUploads()

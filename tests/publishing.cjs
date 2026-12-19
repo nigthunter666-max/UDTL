@@ -168,7 +168,11 @@ async function failure(browser){
   ['bad_photo','P0001',400,/фото/],['bad_category','42501',403,/аккаунт/],
   ['not public','23514',400,/23514/],['bad_category','P0001',429,/много попыток/]
  ]){
-  await reject(p,'Лимонады',msg,code,status);await showError(p,pattern)
+  await reject(p,'Лимонады',msg,code,status);await showError(p,pattern);
+  if(code==='23514'){
+   assert.equal((await p.textContent('#error')).split(code).length,2);
+   assert.match(await p.innerText('.error-code'),/Для поддержки · Код SAVE-23514/)
+  }
  }
  await p.evaluate(()=>{window.reject=null;window.lost='before'});
  await showError(p,/не подтвердил/);
