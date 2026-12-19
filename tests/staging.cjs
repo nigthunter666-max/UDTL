@@ -14,6 +14,9 @@ async function run(){
   const version=page.match(/name="udtl-version" content="([\d.]+)"/)[1];
   assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).start_url,'./index.html?v='+version);
   const response=await fetch(url,{headers:{'accept-encoding':'gzip'}}),html=await response.text();
+  assert.equal(response.redirected,false);
+  const splash=html.indexOf('const udtlLaunch=');
+  assert(splash>0&&splash<html.indexOf('<style id="appStyle"'),'glass starts before the full stylesheet');
   assert.equal(response.headers.get('content-encoding'),'gzip');
   assert.equal(response.headers.get('vary'),'Accept-Encoding');
   const plain=await fetch(url+'/index.html',{headers:{'accept-encoding':'gzip;q=0, identity'}});

@@ -4055,7 +4055,7 @@ const udtlLaunch=(()=>{
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>x*x*(3-2*x);
  const {sin,cos,PI}=Math,tau=2*PI;
  let layer,canvas,ctx,word,note,shell,raf,slowTimer,guard;
- let greeting,cancelGreeting;
+ let greeting,cancelGreeting,pausedAt;
  let width,height,bleed,scale,cx,cy,start,from,to,change,duration,finish;
  const shake=340,flood=395,hold=160,drain=520;
  if(navigator.standalone)document.documentElement.classList.add('ios-standalone');
@@ -4306,11 +4306,11 @@ const udtlLaunch=(()=>{
  }
  function tick(now){
   draw(now);
-  if(layer&&!reduce.matches)raf=requestAnimationFrame(tick)
+  if(layer&&pausedAt==null&&!reduce.matches)raf=requestAnimationFrame(tick)
  }
  function advance(next,label){
   if(!layer||shell)return;
-  const now=performance.now();
+  const now=pausedAt??performance.now();
   from=level(now);to=next;change=now;
   duration=next===1?150+415*(1-from):480;
   note.textContent=label;
@@ -4318,7 +4318,26 @@ const udtlLaunch=(()=>{
  }
  function motionChanged(){
   cancelAnimationFrame(raf);
-  if(layer)tick(performance.now())
+  if(layer)tick(pausedAt??performance.now())
+ }
+ // A WebView can finish loading offscreen. Count only visible time for
+ // the glass, the wave and the safety timeout that releases the controls.
+ function armGuard(){
+  if(pausedAt==null)guard=setTimeout(stop,2600)
+ }
+ function visibilityChanged(){
+  const now=performance.now();
+  if(document.hidden){
+   if(pausedAt!=null)return;
+   pausedAt=now;
+   cancelAnimationFrame(raf);clearTimeout(guard);
+   return
+  }
+  if(pausedAt==null)return;
+  const delta=now-pausedAt;
+  pausedAt=null;start+=delta;change+=delta;
+  if(shell){finish+=delta;armGuard()}
+  motionChanged()
  }
  function skip(event){
   if(shell&&event.key==='Escape'){event.preventDefault();stop()}
@@ -4336,6 +4355,7 @@ const udtlLaunch=(()=>{
   cancelGreeting=null;
   if(!layer)return;
   cancelAnimationFrame(raf);clearTimeout(guard);clearTimeout(slowTimer);
+  document.removeEventListener('visibilitychange',visibilityChanged);
   reduce.removeEventListener?.('change',motionChanged);
   window.removeEventListener('resize',motionChanged);
   window.removeEventListener('keydown',skip);
@@ -4355,6 +4375,8 @@ const udtlLaunch=(()=>{
   note=layer.querySelector('[role=status]');word=layer.firstChild;
   box.inert=true;document.body.append(layer);
   start=change=performance.now();from=.025;to=.23;duration=750;
+  pausedAt=document.hidden?start:null;
+  document.addEventListener('visibilitychange',visibilityChanged);
   layer.onclick=()=>{if(shell)stop()};
   const reload=layer.querySelector('button');
   reload.onclick=()=>location.reload();
@@ -4370,13 +4392,13 @@ const udtlLaunch=(()=>{
  function ready(app,personal){
   // The wave connects the splash to the live rating on every visible launch.
   greeting=personal;
-  if(!layer||reduce.matches||document.hidden){reveal(app);return}
+  if(!layer||reduce.matches){reveal(app);return}
   clearTimeout(slowTimer);layer.classList.remove('slow');
   layer.querySelector('button').hidden=true;
   advance(1,'Рейтинг готов');
   shell=app;shell.inert=true;finish=change+duration;
   // Do not trap input if a WebView suspends animation frames.
-  guard=setTimeout(stop,2600)
+  armGuard()
  }
  begin();
  return {begin,advance,ready,stop}

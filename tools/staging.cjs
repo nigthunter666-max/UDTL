@@ -12,13 +12,9 @@ const read=name=>fs.readFileSync(path.join(root,name));
 const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
  '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
-function browserClient(drawLabel){
- const demo=new URLSearchParams(location.search).get('demo')==='moderation';
- const activityDemo=new URLSearchParams(location.search).get('demo')==='activity';
- const passport=new URLSearchParams(location.search).get('demo')==='passport';
- const gamesDemo=new URLSearchParams(location.search).get('demo')==='games';
- const discovery=new URLSearchParams(location.search).get('demo')==='discovery';
- const medallist=new URLSearchParams(location.search).get('demo')==='medals';
+function browserClient(drawLabel,scenario){
+ const demo=scenario==='moderation',activityDemo=scenario==='activity',passport=scenario==='passport';
+ const gamesDemo=scenario==='games',discovery=scenario==='discovery',medallist=scenario==='medals';
  const key='udtl-test-session-1000'+(passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
@@ -103,27 +99,33 @@ function stageHTML(original,drawLabel,revision){
  // the parser before start(). Even deferred scripts compete for bandwidth
  // when the preload scanner sees them halfway through the document.
  const welcome=createHash('sha256').update('udtl:welcome:v1:staging-user').digest('hex');
+ // Send the glass before parsing the large, inactive application stylesheet.
+ // The preview root must work without a redirect, even in an embedded viewer.
+ const fallback=process.env.STAGE_DEMO==='passport'?"'passport'":"''";
  const html=original
+  .replace(/(<style id="appStyle" media="not all">[^]*?<\/style>)(<body>[^]*?<\/script>)/, '$2$1')
   .replace('test:null, // Food label fixture on the isolated server only.',
    "test:async code=>code==='4006381333931'?{status:1,product:{code,nutrition_data_per:'100ml',nutriments:{sugars_100g:0,caffeine_100g:.032,'energy-kcal_100g':3}}}:{status:0},")
   // Rehearse a known code without camera permission, only in the isolated catalogue.
   .replace("else if(location.hash==='#scans'&&me!=='preview')addPage();",
-    "else if(['#sample','#burn'].includes(location.hash)&&me!=='preview'&&new URLSearchParams(location.search).get('demo')==='passport'){addPage();openScanner({lookupCode:location.hash==='#burn'?'96385074':'4006381333931'})}$&")
+    "else if(['#sample','#burn'].includes(location.hash)&&me!=='preview'&&stageScenario==='passport'){addPage();openScanner({lookupCode:location.hash==='#burn'?'96385074':'4006381333931'})}$&")
   .replace('if(!lookupCode)rememberScan(product,code);',"if(!lookupCode||location.hash==='#sample')rememberScan(product,code);")
   .replace(/const welcomeDigest='[a-f0-9]{64}'/,
-   "const welcomeDigest=new URLSearchParams(location.search).get('demo')==='welcome'?'"+welcome+"':''")
+   "const welcomeDigest=stageScenario==='welcome'?'"+welcome+"':''")
   .replace(/<link rel="preload" href="\.\/(?:media|experience|cup-levels|workshop\/badges)\.js[^"]*" as="script">/g,'')
   .replace(/<script src="\.\/((?:media|experience|cup-levels|workshop\/badges)\.js)(?:\?[^"]*)?"><\/script>/g,
    (_,file)=>'<script>'+read(file).toString()+'\n</script>')
   .replace(/<script defer src="\.\/workshop\/medals\.js[^"]*"><\/script>/,()=>'<script>'+read('workshop/medals.js').toString()+'\n</script>')
-  .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(new URLSearchParams(location.search).get('demo')||'')+':')")
-  .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(new URLSearchParams(location.search).get('demo')||'')+':')")
+  .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(stageScenario||'')+':')")
+  .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(stageScenario||'')+':')")
   // Only the activity fixture has a month of simulated history before the live reset.
-  .replace("const xpResetAt=Date.parse(", "const xpResetAt=new URLSearchParams(location.search).get('demo')==='activity'?0:Date.parse(")
+  .replace("const xpResetAt=Date.parse(", "const xpResetAt=stageScenario==='activity'?0:Date.parse(")
   .replace('<title>UDTL</title>','<title>Тестовый UDTL</title>')
   .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
   .replace(/<link rel="preload"[^>]+vendor\/supabase-js\/[^>]+>/,'')
-  .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>'<script>('+browserClient.toString()+')('+drawLabel.toString()+')</script>')
+  .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>
+   "<script>const stageScenario=new URLSearchParams(location.search).get('demo')??"+fallback+";("+
+   browserClient.toString()+')('+drawLabel.toString()+',stageScenario)</script>')
   .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
   .replace(/window\.onTelegramAuth = async [^]*?function mount\(appData\)\{/,
    'function widgetStart(){status.textContent="Перезагрузи тестовую страницу."} function mount(appData){')
@@ -215,11 +217,7 @@ async function createStage(options){
    res.writeHead(code,{'Content-Type':mime});res.end(req.method==='HEAD'?'':value)
   };
   try{
-   const target=new URL(req.url,'http://staging.invalid'),url=target.pathname;
-   if(process.env.STAGE_DEMO==='passport'&&url==='/'&&!target.searchParams.has('demo')){
-    target.searchParams.set('demo','passport');
-    res.writeHead(302,{Location:'/index.html'+target.search});return res.end()
-   }
+   const url=new URL(req.url,'http://staging.invalid').pathname;
    if(req.method==='GET'||req.method==='HEAD'){
     if(!assets.has(url))return end(404);
     let value=assets.get(url);

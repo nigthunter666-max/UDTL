@@ -3,7 +3,9 @@ const {chromium,webkit}=require('playwright');
 const {once}=require('node:events');
 const {createStage}=require('../tools/staging.cjs');
 (async()=>{
- const small=process.env.NARROW==='1',stage=await createStage();
+ const small=process.env.NARROW==='1';
+ if(small)process.env.STAGE_DEMO='passport';
+ const stage=await createStage();
  stage.listen(0,'127.0.0.1');await once(stage,'listening');
  const host='http://127.0.0.1:'+stage.address().port;
  const b=await (small?webkit:chromium).launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
@@ -34,9 +36,11 @@ const {createStage}=require('../tools/staging.cjs');
    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main,#book100,#home100,.surface,.map100,.row100')]
     .filter(x=>x.scrollWidth>x.clientWidth+1&&x.clientWidth).map(x=>[x.className,x.scrollWidth,x.clientWidth])),[])
   };
-  const landing=host+'/index.html?demo=passport';
+  const landing=host+(small?'/?test=1':'/index.html?demo=passport');
   const go=async(page,suffix='')=>{
-   await page.goto(landing+suffix);await page.locator('#launch').waitFor({state:'detached'})
+   const response=await page.goto(landing+suffix);
+   if(!suffix)assert.equal(response.request().redirectedFrom(),null,'open directly in the embedded browser');
+   await page.locator('#launch').waitFor({state:'detached'})
   };
   await go(a);await ready('#home100');await shot('overview');
   assert.deepEqual(await a.locator('.short100 button').evaluateAll(nodes=>nodes.map(b=>b.dataset.route100)),['collections','together','duel']);

@@ -9,6 +9,7 @@ const welcomeHTML=html.replace(/const welcomeDigest='[a-f0-9]{64}'/,"const welco
 const errors=[];
 
 function mock(mode){
+ if(mode==='background')Object.defineProperty(document,'hidden',{configurable:true,value:true});
  if(mode==='missing'||mode==='sdk')return;
  const session={user:{id:mode.startsWith('welcome')?'guest':'demo'}};
  window.supabase={createClient(){
@@ -232,6 +233,35 @@ async function blockedPhoto(browser){
  await done(page);
  await page.close();
  console.log('PASS the wave starts while a photo request is still blocked')
+}
+async function backgroundLaunch(browser){
+ const page=await open(browser,'background');
+ const hide=value=>page.evaluate(hidden=>{
+  Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+  document.dispatchEvent(new Event('visibilitychange'))
+ },value);
+ await mounted(page);
+ await page.clock.fastForward(14000);
+ assert(await page.locator('#launch canvas').isVisible(),'a background load must keep the glass');
+ assert(await page.locator('#launch button').isHidden());
+ assert(await page.locator('#shell').evaluate(el=>el.inert));
+ const first=await coverage(page);
+ await hide(false);
+ await page.clock.runFor(540);
+ assert(await coverage(page)>first+.003,'the glass should fill after becoming visible');
+ await page.clock.runFor(820);
+ assert.equal(await coverage(page),1,'wave should fill the viewport');
+ await hide(true);
+ await page.clock.fastForward(5000);
+ await hide(false);
+ assert.equal(await coverage(page),1,'resume on the same frame after suspension');
+ await page.clock.runFor(300);
+ assert(await page.locator('#launch.drain').isVisible());
+ await page.clock.runFor(500);
+ await done(page);
+ await hide(true);await hide(false);await done(page);
+ await page.close();
+ console.log('PASS hidden cold start, paused wave, visible resume and input restoration')
 }
 async function repeatLaunch(browser){
  const page=await open(browser,'normal');
@@ -501,6 +531,7 @@ async function exits(browser){
  try{
   await personal(browser);
   await blockedPhoto(browser);
+  await backgroundLaunch(browser);
   await repeatLaunch(browser);
   await recovery(browser);
   await safeArea(browser);
