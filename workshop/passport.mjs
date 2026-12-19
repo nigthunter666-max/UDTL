@@ -47,14 +47,13 @@ function passportCard(name,x,axes){
 
 export function start(api){
  const {root,main,route,source,tab,returnTo,title,back,all,me,esc,glyph,img,badge,chevron,marks100,nick,toast,
-  progressBar,lines100,compass100,myRatings100,flavours100,tasteAxes,compareTastes,gradePoints,
-  canonical,drinkById,detail,loadImages,selection,tasteModel,layout100,pref100,block100,confirmPulse,activeMotion,
-  render,rpc100,awardImage,inspectAward,mint,weeklyAward,profile,insights,addPage,exportCard,categoryStill}=api;
+  progressBar,lines100,compass100,myRatings100,flavours100,tasteAxes,compareTastes,
+  canonical,drinkById,detail,loadImages,layout100,pref100,block100,confirmPulse,activeMotion,
+  render,rpc100,awardImage,inspectAward,mint,addPage,exportCard,categoryStill}=api;
  const x=flavours100(myRatings100());
  const groups=collections(all,me);
  const list=all.flatMap(c=>c.items).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
  const keys=new Map(list.map((d,i)=>[d,i]));
- const picker=d=>d.ratings.find(r=>r.image?.length===36)?.image;
  const full=()=>root.isConnected;
  const backText=label=>back.textContent='‹ '+label;
  const home=()=>render(route,returnTo,source,tab);
@@ -70,7 +69,7 @@ export function start(api){
   if(move)main.scrollTop=0
  }
  const move=()=>{if(activeMotion())root.firstElementChild?.animate([{opacity:.3,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:192,easing:'cubic-bezier(.15,.75,.22,1)'})};
- let data,reading=0,busy=false,pair='',group=null,step=0,axis=0,choice='',order=layout100();
+ let data,reading=0,busy=false,pair='',group=null,step=0,axis=0,order=layout100();
  const friend=()=>data?.people.find(p=>p.pair===pair);
  const serial=n=>String(n).padStart(5,'0');
  const first=api.founder102;
@@ -95,9 +94,7 @@ export function start(api){
    (favorite?drink(favorite.d,'Любимый напиток',badge(favorite.r.grade))+
     cats.slice(0,3).map(([name,n])=>'<div class="row100 cat100"><span>'+esc(name)+'</span>'+progressBar(n,x.best.length)+'<b>'+n+'</b></div>').join(''):
     say('Любимые категории появятся после первой оценки S или A.'))+
-   '<details><summary>Как считается паспорт</summary>'+say('По каждому признаку берём среднее из полных анкет с тирами S и A. Пять баллов — 100%. Если признаки отличаются меньше чем на 18 процентных пунктов, титул — «Мастер баланса». Иначе титул зависит от самого выраженного признака. В категориях считаем оценки S и A, а при равном тире выбираем последний оценённый напиток.')+'</details></section>'+
-   '<section class="surface slab100" id="early100"><p role="status">Проверяем награды…</p></section>'+
-   '<section class="surface slab100">'+nav('collections','Коллекции')+nav('together','Вкусы друзей')+act('insights','Статистика по месяцам')+'</section>');
+   '<details><summary>Как считается паспорт</summary>'+say('По каждому признаку берём среднее из полных анкет с тирами S и A. Пять баллов — 100%. Если признаки отличаются меньше чем на 18 процентных пунктов, титул — «Мастер баланса». Иначе титул зависит от самого выраженного признака. В категориях считаем оценки S и A, а при равном тире выбираем последний оценённый напиток.')+'</details></section>');
   const clear=()=>{
    for(const node of root.querySelectorAll('[data-dot100]'))node.setAttribute('r',Number(node.dataset.dot100)===axis?'8':'5')
   };
@@ -107,13 +104,12 @@ export function start(api){
   });
   clear();
   if(activeMotion())root.querySelector('.plot100')?.animate([{transform:'scale(.64)',opacity:.15},{transform:'scale(1)',opacity:1}],{duration:280,easing:'cubic-bezier(.16,.76,.22,1)'});
-  read('brief')
  }
  function guide(){
   const pages=[
    ['Соки','Начни с напитка','Отсканируй штрихкод или найди напиток по названию. Для поиска камера не нужна.'],
    ['Газированные напитки','От F до S','Выбери тир от F до S. Для любимых напитков заполни четыре характеристики, чтобы увидеть паспорт вкуса.'],
-   ['Энергетики','Попробуйте вместе','Добавь друга по ID. Вы сможете сравнивать коллекции, советовать напитки и вести общий список.']
+   ['Энергетики','Сравни вкусы','Добавь друга по ID. В его профиле можно сравнить оценки, а в наградах — прогресс по линейкам.']
   ];
   const [cat,h,p]=pages[step];
   display('<section class="surface slab100 tour100">'+categoryStill(cat)+'<small>Шаг '+(step+1)+' из 3</small><h2>'+h+'</h2>'+say(p)+
@@ -295,7 +291,8 @@ export function start(api){
    (peer&&g.rows.length>1?'<small>'+esc(peer.name)+' · '+count(g)+' из '+g.rows.length+'</small>'+progressBar(count(g),g.rows.length):'')+'</span>'+
    chevron+'</button></div>';
   const top=data?.people.length?peersSelect(true):!data?'<div role="status" id="reading100">Загружаем друзей…</div>':'';
-  title.textContent=group?group.label:'Коллекции';
+  title.textContent=group?group.label:api.resume?.awards?'Достижения':'Коллекции';
+  const tabs=main.querySelector('.collection-switch');if(tabs)tabs.hidden=!!group;
   backText(group?'Коллекции':source);
   back.onclick=group?()=>{
    const idx=group.idx;group=null;view=0;limit=24;term='';catalogue();main.scrollTop=listY;
@@ -364,119 +361,36 @@ export function start(api){
   for(const p of data.people)p.score=compareTastes([...p.grades].map(([d,r])=>({d,r,cat:d.cat})));
   data.people.sort((a,b)=>(b.score.percent??-1)-(a.score.percent??-1)||b.score.shared.length-a.score.shared.length||a.name.localeCompare(b.name,'ru'))
  }
- // Rank unrated drinks by both players' category preferences and public scores.
- function joint(peer){
-  const tastes=rows=>{
-   const sums=new Map();
-   for(const {cat,r} of rows){
-    const a=sums.get(cat)||[0,0];a[0]+=gradePoints(r.grade);a[1]++;sums.set(cat,a)
-   }
-   return cat=>{const [s,n]=sums.get(cat)||[0,0];return n?s/n:null}
-  };
-  const mine=tastes(x.rows),theirs=tastes([...peer.grades].map(([d,r])=>({cat:d.cat,r})));
-  return selection(tasteModel()).filter(({d})=>!peer.grades.has(d)&&picker(d)).map(({d})=>{
-   const a=mine(d.cat),b=theirs(d.cat);
-   return {d,score:a===null||b===null?d.points*.35:Math.min(a,b)*.7+d.points*.3,
-    hint:a>=70&&b>=70?'Обоим нравится эта категория':'Вы ещё не оценивали этот напиток'}
-  }).sort((a,b)=>b.score-a.score).slice(0,3)
- }
- const lookup=item=>{
-  const d=canonical(item.cat,item.name);return drinkById(all,d.cat,d.id)
- };
- function together(reset=true){
-  if(!data.people.length){
-   display('<section class="surface slab100"><h2>С кем сравнить вкусы?</h2>'+say('Добавь друга по ID в профиле. Сравнение откроется после подтверждения дружбы.')+act('friends','Добавить друга','primary')+'</section>');return
-  }
-  const who=friend();
-  if(!who){
-   let last=null,pos=0;
-   const ranking=data.people.map((p,i)=>{
-    const {shared,percent}=p.score;
-    const inbox=data.items.filter(x=>x.pair===p.pair&&x.kind==='send'&&!x.mine).length;
-    if(last!==percent){last=percent;pos=i+1}
-    return '<button class="row100 peer100" data-person="'+esc(p.pair)+'"><b>'+(shared.length?pos:'—')+'</b>'+
-     '<span>'+esc(p.name)+'<small>'+(shared.length?'Общих оценок · '+shared.length:'Пока нет общих оценок')+(inbox?' · Советов '+inbox:'')+'</small></span>'+
-     '<strong>'+(percent===null?'—':percent+'%')+'</strong>'+chevron+'</button>'
-   }).join('');
-   display('<section class="surface slab100"><h2>Совместимость</h2>'+say('Чем ближе ваши тиры за одни и те же напитки, тем выше процент. Разница в один тир даёт 80% за напиток.')+ranking+'</section>'+
-    say('Выбери друга, чтобы найти напиток для двоих, отправить совет или открыть общий список.')+
-    '<section class="surface slab100">'+nav('collections','Сравнить коллекции')+act('reload','Обновить','plain100')+'</section>',reset);
-   return
-  }
-  title.textContent=who.name;backText('Вкусы друзей');
-  back.onclick=()=>{pair='';title.textContent='Вкусы друзей';backText(source);back.onclick=returnTo;together()};
-  const our=data.items.filter(x=>x.pair===pair);
-  const items=kind=>our.filter(x=>x.kind===kind);
-  const section=kind=>items(kind).map(item=>{
-   const d=lookup(item);
-   const person=item.mine?'От тебя':'От друга';
-   const done=d&&d.ratings.some(r=>r.author===me)&&who.grades.has(d);
-   return '<div class="item100">'+(d?drink(d,kind==='want'&&done?'Оба оценили':person):'<span>'+esc(item.name)+'</span>')+
-    '<button data-remove="'+item.id+'" aria-label="Убрать '+esc(item.name)+'">'+glyph('M6 6l12 12M6 18 18 6')+'</button></div>'
-  }).join('');
-  const allowed=list.filter(picker);
-  if(!allowed.some(d=>picker(d)===choice))choice=picker(allowed[0]||{ratings:[]});
-  const flagged=kind=>items(kind).some(t=>lookup(t)===allowed.find(d=>picker(d)===choice)&&(kind==='want'||t.mine));
-  const buttons='<div class="actions100">'+act('send',flagged('send')?'Отправлено':'Посоветовать','primary')+act('want',flagged('want')?'Уже в списке':'В общий список')+'</div>';
-  const suggestions=joint(who);
-  const {percent,shared}=who.score;
-  display('<section class="surface slab100"><div class="fit100"><strong>'+(percent===null?'—':percent+'%')+'</strong><span>Совместимость<small>Общих оценок · '+shared.length+'</small></span></div>'+
-   (shared.length?progressBar(percent,100):say('Оцените один и тот же напиток, чтобы увидеть процент.'))+act('compare','Сравнить коллекции','plain100')+'</section>'+
-   '<section class="surface slab100"><h2>Попробуйте вместе</h2>'+
-   (suggestions.map(({d,hint})=>'<div class="item100">'+drink(d,hint)+'<button data-choose="'+keys.get(d)+'" aria-label="Выбрать '+esc(d.name)+'">'+glyph('M12 4v15M5 12l7 7 7-7')+'</button></div>').join('')||say('Вы уже попробовали все напитки из рейтинга.'))+
-   (allowed.length?'<label class="picker100">Напиток<select id="choose100">'+allowed.map(d=>'<option value="'+esc(picker(d))+'" '+(choice===picker(d)?'selected':'')+'>'+esc(d.name+' · '+d.cat)+'</option>').join('')+'</select></label>'+buttons:'')+
-   '<p role="status" id="pair-status100"></p></section>'+
-   '<section class="surface slab100"><h2>Хотим попробовать</h2>'+(section('want')||say('Общий список пока пуст. Оба участника могут добавлять и убирать напитки.'))+'</section>'+
-   '<section class="surface slab100"><h2>Советы друг другу</h2>'+(section('send')||say('Здесь будут ваши рекомендации друг другу.'))+act('reload','Обновить','plain100')+'</section>'+
-   say('Этот список и советы видите только вы вдвоём. Они удаляются при прекращении дружбы.'),reset);
-  for(const op of ['want','send']){
-   const b=root.querySelector('[data-do="'+op+'"]');if(b)b.disabled=flagged(op)
-  }
- }
  async function read(op='list',payload={}){
   if(busy)return;
-  const n=++reading,writing=['want','send','remove'].includes(op);
+  const n=++reading;
   busy=true;root.setAttribute('aria-busy','true');
-  const status=root.querySelector('#pair-status100');
-  if(status)status.textContent=writing?'Сохраняем…':'Обновляем…';
   try{
    const [next]=await Promise.all([rpc100(op,payload),route==='collections'?api.club.sync().catch(()=>null):null]);
    if(!full()||n!==reading)return;
    if(op!=='brief'&&(!Array.isArray(next.people)||!Array.isArray(next.items)))throw Error();
    data=next;
-   if(route==='passport'||route==='founder'){
-    const el=root.querySelector('#early100');
-    if(el){el.innerHTML=founderView();mint(el)}
-    else{
-     display('<section class="surface slab100">'+founderView()+'</section>');
-     if(data.serial)inspectAward(first(data.serial),true)
-    }
+   if(route==='founder'){
+    display('<section class="surface slab100">'+founderView()+'</section>');
+    if(data.serial)inspectAward(first(data.serial),true)
    }else{
-    indexPeers();
-    if(route==='collections')catalogue(false);
-    else{
-     if(pair&&!friend()){pair='';home();return}
-     together(false);
-     if(writing){confirmPulse();toast(op==='send'?'Совет отправлен':op==='want'?'В общем списке':'Убрано')}
-    }
+    indexPeers();catalogue(false)
    }
   }catch(e){
    if(!full()||n!==reading)return;
-   const text=({friend:'Проверь, что вы всё ещё друзья.',drink:'Обнови каталог и выбери доступный напиток.',limit:'В списке уже 100 напитков. Убери один из них.'})[e.message]||'Нет связи. Проверь интернет.';
-   const field=root.querySelector('#early100,#reading100,#pair-status100')||root;
+   const text='Нет связи. Проверь интернет.';
+   const field=root.querySelector('#reading100')||root;
    field.innerHTML=say(text)+act('reload','Обновить')
   }finally{busy=false;root.removeAttribute('aria-busy')}
  }
  root.onchange=e=>{
   if(e.target.id==='peer100'){pair=e.target.value;catalogue(false);root.querySelector('#peer100').focus({preventScroll:true})}
-  if(e.target.id==='choose100'){choice=e.target.value;together(false);root.querySelector('#choose100').focus({preventScroll:true})}
  };
  root.onclick=e=>{
   const el=e.target.closest('button');
   if(!el||el.disabled)return;
-  const {do:op,product,group:idx,award,person,choose,remove,shift,id,next,filter}=el.dataset;
+  const {do:op,product,group:idx,award,shift,id,next,filter}=el.dataset;
   if(el.hasAttribute('data-fav110'))return api.club.favorite(el,group);
-  if(el.hasAttribute('data-board110'))return render('collectors',()=>render(route,returnTo,source,tab,{pair,query,y:main.scrollTop}),title.textContent,tab);
   if(el.hasAttribute('data-jump110')){
    listY=main.scrollTop;return openLine(groups.find(g=>g.idx===+el.dataset.jump110))
   }
@@ -498,7 +412,7 @@ export function start(api){
   }
   if(product!==undefined){
    const d=list[+product],y=main.scrollTop;
-   return detail(d.cat,d.id,{type:'discovery',label:title.textContent,restore:()=>render(route,returnTo,source,tab,{pair,idx:group?.idx,view,term,limit,query,listY,y})})
+   return detail(d.cat,d.id,{type:'discovery',label:title.textContent,restore:()=>render(route,returnTo,source,tab,{awards:api.resume?.awards,pair,idx:group?.idx,view,term,limit,query,listY,y})})
   }
   if(shift){
    const i=order.indexOf(id),j=i+Number(shift);
@@ -517,19 +431,11 @@ export function start(api){
    limit=24;catalogue(false);
    root.querySelector('[data-filter="'+filter+'"]').focus({preventScroll:true});return
   }
-  if(person){pair=person;choice='';together();move();return}
-  if(choose!==undefined){
-   choice=picker(list[+choose]);together(false);
-   root.querySelector('#choose100').focus();root.querySelector('.actions100').scrollIntoView({block:'center'});return
-  }
-  if(remove)return read('remove',{pair,id:remove});
   switch(op){
-   case 'friends':profile();document.getElementById('friends-area')?.scrollIntoView();return;
    case 'founder':return inspectAward(first(data.serial),true);
    case 'award':return inspectAward(prize(group),api.club.available(group));
    case 'share':exportCard(()=>passportCard(nick(),x,tasteAxes));return;
    case 'add':return addPage();
-   case 'insights':return insights(tab,home);
    case 'more':step++;guide();return;
    case 'less':step--;guide();return;
    case 'skip':case 'scan':finish(op==='scan');return;
@@ -542,9 +448,7 @@ export function start(api){
     const input=root.querySelector('#line-query');
     input.value=query='';filterBrands();input.focus();return
    }
-   case 'reload':return read(['passport','founder'].includes(route)?'brief':'list');
-   case 'compare':return render('collections',()=>render(route,returnTo,source,tab,{pair}),friend().name,tab,{pair});
-   case 'send':case 'want':return read(op,{pair,photo:choice})
+   case 'reload':return read(route==='founder'?'brief':'list');
   }
  };
  if(api.resume){pair=api.resume.pair||'';group=groups.find(g=>g.idx===api.resume.idx);view=api.resume.view??(group&&!group.rows.length?2:0);limit=api.resume.limit||24;term=api.resume.term||''}
@@ -554,7 +458,6 @@ export function start(api){
   case 'guide':guide();break;
   case 'founder':read('brief');break;
   case 'collections':catalogue();read().then(()=>{if(full()&&api.resume?.y)main.scrollTop=api.resume.y});break;
-  case 'together':read().then(()=>{if(full()&&api.resume?.y)main.scrollTop=api.resume.y});break
  }
  return ()=>nearby?.disconnect()
 }

@@ -36,8 +36,9 @@ async function check(browser,width){
  assert.equal(await p.evaluate(()=>window.lastName),tag+encoded);
  await tab(1);await p.fill('#query','мандарин');assert.equal(await p.locator('[data-match]').count(),1);
  await p.fill('#query','фанта');assert.equal(await p.locator('[data-match]').count(),0);
- await tab(3);assert.equal(await p.textContent('[data-library=favorites] b'),'1');
- await p.click('[data-library=wishlist]');await p.click('[data-library-item]');
+ await tab(3);await p.click('[data-library=history]');await p.click('[data-section-tab=favorites]');
+ assert.equal(await p.locator('[data-library-item]').count(),1);
+ await p.click('[data-section-tab=wishlist]');await p.click('[data-library-item]');
  assert.equal(await p.textContent('.drink-info .line b'),'30 из 100');
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS',width,'single soda ranking, legacy aliases, both reviews, one vote, old bookmarks and exact edit key')

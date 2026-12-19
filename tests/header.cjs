@@ -101,10 +101,10 @@ async function check(browser,width){
  await tab(3);await expanded('Профиль');
  const menu=p.locator('main .profile-rows').first().locator('button');
  assert.deepEqual(await menu.evaluateAll(items=>items.map(el=>el.id)),
-  ['pass-entry100','open-insights']);
+  ['pass-entry100']);
  assert(await menu.evaluateAll(items=>items.every(el=>el.offsetHeight>=44&&el.scrollWidth<=el.clientWidth+1)));
  assert.deepEqual(await p.locator('.library171 button').evaluateAll(items=>items.map(b=>b.dataset.library||b.dataset.open160)),
-  ['favorites','wishlist','history','cards']);
+  ['history','cards']);
  assert(await p.locator('.library171 button').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1)));
  assert.equal(await p.textContent('#buildTag'),'Версия '+await p.getAttribute('meta[name=udtl-version]','content'));
  await scroll(1000);await settled(true);

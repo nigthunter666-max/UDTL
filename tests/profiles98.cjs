@@ -51,10 +51,11 @@ const {createStage}=require('../tools/staging.cjs');
    if(small)assert.equal(await p.locator('.scene-enter98').count(),0)
   }
   const base='activity';
-  await go(base);await ready('.battle98');await fit();
+  await go(base);await ready('#activity-link');await fit();
   assert.match(await p.innerText('[data-spotlight]'),/Манго и лайм/);
+  await click('#activity-link');await ready('.record-grid');await fit();
   assert.deepEqual(await p.locator('.record-grid b').allTextContents(),['8','445','6']);
-  assert.deepEqual(await p.locator('.record-score b').allTextContents(),['1','0','0']);
+  assert.equal(await p.locator('.battle98,.record-score').count(),0);await click('#daily-back');
   await click('[data-edit-pins]');await ready('[data-choice=winner]');
   for(const id of ['winner','fire7','monthly'])await click('[data-choice='+id+']');
   await click('[data-choice=weekly]');assert.match(await p.innerText('#style-message'),/уже три/);
@@ -73,10 +74,10 @@ const {createStage}=require('../tools/staging.cjs');
    await ready('dialog .award-stage canvas');await click('dialog.award-dialog .dismiss');
    await p.locator('dialog.award-dialog').waitFor({state:'detached'})
   }
-  await click('[data-spotlight]');await click('#to-profile');await ready('.battle98');
-  await click('.battle98');await ready('.duel-score');await click('#daily-back');await ready('.battle98');
-  offline=true;await go(base);await ready('.records98 .ghost');assert.deepEqual(await pins(),wanted);
-  offline=false;await click('.records98 .ghost');await ready('.battle98');
+  await click('[data-spotlight]');await click('#to-profile');await ready('#activity-link');
+  offline=true;await go(base);assert.deepEqual(await pins(),wanted);
+  await click('#activity-link');await ready('.records98 .ghost');
+  offline=false;await click('.records98 .ghost');await ready('.record-grid');await click('#daily-back');await ready('[data-pin]');
   const before=records;
   await click('[data-friend="531208644"]');await ready('#peer .account');
   await ready('#peer [data-pin]');await fit();
@@ -84,7 +85,7 @@ const {createStage}=require('../tools/staging.cjs');
   await click('#peer [data-pin]');await ready('dialog.award-dialog');
   assert.match(await p.innerText('.award-dialog'),/Медаль друга/);
   assert.equal(await p.locator('.replay-award').count(),0);await click('dialog.award-dialog .dismiss');
-  await go('medals');await ready('.battle-empty');
+  await go('medals');await ready('#activity-link');
   await click('#style-open');await click('[data-style-tab=badges]');await click('[data-choice=photo50]');
   await click('#style-save');await ready('[data-pin=photo50]');await fit();
   assert.equal(await p.locator('.photo-ribbon').count(),0);

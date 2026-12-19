@@ -3,8 +3,6 @@ export {brandIndex,brandNames} from '../supabase/functions/profile-style/brands1
 import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.3.0';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
-const crown='M3 6l5 4 4-7 4 7 5-4-2 12H5zM6 22h12';
-const bell='M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4';
 const share='M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2';
 const symbols=[['heart','Нравится','♥'],['fire','Огонь','🔥'],['clap','Браво','👏']];
 const medalKey=id=>id.startsWith('founder-')?'founder':id;
@@ -49,7 +47,7 @@ function poster(art,title,subtitle,level,owner){
 // All state and in-flight work are scoped to one signed-in app instance.
 export function createCollector(api){
  const {esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,rpc,verify,awardImage,
-  line102,label102,brandArt,nick,inspectAward,exportCard,open100,all,me,design}=api;
+  line102,brandArt,nick,inspectAward,exportCard,all,me,design}=api;
  let status,pending,stamp=0,source,catalogue;
  const held=()=>status?.owned||[];
  const groups=()=>{
@@ -83,32 +81,8 @@ export function createCollector(api){
   const level=rarity(id,status);
   return level?'<span class="rarity110 tier'+level.tier+'">'+level.name+' · '+esc(level.label)+'</span>':''
  }
- function target(){
-  return groups().find(g=>g.label===status?.favorite&&g.rows.length>1)||near(groups(),held())[0]
- }
- function tracker(g){
-  return '<button class="track110" data-track110="'+g.idx+'">'+
-   glyph(status?.favorite===g.label?star:crown)+'<span><small>'+(status?.favorite===g.label?'Избранная линейка':'Ближайшая награда')+'</small>'+
-   '<b>'+esc(g.label)+'</b>'+progressBar(g.done,g.rows.length)+'</span><strong>'+g.done+' / '+g.rows.length+'</strong>'+chevron+'</button>'
- }
- async function home(el,back,tab=0,source='Рейтинг'){
-  const area=el.querySelector('.track-slot110');
-  if(!area)return;
-  const draw=()=>{
-   if(!area.isConnected)return;
-   const g=target(),news=status?.alerts&&status.news?.filter(n=>n.unread);
-   area.innerHTML=(g?tracker(g):'')+(news?.length?'<button data-news110>'+glyph(bell)+'<span>'+esc(news[0].name||'Друг')+' · '+label102(news[0].medal)+'</span>'+chevron+'</button>':'');
-   area.hidden=!area.childElementCount;
-   area.onclick=e=>{
-    if(e.target.closest('[data-news110]'))open100('collectors',back(),source,tab);
-    else if(e.target.closest('[data-track110]'))open100('collections',back(),source,tab,{idx:g.idx})
-   }
-  };
-  draw();
-  try{await sync();draw()}catch{/* Progress stays usable without the social service. */}
- }
  function overview(list,friend){
-  const next=near(list,held()).slice(0,3);
+  const next=near(list,held()).sort((a,b)=>Number(b.label===status?.favorite)-Number(a.label===status?.favorite)).slice(0,3);
   const completed=list.filter(available).length;
   const compare=friend?list.filter(g=>g.rows.length>=2&&g.rows.every(r=>gradeFor(r,friend))).length:0;
   let common=0,mine=0,theirs=0;
@@ -118,7 +92,7 @@ export function createCollector(api){
   }
   const stats=(items)=>'<div class="stats110">'+items.map(([v,k])=>'<span><b>'+v+'</b>'+k+'</span>').join('')+'</div>';
   return '<section class="vault110" data-near110>'+
-   '<div><h2>'+(friend?'Вкусы и линейки':'Ближайшие медали')+'</h2><button data-board110>'+glyph(crown)+'Рейтинг</button></div>'+
+   '<div><h2>'+(friend?'Вкусы и линейки':'Ближайшие медали')+'</h2></div>'+
    (friend?'<p>Собрано сейчас · ты '+list.filter(complete).length+' · '+esc(friend.name)+' '+compare+'</p>'+
     stats([[common,'Общие'],[mine,'Только у тебя'],[theirs,'Только у друга']]):
     (next.length?'<div class="podium110">'+next.map(g=>'<button data-jump110="'+g.idx+'">'+awardImage(prize(g))+
@@ -186,46 +160,31 @@ export function createCollector(api){
  async function aura(card,code){
   try{setAura(card,(code?await rpc('peer',{code}):await sync()).aura)}catch{}
  }
- async function board(root,back){
-  root.innerHTML='<p role="status">Собираем рейтинг…</p>';
-  try{
-   await sync();const {rows}=await rpc('board',{});
-   if(!root.isConnected)return;
-   const paint=()=>{
-    const s=status,news=s.news||[];
-    const options=[['','Без сияния',true],['ice','Северное сияние',s.owned.includes('founder')],['sun','Закат',s.owned.some(m=>m.startsWith('brand:'))]];
-    root.innerHTML='<section class="surface slab100"><h2>Собрано линеек</h2>'+
-     rows.map(r=>'<div class="rank110'+(r.me?' self110':'')+'"><strong>'+r.pos+'</strong><span><b>'+esc(r.me?'Ты':r.name)+'</b><small>Всего медалей · '+r.medals+'</small></span><b>'+r.n+'</b></div>').join('')+
-     '<p class="note100">При равном числе линеек учитываем все медали. Здесь видны только друзья с обновлёнными наградами.</p></section>'+
-     '<section class="surface slab100"><h2>Редкие награды друзей</h2>'+
-     '<button data-alert110 role="switch" aria-checked="'+s.alerts+'">Уведомления в UDTL <i></i></button>'+
-     (s.alerts?(news.length?news.map(n=>'<div class="news110">'+glyph(star)+'<span><b>'+esc(n.name||'Друг')+'</b><small>'+label102(n.medal)+' · '+new Date(n.earned).toLocaleDateString('ru',{month:'short',day:'numeric'})+'</small></span></div>').join(''):'<small>Новых наград за 30 дней пока нет.</small>'):'')+'</section>'+
-     '<section class="surface slab100"><h2>Сияние профиля</h2><div class="lights110" data-aura110="'+s.aura+'"><b>'+esc(nick())+'</b><span>Медали · '+s.owned.length+'</span></div>'+
+ async function lights(root){
+  try{await sync()}catch{return}
+  if(!root?.isConnected)return;
+  function paint(){
+   const s=status;
+   const options=[['','Без сияния',true],['ice','Северное сияние',s.owned.includes('founder')],['sun','Закат',s.owned.some(m=>m.startsWith('brand:'))]];
+   root.innerHTML='<section class="surface slab100"><h2>Сияние профиля</h2><div class="lights110" data-aura110="'+s.aura+'"><b>'+esc(nick())+'</b><span>Медали · '+s.owned.length+'</span></div>'+
      options.map(([key,label,allowed])=>'<button data-light110="'+key+'" aria-pressed="'+(s.aura===key)+'" '+(allowed?'':'disabled')+'>'+label+
       (allowed?(s.aura===key?' ✓':''):' · '+(key==='ice'?'Основатель':'Собери линейку'))+'</button>').join('')+
      '<small>Сияние дополняет выбранный фон. Его видят и друзья.</small></section>';
-    root.onclick=async e=>{
-     const b=e.target.closest('button');
-     if(!b||b.disabled)return;
-     const toggle=b.hasAttribute('data-alert110');
-     root.inert=true;
-     try{
-      await set(toggle?'alerts':'aura',toggle?!s.alerts:b.dataset.light110);
-      if(!root.isConnected)return;
-      paint();root.inert=false;
-      root.querySelector(toggle?'[data-alert110]':'[data-light110="'+b.dataset.light110+'"]')?.focus({preventScroll:true});confirmPulse()
-     }catch{toast('Не удалось сохранить настройку. Попробуй ещё раз.')}
-     finally{root.inert=false}
-    }
-   };
-   paint();
-   if(status.alerts&&status.news?.some(n=>n.unread))set('seen','').catch(()=>{})
-  }catch{
-   root.innerHTML='<p role="status">Не удалось загрузить рейтинг.</p><button class="ghost">Повторить</button>';
-   root.querySelector('button').onclick=()=>board(root,back)
+  }
+  paint();
+  root.onclick=async e=>{
+   const b=e.target.closest('[data-light110]');
+   if(!b||b.disabled||root.hasAttribute('aria-busy'))return;
+   root.setAttribute('aria-busy','true');
+   try{
+    await set('aura',b.dataset.light110);
+    if(!root.isConnected)return;
+    paint();confirmPulse();
+    if(api.keyboard())root.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+   }catch{if(root.isConnected)toast('Не удалось изменить сияние. Попробуй ещё раз.')}
+   finally{root.removeAttribute('aria-busy')}
   }
  }
-
  function animate(stage,a,id){
   const level=rarity(id,status);
   if(!stage?.isConnected||!level||level.tier<2||!activeMotion())return;
@@ -344,5 +303,5 @@ export function createCollector(api){
    inspectAward({...prize(group),completed:true},true)
   }catch{/* Retry verification when the catalogue is opened again. */}
  }
- return {groups,lookup,stats,nextTaste,home,overview,focus,prize,available,favorite,held,sync,board,aura,decorate,animate,completed,scan,chip}
+ return {groups,lookup,stats,nextTaste,overview,focus,prize,available,favorite,held,sync,lights,aura,decorate,animate,completed,scan,chip}
 }

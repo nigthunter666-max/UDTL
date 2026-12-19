@@ -36,7 +36,7 @@ async function visit(host,small){
   await go('?demo=discovery');
   await p.waitForSelector('[data-cat]');await page('home');
   if(prior){
-   await tab(3);await click('#open-insights');await center('#picked');await page('picks');
+   await tab(3);await click('#pass-entry100');await click('[data-section-tab=stats]');await center('#picked');await page('picks');
    await tab(1);await p.fill('#query','Манго и гуава');await click('[data-match]')
   }else{
    assert(!(await p.innerText('#home-picks')).includes('Колд-брю'));

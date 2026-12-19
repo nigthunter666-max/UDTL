@@ -32,7 +32,7 @@ function browserClient(drawLabel,scenario){
  }
  const session=testSession();
  const role=new URLSearchParams(location.search).get('as')==='participant'?'participant':'owner';
- if(demo&&location.hash==='#profile'){
+ if(demo==='moderation'&&location.hash==='#profile'){
   const start=Date.now(),timer=setInterval(()=>{
    const tab=document.querySelector('#shell:not([inert]) nav [data-tab="3"]');
    if(Date.now()-start>20000){clearInterval(timer);return}
@@ -281,7 +281,7 @@ async function createStage(options){
     return end(200,JSON.stringify({data:{...data,fresh}}))
    }
    const reply=name==='udtl_compass100'&&args.op==='brief'&&!sandbox.games&&!sandbox.passport?
-    {data:{duels:sandbox.activityDemo?2:0,received:0}}:
+    {data:{serial:null}}:
     url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100','udtl_collector110','udtl_medal_dates140','udtl_health141','udtl_club160'].includes(name)?
     await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))

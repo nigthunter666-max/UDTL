@@ -13,7 +13,7 @@ const rows=[
 ];
 const store='udtl-library-v1:account-1';
 const saved=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),store);
-const counts=p=>p.locator('.shortcuts b').allTextContents();
+const counts=async p=>(await p.getAttribute('[data-library=history]','aria-label')).match(/\d+/g);
 const badgeText=p=>p.locator('.library-score').allTextContents();
 const fit=async p=>assert.deepEqual(await p.evaluate(()=>Array.from(
  document.querySelectorAll('main,.library-row,[data-library-item],.shortcuts button,.save-drink button')
@@ -25,7 +25,7 @@ async function lists(browser,width){
  const favorite=p.locator('[data-save-list=favorites]'),want=p.locator('[data-save-list=wishlist]');
  const items=p.locator('[data-library-item]');
  await tab(3);assert.deepEqual(await counts(p),['0','0','2']);await fit(p);
- await p.click('[data-library=wishlist]');await p.click('#browse-library');
+ await p.click('[data-library=history]');await p.click('[data-section-tab=wishlist]');await p.click('#browse-library');
  const same=p.locator('[data-leader][data-item="зеленыйчай"]');
  assert.equal(await same.count(),2);
  await p.click('[data-leader][data-group="Чай"][data-item="зеленыйчай"]');
@@ -38,7 +38,7 @@ async function lists(browser,width){
  assert.equal(await want.getAttribute('aria-pressed'),'false');
  await favorite.press('Enter');
  await tab(3);assert.deepEqual(await counts(p),['2','1','2']);
- await p.click('[data-library=favorites]');await fit(p);
+ await p.click('[data-library=history]');await p.click('[data-section-tab=favorites]');await fit(p);
  assert.deepEqual(await items.evaluateAll(els=>els.map(e=>e.dataset.group)),['Кофе','Чай']);
  await items.first().click();
  assert.equal(await p.getAttribute('nav [aria-current=page]','data-tab'),'3');
@@ -46,7 +46,7 @@ async function lists(browser,width){
  await p.locator('[data-remove]').first().click();
  assert.equal(await items.count(),1);
  await refetch(p);await tab(3);assert.deepEqual(await counts(p),['1','1','2']);
- await p.click('[data-library=wishlist]');await items.first().click();await want.click();await p.click('#to-library');
+ await p.click('[data-library=history]');await p.click('[data-section-tab=wishlist]');await items.first().click();await want.click();await p.click('#to-library');
  await p.waitForSelector('.library-empty');
  await p.click('#library-back');assert.deepEqual(await counts(p),['1','0','2']);
  await p.click('[data-library=history]');await fit(p);
@@ -106,8 +106,8 @@ async function twoTabs(browser){
   localStorage.setItem(key,JSON.stringify(data))
  },{key:store,list});
  await change(['Чай:зеленыйчай']);
- await p.waitForFunction(()=>document.querySelector('[data-library=favorites] b').textContent==='1');
- await p.click('[data-library=favorites]');await p.click('[data-library-item]');
+ await p.waitForFunction(()=>document.querySelector('[data-library]').ariaLabel.includes('Избранное 1'));
+ await p.click('[data-library=history]');await p.click('[data-section-tab=favorites]');await p.click('[data-library-item]');
  await change([]);
  await p.waitForSelector('[data-save-list=favorites][aria-pressed=false]');
  await p.click('[data-save-list=wishlist]');
@@ -122,7 +122,7 @@ async function unavailable(browser){
   if(type==='quota')await p.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new Error('quota')}});
   else await p.evaluate(k=>localStorage.setItem(k,'{bad json'),store);
   await refetch(p);await tab(3);await p.click('[data-library=history]');await p.click('.mine-row');await p.click('[data-save-list=wishlist]');
-  await tab(3);assert.deepEqual(await counts(p),['0','1','1']);await p.click('[data-library=wishlist]');
+  await tab(3);assert.deepEqual(await counts(p),['0','1','1']);await p.click('[data-library=history]');await p.click('[data-section-tab=wishlist]');
   assert.match(await p.textContent('.library-note'),/до перезагрузки/);
   assert.equal(await p.locator('[data-library-item]').count(),1);
   assert.deepEqual(errors,[]);await p.close()

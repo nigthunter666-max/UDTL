@@ -73,9 +73,9 @@ async function run(browser){
  await p.reload();await p.waitForSelector('[data-overview]');
  assert.equal(await p.locator('[data-cat]').count(),1);
  assert.equal(await p.textContent('[data-cat] small'),'2 напитка');
- await user.tab(3);assert.equal(await p.textContent('[data-library=favorites] b'),'1');
+ await user.tab(3);assert.match(await p.getAttribute('[data-library]','aria-label'),/Избранное 1/);
  assert.deepEqual(await p.locator('.account .stats b').allTextContents(),['1','1','1'],'Merged cards count once, including across categories');
- await p.click('[data-library=favorites]');await p.click('[data-library-item]');
+ await p.click('[data-library]');await p.click('[data-section-tab=favorites]');await p.click('[data-library-item]');
  assert.equal(await p.textContent('main h1'),title);
  assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
  assert.equal(await p.locator('.review').count(),3);

@@ -22,12 +22,6 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   const start=Date.now();
   let remind=room.activityDemo&&owner;
   const preferences={};
-  const rivals=room.activityDemo?[{name:'Мира',pair:'1'},{name:'Алиса',pair:'2'},{name:'Лев',pair:'3'}]:[];
-  const games=room.activityDemo?[
-   {id:'aaaa0000-0000-0000-0000-000000000001',pair:'1',sent:false,days:1,phase:'pending',end:new Date(start+22*3600000)},
-   {id:'2',pair:'2',sent:true,days:3,phase:'active',my:225,their:165,end:new Date(start+82000000)},
-   {id:'aaaa0000-0000-0000-0000-000000000003',pair:'3',sent:true,days:7,phase:'done',my:835,their:720,end:new Date(start-86400000)}
-  ]:[];
   let pin=room.medallist?50:0,prism=!!room.medallist;
   const awards=new Map([[1,25],[5,50],[10,100],[25,250],[50,500]]);
   function stats(){
@@ -41,32 +35,21 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   const rpc=client.rpc;
   client.rpc=async(name,args)=>{
    if(name==='udtl_records98'){
-    const done=games.filter(g=>g.phase==='done'),demo=room.activityDemo&&owner;
+    const demo=room.activityDemo&&owner;
     return {data:{photos:stats().photoCount,bestXP:demo?445:0,bestRun:demo?8:0,bestCount:demo?6:0,
      bestDate:demo?new Date(start-86400000).toISOString().slice(0,10):null,weeks:+demo,months:+demo,
-     won:done.filter(g=>g.my>g.their).length,lost:done.filter(g=>g.my<g.their).length,drawn:done.filter(g=>g.my===g.their).length}}
+     won:+demo,lost:0,drawn:0}}
    }
    if(name==='udtl_streak96'){
     if(typeof args.remind==='boolean')remind=args.remind;
     return {data:{enabled:remind}}
    }
    if(name==='udtl_preferences97'){
+    if(args.kind==='invite')return {data:{error:'invalid'}};
     if(args.kind)preferences[args.kind]=args.enabled;
     return {data:{flags:preferences}}
    }
-   if(name==='udtl_duels97'){
-    const {op,payload:q}=args,now=Date.now();
-    const m=games.find(x=>x.id===q.id);
-    if(op==='challenge'&&rivals.some(x=>x.pair===q.pair)){
-     if(games.some(x=>x.pair===q.pair&&x.phase!=='done'))return {data:{error:'duplicate'}};
-     games.unshift({id:require('node:crypto').randomUUID(),pair:q.pair,sent:true,days:q.days,phase:'pending',end:new Date(now+86400000)})
-    }
-    if(m&&m.phase==='pending'){
-     if(op==='accept'&&!m.sent)Object.assign(m,{phase:'active',my:0,their:0,end:new Date(now+m.days*86400000)});
-     if((op==='cancel'&&m.sent)||(op==='decline'&&!m.sent))games.splice(games.indexOf(m),1)
-    }
-    return {data:{matches:games,friends:rivals,now:new Date(now),result:op}}
-   }
+   if(name==='udtl_duels97')return {data:{error:'closed'}};
    if(name==='udtl_competitions97'||name==='udtl_competitions96'){
     const today=Math.floor((Date.now()+10800000)/86400000),monday=today-(today+3)%7;
     const iso=d=>new Date(d*86400000).toISOString().slice(0,10);

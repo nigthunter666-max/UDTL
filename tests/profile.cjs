@@ -129,13 +129,13 @@ async function drafts(browser){
 async function resumeProfile(browser){
  const {page:p,tab,errors}=await openPage(browser,390,[tea]);
  await tab(3);
- assert.equal(await p.textContent('[data-library=history] b'),'1');
+ assert.match(await p.getAttribute('[data-library]','aria-label'),/история 1$/);
  await p.evaluate(row=>{
   window.publishRating(row);
   const now=Date.now();Date.now=()=>now+30000;
   document.dispatchEvent(new Event('visibilitychange'))
  },{...tea,name:'Эрл Грей',grade:'S',image:'c'.repeat(36)});
- await p.waitForFunction(()=>document.querySelector('[data-library=history] b')?.textContent==='2');
+ await p.waitForFunction(()=>document.querySelector('[data-library]')?.ariaLabel.endsWith('история 2'));
  await p.click('[data-library=history]');
  assert.equal(await p.locator('.mine-row').count(),2);
  assert.deepEqual(errors,[]);await p.close();

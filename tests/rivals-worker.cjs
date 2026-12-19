@@ -24,17 +24,15 @@ for(const games of [false,true]){
  const call=value=>serve(new Request('https://example.invalid/',{method:'POST',headers:{'x-udtl-cron':value},body:'{"chat":"500","text":"spam"}'}));
  assert.equal((await call('')).status,403);assert.equal((await call('z'.repeat(48))).status,403);assert.equal(claims,0);
  assert.equal((await call(key)).status,200);assert.equal((await call(key)).status,200);
- assert.equal(sent.length,games?1:4);assert(sent.every(x=>x.chat_id===chat&&!x.text.includes('spam')));
+ assert.equal(sent.length,games?0:3);assert(sent.every(x=>x.chat_id===chat&&!x.text.includes('spam')));
  if(games){
-  for(const [i,path] of ['#duel-result/'].entries())
-   assert(sent[i].reply_markup.inline_keyboard[0][0].url.endsWith(path+event));
-  assert.equal(await worker.notify([{kind:'finish',chat,event:'bad'}],async()=>{}),1);
-  console.log('PASS retired invitations filtered, duel results, recipient and deduplication');continue
+  assert.equal(claims,0);
+  console.log('PASS retired worker claims nothing and sends nothing');continue
  }
- assert(sent[0].reply_markup.inline_keyboard[0][0].url.endsWith('#duels/'+event));
+ assert(sent[0].reply_markup.inline_keyboard[0][0].url.endsWith('#race/week'));
  assert(sent[1].reply_markup.inline_keyboard[0][0].url.endsWith('#race/week'));
- assert(sent[3].reply_markup.inline_keyboard[0][0].url.endsWith('#week'));
+ assert(sent[2].reply_markup.inline_keyboard[0][0].url.endsWith('#week'));
  assert.equal(await worker.notify([{kind:'summary',chat:'bad'}],async()=>{}),1);
- console.log('PASS four private Telegram notices, links, denied spoofed recipients, no duplicates')
+ console.log('PASS three XP notices, retired invitation ignored, links, denied spoofed recipients, no duplicates')
  }
 })().catch(err=>{console.error(err);process.exitCode=1})

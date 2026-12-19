@@ -180,7 +180,7 @@ async function run(){
   await first.click('#mod-refresh');
   await first.click('#health141 summary');
   assert.match(await first.innerText('#health141'),/мск · Оценки — отказ при сохранении/);
-  await first.click('#open-insights');
+  await first.click('#pass-entry100');await first.click('[data-section-tab=stats]');
   assert.deepEqual(await first.locator('.tier-plot b').allTextContents(),['1','1','0','0','0','0']);
   assert.deepEqual(await first.locator('.my-axes b').allTextContents(),['4 / 5','2 / 5','5 / 5','3 / 5']);
   await first.waitForFunction(()=>document.querySelector('#picked [role=status]')?.textContent==='');
@@ -409,7 +409,7 @@ async function run(){
    await compact.reload();await compact.locator('#launch').waitFor({state:'detached'});
    await compact.click('nav [data-tab="1"]');
    await compact.waitForSelector('#category');
-   assert(await compact.locator('nav [data-tab]').evaluateAll(els=>els.length===5&&els.every(el=>{
+   assert(await compact.locator('nav [data-tab]').evaluateAll(els=>els.length===4&&els.every(el=>{
     const rect=el.getBoundingClientRect();
     return el.scrollWidth<=el.clientWidth+1&&rect.bottom<=innerHeight+1&&
      document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)?.closest('button')===el

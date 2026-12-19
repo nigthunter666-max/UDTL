@@ -32,14 +32,8 @@ async function run(){
    await tap('#tier-export .dismiss');await first('#tier-export').waitFor({state:'detached'})
   };
   await p.goto(host+'/?demo=passport');
-  await tap('nav [data-tab="4"]');await tap('[data-open160="league"]');
-  await wait('.match160');
-  await first('.pick160').evaluate(el=>{el.click();el.click()});
-  await wait('.chosen:disabled');
-  assert.match(await first('.match160').innerText(),/Голос учтён/);
-  await tap(act('nominate'));await wait('text=Изменить выбор');
-  await tap(act('hall'));await wait(act('return'));await tap('#back160');await wait('.match160');
-  console.log('League OK');
+  await tap('nav [data-tab="1"]');await tap('[data-open160=boards]');await wait('.sample160');
+  assert.equal(await p.locator(act('feed')).count(),0);await tap('#back160');
   await open('boards','.sample160');await tap(act('new'));
   await p.fill('#title160','Пробная подборка');await tap(act('theme:berry'));await tap(act('setup'));
   await p.fill('[data-title="0"]','Мой топ');await p.locator('[data-title="0"]').blur();await tap(act('setup'));
@@ -55,51 +49,16 @@ async function run(){
   assert.equal(await first('#title160').inputValue(),'Пробная подборка');
   assert.equal(await first('.tag160').innerText(),'Мой топ');
   await wait('.berry [data-drop="1"] .tile160');
-  await tap(act('export'));await exportImage();await tap(act('publish'));
-  await wait('.post160 .board160');await tap('[data-act^="pin:"]');await wait('text=Закреплено в профиле');
-  console.log('Boards OK');
-  await open('social','.post160');
-  await tap('[data-act^="follow:"]');await wait('text=Отписаться');
-  await tap(act('filter:following'));await wait('.post160');
-  await tap('[data-act^="like:"]');await wait('[data-act^="like:"][aria-pressed=true]');
-  await tap('[data-act^="thread:"]');await p.fill('#body160','Классный выбор!');
-  await tap(act('sendComment'));await wait('.comment160');
-  await tap('[data-act^="reply:"]');await p.fill('#body160','Согласен');await tap(act('sendComment'));
-  await wait('blockquote');await tap('#back160');await tap(act('filter:boards'));await wait('.post160 .board160');
-  await tap('[data-act^="remix:"]');await wait('#title160');
-  assert.match(await first('#title160').inputValue(),/Моя версия/);
-  await tap('#back160');await tap(act('write'));
-  await p.fill('#body160','Обзор <script>');await p.selectOption('#drink160',{index:1});
-  await p.setInputFiles('#attach160',{name:'photo.png',mimeType:'image/png',buffer:await p.screenshot()});
-  await tap(act('sendPost'));await first('.postphoto160').scrollIntoViewIfNeeded();await wait('.postphoto160 img');
-  assert.equal(await p.locator('.post160 script').count(),0);
-  await tap(act('filter:popular'));await wait('.postphoto160 img');
-  console.log('Posts, replies, pin, photos and remix OK');
-  await open('season160','.season160');
-  if(await p.locator('[data-act^="wear:"]').count()){
-   await tap('[data-act^="wear:"]');await wait('text=Снять рамку')
-  }else assert.equal(await p.locator('progress').count()>=3,true);
-  await tap(act('replay'));await wait('.story160');
-  await tap(act('period:year'));await wait(act('period:year')+'[aria-pressed=true]');
-  await tap(act('range:previous'));await wait(act('range:previous')+'[aria-pressed=true]');
-  await tap(act('range:current'));await wait('.story160');
-  await tap(act('period:month'));await wait(act('period:month')+'[aria-pressed=true]');
-  await tap(act('next'));await wait('text=Любимая категория');await tap(act('prev'));
-  await tap(act('share'));await exportImage();
-  await tap('#back160');await wait('.season160');
-  await tap('nav [data-tab="3"]');await wait('.account .pin160');
-  await tap('.pin160');await wait('.post160 .board160');
-  await p.goto(host+'/?demo=passport&as=participant#social');
-  await tap(act('write'));await p.fill('#body160','На проверку');
-  await p.setInputFiles('#attach160',{name:'photo.png',mimeType:'image/png',buffer:await p.screenshot()});
-  await tap(act('sendPost'));await wait('text=На проверке у владельца');
-  assert.equal(await p.locator('[data-act^="approve:"]').count(),0);
-  await open('social','.post160');await tap('.wide160[data-act="filter:waiting"]');
-  await tap('[data-act^="approve:"]');await wait('text=В этом разделе пока нет публикаций.');
-  await tap(act('filter:all'));await wait('.postphoto160 img');
-  assert.equal(await first('.body160').textContent(),'На проверку');
+  await tap(act('export'));await exportImage();assert.equal(await p.locator(act('publish')).count(),0);
+  await p.reload();await wait(act('edit:0'));await tap(act('edit:0'));
+  assert.equal(await first('#title160').inputValue(),'Пробная подборка');
+  await wait('.berry [data-drop="1"] .tile160');
+  await open('awards','[data-frame]');await tap('[data-frame]');
+  await wait('[data-frame][aria-pressed=true]');await tap('#achievements-back');
+  await wait('.account.wear160');await tap('.level-link');await wait('[data-frame][aria-pressed=true]');
+  await tap('[data-frame]');await wait('[data-frame][aria-pressed=false]');
   assert.deepEqual(errors,[]);
-  console.log('Season and Replay OK at',width)
+  console.log('Private drafts, export and existing profile frames OK at',width)
  }finally{await browser?.close();server.close()}
 }
 run().catch(err=>{console.error(err);process.exitCode=1});
