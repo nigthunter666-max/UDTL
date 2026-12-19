@@ -1,5 +1,5 @@
 // Called exclusively by the scheduler. Only the XP board and weekly summary remain.
-const base='https://nigthunter666-max.github.io/UDTL/index.html?v=2.0.0#';
+const base='https://nigthunter666-max.github.io/UDTL/index.html?v=1.8.0#';
 const notices={
  passed:['Друг обошёл тебя в недельном рейтинге.','Посмотреть рейтинг','race/week'],
  lead:['Ты на первом месте в недельном рейтинге!','Посмотреть рейтинг','race/week'],

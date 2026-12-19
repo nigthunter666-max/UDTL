@@ -20,7 +20,7 @@ function cupDemo(){
  let canvas,studio;
  function stage(){
   return '<div id="demo-stage"><canvas id="demo-model" aria-label="Стаканчик. Проведи по горизонтали для поворота."></canvas>'+
-   '<span class="demo-version">Демо 2.0.0</span><span class="demo-rotate">'+rotate+'Вращай</span></div>'
+   '<span class="demo-version">Демо 1.8.0</span><span class="demo-rotate">'+rotate+'Вращай</span></div>'
  }
  function release(){
   studio?.destroy();studio=null;canvas=null

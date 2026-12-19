@@ -52,5 +52,5 @@ module.exports=async({db,sql,as,one})=>{
  assert.deepEqual(messages.filter(m=>m.chat==='919001').map(m=>m.kind),['summary']);
  assert(!messages.some(m=>m.kind==='invite'));
  assert.deepEqual(await one('select udtl_xp.claim99() x'),[]);
- console.log('PASS 2.0 upgrade preserves every historical row, owner-only frames and XP alerts')
+ console.log('PASS 1.8.0 Simplicity upgrade preserves every historical row, owner-only frames and XP alerts')
 }
