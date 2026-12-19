@@ -38,10 +38,17 @@ async function run(){
   const drag=async()=>{
    await page.mouse.move(x,y);await page.mouse.down();
    await light.waitFor();
-   const start=await light.locator('span').evaluate(s=>s.style.transform);
+   // Pointer events can be coalesced until the next display frame in WebKit.
+   // Observe the spot on each side, independently of the scale animation.
+   const spotAt=side=>page.waitForFunction(({side,w})=>{
+    const spot=document.querySelector('.liquid-light span');
+    if(!spot?.style.transform)return false;
+    const x=new DOMMatrixReadOnly(spot.style.transform).m41/w;
+    return side==='left'?x<.4:x>.65&&spot.closest('button').getBoundingClientRect().width>w+3
+   },{side,w:box.width});
+   await spotAt('left');
    await page.mouse.move(right,y-2,{steps:4});
-   await page.waitForFunction(w=>document.querySelector('.scan-start .scan-button').getBoundingClientRect().width>w+3,box.width);
-   assert.notEqual(await light.locator('span').evaluate(s=>s.style.transform),start);
+   await spotAt('right');
    assert.equal(await light.getAttribute('aria-hidden'),'true');
    assert.equal(await page.locator('main').evaluate(el=>el.style.transform),'');
    const rect=await scan.boundingBox();
