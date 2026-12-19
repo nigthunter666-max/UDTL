@@ -5,7 +5,7 @@ function udtlMedia(account,fetchPhoto){
  const life=new AbortController(),signal=life.signal;
  const name='udtl-photos-v1:'+account;
  let revisions=new Map(),active=0,chars=0,closed=false,paused=false,ready=false,db;
- const small=navigator.deviceMemory<=2;
+ const small=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2;
  const budget=40*1024*1024,ram=(small?4:12)*1024*1024,capacity=small?60:180;
  const windowSize=small?8:24;
  const saved=new Map();

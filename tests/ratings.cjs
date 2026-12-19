@@ -29,6 +29,10 @@ function mock(entries20) {
       (window.duplicatesMock?window.duplicatesMock(options.body):{data:{version:0,links:{}}}):window.barcodeMock(name,options.body)},
     auth:{ onAuthStateChange:fn=>window.authEvent=fn, getSession:async()=>({data:{session:{user:{id:window.mockAccount||'account-1'}}}}) },
     async rpc(name, {op,args,ids,val,target,token,catalog_photo}) {
+      if(name==='udtl_health141'){
+        (window.healthSignals??=[]).push(arguments[1]);
+        return {data:op==='report'?{}:[]}
+      }
       if(name==='udtl_xp57'&&window.legacyXP)return {error:{code:'PGRST202'}};
       if(name==='udtl_social35'){
         if(window.socialFailure)return {error:{code:'PGRST202'}};

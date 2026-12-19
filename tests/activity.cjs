@@ -8,7 +8,7 @@ async function run(){
  if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
  const host='http://127.0.0.1:'+(app?.address().port||Number(process.env.LOCAL_COMPARE_PORT));
  const narrow=process.env.NARROW==='1',prior=process.env.PRIOR==='1';
- const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.93.0':'1.4.0')+'&demo=moderation';
+ const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.93.0':'1.4.1')+'&demo=moderation';
  const b=await (narrow?webkit:chromium).launch({executablePath:narrow?webkit.executablePath():process.env.CHROMIUM_PATH});
  const p=await b.newPage({viewport:narrow?{width:320,height:589}:{width:390,height:844},deviceScaleFactor:narrow?1:2,isMobile:true,hasTouch:true,colorScheme:narrow?'light':'dark',locale:'ru-RU',serviceWorkers:'block'});
  const errors=[];p.setDefaultTimeout(13000);

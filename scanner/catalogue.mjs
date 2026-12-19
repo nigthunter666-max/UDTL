@@ -370,7 +370,7 @@ export function preparationMatches({preparations={}},{cat='',query=''}){
  return result
 }
 if(typeof self!=='undefined'&&typeof document==='undefined'){
- let snapshot,index;
+ let snapshot,index,latest;
  self.onmessage=async({data})=>{
   try{
    snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.3.0',import.meta.url))
@@ -381,8 +381,11 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
     self.postMessage({matches:await exactCodes(file,data.codes),revision:file.revision,note});
     return
    }
+   latest=data.id;
    index??=snapshot.then(buildIndex);
-   const rows=await index,result=search(rows,data);
+   const rows=await index;
+   if(data.id!==latest)return;
+   const result=search(rows,data);
    // Offer one precise way out of an empty market filter. No second
    // lookup for ordinary result pages, and no global rows in Russian results.
    if(data.ru&&!result.total)result.world=search(rows,{...data,ru:false}).total;

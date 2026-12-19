@@ -112,9 +112,34 @@ async function drafts(browser){
  await p.click('.scan-start button');await scan(p);
  await p.fill('#body','Только временно');await tab(1);await tab(2);await resume(p);
  assert.equal(await p.inputValue('#body'),'Только временно');
- assert.match(await p.textContent('#draft-status'),/До перезагрузки/);
+ assert.match(await p.textContent('#draft-status'),/Текст и оценка сохранены/);
+ await p.click('[data-grade=B]');
+ const rescue=await p.evaluate(()=>JSON.parse(localStorage.getItem('udtl-rescue-141:account-2')));
+ assert.ok(rescue&&!('image' in rescue.data)&&!('pending' in rescue.data));
+ await account(p,'account-1');await tab(2);
+ assert.equal(await p.locator('.drafts').count(),0);
+ await account(p,'account-2');await tab(2);await resume(p);
+ assert.equal(await p.inputValue('#body'),'Только временно');
+ assert.equal(await p.getAttribute('[data-grade=B]','aria-pressed'),'true');
+ p.once('dialog',d=>d.accept());await p.click('.draft-tools summary');await p.click('#clear-form');
+ await reload(p);await tab(2);assert.equal(await p.locator('.drafts').count(),0);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS photo, grade, comments and profile after reload, discard, logout, failed save and storage fallback')
+}
+async function resumeProfile(browser){
+ const {page:p,tab,errors}=await openPage(browser,390,[tea]);
+ await tab(3);
+ assert.equal(await p.textContent('[data-library=history] b'),'1');
+ await p.evaluate(row=>{
+  window.publishRating(row);
+  const now=Date.now();Date.now=()=>now+30000;
+  document.dispatchEvent(new Event('visibilitychange'))
+ },{...tea,name:'Эрл Грей',grade:'S',image:'c'.repeat(36)});
+ await p.waitForFunction(()=>document.querySelector('[data-library=history] b')?.textContent==='2');
+ await p.click('[data-library=history]');
+ assert.equal(await p.locator('.mine-row').count(),2);
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS profile refreshed on resume, including newly rated drink')
 }
 async function conflicts(browser){
  const {page:p,tab,errors}=await openPage(browser,320,[tea]);
@@ -132,5 +157,5 @@ async function conflicts(browser){
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await people(browser);await drafts(browser);await conflicts(browser)}finally{await browser.close()}
+ try{await people(browser);await drafts(browser);await conflicts(browser);await resumeProfile(browser)}finally{await browser.close()}
 })().catch(err=>{console.error(err.message.slice(0,400),err.stack?.split('\n').slice(-4));process.exitCode=1});

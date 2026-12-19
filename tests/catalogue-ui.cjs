@@ -43,11 +43,19 @@ async function run(){
   assert.deepEqual(await p.locator('.scan-help strong').allTextContents(),['Штрихкод','QR и Data Matrix']);
   assert.equal(await p.locator('.scan-beam').evaluate(e=>e.getAnimations().length),0);
   await shot('add');
+  let indexes=0;
+  p.on('worker',worker=>{if(worker.url().includes('/scanner/catalogue.mjs'))indexes++});
   await p.click('#browse-drinks');
   const search=p.locator('#drink-search');
   await search.locator('[data-code]').first().waitFor({timeout:30000});
   assert.equal(await search.locator('[data-code]').count(),20);
   assert(await search.evaluate(d=>d.scrollWidth===d.clientWidth));
+  await search.locator('.dismiss').first().click();await search.waitFor({state:'detached'});
+  await p.click('#browse-drinks');
+  await search.locator('[data-code]').first().waitFor({timeout:30000});
+  if(await p.evaluate(()=>navigator.hardwareConcurrency>2&&!(navigator.deviceMemory<=2)&&!navigator.connection?.saveData))
+   assert.equal(indexes,1);
+  assert.equal(await search.locator('[data-code]').count(),20);
   // At large print sizes keep the initial select legible and preserve
   // the market control's accessible name even when its label is shortened.
   await p.setViewportSize({width:320,height:660});

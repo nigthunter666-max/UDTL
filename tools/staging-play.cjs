@@ -47,6 +47,8 @@ module.exports=function fixture(){
    update udtl_social.members set code=case account when '${a}' then '426981735' when '${b}' then '531208644' else '781509342' end;`);
   await db.exec(readFileSync(join(__dirname,'../supabase/migrations/20261218152000_udtl_collector.sql'),'utf8'));
   await db.exec(readFileSync(join(__dirname,'../supabase/migrations/20261219054000_udtl_medal_dates140.sql'),'utf8'));
+  await db.exec(`create function udtl_xp.is_cover_owner(actor uuid) returns boolean language sql as $$select actor='${a}'::uuid$$`);
+  await db.exec(readFileSync(join(__dirname,'../supabase/migrations/20261219084249_udtl_health141.sql'),'utf8'));
   // Test cohort only. No fixed percentages, all aggregates go through the real SQL.
   if(room.passport)await db.exec(`with sample as (
    insert into auth.users(id) select gen_random_uuid() from generate_series(1,37) returning id)
@@ -80,7 +82,8 @@ module.exports=function fixture(){
     return {data:issued.rows[0].v}
    }
    await tx.exec(`set local role authenticated;set local request.jwt.claim.sub='${role==='owner'?a:b}'`);
-   const rsp=name==='udtl_medal_dates140'?await tx.query('select public.udtl_medal_dates140() v'):
+   const rsp=name==='udtl_health141'?await tx.query('select public.udtl_health141($1,$2,$3) v',[args.op,args.section??null,args.kind??null]):
+     name==='udtl_medal_dates140'?await tx.query('select public.udtl_medal_dates140() v'):
      name==='udtl_collector110'?await tx.query('select public.udtl_collector110($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
      name==='udtl_compass100'?await tx.query('select public.udtl_compass100($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
      name==='udtl_play99'?await tx.query('select public.udtl_play99($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):

@@ -169,7 +169,14 @@ async function run(){
   await posted.waitFor();
   console.log('PASS one persistent discussion in both feeds and the drink page, including a draft during refresh');
   const profile=async p=>{await p.click('nav [data-tab="3"]');await p.waitForSelector('#activity-open');return p.textContent('.identity strong')};
+  await first.evaluate(async()=>{
+   const r=await window.supabase.createClient().rpc('udtl_health141',{op:'report',section:'save',kind:'rejected'});
+   if(r.error)throw Error('health signal rejected')
+  });
   assert.equal(await profile(first),'Саша');
+  await first.click('#mod-refresh');
+  await first.click('#health141 summary');
+  assert.match(await first.innerText('#health141'),/мск · Оценки — отказ при сохранении/);
   await first.click('#open-insights');
   assert.deepEqual(await first.locator('.tier-plot b').allTextContents(),['1','1','0','0','0','0']);
   assert.deepEqual(await first.locator('.my-axes b').allTextContents(),['4 / 5','2 / 5','5 / 5','3 / 5']);

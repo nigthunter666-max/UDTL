@@ -321,6 +321,7 @@ async function lostReply(browser){
  await showError(p,/SAVE-P0001-[0-9A-F]{6}/);
  assert.doesNotMatch(await p.innerText('#error'),/штрихкод|упаковк|rejected/i);
  assert.equal(await p.inputValue('#body'),'Слива');
+ assert.deepEqual(await p.evaluate(()=>window.healthSignals),[{op:'report',section:'save',kind:'rejected'}]);
  assert.equal(await p.evaluate(()=>window.calls.length),1);
  await p.evaluate(()=>{window.reject=null;window.lost='after'});await publish(p);
  assert.deepEqual(await p.evaluate(()=>window.calls.map(r=>[r.rpc,r.cat,r.name])),Array(2).fill(['udtl_xp57','Соджу','Соджа']));
