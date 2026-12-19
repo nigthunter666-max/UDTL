@@ -7,6 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const testDigest=createHash('sha256').update('udtl:welcome:v1:guest').digest('hex');
 const welcomeHTML=html.replace(/const welcomeDigest='[a-f0-9]{64}'/,"const welcomeDigest='"+testDigest+"'");
 const errors=[];
+assert(html.indexOf('const udtlLaunch=')<html.indexOf('<style id="appStyle"'),'production streams the splash first');
 
 function mock(mode){
  if(mode==='background')Object.defineProperty(document,'hidden',{configurable:true,value:true});
@@ -344,7 +345,9 @@ async function homeScreen(browser){
   assert.equal(await page.locator('#launch.capped').count(),top?0:1);
   assert.deepEqual(await edgeColors(page),top?flooded:['rgb(239, 246, 252)','#eff6fc','#eff6fc']);
   const canvas=await page.locator('#launch canvas').boundingBox();
-  assert.equal(canvas.y+canvas.height,bottom,'liquid covers the bottom edge');
+  assert.equal(canvas.y+canvas.height,top?874:bottom,'liquid fills the physical screen behind an overlay');
+  assert.equal(canvas.y,-top||0);
+  assert.equal(await page.locator('#launch').evaluate(el=>el.classList.contains('short-window')),height<874);
   assert.equal(await coverage(page),1);
   await page.clock.runFor(900);
   await done(page);

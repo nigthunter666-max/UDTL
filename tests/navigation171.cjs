@@ -15,7 +15,8 @@ async function run(){
   browser=await engine.launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
   const p=await browser.newPage({viewport:small?{width:320,height:640}:{width:390,height:844},hasTouch:true,isMobile:true,
    colorScheme:small?'light':'dark',locale:'ru-RU',reducedMotion:small?'reduce':'no-preference'});
-  const errors=[];
+  const errors=[],requested=[];
+  p.on('request',req=>requested.push(new URL(req.url()).pathname));
   p.on('pageerror',e=>errors.push(e.message));
   p.setDefaultTimeout(13000);
   await p.route(/^https?:/,r=>{
@@ -35,6 +36,8 @@ async function run(){
   await p.goto(host+'/?demo=passport');
   await p.locator('#launch').waitFor({state:'detached'});
   await wait('.category-row');
+  for(const path of ['/scanner/browser.mjs','/workshop/customize.mjs','/workshop/medals.js'])
+   assert(!requested.includes(path),'loaded secondary panel at startup: '+path);
   assert(await p.locator('.category-row').first().evaluate(row=>row.getBoundingClientRect().bottom<=row.closest('main').getBoundingClientRect().bottom));
   assert.equal(await p.locator('main [data-club],main [data-open160],main [data-track110]').count(),0);
   assert.deepEqual(await p.locator('nav button').evaluateAll(btns=>btns.map(b=>b.dataset.tab)),['0','1','2','3']);
@@ -66,8 +69,44 @@ async function run(){
   await wait('#my-cards');assert.equal(await current(),'3');
   assert.equal(await p.locator('#club-index,nav [data-tab="4"]').count(),0);
   await fits();
+  // Switch away before the first import resolves. It must not open over
+  // the new tab. A second request uses the module and opens one dialog.
+  await tab(2);
+  await p.evaluate(()=>{
+   document.querySelector('#browse-drinks').click();
+   document.querySelector('nav [data-tab="3"]').click()
+  });
+  await wait('#my-cards');
+  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.8.1'));
+  assert.equal(await p.locator('#drink-search').count(),0);
+  await tab(2);await click('#browse-drinks');await wait('#drink-search');
+  assert.equal(requested.filter(path=>path==='/scanner/browser.mjs').length,1);
+  await click('#drink-search .dismiss');await tab(3);await wait('#my-cards');
   if(!small){
    const cdp=await p.context().newCDPSession(p);
+   // WebKit can lose the last event when the touched node disappears.
+   // The next isolated drag must work, even across a redundant resize.
+   await p.evaluate(()=>{
+    const e=new Event('touchstart',{bubbles:true});
+    Object.defineProperty(e,'touches',{value:[{identifier:91,clientX:80,clientY:280}]});
+    document.querySelector('main').dispatchEvent(e)
+   });
+   const drag=async(type,tab)=>{
+    const r=tab==null?null:await p.locator('nav [data-tab="'+tab+'"]').boundingBox();
+    await cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:r?[{id:5,x:r.x+r.width/2,y:r.y+r.height/2}]:[]})
+   };
+   await drag('Start',3);
+   await p.evaluate(()=>dispatchEvent(new Event('resize')));
+   await drag('Move',1);
+   await p.waitForFunction(()=>{
+    const mid=e=>{const r=e.getBoundingClientRect();return r.x+r.width/2};
+    const lens=document.querySelector('#indicator');
+    return +lens.style.opacity>.95&&Math.abs(mid(lens)-mid(document.querySelector('nav [data-tab="1"]')))<1
+   });
+   await drag('End');assert.equal(await current(),'1');
+   await drag('Start',1);await drag('Move',3);await drag('Cancel');
+   await p.waitForFunction(()=>+document.querySelector('#indicator').style.opacity===0);
+   assert.equal(await current(),'1');
    await p.emulateMedia({reducedMotion:'reduce'});
    await p.setViewportSize({width:320,height:640});
    await tab(0);

@@ -103,7 +103,6 @@ function stageHTML(original,drawLabel,revision){
  // The preview root must work without a redirect, even in an embedded viewer.
  const fallback=process.env.STAGE_DEMO==='passport'?"'passport'":"''";
  const html=original
-  .replace(/(<style id="appStyle" media="not all">[^]*?<\/style>)(<body>[^]*?<\/script>)/, '$2$1')
   .replace('test:null, // Food label fixture on the isolated server only.',
    "test:async code=>code==='4006381333931'?{status:1,product:{code,nutrition_data_per:'100ml',nutriments:{sugars_100g:0,caffeine_100g:.032,'energy-kcal_100g':3}}}:{status:0},")
   // Rehearse a known code without camera permission, only in the isolated catalogue.
@@ -115,7 +114,6 @@ function stageHTML(original,drawLabel,revision){
   .replace(/<link rel="preload" href="\.\/(?:media|experience|cup-levels|workshop\/badges)\.js[^"]*" as="script">/g,'')
   .replace(/<script src="\.\/((?:media|experience|cup-levels|workshop\/badges)\.js)(?:\?[^"]*)?"><\/script>/g,
    (_,file)=>'<script>'+read(file).toString()+'\n</script>')
-  .replace(/<script defer src="\.\/workshop\/medals\.js[^"]*"><\/script>/,()=>'<script>'+read('workshop/medals.js').toString()+'\n</script>')
   .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(stageScenario||'')+':')")
   .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(stageScenario||'')+':')")
   // Only the activity fixture has a month of simulated history before the live reset.
@@ -191,7 +189,7 @@ async function createStage(options){
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/club160.mjs','workshop/cards.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
-   'scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
+   'scanner/browser.mjs','workshop/customize.mjs','scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
   assets.set('/'+name,read(name))

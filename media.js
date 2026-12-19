@@ -18,6 +18,20 @@ function udtlMedia(account,fetchPhoto){
   forget(id);memory.set(id,data);chars+=data.length;
   while(chars>ram||memory.size>capacity)forget(memory.keys().next().value)
  }
+ // Screen rendering also reads synchronously. Promote a hit without
+ // touching IndexedDB or allocating a second copy of the encoded photo.
+ function peek(id){
+  const value=memory.get(id);
+  if(value){memory.delete(id);memory.set(id,value)}
+  return value
+ }
+ function trim(){
+  if(!db)return;
+  for(const id of memory.keys()){
+   if(memory.size<=windowSize&&chars<=ram/3)break;
+   if(saved.has(id))forget(id)
+  }
+ }
  function remove(id){
   used-=saved.get(id)?.size||0;
   saved.delete(id);
@@ -26,13 +40,20 @@ function udtlMedia(account,fetchPhoto){
  function persist(id,rev,data){
   if(!db||!rev||closed||revisions.get(id)!==rev)return;
   try{
-   if(saved.has(id))remove(id);
+   // put replaces the same key atomically. A failed write must not erase
+   // the last good record, nor leave an older revision readable as new.
+   const previous=saved.get(id);
+   if(previous){saved.delete(id);used-=previous.size}
    while(saved.size&&(used+data.length>budget||saved.size>=1200))remove(saved.keys().next().value);
    const meta={rev,size:data.length};
    const tx=db.transaction('photos','readwrite');
    tx.objectStore('photos').put({id,...meta,data,at:Date.now()});
    saved.set(id,meta);used+=meta.size;
-   tx.onabort=()=>{if(saved.get(id)===meta){saved.delete(id);used-=meta.size}}
+   tx.onabort=()=>{
+    if(saved.get(id)!==meta)return;
+    saved.delete(id);used-=meta.size;
+    if(previous&&previous.rev===revisions.get(id)){saved.set(id,previous);used+=previous.size}
+   }
   }catch{}
  }
  function disk(id,rev){
@@ -147,8 +168,8 @@ function udtlMedia(account,fetchPhoto){
  }
  function load(id,visible=true){
   if(closed)return Promise.resolve(null);
-  const cached=memory.get(id);
-  if(cached){keep(id,cached);return Promise.resolve(cached)}
+  const cached=peek(id);
+  if(cached)return Promise.resolve(cached);
   let job=jobs.get(id);
   if(!job){
    job={rev:revisions.get(id),visible};
@@ -159,12 +180,15 @@ function udtlMedia(account,fetchPhoto){
   pump();return job.promise
  }
  function update(data,maxWarm=Infinity){
+  if(small||metered())maxWarm=Math.min(maxWarm,metered()?4:windowSize);
   const next=new Map(),covers=new Set(),seen=new Set();
   if(data.avatar?.length===36){next.set(data.avatar,'avatar');covers.add(data.avatar)}
   for(const r of data.entries20||[]){
    if(typeof r?.image!=='string'||r.image.length!==36)continue;
-   const key=r.cat+'\n'+r.name;
-   if(!seen.has(key)){covers.add(r.image);seen.add(key)}
+   if(covers.size<maxWarm){
+    const key=r.cat+'\n'+r.name;
+    if(!seen.has(key)){covers.add(r.image);seen.add(key)}
+   }
    next.set(r.image,'photo:'+String(r.at??''))
   }
   for(const [id,rev] of revisions)if(next.get(id)!==rev){
@@ -177,7 +201,6 @@ function udtlMedia(account,fetchPhoto){
   const warming=[];
   // Bound speculative work during launch. All revisions stay available
   // to the visible queue, including covers outside the initial window.
-  if(small||metered())maxWarm=Math.min(maxWarm,metered()?4:windowSize);
   // next already contains the unique remaining photos. No second catalogue-sized copy.
   function warm(ids,skipCovers){
    for(const id of ids){
@@ -188,17 +211,19 @@ function udtlMedia(account,fetchPhoto){
    }
   }
   warm(covers,false);
-  if(warming.length<maxWarm&&next.size>covers.size)warm(next.keys(),true);
+  if(covers.size<maxWarm&&next.size>covers.size)warm(next.keys(),true);
   return Promise.all(warming)
  }
  function close(clear=false){
   closed=true;life.abort();
   for(const job of jobs.values()){job.cancel?.();job.resolve(null)}
   jobs.clear();urgent.clear();background.clear();memory.clear();
-  db?.close();db=null;
+  db?.close();db=null;saved.clear();revisions.clear();chars=used=0;
   if(clear)try{indexedDB.deleteDatabase(name)}catch{}
  }
- document.addEventListener('visibilitychange',pump,{signal});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)trim();else pump()
+ },{signal});
  window.addEventListener('online',()=>{
   connection++;
   // Never enqueue the whole catalogue when a radio reconnects. Visible
@@ -213,7 +238,13 @@ function udtlMedia(account,fetchPhoto){
   }
   pump()
  },{signal});
- return {memory,update,load,close,pause(value){paused=value;pump()},invalidate(id){forget(id);remove(id)}}
+ function invalidate(id){
+  const job=jobs.get(id);
+  jobs.delete(id);urgent.delete(id);background.delete(id);
+  job?.cancel?.();job?.resolve(null);
+  forget(id);remove(id)
+ }
+ return {memory,peek,update,load,close,invalidate,pause(value){paused=value;pump()}}
 }
 
 // Called once on the resized, opaque camera frame, before JPEG encoding.

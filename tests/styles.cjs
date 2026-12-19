@@ -69,6 +69,8 @@ async function profilePhoto(browser){
 
 async function check(browser,width){
  const {page:p,errors,tab}=await openPage(browser,width,rows);
+ // Exercise both the offline fallback and the newly lazy renderer.
+ if(width===320)await p.route('**/workshop/medals.js?*',r=>r.abort());
  const reload=async()=>{
   await p.reload();await p.waitForSelector('[data-overview]');await p.locator('#launch').waitFor({state:'detached'});
   await tab(3);await p.waitForSelector('#style-open')
@@ -145,7 +147,9 @@ async function check(browser,width){
  await reload();await p.waitForSelector('main .scene-sunset .frame-amber');
  assert.match(await p.textContent('.look-title'),/Дегустатор/);assert.deepEqual(await pins(),chosen.badges);
  assert.equal(await p.getAttribute('#achievements .level-cup','data-level'),'3');
- assert.equal(await p.locator('.account .pin-mark svg').count(),3);
+ if(width===320)assert.equal(await p.locator('.account .pin-mark svg').count(),3);
+ else await p.waitForFunction(()=>[...document.querySelectorAll('.account .pin-mark .medal-art')]
+  .filter(el=>el.style.backgroundImage.includes('data:image/')).length===3);
  // Switching system appearance must keep the same choices and use the app's text colours.
  for(const scheme of ['dark','light']){
   await p.emulateMedia({colorScheme:scheme});

@@ -138,7 +138,7 @@ async function openPage(browser,width,rows) {
     if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return r.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
-    if(url.origin==='https://udtl.test'&&url.pathname==='/scanner/v2/reader.mjs')
+    if(url.origin==='https://udtl.test'&&['/scanner/v2/reader.mjs','/scanner/browser.mjs','/workshop/customize.mjs','/workshop/medals.js'].includes(url.pathname))
       return r.fulfill({path:path.join(root,url.pathname),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&/^\/studio\/v1\/[a-z0-9.-]+$/.test(url.pathname))
       return r.fulfill({path:path.join(root,url.pathname)});

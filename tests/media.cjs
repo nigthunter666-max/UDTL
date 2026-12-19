@@ -131,7 +131,28 @@ async function scheduler(browser){
   const resumed=sent;
   for(const {image} of rows.slice(-70))await small.load(image);
   const capped=[resumed,sent,small.memory.size,small.memory.has(last)];
+  // The screen can read an item synchronously after a cache hit.
+  // Keep it hot as a new image arrives, trim only persisted data on suspend.
+  small.peek(rows[140].image);
+  const loaded=sent;
+  Object.defineProperty(document,'hidden',{value:true,configurable:true});
+  document.dispatchEvent(new Event('visibilitychange'));
+  const trimmed=[small.memory.size,small.memory.has(rows[140].image)];
+  delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));
+  await small.load(rows[141].image);
+  const reuse=sent===loaded;
   small.close(true);
+  if(trimmed[0]!==8||!trimmed[1]||!reuse)throw Error('cache lost its hot set or fetched a persisted photo');
+  let release,attempts181=0;
+  const replaced=udtlMedia('offline-demo',async()=>++attempts181===1?
+   new Promise(resolve=>{release=resolve}):'/9j/new');
+  const warming=replaced.update({entries20:[rows[0]]});
+  while(!release)await new Promise(r=>setTimeout(r,5));
+  replaced.invalidate(first);
+  const freshRead=replaced.load(first);
+  release('/9j/stale');await warming;
+  if(await freshRead!=='/9j/new'||replaced.peek(first)!=='/9j/new')throw Error('invalidated transfer won');
+  replaced.close();
   return {capped,onSlow,onSaver,window100,hot,afterReload,recovered,abort,fresh,offline}
  });
  assert.deepEqual(results,{capped:[8,78,60,true],onSlow:[4,'/9j/5',5],onSaver:[5,'/9j/6',6],window100:[24,false,true,25],hot:[180,true,false],afterReload:[true,true,200],recovered:'/9j/2',abort:true,fresh:'/9j/4',offline:[0,'/9j/1','/9j/2',2]});

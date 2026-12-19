@@ -513,6 +513,8 @@ const workshop=name=>fs.readFileSync(path.join(__dirname,'..','workshop',name));
 notices.push(workshop('LICENSE-three').toString());
 const args=process.argv.slice(2),xpExample=args.includes('--xp'),postExample=args.includes('--post');
 const html=input
+ .replace(/import\('\.\/(scanner\/browser\.mjs|workshop\/(?:customize\.mjs|medals\.js))\?v=[\d.]+'\)/g,
+  (_,file)=>"import('data:text/javascript;base64,"+fs.readFileSync(path.join(__dirname,'..',file)).toString('base64')+"')")
  .replace(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g,
   (_,file)=>'xlink:href="data:image/png;base64,'+fs.readFileSync(path.join(__dirname,'..',file)).toString('base64')+'"')
  .replace(/<script src="\.\/media\.js[^"]*"><\/script>/,()=>'<script>'+fs.readFileSync(path.join(__dirname,'..','media.js'),'utf8')+'</script>')
