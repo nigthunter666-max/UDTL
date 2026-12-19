@@ -70,6 +70,43 @@ module.exports=function fixture(){
     ('dddd0000-0000-0000-0000-000000000002',$1,$2,$3,'Незаконченная',$5,$6,null,null)`,
     [pair,a,b,name,cat,JSON.stringify(host),JSON.stringify(guest)])
   }
+  await db.exec(readFileSync(join(__dirname,'../supabase/migrations/20261219160000_udtl_club160.sql'),'utf8'));
+  if(room.passport){
+   // Seed only the isolated demonstration. Keep every author, vote and photo inside this room.
+   await db.exec(`with dated as (select id,row_number() over(order by id) n from udtl_private.entries21 where uid='${a}')
+    update udtl_private.entries21 e set stamp=now()-(n%3)*interval '1 day' from dated where e.id=dated.id;
+    insert into udtl_club.posts(actor,body,drink,created) values
+     ('${b}','Вкус спелого манго, а в конце немного кислинки. Мне больше нравится со льдом.','Манго и маракуйя',now()-interval '3 hours'),
+     ('${c}','Собираю подборку для зимних прогулок. Какие вкусы посоветуете?',null,now()-interval '1 hour');
+    insert into udtl_club.hearts select id,'${c}' from udtl_club.posts where actor='${b}';
+    insert into udtl_club.comments(post,actor,body) select id,'${b}','Попробуй имбирный чай с лимоном!' from udtl_club.posts where actor='${c}';
+    with sample as (select jsonb_agg(id) ids from (select distinct on (cat,norm) id from udtl_private.entries21 order by cat,norm,id limit 4) t)
+    insert into udtl_club.posts(actor,body,board,created) select '${b}','Мой выбор на выходные',
+     jsonb_build_object('theme','dawn','rows',jsonb_build_array(
+       jsonb_build_object('name','Беру всегда','color','#ff9177','ids',jsonb_build_array(ids->0,ids->1)),
+       jsonb_build_object('name','Под настроение','color','#83d5ff','ids',jsonb_build_array(ids->2,ids->3)))),now()-interval '30 min' from sample;`);
+  }
+  // Mirror the current fixture's rating changes into its isolated club. This
+  // also covers a scan completed after the first visit to League or Replay.
+  const seeds=new Map(room.gameEntries.map(r=>[r.image,r])),snapshots={};
+  async function mirror(tx,role){
+   const rows=room[role]?.rows?.();
+   if(!room.passport||!rows)return;
+   const actor=role==='owner'?a:b;
+   const mine=rows.filter(r=>r.author==='self');
+   const seeded=snapshots[role]||seeds;
+   const changed=mine.filter(r=>{
+    const seed=seeded.get(r.image);
+    return !seed||(seed.at&&r.at!==seed.at)||r.grade!==seed.grade||r.name!==seed.name||r.cat!==seed.cat
+   });
+   await tx.query('delete from udtl_private.entries21 where uid=$1 and not (id=any($2::uuid[]))',[actor,mine.map(r=>r.image)]);
+   for(const r of changed){
+    await tx.query('delete from udtl_private.entries21 where uid=$1 and id=$2',[actor,r.image]);
+    await tx.query('insert into udtl_private.entries21 values ($1,$2,$3,$4,$4,$5,to_timestamp($6/1000.0),false)',
+     [actor,r.image,r.cat,r.name,r.grade,r.at])
+   }
+   snapshots[role]=new Map(mine.map(({image,name,grade,cat,at})=>[image,{name,grade,cat,at}]));
+  }
   const initialized=new Set();
   return {close:()=>db.close(),query:(role,name,args)=>db.transaction(async tx=>{
    if(name==='issue110'){
@@ -81,8 +118,10 @@ module.exports=function fixture(){
     }
     return {data:issued.rows[0].v}
    }
+   if(name==='udtl_club160'&&['league','season','replay','publish','nominate','wear'].includes(args.op))await mirror(tx,role);
    await tx.exec(`set local role authenticated;set local request.jwt.claim.sub='${role==='owner'?a:b}'`);
-   const rsp=name==='udtl_health141'?await tx.query('select public.udtl_health141($1,$2,$3) v',[args.op,args.section??null,args.kind??null]):
+   const rsp=name==='udtl_club160'?await tx.query('select public.udtl_club160($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
+     name==='udtl_health141'?await tx.query('select public.udtl_health141($1,$2,$3) v',[args.op,args.section??null,args.kind??null]):
      name==='udtl_medal_dates140'?await tx.query('select public.udtl_medal_dates140() v'):
      name==='udtl_collector110'?await tx.query('select public.udtl_collector110($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):
      name==='udtl_compass100'?await tx.query('select public.udtl_compass100($1,$2) v',[args.op,JSON.stringify(args.payload||{})]):

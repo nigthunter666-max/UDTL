@@ -186,7 +186,7 @@ async function createStage(options){
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
+   'workshop/medals.js','workshop/club160.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
@@ -279,7 +279,7 @@ async function createStage(options){
    }
    const reply=name==='udtl_compass100'&&args.op==='brief'&&!sandbox.games&&!sandbox.passport?
     {data:{duels:sandbox.activityDemo?2:0,received:0}}:
-    url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100','udtl_collector110','udtl_medal_dates140','udtl_health141'].includes(name)?
+    url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100','udtl_collector110','udtl_medal_dates140','udtl_health141','udtl_club160'].includes(name)?
     await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}

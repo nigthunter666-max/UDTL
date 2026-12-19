@@ -2,7 +2,7 @@
 set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
-  app) tests=(staging.cjs media.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs launch.cjs review-keyboard.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs transitions.cjs liquid.cjs) ;;
+  app) tests=(staging.cjs media.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs launch.cjs review-keyboard.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs transitions.cjs liquid.cjs club160.cjs) ;;
   community) tests=(rivals.cjs competitions.cjs discovery95.cjs taste140.cjs activity.cjs medals.cjs community.cjs tastes.cjs friend-activity.cjs library.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
   levels)
     node tools/ci/build-three.cjs --check
@@ -10,7 +10,7 @@ case "$1" in
     tests=(experience.cjs experience-db.cjs xp-bonus.cjs review-install.cjs optional-review.cjs experience-ui.cjs levels.cjs styles.cjs profiles98.cjs games99.cjs passport.cjs gallery102.cjs collector110.cjs drink120.cjs series121.cjs brands130.cjs) ;;
   services)
     node tools/catalogue/series.mjs --check
-    tests=(energy-series.mjs release.cjs rivals-worker.cjs community-edge.mjs reports-edge.mjs style-edge.mjs collector-db.cjs health141.cjs drink-data.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue.mjs publish-edge.mjs) ;;
+    tests=(energy-series.mjs release.cjs rivals-worker.cjs community-edge.mjs reports-edge.mjs style-edge.mjs collector-db.cjs club160-db.cjs health141.cjs drink-data.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue.mjs publish-edge.mjs) ;;
   database)
     # Private Unix socket, no TCP listener or remote database credentials.
     pgtools=${PG_BINDIR:-$(pg_config --bindir)}
