@@ -136,6 +136,8 @@ async function save(browser){
  assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['0 XP','0 XP','0 XP']);
  await p.click('#xp-back');await p.click('#levels-open');await p.click('[data-cup="1"]',webgl);
  assert.equal(await p.textContent('#cup-name'),'Еле живой');
+ // The title and static badge are available before the optional renderer.
+ await p.waitForSelector('.cup-art[data-playback]>canvas',webgl);
  assert.equal(await p.locator('.cup-art>canvas').count(),1);
  await p.click('.cup-replay',webgl);
  assert.equal(await p.getAttribute('.cup-art','data-level'),'1');
