@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import postgres from 'npm:postgres@3.4.7';
 import {seededProduct} from '../drink-barcode/seed.mjs';
-import {api,callback,dispatch} from './worker.mjs';
+import {api,callback,dispatch,productBot} from './worker.mjs';
 const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 const rpc=async(action:string,args:object)=>{
  const {data,error}=await db.rpc('udtl_bot94',{action,args});
@@ -28,8 +28,12 @@ Deno.serve(async req=>{
  try{
   if(!await valid(key,cron))return new Response(null,{status:403});
   const send=api(Deno.env.get('TELEGRAM_BOT_TOKEN'));
-  if(cron)return Response.json(await dispatch(rpc,send,seededProduct));
-  await callback((await req.json()).callback_query,rpc,send);
+  const products=productBot(db);
+  if(cron)return Response.json(await dispatch(rpc,send,seededProduct,products));
+  const {callback_query:q,message}=await req.json();
+  if(message)await products.reply(message,send);
+  else if(q?.data?.startsWith('drink-'))await products.press(q,send);
+  else await callback(q,rpc,send);
   return new Response('ok')
  }catch{return new Response(null,{status:503})}
 })

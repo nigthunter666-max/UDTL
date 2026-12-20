@@ -17,13 +17,14 @@ const {once}=require('node:events');
   const calls=[],errors=[];
   p.setDefaultTimeout(12500);
   p.on('pageerror',e=>errors.push(e.message));
-  let fail=true;
+  let fail=true,offline=false;
   await p.route(/^https?:/,async r=>{
    const req=r.request();
    if(new URL(req.url()).origin!==host){errors.push('outbound');return r.abort()}
    if(req.url().endsWith('/_stage/fn')){
     const {name,args}=req.postDataJSON();
     calls.push({name,op:args?.op});
+    if(args.op==='suggest_review'&&offline)return r.fulfill({json:{data:{error:'unavailable'}}});
     if(args.op==='suggest_review'&&fail){
      fail=false;
      // Drop the response only after the server has accepted the proposal.
@@ -35,6 +36,8 @@ const {once}=require('node:events');
    return r.continue()
   });
   const go=async(role,hash)=>{
+   if(p.url().startsWith(host))await p.waitForLoadState('networkidle');
+   if(p.url().split('#')[0]===host+'/?demo=review&as='+role)await p.goto('about:blank');
    await p.goto(host+'/?demo=review&as='+role+'#'+hash);
    await p.locator('#launch').waitFor({state:'detached'})
   };
@@ -90,5 +93,68 @@ const {once}=require('node:events');
   assert(!calls.some(r=>r.name==='publish-rating'),'no extra save from the browser');
   assert.deepEqual(errors,[]);
   console.log('PASS',engine.name(),'two accounts, retry, rapid actions, review credited to submitter, no rescan or second publication')
+  // Start in a fresh isolated room. A draft belongs to this account and device.
+  await p.evaluate(()=>localStorage.clear());
+  await go('participant','suggest');
+  await p.setInputFiles('#package-request input[type=file]:not([capture])','tests/fixtures/catalogue/4600494223013.jpg');
+  await panel.locator('img:not([hidden])').waitFor();
+  await p.check('#package-request input[value=B]');
+  await body.fill(review);
+  await panel.locator('summary').click();
+  await p.fill('[name=suggestion]',title+' 330 мл');
+  await panel.locator('select').selectOption({label:'Энергетики'});
+  await go('participant','requests');
+  await p.getByText('Продолжить',{exact:true}).click();
+  assert.equal(await body.inputValue(),review);
+  await panel.locator('img:not([hidden])').waitFor();
+  offline=true;
+  await cta.click();await panel.getByText(/Повторим автоматически/).waitFor();
+  offline=false;
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await p.getByText('На проверке',{exact:true}).waitFor();
+  await go('owner','queue/product');
+  assert.equal(await p.inputValue('.drink-review input[name=title]'),title+' 330 мл');
+  await p.click('[data-reject]');
+  await p.click('[data-reason=text]');
+  await shot('reason');
+  await p.click('#reject-confirm');
+  await p.getByText('Все заявки рассмотрены.').waitFor();
+  // Same credentials, no local receipts, just as on a second device.
+  await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(/^udtl-(submitted|proposal)-/.test(k))localStorage.removeItem(k)});
+  await go('participant','requests');
+  await p.getByText(/Отклонено · Исправь текст отзыва/).waitFor();
+  await shot('declined');
+  await p.getByRole('button',{name:'Исправить заявку'}).click();
+  await panel.locator('img:not([hidden])').waitFor();
+  assert.equal(await body.inputValue(),review);
+  assert(await p.locator('#package-request input[value=B]').isChecked());
+  await body.fill('Заметная кислинка, послевкусие апельсина.');
+  await cta.click();await p.getByText(/Заявка отправлена/).waitFor();
+  await go('owner','queue/product');
+  assert.equal(await p.textContent('.proposal-review p'),'Заметная кислинка, послевкусие апельсина.');
+  await p.click('.drink-review .primary');
+  await p.getByText('Все заявки рассмотрены.').waitFor();
+  await go('participant','requests');
+  await p.getByText('Открыть напиток').click();
+  assert.equal(await p.textContent('.personal-result .tier'),'B');
+  await go('participant','photos');
+  await p.locator('.need-photo').first().waitFor();
+  assert(!calls.some(r=>r.op==='find_covers'));
+  await go('owner','photos');
+  const found=p.locator('.cover-suggestion').first();
+  await found.locator('summary').click();
+  await found.evaluate(el=>el.scrollIntoView({block:'center'}));
+  await shot('source');
+  const code=await found.evaluate(e=>e.previousElementSibling.querySelector('small:last-child').textContent);
+  await found.getByText('Опубликовать фото').click();
+  await p.getByText('Фото опубликовано',{exact:true}).waitFor();
+  await go('owner','photos');
+  await found.waitFor();
+  assert.equal(await p.locator('.need-photo').filter({hasText:code}).count(),0);
+  await found.locator('summary').click();
+  await found.getByText('Пропустить').click();
+  await p.waitForFunction(()=>!document.querySelector('.cover-suggestion[open]'));
+  assert.deepEqual(errors,[]);
+  console.log('PASS',engine.name(),'restore, reconnect, remote receipt, reason, correction and owner-only external photo decisions')
  }finally{await browser?.close();server.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

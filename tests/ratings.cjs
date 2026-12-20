@@ -276,10 +276,29 @@ async function testCatalogReview(browser,width){
   await page.close();
 }
 
+async function sizes(browser){
+  const {page,errors}=await openPage(browser,390,[
+    {...old,name:'Зелёный чай 250 мл',body:'Первая упаковка'},
+    {...tea,name:'Зелёный чай (0,5 л)',body:'Вторая упаковка'},
+    {...other,name:'Зелёный чай 33cl'},
+    {...other,name:'Зелёный чай Zero 500 ml'},
+    {...other,name:'Зелёный чай 6 × 500 мл'}
+  ]);
+  await page.click('[data-cat]');
+  assert.equal(await page.locator('.tile').count(),3);
+  const item=page.locator('.tile').filter({hasText:'90'});
+  await item.click();
+  assert.equal(await page.textContent('.line b'),'90 из 100');
+  for(const body of ['Первая упаковка','Вторая упаковка',other.body])await page.getByText(body,{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('PASS different volumes, one vote, earlier review, separate multipacks and sugar variants')
+}
 module.exports={openPage,tea,other,xpTea};
 if(require.main===module)(async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try{
+    await sizes(browser);
     await test(browser,320,[xpTea,old,other,null,{...tea,name:null}]);
     await test(browser,390,[old,xpTea,{...other,body:'   '}]);
     await test(browser,900,[{...tea,at:'2026-12-15T01:00:00Z',body:''},{...old,at:'2026-01-01T00:00:00Z'},other]);

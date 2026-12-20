@@ -1,4 +1,5 @@
 import {labels,reasons,ownerMessage} from '../_shared/moderation.mjs';
+export {productBot} from './products.mjs';
 const home='https://nigthunter666-max.github.io/UDTL/';
 const link=(kind,ticket)=>({text:kind==='feed'?'Мои уведомления':labels[kind]||'Открыть UDTL',
  url:home+'#'+(kind==='feed'?'inbox':'queue/'+kind+(ticket?'/'+ticket:''))});
@@ -29,7 +30,7 @@ export function personalMessage(row){
  if(row.kind==='photo')return ({approved:'Фото одобрено · +50 XP',rejected:'Фото отклонено',reopened:'Фото снова на проверке',other:'Выбран другой снимок'})[row.outcome];
  return personal[row.kind]
 }
-export async function dispatch(rpc,send,lookup){
+export async function dispatch(rpc,send,lookup,products){
  const failures=[];
  const process=async(personal)=>{
   const data=await rpc(personal?'personal':'owner',{});
@@ -53,7 +54,9 @@ export async function dispatch(rpc,send,lookup){
         caption:'UDTL · Новая фотография\n'+label+item.code,
         reply_markup:keyboard(item.ticket)})
       }
-     }else await send('sendMessage',{chat_id,text:ownerMessage([item]),reply_markup:{inline_keyboard:[[link(item.kind)]]}});
+     }else if(item.kind!=='product'||!products||!await products.preview(send,chat_id,item.ticket)){
+       await send('sendMessage',{chat_id,text:ownerMessage([item]),reply_markup:{inline_keyboard:[[link(item.kind)]]}})
+     }
      await rpc('owner_ack',{id:item.id})
     }
    }catch{failures.push(item.id)}

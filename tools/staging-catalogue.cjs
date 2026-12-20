@@ -18,7 +18,12 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
  function session(client,room,owner){
   const {covers,proposals,catalog,notices}=room;
   const hub=require('./staging-activity.cjs')(room,owner,{personalMessage,ownerMessage,missingPage,seededProduct});
-  const {alert,record,activity}=hub;
+  const {alert,record}=hub;
+  const tracks=room.productTracks??=new Map(),external=room.external??=new Map();
+  async function activity(op,data){
+   if(op==='track'&&data.kind==='product')tracks.set(data.ticket,{...data,owner});
+   return hub.activity(op,data)
+  }
   const start=Date.now();
   let remind=room.activityDemo&&owner;
   const preferences={};
@@ -95,6 +100,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
    }
    if(name==='udtl_read_cover'){
     const image=covers.get(args.gtin)?.image||null;
+    if(!image&&external.get(args.gtin)?.image)return {data:{image:external.get(args.gtin).image,source:'off'}};
     return {data:{image,pending:!owner&&proposals.has(args.gtin),revision:owner&&image?revision(image):undefined}}
    }
    const response=await rpc(name,args);
@@ -143,14 +149,44 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
     if(!author.save({code,cat,name,grade,body,image}))return {error:'already_rated'};
     additions.set(code,{udtl:code,cat,name,sha})
    }
-   decisions.set(ticket,{status,name,cat});
-   await activity('audit',{kind:'product',ticket,code,name:name||code,outcome:status,review:true});
+   const reason=args.reason;
+   decisions.set(ticket,{status,name,cat,reason,draft:args.draft});
+   await activity('audit',{kind:'product',ticket,code,name:name||code,outcome:status,reason,review:true});
    return decisions.get(ticket)
   }
   const notify=id=>{
    if(!room.alerts.some(row=>row.kind==='product'&&row.ticket===id))alert('product',{id})
   };
-  const context={offline:true,activity,reviews,notify,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
+  async function inbox(action,args){
+   const mine=[...tracks.values()].filter(r=>r.owner===owner).reverse();
+   if(action==='mine')return {items:mine.map(({ticket,name,code,clientId})=>{
+    const d=decisions.get(ticket);
+    return {ticket,name,code,clientId,resolved:!!d,reason:d?.reason,editable:!!d?.draft}
+   })};
+   if(action==='edit'){
+    const draft=mine.some(r=>r.ticket===args.ticket)&&decisions.get(args.ticket)?.draft;
+    return draft||{error:'changed'}
+   }
+   if(action==='receipt')return {done:mine.some(r=>r.code===args.code&&r.clientId===args.clientId&&decisions.has(r.ticket))};
+   if(!owner)return {error:'forbidden'};
+   if(action==='labels')return {items:{}};
+   if(action==='decide'){
+    if(args.reason==='privacy'&&args.draft)delete args.draft.image;
+    return reviews(args.decision,args)
+   }
+   if(action==='skipped')return {items:Object.fromEntries([...external].map(([k,v])=>[k,v.digest]))};
+   if(action==='off'){
+    if(covers.has(args.code)||proposals.has(args.code)||external.get(args.code)?.image)return {error:'filled'};
+    external.set(args.code,args);return {status:args.image?'published':'hidden'}
+   }
+   return {error:'invalid'}
+  }
+  async function candidate(code){
+   if(!(await seededProduct(code))?.art)return;
+   const {image,sha}=samples.get(gtin('4600494223013'));
+   return {code,image,digest:sha,demo:true}
+  }
+  const context={offline:true,activity,reviews,notify,inbox,candidate,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
   return async(name,args)=>{
    if(room.passport&&['publish-rating','drink-barcode'].includes(name)&&
       ['04006381333931','00000096385074'].includes(gtin(args.entry?.code||args.code||'')))
@@ -210,7 +246,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
     covers.set(row.code,{image:row.image,at:Date.now(),owner:false});
     return {data:{status:'approved'}}
    }
-   if(['status','suggest','suggest_review','catalogue_additions','queue','approve','reject','misses'].includes(args.op)){
+   if(['my_products','edit_product','find_covers','decide_cover_source','status','suggest','suggest_review','catalogue_additions','queue','approve','reject','misses'].includes(args.op)){
     return {data:await resolveCode(args,store,context)}
    }
    if(args.op==='lookup')await misses.recheck();

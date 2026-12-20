@@ -1,7 +1,7 @@
 import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 
 import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.mjs';
-import {encodePhoto,storedPhoto} from './photos.mjs';
+import {encodePhoto,storedPhoto,submissionPhoto} from './photos.mjs';
 import {catalogueRequest,recoverReview} from './requests.mjs';
 import {gtin,identify,photoURL,archiveURL,byCategory} from './product.mjs';
 export {catalogueRevision,seededProduct};
@@ -77,6 +77,38 @@ async function liveProduct(code,signal){
   if(data.status!==1||gtin(data.product?.code)!==code)throw Error('catalogue');
   return identify(data.product,code,true)
 }
+// Candidates are never installed in the signed scan registry. Fetch the
+// provider's own front label again when approving, never bytes from a client.
+export async function coverCandidate(code,validatePhoto){
+  if(!(await seededProduct(code))?.art)return;
+  const signal=AbortSignal.timeout(4800);
+  const item=await liveProduct(code,signal);
+  if(!item.url||gtin(item.off)!==code||!photoURL(item.url))return;
+  const downloaded=await download(item,signal);
+  const clean=await submissionPhoto(downloaded?.image);
+  if(clean&&validatePhoto(clean.image))return {code,image:clean.image,digest:clean.sha,source:item.off}
+}
+async function externalCover(input,{isModerator,inbox,validatePhoto,offline,candidate}){
+  if(!await isModerator())return {error:'forbidden'};
+  const find=candidate||(offline?async()=>null:code=>coverCandidate(code,validatePhoto));
+  if(input.op==='find_covers'){
+    const codes=input.codes;
+    if(!Array.isArray(codes)||!codes.length||codes.length>3||codes.some(code=>!code||gtin(code)!==code))
+      return {error:'invalid'};
+    const skip=await inbox('skipped',{codes});
+    if(skip.error)return skip;
+    const results=await Promise.allSettled([...new Set(codes)].map(code=>find(code)));
+    const items=results.flatMap(({value})=>value&&skip.items[value.code]!==value.digest?[value]:[]);
+    return {items,partial:results.some(x=>x.status==='rejected')}
+  }
+  const {code,digest,decision}=input;
+  if(!code||gtin(code)!==code||!/^[a-f0-9]{64}$/.test(digest)||!['publish','skip'].includes(decision)||
+     !(await seededProduct(code))?.art)return {error:'invalid'};
+  if(decision==='skip')return inbox('off',{code,digest});
+  const item=await find(code);
+  if(!item||item.digest!==digest)return {error:'changed'};
+  return inbox('off',{code,digest,image:item.image})
+}
 async function cachedPhoto(store,sha){
   if(!store.files||!sha)return null;
   const cached=await store.files.read('photos/'+sha+'.json').catch(()=>null);
@@ -95,13 +127,14 @@ async function note(context,method,code,reason){
 // Existing UDTL links have priority. Only catalogue data can create a new link.
 // The upload service checks the pinned SHA-256 of the exact catalogue JPEG.
 export async function resolveCode(input,store,context) {
+  if(context&&['find_covers','decide_cover_source'].includes(input?.op))return externalCover(input,context);
   if(input?.op==='misses'){
     if(!await context?.isModerator?.())return {error:'forbidden'};
     if(!context.misses)return {error:'unavailable'};
     const page=await context.misses.page(input.page);
     return page.error?page:{...page,revision:catalogueRevision}
   }
-  if(context&&['status','suggest','suggest_review','catalogue_additions','queue','approve','reject'].includes(input?.op)){
+  if(context&&['my_products','edit_product','status','suggest','suggest_review','catalogue_additions','queue','approve','reject'].includes(input?.op)){
     const result=await catalogueRequest(input,store,context);
     if(input.op==='approve'&&['approved','exists'].includes(result.status))
       await note(context,'resolved',input.code);

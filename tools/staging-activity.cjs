@@ -31,7 +31,7 @@ module.exports=function activitySession(room,owner,{personalMessage,ownerMessage
    const event=log.find(e=>e.id===id);
    if(!event||Date.parse(event.created_at)+86400000<=Date.now())recovery.delete(id)
   }
-  if(op==='missing_photos')return missingPage(args.cursor||0,async codes=>codes.filter(k=>!covers.has(k)&&!proposals.has(k)),args.term);
+  if(op==='missing_photos')return missingPage(args.cursor||0,async codes=>codes.filter(k=>!covers.has(k)&&!proposals.has(k)&&!room.external?.get(k)?.image),args.term);
   if(op==='settings'){
    prefs[+owner]=args.topics.filter(k=>['friend','reaction','comment','category','product','photo','issue'].includes(k));
    return {topics:prefs[+owner]}

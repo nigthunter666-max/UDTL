@@ -26,14 +26,15 @@ globalThis.fetch=async (url,options)=>{
   }
   return reply({status:'ok',owner:coverOwner})
  }
- if(path==='/rest/v1/rpc/udtl_product_review'){
+ if(path==='/rest/v1/rpc/udtl_product_review'||path==='/rest/v1/rpc/udtl_proposal_inbox'){
   assert.equal(token,'Bearer test-service');
   const {actor,action,args}=await req.json();
   assert.equal(actor,'person');
   const original=decisions.find(d=>d.code===args.code);
   if(action==='lookup')return reply(original?{udtl:args.code,name:original.name,cat:original.cat,sha:original.sha}:{});
   if(action==='catalogue')return reply({items:decisions.map(({code,cat,name})=>({code,cat,name}))});
-  assert.equal(action,'approve');
+  if(action==='labels'){assert(coverOwner);return reply({items:{}})}
+  assert.equal(action,'decide');assert.equal(args.decision,'approve');
   assert(coverOwner);
   if(!original)decisions.push(args);
   const {cat,name}=original||args;
@@ -127,6 +128,7 @@ const source=readFileSync(moduleUrl,'utf8')
  .replace('../_shared/moderation.mjs',new URL('../_shared/moderation.mjs',moduleUrl).href)
  .replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('npm:jpeg-js@0.4.4',pathToFileURL(createRequire(import.meta.url).resolve('jpeg-js')).href)
+ .replace('./storage.mjs',new URL('./storage.mjs',moduleUrl).href)
  .replace('./registry.mjs',new URL('./registry.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const preflight=origin=>serve(new Request('https://mock.test/functions/v1/drink-barcode',{method:'OPTIONS',headers:{origin}}));

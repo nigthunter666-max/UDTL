@@ -2,13 +2,13 @@ import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import {seededProduct,missingPage,resolveCode,trackMisses,catalogueRevision} from './registry.mjs';
 import {notifyOwner,hub,activityAction} from '../_shared/moderation.mjs';
+import {catalogueStore} from './storage.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
 const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
-const storage = service.storage;
 const misses=trackMisses(async(op:string,args:object)=>{
   const {data,error}=await service.rpc('udtl_barcode_misses',{op,args});
   if(error)throw Error('misses');
@@ -22,63 +22,7 @@ const headers = {
   'Cache-Control':'no-store', 'Vary':'Origin'
 };
 const response = (status:number,data:object)=>Response.json(data,{headers,status});
-function missing(error:{message:string,status?:number,statusCode?:string|number}) {
-  return ['NoSuchKey','NoSuchBucket','404'].includes(String(error.statusCode)) || error.status===404 || /^(?:Bucket |Object |The resource was )?not found\.?$/i.test(error.message);
-}
-function privateFiles(bucket:string,fileSizeLimit:number){
-  const objects=storage.from(bucket);
-  let ready=false;
-  async function ensureBucket(){
-    if(ready)return;
-    const {data,error}=await storage.getBucket(bucket);
-    if(error&&!missing(error))throw error;
-    if(!data){
-      await storage.createBucket(bucket,{public:false,fileSizeLimit,allowedMimeTypes:['application/json']});
-      const result=await storage.getBucket(bucket);
-      if(!result.data||result.data.public)throw Error('storage');
-    }else if(data.public)throw Error('storage');
-    ready=true
-  }
-  async function read(path:string){
-    const {data,error}=await objects.download(path,{}, {cache:'no-store'});
-    if(error){if(missing(error))return null;throw error}
-    return JSON.parse(await data.text())
-  }
-  return {
-    read,
-    async insert(path:string,value:object){
-      await ensureBucket();
-      const {error}=await objects.upload(path,JSON.stringify(value),{
-        contentType:'application/json',cacheControl:'0',upsert:false
-      });
-      if(!error)return value;
-      const winner=await read(path);
-      if(!winner)throw error;
-      return winner
-    },
-    async countPending(){
-      await ensureBucket();
-      let total=0;
-      for(let offset=0;;offset+=100){
-        const {data,error}=await objects.list('pending',{limit:100,offset,sortBy:{column:'name',order:'asc'}});
-        if(error)throw error;
-        total+=data.filter(file=>/^\d{14}\.json$/.test(file.name)).length;
-        if(data.length<100)return total
-      }
-    },
-    async pending(){
-      await ensureBucket();
-      const {data,error}=await objects.list('pending',{limit:5,sortBy:{column:'created_at',order:'asc'}});
-      if(error)throw error;
-      return data.map(file=>file.name)
-    },
-    async remove(path:string){
-      const {error}=await objects.remove([path]);
-      if(error)throw error
-    }
-  }
-}
-const store={...privateFiles('udtl-drink-codes-v1',2048),files:privateFiles('udtl-catalogue-v1',160000)};
+const store=catalogueStore(service.storage);
 
 Deno.serve(async req=>{
   if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
@@ -110,18 +54,23 @@ Deno.serve(async req=>{
       const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
       if(error)throw error;
       if(data?.mod!==true)return false;
-      if(['queue','approve','reject'].includes(input?.op))return (await hub(service,actor,'role',{})).owner===true;
+      if(['queue','approve','reject','find_covers','decide_cover_source'].includes(input?.op))return (await hub(service,actor,'role',{})).owner===true;
       return true
     }
     const uuid=(id:unknown)=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
     const activity=(op:string,args:object)=>hub(service,actor,op,args);
+    const inbox=async(action:string,args:object)=>{
+      const {data,error}=await service.rpc('udtl_proposal_inbox',{actor,action,args});
+      if(error||!data)throw Error('product_inbox');
+      return data
+    };
     const reviews=async(action:string,args:object)=>{
       const {data,error}=await service.rpc('udtl_product_review',{actor,action,args});
       if(error||!data)throw Error('product_review');
       return data
     };
     if(input?.op==='missing_photos'){
-      return response(200,await missingPage(input.cursor??0,async(codes:string[])=>(await activity('missing',{codes})).codes,input.term))
+      return response(200,await missingPage(input.cursor??0,async(codes:string[])=>(await inbox('available',{codes:(await activity('missing',{codes})).codes})).codes,input.term))
     }
     if(['feed','settings','history','undo','issues','resolve_issue'].includes(input?.op)){
       const args=activityAction(input);
@@ -228,7 +177,7 @@ Deno.serve(async req=>{
       }catch{return false}
     };
     const notify=(ticket:string)=>notifyOwner(service,'product',ticket);
-    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity,validatePhoto,reviews,notify});
+    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity,validatePhoto,reviews,notify,inbox});
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

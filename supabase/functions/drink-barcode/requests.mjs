@@ -5,10 +5,35 @@ import {submissionPhoto,storedPhoto} from './photos.mjs';
 
 // Submitted images never enter the public catalogue until a moderator
 // confirms the exact code, label and category. Store no contributor profile.
-export async function catalogueRequest(input,store,{actor,isModerator,activity,reviews,validatePhoto,notify}){
+export const productReasons={blur:'Не видно название или вкус',wrong:'Упаковка не совпадает с кодом',duplicate:'Уже есть в каталоге',text:'Исправь текст отзыва',privacy:'В кадре есть личные данные',other:'Не подходит для каталога'};
+export function validLabel(name,cat){
+  return categories.has(cat)&&typeof name==='string'&&/[а-яёa-z]/iu.test(name)&&name.length>=2&&
+    name.length<=(['Соджу','Цикорий'].includes(cat)?90:100)&&!/\[UDTL|[<>]|https?:/i.test(name)
+}
+export async function catalogueRequest(input,store,{actor,isModerator,activity,reviews,validatePhoto,notify,inbox}){
   const files=store.files;
   const code=gtin(input.code);
   const path='pending/'+code+'.json',link='codes/'+code+'.json';
+  if(input.op==='my_products'){
+    const data=await inbox('mine',{});
+    if(!Array.isArray(data.items))throw Error('history');
+    const items=[],seen=new Set();
+    // A competing upload may have lost the unique Storage insert after tracking.
+    // Never show someone else's submission as the current user's pending item.
+    for(let i=0;i<data.items.length&&items.length<20;i+=5){
+      const batch=await Promise.all(data.items.slice(i,i+5).map(async r=>{
+        if(!gtin(r.code))return;
+        if(!r.resolved){
+          const row=await files.read('pending/'+r.code+'.json');
+          if(row?.id!==r.ticket)return;
+        }
+        return r
+      }));
+      for(const row of batch)if(row&&!seen.has(row.code)&&items.length<20){seen.add(row.code);items.push(row)}
+    }
+    return {items}
+  }
+  if(input.op==='edit_product')return inbox('edit',{ticket:input.ticket});
   if(input.op==='catalogue_additions')return reviews('catalogue',{});
   // A status response never includes unapproved content or a decision ID.
   if(input.op==='status'){
@@ -28,7 +53,13 @@ export async function catalogueRequest(input,store,{actor,isModerator,activity,r
     const body=typeof input.body==='string'?input.body.trim():'';
     if(combined&&(!reviews||!activity||typeof input.grade!=='string'||!/^[FDCBAS]$/.test(input.grade)||
       !body||input.body.length>1200||body.includes('\0')))return {error:'review_required'};
-    if(await store.read(link))return {status:'exists'};
+    const name=typeof input.name==='string'?catalogueText(input.name):'';
+    const cat=categories.has(input.cat)?input.cat:'';
+    if(combined&&(name.length>90||name&&!validLabel(name,cat||'Вода')||input.cat&&!cat))return {error:'invalid'};
+    const hint=combined&&(name||cat)?{name,cat}:{};
+    const clientId=combined&&typeof input.clientId==='string'&&/^[a-f0-9]{32}$/.test(input.clientId)?input.clientId:null;
+    if(clientId&&inbox&&(await inbox('receipt',{code,clientId})).done)return {status:'sent'};
+    if(await store.read(link)||combined&&await seededProduct(code))return {status:'exists'};
     const pending=await files.read(path);
     if(pending&&!combined)return {status:'pending'};
     const image=await submissionPhoto(input.image);
@@ -36,7 +67,7 @@ export async function catalogueRequest(input,store,{actor,isModerator,activity,r
     // A response can be lost after the private upload. Confirm only an
     // identical submission from the same verified account. The owner alert
     // uses the ticket's unique key, so retrying it is also safe.
-    const fingerprint=combined?await digest(JSON.stringify([actor,code,image.sha,input.grade,body])):null;
+    const fingerprint=combined?await digest(JSON.stringify([actor,code,image.sha,input.grade,body,...(name||cat?[name,cat]:[])])):null;
     async function confirm(row){
       if(row.fingerprint!==fingerprint)return {status:'pending'};
       await notify?.(row.id);
@@ -54,8 +85,8 @@ export async function catalogueRequest(input,store,{actor,isModerator,activity,r
     }
     // Bind the verified account before exposing a ticket to the queue. Neither
     // its author nor their access token is stored with the package or review.
-    if(combined)await activity('track',{kind:'product',ticket:id,code,sha:image.sha});
-    const row=await files.insert(path,{code,id,...image,...(combined?{fingerprint,review:{grade:input.grade,body}}:{})});
+    if(combined)await activity('track',{kind:'product',ticket:id,code,sha:image.sha,...hint,...(clientId?{clientId}:{})});
+    const row=await files.insert(path,{code,id,...image,...hint,...(combined?{fingerprint,review:{grade:input.grade,body}}:{})});
     if(combined)return confirm(row);
     if(row.id===id)await activity?.('track',{kind:'product',ticket:id,code});
     return {status:row.id===id?'sent':'pending'}
@@ -64,15 +95,20 @@ export async function catalogueRequest(input,store,{actor,isModerator,activity,r
   if(input.op==='queue'){
     const names=await files.pending();
     const rows=await Promise.all(names.filter(n=>/^\d{14}\.json$/.test(n)).slice(0,5).map(n=>files.read('pending/'+n)));
-    return {items:rows.filter(Boolean).map(({code,id,image,review})=>({code,id,image,...(review?{review}:{})}))}
+    const tickets=rows.filter(r=>r?.review).map(r=>r.id);
+    const labels=tickets.length&&inbox?await inbox('labels',{tickets}):{items:{}};
+    if(labels.error)return labels;
+    return {items:rows.filter(Boolean).map(({code,id,image,review,name,cat})=>({code,id,image,
+      ...(name||cat?{name,cat}:{}),...(review?{review,revision:0,...labels.items[id]}:{})}))}
   }
   if(!code||!['approve','reject'].includes(input.op))return {error:'invalid'};
   const row=await files.read(path);
   if(!row||row.id!==input.id)return {error:'changed'};
   const {name,cat}=catalogueEntry({name:catalogueText(input.name),cat:input.cat});
   const approve=input.op==='approve';
-  if(approve&&(!categories.has(cat)||!/[а-яёa-z]/iu.test(name)||name.length<2||
-    name.length>(['Соджу','Цикорий'].includes(cat)?90:100)||/\[UDTL|[<>]|https?:/i.test(name)))return {error:'invalid'};
+  if(approve&&!validLabel(name,cat))return {error:'invalid'};
+  const reason=input.reason??'other';
+  if(!approve&&!Object.hasOwn(productReasons,reason))return {error:'reason'};
   if(row.review){
     if(!reviews)return {error:'unavailable'};
     if(approve){
@@ -83,8 +119,10 @@ export async function catalogueRequest(input,store,{actor,isModerator,activity,r
       await files.insert('photos/'+photo.sha+'.json',photo)
     }
     // Read the immutable payload, never grade, text or actor from the decision.
-    const result=await reviews(input.op,{ticket:row.id,code,sha:row.sha,...(approve?
-      {name,cat,image:row.image,grade:row.review.grade,body:row.review.body}:{})});
+    const args={ticket:row.id,code,sha:row.sha,...(approve?
+      {name,cat,image:row.image,grade:row.review.grade,body:row.review.body}:
+      {reason,draft:{code,name:row.name,cat:row.cat,image:row.image,...row.review}})};
+    const result=inbox?await inbox('decide',{...args,decision:input.op,...(Number.isInteger(input.revision)?{revision:input.revision}:{})}):await reviews(input.op,args);
     if(result.error)return {error:result.error};
     if(!['approved','rejected'].includes(result.status))throw Error('unconfirmed');
     if(result.status==='approved')await pinReview(store,code,{sha:row.sha,cat:result.cat,name:result.name});
