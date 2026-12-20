@@ -33,10 +33,10 @@ const {createStage}=require('../tools/staging.cjs');
    return route.continue()
   });
   const click=s=>p.locator(s).first().click(),ready=s=>p.waitForSelector(s);
-  async function visit(place='profile',owner=false){
+  async function visit(place='profile',owner=false,demo='individual'){
    // Let WebKit finish the previous page's intercepted local requests before teardown.
    if(sequence)await p.waitForLoadState('networkidle');
-   await p.goto(host+'/?demo=individual&layout=profile'+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
+   await p.goto(host+'/?demo='+demo+'&layout=profile'+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
    await p.locator('#launch').waitFor({state:'detached'})
   }
   async function fit(name){
@@ -48,6 +48,15 @@ const {createStage}=require('../tools/staging.cjs');
   }
   const motion=selector=>p.locator(selector).evaluate(node=>node.getAnimations({subtree:true})
    .some(a=>a.animationName?.endsWith('1100')));
+  async function checkTrim(selector){
+   const state=await p.locator(selector).evaluate(frame=>({
+    spin:getComputedStyle(frame,':before').transform,
+    motion:frame.getAnimations({subtree:true}).filter(a=>a.animationName?.endsWith('1100'))
+     .map(a=>[a.animationName,a.effect.getKeyframes().some(k=>k.transform?.includes('rotate'))])
+   }));
+   assert.equal(state.spin,'none');
+   assert.deepEqual(state.motion,small?[]:[['reflection1100',false]])
+  }
   async function tab(id){
    await click('[data-style-tab='+id+']');await ready('.for-'+id+' .piece1100')
   }
@@ -64,6 +73,32 @@ const {createStage}=require('../tools/staging.cjs');
    await p.locator('#try1100').waitFor({state:'detached'});
    if(action==='wear')await ready(tile+'[aria-pressed=true]')
   }
+  async function checkCup(shot){
+   await ready('.p19-card.scene-level .frame-level');
+   const cup=await p.getAttribute('.p19-card .cup-badge','data-inspect');
+   await ready('#p19-wall[data-cup-finish="'+cup+'"]');
+   assert.equal(await p.getAttribute('.p19-card','data-cup-finish'),cup);
+   await checkTrim('.p19-card .frame-level');
+   await fit(shot)
+  }
+  await visit('profile',false,'cup');await ready('#friends-area [data-friend]');await checkCup('cup');
+  await click('[data-pane=collection]');await ready('#p19-collection');await checkCup('cup-collection');
+  await click('[data-pane=overview]');await click('#friends-area [data-friend]');
+  await ready('#peer .title-founder');await checkCup('cup-friend');await click('#friends-back');
+  await click('.p19-gear');await click('#settings');await ready('[data-choice=level][aria-pressed=true]');
+  await fit('cup-editor');
+  await trial('deep','wear');await tab('frame');await trial('facets','wear');
+  await click('[data-choice=level]');await ready('#try1100 .pair-cup input');
+  await p.locator('.pair-cup input').evaluate(n=>{n.click();n.click();n.click()});
+  await ready('.sample1100.scene-level .frame-level');await fit('cup-pair');
+  await click('#try1100 [data-wear]');await ready('[data-choice=level][aria-pressed=true]');
+  await ready('#p19-editor.scene-level .frame-level');
+  assert(await p.isDisabled('#style-save'));
+  await tab('background');await trial('deep','wear');await click('#style-save');
+  await ready('.p19-card.scene-deep .frame-level');
+  await visit('wardrobe',false,'cup');await ready('#p19-editor.scene-deep .frame-level');
+  await trial('level','wear');await click('#style-save');await ready('.p19-card.scene-level .frame-level');
+  await visit('friend',true,'cup');await ready('#peer .title-taster');await checkCup('cup-public');
   await visit();await ready('.p19-card.scene-space .frame-facets');await ready('#friends-area [data-friend]');
   await fit('identity');
   assert.equal(await motion('.p19-sky'),!small);
@@ -89,7 +124,7 @@ const {createStage}=require('../tools/staging.cjs');
   await tab('frame');await fit('frames');
   assert.equal(await motion('#style-options'),false);
   for(const key of ['blaze','arc','chrome','venom','laurel','royal']){
-   await trial(key,'locked',async()=>assert.equal(await motion('.sample1100 .look-frame'),!small))
+   await trial(key,'locked',async()=>checkTrim('.sample1100 .look-frame'))
   }
   await tab('title');await fit('titles');
   await trial('critic','locked',async()=>assert.match(await p.innerText('.goal1100'),/4 из 25/));

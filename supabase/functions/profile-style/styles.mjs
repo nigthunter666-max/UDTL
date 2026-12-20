@@ -75,7 +75,7 @@ const fields=Object.keys(styleOptions);
 export function validStyle(value){
  return value&&typeof value==='object'&&Object.keys(value).length===(Object.hasOwn(value,'pick')?5:4)&&
   (!Object.hasOwn(value,'pick')||validPick(value.pick))&&
-  fields.every(k=>typeof value[k]==='string'&&(styleOptions[k].includes(value[k])||rule(k,value[k])))&&
+  fields.every(k=>typeof value[k]==='string'&&(styleOptions[k].includes(value[k])||k!=='title'&&value[k]==='level'||rule(k,value[k])))&&
   Array.isArray(value.badges)&&value.badges.length<=3&&new Set(value.badges).size===value.badges.length&&
   value.badges.filter(id=>typeof id==='string'&&isFounder(id)).length<=1&&
   value.badges.every(icon=>typeof icon==='string'&&(icons.has(icon)||isExtra(icon)||isGame(icon)||isFounder(icon)||isBrand(icon)))

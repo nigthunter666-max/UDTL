@@ -136,17 +136,134 @@
   inset:-25% 0;background:linear-gradient(120deg,transparent 44%,#ffdf922d 50%,transparent 55%);
   animation:gold1100 9s ease-in-out infinite
  }
- #shell :is(.p19-card,#p19-editor,.sample1100) .frame-facets:before{animation:facet1100 30s linear infinite}
- #shell :is(.p19-card,#p19-editor,.sample1100) .frame-blaze:before{animation:flame1100 1.65s ease-in-out infinite}
- #shell :is(.p19-card,#p19-editor,.sample1100) .frame-chrome:before{animation:facet1100 14s linear infinite reverse}
- #shell :is(.p19-card,#p19-editor,.sample1100) .frame-arc:before{animation:spark1100 3.3s ease-in-out infinite}
- #shell :is(.p19-card,#p19-editor,.sample1100) :is(.frame-royal,.frame-laurel,.frame-venom):before{animation:lustre1100 3.4s ease-in-out infinite alternate}
 }
 @keyframes float1100{0%{transform:translate(0,0)}22%,74%{opacity:.82}64%{transform:translate(10px,-160px)}100%{transform:translate(-3px,-278px)}}
 @keyframes meteor1100{0%,74%{opacity:0;transform:translate(60px,-50px) rotate(-32deg)}76%{opacity:1}84%,100%{opacity:0;transform:translate(-183px,102px) rotate(-32deg)}}
 @keyframes gleam1100{0%{opacity:.1}100%{opacity:.95}}
 @keyframes gold1100{0%,45%{transform:translateX(-85%)}90%,100%{transform:translateX(85%)}}
-@keyframes facet1100{to{transform:rotate(1turn)}}
-@keyframes flame1100{0%,100%{transform:scale(1)}36%{transform:scale(1.038,1.016) rotate(4deg)}68%{transform:scale(1.012,1.035) rotate(-2deg)}}
-@keyframes spark1100{0%,66%,100%{opacity:.85}75%,91%{opacity:1;transform:scale(1.035) rotate(-4deg)}83%{opacity:.74;transform:scale(1) rotate(2deg)}}
-@keyframes lustre1100{from{opacity:.86}to{opacity:1;transform:scale(1.02)}}
+
+/* Follow the visible cup. This palette is local to the person being viewed. */
+.scene-level{
+ --night-art:color-mix(in srgb,var(--cup-night) 62%,#091424);
+ --accent:var(--cup-mid);--glow:var(--cup-body);
+ --soda:color-mix(in srgb,var(--cup-mid) 64%,var(--cup-body));
+ --art:url('./themes/pour.svg')
+}
+#shell :is(.p19-wrap,.p19-peer):has(.scene-level){
+ --glow:color-mix(in srgb,var(--cup-body) 84%,var(--cup-mid));
+ --tone:color-mix(in srgb,var(--cup-mid) 47%,#fff)
+}
+#shell .scene-level .art1100{
+ background:var(--art) 50% 35%/cover no-repeat,
+ radial-gradient(ellipse at 64% 46%,var(--special-shine,var(--cup-shine)),transparent 39%),
+ radial-gradient(ellipse at 26% 53%,var(--special-soda,var(--soda)),transparent 45%),
+ linear-gradient(165deg,var(--cup-night),var(--cup-body) 46%,var(--cup-night) 83%)
+}
+#shell #p19-wall.scene-level .p19-sky .art1100{background-position:50% 5%,center,center,center}
+#shell #p19-wall.scene-level .p19-sky:after{background:linear-gradient(130deg,#021027aa 3%,transparent 46%)}
+#shell #p19-wall.scene-level .p19-depth{inset:16% 0 0;opacity:.62;mask-image:linear-gradient(transparent,#000 22%)}
+#shell #p19-wall.scene-level .p19-depth .art1100{
+ background:radial-gradient(ellipse at 105% 25%,color-mix(in srgb,var(--soda) 21%,transparent),transparent 68%),
+ linear-gradient(120deg,transparent 58%,color-mix(in srgb,var(--cup-shine) 9%,transparent) 58.2%,transparent 70%),
+ linear-gradient(55deg,transparent 28%,color-mix(in srgb,var(--cup-mid) 8%,transparent) 28.1%,transparent 57%)
+}
+#shell .scene-level .p19-actions h1{text-shadow:0 2px 6px #0511295e}
+#shell #p19-editor.scene-level .art1100{background-position:center 36%,center,center,center}
+#shell .sample1100.scene-level .art1100{background-position:center top,center,center,center}
+#shell .p19-face:has(.frame-level){padding:0;background:none;box-shadow:none}
+#shell .look-frame.frame-level{
+ --ornament:var(--cup-rim);position:relative;background:none;isolation:isolate;
+ padding:0;border-radius:0;filter:drop-shadow(0 3px 4px #01092154)
+}
+#shell .look-frame.frame-level:before{
+ content:"";position:absolute;inset:-10%;background:var(--cup-rim) center/contain no-repeat;
+ z-index:2;pointer-events:none;border-radius:0
+}
+#shell .p19-face .frame-level{margin:8px}
+#shell .p19-face .frame-level span.avatar,#shell .sample1100 .identity .frame-level span.avatar,#shell .frame-level span.avatar{
+ color:var(--cup-night);
+ background:linear-gradient(150deg,var(--cup-light),color-mix(in srgb,var(--cup-shine) 64%,#fff) 48%,var(--cup-mid))
+}
+#shell .look-frame.frame-level :is(.avatar,#preview,#preview .picture,#preview img){border-radius:21%!important}
+#shell :is([data-cup-finish="1"],[data-cup-finish="2"],[data-cup-finish="3"]) .frame-level :is(.avatar,#preview,#preview .picture,#preview img){border-radius:8%!important}
+#shell .account:not(.p19-card)>.art1100{z-index:-1;opacity:.22}
+#shell .account:not(.p19-card) .frame-level{margin:6px}
+#shell .scene-level:not(.p19-card) .art1100{filter:saturate(1.38)}
+/* Iridescent chrome, ruby inlay and sapphire glass have two highlights. */
+[data-cup-finish="9"]{--special-soda:#52ecfa;--special-shine:#ff9aed}
+[data-cup-finish="17"]{--special-soda:#f32857}
+[data-cup-finish="18"]{--special-soda:#a4b8ef}
+[data-cup-finish="19"]{--special-soda:#208eff}
+[data-cup-finish="20"]{--special-soda:#fe224e;--special-shine:#709dff}
+#shell .scene-level .p19-depth>.art1100{filter:none}
+#shell #p19-wall.scene-level .p19-sky:has(.art1100){mask-image:linear-gradient(black 16%,black 47%,#0007 60%,transparent 84%)}
+#shell .scene-level .art1100:before{
+ content:"";position:absolute;inset:50% 0 0;
+ background:linear-gradient(171deg,transparent 11%,color-mix(in srgb,var(--cup-body) 57%,transparent) 48%,transparent 87%)
+}
+#shell #p19-wall.scene-level .p19-depth>.art1100:before{display:none}
+[data-cup-finish="10"] .frame-level :is(.avatar,#preview){clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%)}
+#shell #p19-editor .frame-level{margin:7px}
+#shell .sample1100 .frame-level{margin:6px}
+#shell .for-frame .auto-cup .frame-sample{width:clamp(58px,16vw,72px);flex:none}
+#shell #style-editor .auto-cup{
+ grid-column:1/-1;min-height:86px;padding:12px 16px;flex-direction:row;align-items:center;
+ justify-content:start;gap:14px;text-align:left;overflow:hidden
+}
+#shell #style-editor .auto-cup .level-cup{width:clamp(58px,16vw,72px);flex:none}
+#shell #style-editor .auto-cup .piece-text{justify-items:start;gap:5px;flex:1}
+#shell #style-editor .auto-cup strong{font-size:clamp(15px,4.2vw,18px)}
+#shell .for-background .auto-cup .scene-sample:after{background:linear-gradient(90deg,#0218372b,#001332cc 29%,#00112d94)}
+#shell #style-editor .auto-cup small{font-size:13px;font-weight:550;display:block;overflow-wrap:anywhere}
+#shell #style-editor .auto-cup small:before,#shell .auto-info b:before{display:none}
+#shell .auto-info b{color:var(--ink);line-height:1.28}
+#shell .auto-info span{flex:none}
+#shell .pair-cup{display:flex;align-items:center;gap:10px;font-size:16px;min-height:44px;cursor:pointer}
+#shell .pair-cup input{margin:0;width:21px;height:21px;accent-color:var(--blue)}
+#shell .pair-cup input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#shell .auto-cup .piece-mark{position:static;flex:none}
+@media(max-width:355px){
+ #shell #style-editor .auto-cup{padding:10px;gap:10px}
+ #shell .p19-face .frame-level{margin:6px}
+ #shell .p19-actions h1{font-size:20px}
+}
+
+/* Light travels across the cut metal. Neither the rim nor the photo moves. */
+.rim-light{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #shell :is(.p19-card,#p19-editor,.sample1100) .look-frame:is(.frame-level,.frame-facets,.frame-blaze,.frame-chrome,.frame-arc,.frame-royal,.frame-laurel,.frame-venom)>.rim-light{
+  display:block;position:absolute;inset:-14%;pointer-events:none;z-index:3;overflow:hidden;
+  -webkit-mask:var(--ornament) center/contain no-repeat;mask:var(--ornament) center/contain no-repeat
+ }
+ #shell :is(.p19-card,#p19-editor,.sample1100) .look-frame.frame-level>.rim-light{inset:-10%}
+ .rim-light:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(113deg,transparent 21%,#fff4 38%,#fff 46%,#fff4 54%,transparent 65%);
+  animation:reflection1100 4.8s cubic-bezier(.27,.58,.35,1) both
+ }
+ body:has(#launch) .rim-light:after,body:has(#launch) #shell .scene-level .p19-sky .art1100 i{animation-play-state:paused!important}
+ #shell .scene-level :is(.p19-sky>.art1100,#p19-editor>.art1100,.sample1100>.art1100) i:first-child{
+  inset:32% -10% 22%;background:radial-gradient(ellipse at center,#ffffffe0,transparent 53%);
+  mask-image:linear-gradient(174deg,transparent 34%,black 45%,transparent 55%);
+  animation:ripple1100 4.5s ease-in-out both
+ }
+ #shell .scene-level :is(.p19-sky>.art1100,#p19-editor>.art1100,.sample1100>.art1100) i:nth-child(2){
+  width:7px;height:7px;top:66%;left:44%;border-radius:50%;box-shadow:inset 1px 1px 2px white,66px -22px 0 -2px #fff9,-62px 4px 0 -2px #fff9,133px 26px 0 -1px #fff9;
+  animation:fizz1100 3.8s ease-out both
+ }
+}
+@keyframes reflection1100{
+ 0%,6%{transform:translateX(-84%);opacity:0}
+ 12%,30%{opacity:.94}
+ 47%,100%{transform:translateX(87%);opacity:0}
+}
+@keyframes ripple1100{
+ 0%{transform:translateX(-46%);opacity:0}
+ 48%{opacity:.52}
+ 100%{transform:translateX(30%);opacity:0}
+}
+@keyframes fizz1100{
+ 0%{transform:translate(0,0);opacity:0}
+ 18%,56%{opacity:.82}
+ 100%{transform:translate(6px,-98px);opacity:0}
+}

@@ -30,6 +30,42 @@ const cupBadges=(()=>{
   c.save();c.translate(x,y);c.scale(r,r);
   c.fillStyle=tone;c.fill(new Path2D('M0 -1.28Q.08 -.09 1 0Q.08 .09 0 1.28Q-.08 .09 -1 0Q-.08 -.09 0 -1.28'));c.restore()
  }
+ const rimColors=[null,
+    ['#ffdea3','#ba824a','#644227'],['#ffdd9b','#d88447','#602b28'],
+    ['#fff0c7','#f7b468','#9c4929'],['#fffefa','#fbe4b7','#b37748'],
+    ['#fff4d3','#ffe8ab','#b37445'],['#ffeed1','#f3ac52','#853c23'],
+    ['#9fffff','#149bf5','#102e8d'],['#f5ffff','#00ecff','#0047bc'],
+    ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc'],
+    ['#eefaff','#88c1ff','#003186'],['#c8edff','#3986ee','#052078'],['#fcfeff','#7cb7ff','#294293'],
+    ['#ffefff','#b676ff','#471d9d'],['#d7caff','#524d78','#13152e'],['#fff','#b3beda','#4a3283'],
+    ['#ffdbdd','#ff2557','#6b022d'],['#fffffc','#c1ccdf','#512140'],['#e1faff','#3084ff','#081369'],
+    ['#ffecff','#ff3562','#10288d']];
+ const wells=[null,['#351f26','#86503c','#ec9a52'],['#452836','#974c35','#ffd18a'],
+   ['#692f22','#c8763b','#fff5bc'],['#622d22','#da7839','#ffdc89'],
+   ['#603441','#bf5b32','#ffcc7c'],['#052653','#1068a2','#f8c575'],
+   ['#001e61','#0068c4','#52f5ff'],['#0b1165','#0535a6','#00ddfe'],
+   ['#210e52','#5429a7','#fa96ff'],['#061b58','#0765a7','#69faff'],
+   ['#0d284c','#3373b0','#d3efff'],['#031751','#1251ad','#95c9ff'],['#10184b','#314d88','#adc9ff'],
+   ['#190b44','#573099','#d1abff'],['#100f2a','#504277','#bdadfb'],['#141437','#60459c','#d5dfff'],
+   ['#2d061b','#921033','#ff9e7b'],['#170e2b','#86274d','#ffe3e5'],['#021148','#1b4cbe','#addbff'],
+   ['#0e133b','#5b205b','#9dbaff']];
+ const finishes=new Map();
+ // Reuse the badge's own trim. Cut a transparent opening for the avatar
+ // on a copy so neither the original badge nor its animation is modified.
+ function finish(n){
+  if(!finishes.has(n)){
+   const canvas=document.createElement('canvas');
+   canvas.width=canvas.height=256;
+   const c=canvas.getContext('2d');
+   c.drawImage(material(n),0,0,256,256);
+   c.globalCompositeOperation='destination-out';
+   c.fill(shape(n,opening(n)));
+   const [light,mid,dark]=rimColors[n],[night,body,shine]=wells[n];
+   finishes.set(n,{light,mid,dark,night,body,shine,rim:canvas.toDataURL()})
+  }
+  return finishes.get(n)
+ }
+ const opening=n=>n>=11?24:[0,24,23,21,21,21,22,22,24,24,25][n];
  function material(n){
   if(rims.has(n))return rims.get(n);
   const el=document.createElement('canvas');el.width=el.height=size;
@@ -48,17 +84,8 @@ const cupBadges=(()=>{
   };
   c.lineCap=c.lineJoin='round';
   const brown='#512836',navy='#052e65',ice='#ccfbff',outer=shape(n,5);
-  const colors=[null,
-    ['#ffdea3','#ba824a','#644227'],['#ffdd9b','#d88447','#602b28'],
-    ['#fff0c7','#f7b468','#9c4929'],['#fffefa','#fbe4b7','#b37748'],
-    ['#fff4d3','#ffe8ab','#b37445'],['#ffeed1','#f3ac52','#853c23'],
-    ['#9fffff','#149bf5','#102e8d'],['#f5ffff','#00ecff','#0047bc'],
-    ['#ffdaff','#69f5ff','#4927a4'],['#efffff','#86faff','#0074bc'],
-    ['#eefaff','#88c1ff','#003186'],['#c8edff','#3986ee','#052078'],['#fcfeff','#7cb7ff','#294293'],
-    ['#ffefff','#b676ff','#471d9d'],['#d7caff','#524d78','#13152e'],['#fff','#b3beda','#4a3283'],
-    ['#ffdbdd','#ff2557','#6b022d'],['#fffffc','#c1ccdf','#512140'],['#e1faff','#3084ff','#081369'],
-    ['#ffecff','#ff3562','#10288d']][n];
-  const [light,mid,dark]=colors;
+
+  const [light,mid,dark]=rimColors[n];
   const steel=diag('#ffb6fa','#fffbd9','#4cefff','#635aff','#fdaaff','#fff','#73cfff','#3846bd','#e09dff','#ffe8b7','#78f7ff');
   band(4,vertical(mid,dark),n<6?brown:navy,4);
   c.save();c.clip(outer);
@@ -146,18 +173,10 @@ const cupBadges=(()=>{
    c.strokeStyle='#e2ffff';c.lineWidth=5;c.stroke(outer)
   }
   c.restore();
-  const inset=n>=11?24:[0,24,23,21,21,21,22,22,24,24,25][n];
+  const inset=opening(n);
   band(inset-3,n<6?dark:navy,n===9?'#fff':light,2.1);
-  const backdrops=[null,['#351f26','#86503c','#ec9a52'],['#452836','#974c35','#ffd18a'],
-   ['#692f22','#c8763b','#fff5bc'],['#622d22','#da7839','#ffdc89'],
-   ['#603441','#bf5b32','#ffcc7c'],['#052653','#1068a2','#f8c575'],
-   ['#001e61','#0068c4','#52f5ff'],['#0b1165','#0535a6','#00ddfe'],
-   ['#210e52','#5429a7','#fa96ff'],['#061b58','#0765a7','#69faff'],
-   ['#0d284c','#3373b0','#d3efff'],['#031751','#1251ad','#95c9ff'],['#10184b','#314d88','#adc9ff'],
-   ['#190b44','#573099','#d1abff'],['#100f2a','#504277','#bdadfb'],['#141437','#60459c','#d5dfff'],
-   ['#2d061b','#921033','#ff9e7b'],['#170e2b','#86274d','#ffe3e5'],['#021148','#1b4cbe','#addbff'],
-   ['#0e133b','#5b205b','#9dbaff']][n];
-  const [top,deep,floor]=backdrops;
+
+  const [top,deep,floor]=wells[n];
   const well=shape(n,inset);
   c.save();c.clip(well);
   c.fillStyle=gradient(c.createRadialGradient(114,185,18,125,166,164),[floor,deep,top]);c.fillRect(0,0,256,256);
@@ -724,5 +743,5 @@ const cupBadges=(()=>{
   }
   return cache.get(level)
  }
- return {image,silhouette,draw,paint,duration,size}
+ return {image,silhouette,draw,paint,duration,size,finish}
 })();

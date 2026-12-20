@@ -56,7 +56,10 @@ export function customize(api,top,from,startTab='background'){
    if(photo)paint();
    else syncSave()
   },()=>customize(top,from,tab));
-  if(combined)editor.append(editor.querySelector('.pick-control'));
+  if(combined){
+   api.matchCup190(editor,progress.level);
+   editor.append(editor.querySelector('.pick-control'))
+  }
   // Keep the existing outfit on read, even if a legacy title now has an unlock condition.
   // A name or photo edit alone does not resubmit it.
   function unavailable(){
@@ -164,6 +167,7 @@ export function customize(api,top,from,startTab='background'){
   const rare=['Обычная','Редкая','Эпическая','Легендарная','Уникальная'];
   const grade=(item,field)=>field==='title'?['Обычный','Редкий','Эпический','Легендарный','Уникальный'][item.rarity]:rare[item.rarity];
   const access=(field,id)=>items[field][id]||{earned:true,rarity:0,hint:'Доступно всем'};
+  const cupCaption=combined?'Ур. '+progress.level+' · '+api.cupName(progress.level):'';
   function cosmetic(id,label){
    const item=access(tab,id),selected=id===draft[tab],rank=grade(item,tab);
    const mark=selected?outfitCheck:!item.earned?outfitLock:'';
@@ -171,6 +175,12 @@ export function customize(api,top,from,startTab='background'){
    const theme='<span class="scene-sample scene-'+id+'">'+(tab==='background'?scenery(id):'')+'</span>';
    const text=tab==='title'&&id!=='none'?lookTitle(id):'<strong>'+esc(label)+'</strong>';
    const art=tab==='background'?theme:tab==='frame'?'<span class="frame-sample">'+framed(avatar,id)+'</span>':'';
+   if(id==='level'){
+    const sample=tab==='frame'?art:art+api.levelCup(progress.level,progress.level,false);
+    return '<button class="surface style-item piece1100 auto-cup" data-choice="level" aria-pressed="'+selected+'" aria-haspopup="dialog">'+
+     sample+'<span class="piece-text">'+text+'<small>'+esc(cupCaption)+'</small></span>'+
+     (mark?'<span class="piece-mark">'+mark+'</span>':'')+'</button>'
+   }
    return '<button class="surface style-item piece1100 rarity-'+item.rarity+'" data-choice="'+id+'" aria-pressed="'+selected+
     '" aria-haspopup="dialog" aria-label="'+esc(label+' · '+rank+(selected?' · Выбрано':'')+(item.earned?'':' · Закрыто. '+item.hint))+'">'+art+
     '<span class="piece-text">'+text+'<small>'+rank+(tab==='title'&&!item.earned&&item.goal>1?' · '+item.current+' из '+item.goal:'')+'</small></span>'+
@@ -182,19 +192,41 @@ export function customize(api,top,from,startTab='background'){
    const dlg=api.detailSheet('try1100',label,button,'fitting1100');
    if(!dlg)return;
    const active=draft[field]===id;
+   const auto=id==='level',theme=field==='background';
+   const other=theme?'frame':'background';
+   const pair=auto&&view[other]!=='level';
+   const hint=auto?(theme?'Тема будет меняться':'Рамка будет меняться')+' вместе со стаканчиком при повышении уровня.':item.hint;
    const meter=item.goal>1?'<div class="goal1100"><progress max="'+item.goal+'" value="'+item.current+'" aria-label="Прогресс"></progress><b>'+
     item.current+' из '+item.goal+'</b></div>':'';
    dlg.querySelector('.fitting1100').innerHTML=
     '<section class="sample1100 scene-'+view.background+'">'+scenery(view.background)+
     '<div class="identity">'+framed(photoMarkup(name,identity.photo()),view.frame)+'<div class="grow"><strong dir="auto">'+esc(name)+'</strong>'+
     lookTitle(view.title)+'<small>Уровень '+progress.level+'</small></div>'+api.levelCup(progress.level,progress.level,false)+'</div></section>'+
-    '<div class="benefit1100 rarity-'+item.rarity+'"><b>'+grade(item,field)+'</b><span>'+
+    '<div class="benefit1100 rarity-'+item.rarity+(auto?' auto-info':'')+'"><b>'+(auto?esc(cupCaption):grade(item,field))+'</b><span>'+
     (!item.earned?outfitLock+'Закрыто':active?outfitCheck+'Выбрано':outfitCheck+'Доступно')+'</span></div>'+
-    '<p>'+esc(item.hint)+'</p>'+meter+
-    (item.earned&&!active?'<button class="primary" data-wear>Выбрать</button>':'<button class="ghost" data-dismiss>К оформлению</button>');
+    '<p>'+esc(hint)+'</p>'+meter+
+    (pair?'<label class="pair-cup"><input type="checkbox">Подобрать и '+(theme?'рамку':'тему')+'</label>':'')+
+    (item.earned&&!active||pair?'<button class="primary" data-wear>Выбрать</button>':'<button class="ghost" data-dismiss>К оформлению</button>');
    const art=dlg.querySelector('.sample1100');
+   api.matchCup190(dlg,progress.level);
    if(view.background==='space')api.parallax1100(art,art.querySelector('.art1100'));
    const accept=dlg.querySelector('[data-wear]');
+   if(pair){
+    const both=dlg.querySelector('.pair-cup input');
+    accept.disabled=active;
+    both.onchange=()=>{
+     view[other]=both.checked?'level':draft[other];
+     accept.disabled=active&&!both.checked;
+     if(theme){
+      art.querySelector('.look-frame,.avatar').outerHTML=framed(photoMarkup(name,identity.photo()),view.frame);
+      loadImages(art)
+     }else{
+      art.className='sample1100 scene-'+view.background;
+      art.firstElementChild.outerHTML=scenery(view.background);
+      api.parallax1100(art,art.querySelector('.scene-space>.art1100'))
+     }
+    }
+   }
    const close=dlg.onclose;
    let apply=false;
    if(accept)accept.onclick=()=>{

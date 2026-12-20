@@ -190,3 +190,12 @@ assert.equal((await fit({title:'monster'})).style.title,'monster');
 for(const patch of [{title:'taster'},{title:'explorer'},{frame:'blaze'},{frame:'facets'},{frame:'arc'},{frame:'chrome'},{background:'ice'},{background:'neon'},{background:'deep'}])
  assert.equal((await fit(patch)).error,'locked');
 console.log('PASS appearance rules, account owner, title milestones and archived Monster receipt');
+// The server accepts an automatic preference only. No level or custom palette
+// is taken from the client, even if a friend will read the resulting outfit.
+const matched={...reset,background:'level',frame:'level'};
+assert.deepEqual((await fit(matched)).style,matched);
+assert.deepEqual((await send(alice,'bob')).style,matched);
+for(const patch of [{frame:'level-20'},{background:'level-17'},{title:'level'},{level:20}])
+ assert.equal((await fit(patch)).error,'invalid');
+assert.equal((await fit({...matched,title:'champion'})).error,'locked');
+console.log('PASS cup-linked background and frame without a client-selected level');
