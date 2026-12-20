@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" stroke-linecap="round" stroke-linejoin="round">
+<title>Серебряное сияние</title>
+<defs>
+<linearGradient id="gold" x2="0.8" y2="0.8">
+<stop offset="0%" stop-color="#643715"/>
+<stop offset="20%" stop-color="#e59434"/>
+<stop offset="40%" stop-color="#fff5c3"/>
+<stop offset="60%" stop-color="#f9b960"/>
+<stop offset="80%" stop-color="#974314"/>
+<stop offset="100%" stop-color="#ffe287"/>
+</linearGradient>
+<linearGradient id="silver" x2="0.7" y2="0.67">
+<stop offset="0%" stop-color="#445479"/>
+<stop offset="16.7%" stop-color="#f1ffff"/>
+<stop offset="33.3%" stop-color="#90a5d6"/>
+<stop offset="50%" stop-color="#253356"/>
+<stop offset="66.7%" stop-color="#a6bee6"/>
+<stop offset="83.3%" stop-color="#fefeff"/>
+<stop offset="100%" stop-color="#5668aa"/>
+</linearGradient>
+<radialGradient id="glare" cx=".5" cy=".5" r=".5">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".8"/>
+<stop offset="50%" stop-color="#ffffff" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<g id="star">
+<ellipse cx="0" cy="0" rx="28" ry="28" fill="url(#glare)"/>
+<path d="M0-19Q1-1 14 0Q1 1 0 19Q-1 1-14 0Q-1-1 0-19" fill="#fff"/>
+</g>
+<g id="speck">
+<ellipse cx="0" cy="0" rx="1.9" ry="1.9" fill="#fff"/>
+</g>
+<radialGradient id="bubble" cx=".52" cy=".48" r=".53">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".17"/>
+<stop offset="20%" stop-color="#213167" stop-opacity=".12"/>
+<stop offset="40%" stop-color="#ffffff" stop-opacity=".07"/>
+<stop offset="60%" stop-color="#ffffff" stop-opacity=".26"/>
+<stop offset="80%" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#173373" stop-opacity=".08"/>
+</radialGradient>
+<g id="fizz">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#bubble)"/>
+<path d="M-8 -4Q-7-8-3-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M3 9Q7 7 8 4" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.65"/>
+</g>
+<radialGradient id="sky" cx=".51" cy=".35" r=".62">
+<stop offset="0%" stop-color="#866bcc"/>
+<stop offset="50%" stop-color="#211d4d"/>
+<stop offset="100%" stop-color="#0a0c1a"/>
+</radialGradient>
+<linearGradient id="silk" x2="0.1" y2="0.85">
+<stop offset="0%" stop-color="#1e1e42"/>
+<stop offset="11.1%" stop-color="#8e96b8"/>
+<stop offset="22.2%" stop-color="#f9fcff"/>
+<stop offset="33.3%" stop-color="#69559c"/>
+<stop offset="44.4%" stop-color="#24264e"/>
+<stop offset="55.6%" stop-color="#7481b5"/>
+<stop offset="66.7%" stop-color="#e5f6ff"/>
+<stop offset="77.8%" stop-color="#fff"/>
+<stop offset="88.9%" stop-color="#95a6cc"/>
+<stop offset="100%" stop-color="#34275f"/>
+</linearGradient>
+<radialGradient id="orb" cx=".36" cy=".16" r=".9">
+<stop offset="0%" stop-color="#fff"/>
+<stop offset="16.7%" stop-color="#e3d8ff"/>
+<stop offset="33.3%" stop-color="#615f89"/>
+<stop offset="50%" stop-color="#332653"/>
+<stop offset="66.7%" stop-color="#07071e"/>
+<stop offset="83.3%" stop-color="#9896cc"/>
+<stop offset="100%" stop-color="#f9faff"/>
+</radialGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V440H0Z"/>
+<use href="#star" transform="translate(534 125) rotate(0) scale(0.7)" opacity="0.6"/>
+<use href="#speck" transform="translate(654 81) rotate(0) scale(0.3)" opacity="0.5"/>
+<use href="#speck" transform="translate(112 185) rotate(0) scale(0.8)" opacity="0.8"/>
+<use href="#speck" transform="translate(85 73) rotate(0) scale(0.4)" opacity="0.4"/>
+<use href="#speck" transform="translate(378 42) rotate(0) scale(1)" opacity="0.4"/>
+<use href="#speck" transform="translate(598 162) rotate(0) scale(0.9)" opacity="0.5"/>
+<use href="#speck" transform="translate(375 230) rotate(0) scale(0.4)" opacity="0.3"/>
+<use href="#speck" transform="translate(44 249) rotate(0) scale(1.1)" opacity="0.8"/>
+<use href="#speck" transform="translate(207 122) rotate(0) scale(0.7)" opacity="0.6"/>
+<use href="#star" transform="translate(381 47) rotate(0) scale(0.6)" opacity="0.4"/>
+<use href="#speck" transform="translate(319 178) rotate(0) scale(1.3)" opacity="0.7"/>
+<use href="#speck" transform="translate(641 46) rotate(0) scale(0.4)" opacity="0.7"/>
+<use href="#speck" transform="translate(418 86) rotate(0) scale(1.1)" opacity="0.6"/>
+<use href="#speck" transform="translate(628 42) rotate(0) scale(0.7)" opacity="0.4"/>
+<use href="#speck" transform="translate(427 66) rotate(0) scale(0.6)" opacity="0.3"/>
+<use href="#speck" transform="translate(313 285) rotate(0) scale(1.2)" opacity="0.9"/>
+<use href="#speck" transform="translate(303 28) rotate(0) scale(1.1)" opacity="0.4"/>
+<use href="#speck" transform="translate(472 181) rotate(0) scale(1.1)" opacity="0.5"/>
+<use href="#star" transform="translate(298 209) rotate(0) scale(0.4)" opacity="0.4"/>
+<use href="#speck" transform="translate(588 167) rotate(0) scale(0.5)" opacity="0.9"/>
+<use href="#speck" transform="translate(78 224) rotate(0) scale(0.3)" opacity="0.5"/>
+<use href="#speck" transform="translate(379 37) rotate(0) scale(0.8)" opacity="0.9"/>
+<use href="#speck" transform="translate(674 164) rotate(0) scale(0.8)" opacity="0.6"/>
+<use href="#speck" transform="translate(187 150) rotate(0) scale(1.2)" opacity="0.8"/>
+<use href="#speck" transform="translate(532 97) rotate(0) scale(0.5)" opacity="0.7"/>
+<use href="#speck" transform="translate(216 208) rotate(0) scale(0.9)" opacity="0.7"/>
+<use href="#speck" transform="translate(724 221) rotate(0) scale(0.6)" opacity="0.7"/>
+<use href="#star" transform="translate(231 82) rotate(0) scale(0.4)" opacity="0.8"/>
+<use href="#speck" transform="translate(310 265) rotate(0) scale(0.5)" opacity="0.8"/>
+<use href="#speck" transform="translate(486 165) rotate(0) scale(0.7)" opacity="0.5"/>
+<use href="#speck" transform="translate(66 91) rotate(0) scale(0.9)" opacity="0.7"/>
+<use href="#speck" transform="translate(720 129) rotate(0) scale(1.3)" opacity="0.6"/>
+<use href="#speck" transform="translate(316 112) rotate(0) scale(1.1)" opacity="0.6"/>
+<use href="#speck" transform="translate(400 17) rotate(0) scale(0.7)" opacity="0.4"/>
+<use href="#speck" transform="translate(10 111) rotate(0) scale(0.8)" opacity="0.3"/>
+<use href="#speck" transform="translate(189 17) rotate(0) scale(0.4)" opacity="0.9"/>
+<use href="#star" transform="translate(199 110) rotate(0) scale(0.9)" opacity="0.4"/>
+<use href="#speck" transform="translate(700 43) rotate(0) scale(0.8)" opacity="0.7"/>
+<use href="#speck" transform="translate(41 210) rotate(0) scale(0.7)" opacity="0.8"/>
+<use href="#speck" transform="translate(111 248) rotate(0) scale(0.5)" opacity="0.9"/>
+<use href="#speck" transform="translate(380 231) rotate(0) scale(0.9)" opacity="0.5"/>
+<use href="#speck" transform="translate(140 217) rotate(0) scale(0.9)" opacity="0.4"/>
+<use href="#speck" transform="translate(640 284) rotate(0) scale(0.9)" opacity="0.7"/>
+<use href="#speck" transform="translate(594 219) rotate(0) scale(0.9)" opacity="0.6"/>
+<use href="#speck" transform="translate(127 32) rotate(0) scale(0.8)" opacity="0.6"/>
+<use href="#star" transform="translate(689 294) rotate(0) scale(0.6)" opacity="0.3"/>
+<use href="#speck" transform="translate(564 274) rotate(0) scale(0.5)" opacity="0.5"/>
+<use href="#speck" transform="translate(33 276) rotate(0) scale(1.2)" opacity="0.8"/>
+<use href="#speck" transform="translate(370 142) rotate(0) scale(0.5)" opacity="0.7"/>
+<use href="#speck" transform="translate(50 181) rotate(0) scale(1.2)" opacity="0.3"/>
+<use href="#speck" transform="translate(457 260) rotate(0) scale(0.5)" opacity="0.4"/>
+<use href="#speck" transform="translate(306 118) rotate(0) scale(0.4)" opacity="0.5"/>
+<use href="#speck" transform="translate(192 114) rotate(0) scale(1.3)" opacity="0.9"/>
+<g transform="translate(0 -66) rotate(0) scale(1)" opacity="0.42">
+<path d="M-47 274Q96 33 314 128T847 42L873 97Q567 364 321 210T-33 373Z" fill="url(#silk)" stroke="#aaa0cf" stroke-width="2"/>
+</g>
+<g transform="translate(800 0) rotate(0) scale(1)">
+<g transform="scale(-1 1)">
+<path d="M-47 274Q96 33 314 128T847 42L873 97Q567 364 321 210T-33 373Z" fill="url(#silver)" stroke="#fff" stroke-width="2"/>
+</g>
+</g>
+<path d="M-47 274Q96 33 314 128T847 42L873 97Q567 364 321 210T-33 373Z" fill="url(#silk)" stroke="#e6edff" stroke-width="2"/>
+<path d="M-47 275Q96 35 314 133T847 45" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 281Q96 40 314 139T847 51" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 287Q96 45 314 145T847 57" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 293Q96 50 314 151T847 63" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 299Q96 55 314 157T847 69" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 305Q96 60 314 163T847 75" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 311Q96 65 314 169T847 81" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 317Q96 70 314 175T847 87" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<path d="M-47 323Q96 75 314 181T847 93" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+<ellipse cx="405" cy="119" rx="80" ry="80" fill="url(#orb)" stroke="#fff" stroke-width="1.3"/>
+<ellipse cx="313" cy="61" rx="24" ry="24" fill="url(#orb)"/>
+<g transform="translate(405 119) rotate(-27) scale(1)">
+<ellipse cx="0" cy="0" rx="155" ry="37" fill="none" stroke="url(#silver)" stroke-width="11"/>
+<ellipse cx="0" cy="0" rx="156" ry="42" fill="none" stroke="#fff" stroke-width="1.6"/>
+</g>
+<path d="M333 151Q302 57 405 39Q459 36 469 73Q390 94 333 151" fill="url(#glare)"/>
+<use href="#star" transform="translate(355 60) rotate(0) scale(1.25)" opacity="1"/>
+<use href="#star" transform="translate(269 206) rotate(0) scale(1)" opacity="1"/>
+<use href="#star" transform="translate(608 146) rotate(0) scale(0.74)" opacity="1"/>
+</svg>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><title>UDTL · Оформление по уровням</title>
+<link rel="stylesheet" href="/workshop/individual.css?v=1.10.0-story">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;color:#f2f8ff;background:linear-gradient(170deg,#152641,#091522 60%);font-family:system-ui,-apple-system,sans-serif}
+main{width:min(100%,520px);margin:auto;padding:clamp(14px,4vw,25px) 16px max(16px,env(safe-area-inset-bottom))}
+header,.row,.name{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(19px,5.4vw,24px);margin:0;letter-spacing:-.7px;line-height:1.13}
+a{display:flex;align-items:center;justify-content:center;min-height:44px;color:#a6e2ff;font-weight:650;font-size:15px;text-decoration:none}
+button{color:inherit;background:transparent;border:none;min-height:44px;padding:0;cursor:pointer;touch-action:manipulation;font:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#shell{position:relative;isolation:isolate;border-radius:22px;overflow:hidden;margin:12px 0;background:var(--night-art);height:clamp(219px,min(75vw,36svh),344px);border:1px solid #dbedff2e}
+#p19-wall,.p19-sky{position:absolute;inset:0;pointer-events:none}
+#p19-wall{background:var(--night-art)}
+#p19-wall .p19-sky:after{content:"";position:absolute;inset:0}
+#shell #p19-wall.scene-level .p19-sky:has(.art1100){mask-image:linear-gradient(black 32%,transparent 84%)}
+.p19-card{position:absolute;inset:auto 0 0;padding:16px}
+#shell .p19-face .frame-level{display:grid;position:relative;margin:7px;flex:none}
+.p19-face{display:grid;place-items:center}
+.avatar{width:clamp(51px,16vw,80px);height:auto;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,6.6vw,32px);font-weight:770}
+.row{gap:clamp(9px,3vw,16px)}
+.row strong{display:block;font-size:clamp(21px,5.3vw,26px);letter-spacing:-.3px}
+.row small{display:block;color:var(--cup-light);font-size:14px;font-weight:560}
+#badge{width:clamp(59px,17vw,92px);height:auto;aspect-ratio:1;margin-left:auto}
+.name{margin:16px 0}
+.name button{width:44px;flex:none;border-radius:50%;background:#c9e6ff10;color:#a1dbff;display:grid;place-items:center}
+.name button[disabled]{opacity:.3}
+.name svg{width:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-size:clamp(18px,4.7vw,22px);font-weight:670;letter-spacing:-.5px;text-align:center;margin:0;text-wrap:balance}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.9vw,10px)}
+nav img{display:block;width:100%;height:auto;aspect-ratio:1;margin:0 auto 2px}
+nav button{padding:5px 5px 3px;border-radius:14px;font-size:13px;font-weight:650;color:#bdcfe1}
+nav button[aria-pressed=true]{color:white;background:#295580;box-shadow:inset 0 0 0 1.5px #96e5ff}
+@media(hover:hover){nav button:hover,.name button:enabled:hover{background:#324d6b}}
+@media(prefers-reduced-motion:no-preference){button:active{transform:scale(.97)}.row small{transition:color 1.1s ease-in-out}}
+@media(max-height:700px){main{padding-top:4px}#shell{margin-top:5px}.name{margin:10px 0}nav img{width:min(45px,100%)}}
+</style></head>
+<body><main>
+<header><h1>В тон стаканчику</h1><a href="/?demo=cup&amp;layout=profile&amp;as=participant#profile">В профиль</a></header>
+<section id="shell" class="scene-level" aria-label="Пример оформления">
+ <div id="p19-wall" class="scene-level" aria-hidden="true"><div class="p19-sky"></div></div>
+ <div class="p19-card row">
+  <div class="p19-face"><div class="look-frame frame-level"><span class="avatar">М</span><span class="rim-light" aria-hidden="true"></span></div></div>
+  <div><strong>Мира</strong><small></small></div><img id="badge" alt="">
+ </div>
+</section>
+<div class="name">
+<button id="back" aria-label="Предыдущий уровень"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<h2 aria-live="polite"></h2>
+<button id="next" aria-label="Следующий уровень"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<nav aria-label="Стаканчики по уровням"></nav>
+</main>
+<script src="/cup-levels.js"></script><script src="/workshop/badges.js?v=1.10.0-story"></script>
+<script type="module">
+import {changeLook} from '/workshop/profile-flow.mjs?v=1.10.0-story';
+const root=document.querySelector('#shell'),options=document.querySelector('nav'),prev=document.querySelector('#back'),forward=document.querySelector('#next');
+const scene=document.querySelector('#p19-wall'),frame=document.querySelector('.frame-level'),cup=document.querySelector('#badge');
+let current;
+function draw(n,motion=true){
+ if(n<1||n>cupLevels.max||current===n)return;
+ const item=cupLevels.info(n);
+ changeLook({scene,frame,cup,level:n},()=>{
+  cupBadges.setFinish(root,n);
+  scene.querySelector('.p19-sky').innerHTML='<span class="art1100"><i></i><i></i><i></i></span>';
+  root.querySelector('small').textContent='Уровень '+n;
+  cup.src=cupBadges.image(n);
+ },!!current&&motion);
+ current=n;
+ document.querySelector('h2').textContent=item.step[0];
+ Array.from(options.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n-1)));
+ prev.disabled=n===1;forward.disabled=n===cupLevels.max;
+}
+for(let n=1;n<=cupLevels.max;n++){
+ const b=document.createElement('button');
+ b.setAttribute('aria-label','Уровень '+n+' · '+cupLevels.info(n).step[0]);
+ b.innerHTML='<img alt="" src="'+cupBadges.image(n)+'">'+n;
+ b.onclick=e=>draw(n,e.detail>0);
+ options.append(b)
+}
+prev.onclick=e=>draw(current-1,e.detail>0);
+forward.onclick=e=>draw(current+1,e.detail>0);
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight')draw(current+1,false);
+ if(e.key==='ArrowLeft')draw(current-1,false);
+});
+const first=Number(new URLSearchParams(location.search).get("level"));
+draw(Number.isInteger(first)&&first>=1&&first<=cupLevels.max?first:1)
+// This gallery is staging-only. The app still fetches only the current illustration.
+for(let n=1;n<=cupLevels.max;n++){
+ const img=new Image();
+ img.fetchPriority='low';
+ img.src='/workshop/themes/'+(n===10?'pour':'cups/'+n)+'.svg'
+}
+</script></body></html>

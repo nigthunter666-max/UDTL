@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" stroke-linecap="round" stroke-linejoin="round">
+<title>Сапфировый витраж</title>
+<defs>
+<linearGradient id="gold" x2="0.8" y2="0.8">
+<stop offset="0%" stop-color="#643715"/>
+<stop offset="20%" stop-color="#e59434"/>
+<stop offset="40%" stop-color="#fff5c3"/>
+<stop offset="60%" stop-color="#f9b960"/>
+<stop offset="80%" stop-color="#974314"/>
+<stop offset="100%" stop-color="#ffe287"/>
+</linearGradient>
+<linearGradient id="silver" x2="0.7" y2="0.67">
+<stop offset="0%" stop-color="#445479"/>
+<stop offset="16.7%" stop-color="#f1ffff"/>
+<stop offset="33.3%" stop-color="#90a5d6"/>
+<stop offset="50%" stop-color="#253356"/>
+<stop offset="66.7%" stop-color="#a6bee6"/>
+<stop offset="83.3%" stop-color="#fefeff"/>
+<stop offset="100%" stop-color="#5668aa"/>
+</linearGradient>
+<radialGradient id="glare" cx=".5" cy=".5" r=".5">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".8"/>
+<stop offset="50%" stop-color="#ffffff" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<g id="star">
+<ellipse cx="0" cy="0" rx="28" ry="28" fill="url(#glare)"/>
+<path d="M0-19Q1-1 14 0Q1 1 0 19Q-1 1-14 0Q-1-1 0-19" fill="#fff"/>
+</g>
+<g id="speck">
+<ellipse cx="0" cy="0" rx="1.9" ry="1.9" fill="#fff"/>
+</g>
+<radialGradient id="bubble" cx=".52" cy=".48" r=".53">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".17"/>
+<stop offset="20%" stop-color="#213167" stop-opacity=".12"/>
+<stop offset="40%" stop-color="#ffffff" stop-opacity=".07"/>
+<stop offset="60%" stop-color="#ffffff" stop-opacity=".26"/>
+<stop offset="80%" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#173373" stop-opacity=".08"/>
+</radialGradient>
+<g id="fizz">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#bubble)"/>
+<path d="M-8 -4Q-7-8-3-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M3 9Q7 7 8 4" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.65"/>
+</g>
+<radialGradient id="sky" cx=".51" cy=".35" r=".62">
+<stop offset="0%" stop-color="#1a92f5"/>
+<stop offset="50%" stop-color="#0926a0"/>
+<stop offset="100%" stop-color="#010b37"/>
+</radialGradient>
+<g id="glassPetal">
+<path d="M0-225L-49-183-34-125 0-68 34-125 49-183Z" fill="url(#blue)" stroke="#04092b" stroke-width="6"/>
+<path d="M0-225L-49-183 0-166 49-183Z" fill="#75edff" stroke="#030e3c" stroke-width="4"/>
+<path d="M0-202L-32-140 0-95 32-140Z" fill="url(#water)" stroke="#061641" stroke-width="5"/>
+<path d="M0-172L-14-142 0-121 15-142Z" fill="#fff" stroke="#031d56" stroke-width="4"/>
+<path d="M0-68L-22-99Q-29-56 0-26Q29-56 22-99Z" fill="url(#blue)" stroke="#01112a" stroke-width="4"/>
+<path d="M0-225V-205M0-98V-39" fill="none" stroke="#061641" stroke-width="3"/>
+</g>
+<linearGradient id="blue" x2="0" y2="1">
+<stop offset="0%" stop-color="#121190"/>
+<stop offset="25%" stop-color="#1659ff"/>
+<stop offset="50%" stop-color="#0dceff"/>
+<stop offset="75%" stop-color="#015dd3"/>
+<stop offset="100%" stop-color="#0c0a88"/>
+</linearGradient>
+<linearGradient id="water" x2="0" y2="1">
+<stop offset="0%" stop-color="#dbfcff"/>
+<stop offset="33.3%" stop-color="#17afff"/>
+<stop offset="66.7%" stop-color="#084cc9"/>
+<stop offset="100%" stop-color="#00cde6"/>
+</linearGradient>
+<g id="pane">
+<path d="M0 216L0 60Q1 13 54-22Q107 13 108 60V216Z" fill="url(#blue)" stroke="#061746" stroke-width="10"/>
+<path d="M54 12L17 111 54 192 91 111Z" fill="url(#water)" stroke="#041130" stroke-width="7"/>
+<path d="M0 61L108 169M108 61L0 169M54 15V202" fill="none" stroke="#06113c" stroke-width="5"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V440H0Z"/>
+<use href="#pane" transform="translate(-45 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(66 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(177 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(288 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(399 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(510 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(621 49) rotate(0) scale(1)" opacity="0.62"/>
+<use href="#pane" transform="translate(732 49) rotate(0) scale(1)" opacity="0.62"/>
+<g transform="translate(407 155) rotate(0) scale(0.87)">
+<ellipse cx="0" cy="0" rx="241" ry="241" fill="#070d3a" stroke="#357dff" stroke-width="7"/>
+<ellipse cx="0" cy="0" rx="229" ry="229" fill="url(#blue)" stroke="#00103d" stroke-width="11"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(0) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(25.7) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(51.4) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(77.1) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(102.9) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(128.6) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(154.3) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(180) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(205.7) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(231.4) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(257.1) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(282.9) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(308.6) scale(1)" opacity="1"/>
+<use href="#glassPetal" transform="translate(0 0) rotate(334.3) scale(1)" opacity="1"/>
+<ellipse cx="0" cy="0" rx="42" ry="42" fill="#0eb8ff" stroke="#001438" stroke-width="7"/>
+<path d="M0-118L21-30 85 0 21 29 0 118 -21 29 -85 0 -21 -30Z" fill="#e3ffff" stroke="#113196" stroke-width="5"/>
+</g>
+<use href="#star" transform="translate(311 186) rotate(0) scale(0.6)" opacity="0.4"/>
+<use href="#speck" transform="translate(215 140) rotate(0) scale(0.3)" opacity="0.8"/>
+<use href="#speck" transform="translate(381 187) rotate(0) scale(0.9)" opacity="0.6"/>
+<use href="#speck" transform="translate(332 232) rotate(0) scale(0.4)" opacity="0.4"/>
+<use href="#speck" transform="translate(493 63) rotate(0) scale(0.3)" opacity="0.7"/>
+<use href="#speck" transform="translate(794 168) rotate(0) scale(0.3)" opacity="0.7"/>
+<use href="#speck" transform="translate(224 71) rotate(0) scale(0.6)" opacity="0.9"/>
+<use href="#speck" transform="translate(624 26) rotate(0) scale(1)" opacity="0.3"/>
+<use href="#speck" transform="translate(762 204) rotate(0) scale(0.7)" opacity="0.4"/>
+<use href="#star" transform="translate(207 274) rotate(0) scale(0.5)" opacity="0.8"/>
+<use href="#speck" transform="translate(257 90) rotate(0) scale(0.6)" opacity="0.7"/>
+<use href="#speck" transform="translate(421 40) rotate(0) scale(1.1)" opacity="0.6"/>
+<use href="#speck" transform="translate(305 243) rotate(0) scale(1)" opacity="0.7"/>
+<use href="#speck" transform="translate(239 80) rotate(0) scale(0.7)" opacity="0.5"/>
+<use href="#speck" transform="translate(603 182) rotate(0) scale(1.2)" opacity="0.4"/>
+<use href="#speck" transform="translate(714 106) rotate(0) scale(0.9)" opacity="0.9"/>
+<use href="#speck" transform="translate(785 131) rotate(0) scale(0.8)" opacity="0.8"/>
+<use href="#speck" transform="translate(307 248) rotate(0) scale(1.1)" opacity="0.8"/>
+<use href="#star" transform="translate(717 158) rotate(0) scale(0.8)" opacity="0.4"/>
+<use href="#speck" transform="translate(551 233) rotate(0) scale(1.2)" opacity="0.4"/>
+<use href="#speck" transform="translate(55 87) rotate(0) scale(0.6)" opacity="0.8"/>
+<use href="#speck" transform="translate(686 187) rotate(0) scale(0.7)" opacity="0.7"/>
+<use href="#speck" transform="translate(228 211) rotate(0) scale(0.3)" opacity="0.6"/>
+<use href="#speck" transform="translate(256 269) rotate(0) scale(0.8)" opacity="0.5"/>
+<use href="#speck" transform="translate(128 262) rotate(0) scale(1.1)" opacity="0.6"/>
+<use href="#speck" transform="translate(178 244) rotate(0) scale(1)" opacity="0.9"/>
+<use href="#speck" transform="translate(572 17) rotate(0) scale(0.5)" opacity="0.7"/>
+<use href="#star" transform="translate(685 133) rotate(0) scale(0.4)" opacity="0.6"/>
+<use href="#speck" transform="translate(94 128) rotate(0) scale(1.2)" opacity="0.9"/>
+<use href="#speck" transform="translate(121 246) rotate(0) scale(0.3)" opacity="0.7"/>
+<use href="#speck" transform="translate(292 92) rotate(0) scale(0.5)" opacity="0.8"/>
+<use href="#speck" transform="translate(110 40) rotate(0) scale(1.1)" opacity="0.6"/>
+<use href="#speck" transform="translate(136 106) rotate(0) scale(0.3)" opacity="0.7"/>
+<use href="#star" transform="translate(408 154) rotate(0) scale(1.7)" opacity="1"/>
+<use href="#star" transform="translate(249 215) rotate(0) scale(0.88)" opacity="1"/>
+</svg>

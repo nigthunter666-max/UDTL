@@ -28,6 +28,10 @@ globalThis.fetch=async (url,options)=>{
  if(path==='/rest/v1/rpc/udtl_compass100'&&ids[who])return reply({serial:who==='alice'?12:19});
  if(path==='/rest/v1/rpc/udtl_play99'&&ids[who])return reply(proof);
  if(path==='/rest/v1/rpc/udtl_records98'&&ids[who])return reply(records);
+ if(path==='/rest/v1/rpc/udtl_hub94'&&who==='server'){
+  const {actor,action}=await req.json();
+  assert.equal(action,'role');return reply({owner:actor==='alice'})
+ }
  if(path==='/rest/v1/rpc/udtl_tiers21'&&ids[who])return reply({entries20});
  if(path==='/rest/v1/rpc/udtl_collector110'&&ids[who])return reply({owned:issued.get(who)||[]});
  if(path==='/rest/v1/rpc/udtl_issue110'&&who==='server'){
@@ -58,7 +62,7 @@ const send=async(body,actor='alice',site=origin)=>{
  const req=new Request('https://mock.test/functions/v1/profile-style',{method:'POST',headers:{origin:site,authorization:'Bearer '+actor,'content-type':'application/json'},body:JSON.stringify(body)});
  const result=await serve(req);return await result.json()
 };
-const style={background:'grove',frame:'amber',title:'taster',badges:['compass','cup','chat']};
+const style={background:'grove',frame:'amber',title:'none',badges:['compass','cup','chat']};
 const save={op:'save',style},read={op:'get'},alice={...read,target:ids.alice};
 assert.deepEqual(await send(read),{style:null});
 assert.equal((await send(save,'missing')).error,'auth');
@@ -86,7 +90,7 @@ assert.deepEqual((await send({op:'save',style:chosen})).style,chosen);
 assert.equal((await send({op:'save',style:{...chosen,pick:{...pick,month:'2000-01'}}})).error,'locked');
 assert.equal((await send({op:'save',style:{...chosen,pick:{...pick,image:'<b>'}}})).error,'invalid');
 entries20.pop();media.clear();
-const custom={background:'space',frame:'crown',title:'legend',badges:[]};
+const custom={background:'space',frame:'crown',title:'none',badges:[]};
 const ratings=entries20;
 entries20=[];
 assert.deepEqual(await send({op:'save',style:custom}),{style:custom});
@@ -113,7 +117,7 @@ assert.deepEqual(await send(read,'alice'),{style:null});
 assert.equal((await send(alice,'bob')).error,'forbidden');
 assert.ok(validStyle(reset)&&canWear(reset,[],{}));
 assert.equal(canWear(style,['Адреналин','Adrenaline Rush'].map(name=>({...base,name,cat:'Энергетики'})),{}),false);
-console.log('PASS profile styles, unrestricted cosmetics, earned medals, duplicate merges, own writes, confirmed friends, isolation and offline failure');
+console.log('PASS classic profile styles, earned medals, duplicate merges, own writes, confirmed friends, isolation and offline failure');
 assert.equal(canWear({badges:['compass']},[
  {...base,cat:'Саке',name:'Классический'},{...base,cat:'Саке',name:'[UDTL1:S] Соджа'}
 ],{}),true);
@@ -157,3 +161,41 @@ entries20=[line[0],{...line[2],name:'Burn Blue'}];
 assert.deepEqual((await pin('brand:Burn')).style.badges,['brand:Burn']);
 assert.equal((await pin('brand:Monster Energy')).error,'locked');
 console.log('PASS collector verification, untrusted claims ignored, permanent award after catalogue growth');
+
+// Both accounts have a numbered founding medal. Only one owns the app.
+const fit=(patch,who='alice')=>send({op:'save',style:{...reset,...patch}},who);
+const shelf=()=>send({op:'wardrobe'});
+assert.equal((await send({op:'wardrobe',target:ids.bob})).error,'invalid');
+for(const patch of [{title:'founder'},{frame:'royal'}]){
+ assert.equal((await fit(patch,'bob')).error,'locked');
+ assert.deepEqual((await fit(patch)).style,{...reset,...patch})
+}
+assert.equal((await send({op:'save',style:{...reset,title:'founder'},owner:true,serial:1},'bob')).error,'locked');
+records={weeks:0,photos:9,bestRun:29};
+entries20=Array.from({length:500},(_,i)=>({...base,image:'photo'+i,name:'Сорт '+i,author:i===499?'other':'self',body:i<24?'Обзор':'  '}));
+entries20.push({...entries20[0],image:'dupe'});
+const below=(await shelf()).items;
+assert.equal(below.title.legend.current,499);assert.equal(below.title.critic.current,24);
+for(const title of ['legend','champion','resolute','critic','photographer','monster'])assert.equal((await fit({title})).error,'locked');
+for(const patch of [{frame:'venom'},{frame:'laurel'},{background:'marble'}])assert.equal((await fit(patch)).error,'locked');
+entries20[499].author='self';entries20[100].body='Отзыв';records={weeks:1,photos:10,bestRun:30};
+for(const title of ['taster','explorer','legend','champion','resolute','critic','photographer']){
+ assert.equal((await fit({title})).style.title,title)
+}
+entries20=series[2].map(([name],i)=>({...base,cat:'Энергетики',name,image:'item'+i}));
+assert((await shelf()).items.title.monster.earned);
+assert.equal((await fit({title:'monster',frame:'venom'})).style.title,'monster');
+await send({op:'collect'});entries20=[];records={};
+assert.equal((await fit({title:'monster'})).style.title,'monster');
+for(const patch of [{title:'taster'},{title:'explorer'},{frame:'blaze'},{frame:'facets'},{frame:'arc'},{frame:'chrome'},{background:'ice'},{background:'neon'},{background:'deep'}])
+ assert.equal((await fit(patch)).error,'locked');
+console.log('PASS appearance rules, account owner, title milestones and archived Monster receipt');
+// The server accepts an automatic preference only. No level or custom palette
+// is taken from the client, even if a friend will read the resulting outfit.
+const matched={...reset,background:'level',frame:'level'};
+assert.deepEqual((await fit(matched)).style,matched);
+assert.deepEqual((await send(alice,'bob')).style,matched);
+for(const patch of [{frame:'level-20'},{background:'level-17'},{title:'level'},{level:20}])
+ assert.equal((await fit(patch)).error,'invalid');
+assert.equal((await fit({...matched,title:'champion'})).error,'locked');
+console.log('PASS cup-linked background and frame without a client-selected level');
