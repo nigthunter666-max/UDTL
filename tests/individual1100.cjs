@@ -41,6 +41,12 @@ const {createStage}=require('../tools/staging.cjs');
    // The document may have reached networkidle before a later in-app save.
    // Let WebKit finish those local responses before replacing the document.
    if(sequence){
+    // Saving a look mounts a fresh profile and starts a new event feed.
+    // Playwright's earlier networkidle event doesn't cover that request.
+    await p.waitForFunction(()=>{
+     const count=document.querySelector('#photo-notices b');
+     return !count||/^\d+$/.test(count.textContent)
+    });
     await p.waitForLoadState('networkidle');
     for(const request of pending){
      const response=await request.response();
