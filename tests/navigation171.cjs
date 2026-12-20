@@ -60,13 +60,13 @@ async function run(){
   await fits();await click('#daily-back');
   await click('[data-pane=overview]');await click('#find-friends');await wait('#people-query');await click('#people-back');
   await fits();
-  await tab(3);await click('[data-pane=collection]');await wait('#my-cards');await fits();
-  await click('#my-cards');await wait('#cards170 .card170');await click('#cards170 .dismiss');
-  await p.locator('#cards170').waitFor({state:'detached'});assert.equal(await current(),'3');
-  await p.goto(host+'/?demo=passport#club');await click('[data-pane=collection]');await wait('#my-cards');
+  await tab(3);await click('[data-pane=collection]');await wait('.library171 [data-library=history]');await fits();
+  await click('.library171 [data-library=history]');await wait('#library-back');await click('#library-back');
+  await wait('.library171 [data-library=history]');assert.equal(await current(),'3');
+  await p.goto(host+'/?demo=passport#club');await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
   await p.locator('#launch').waitFor({state:'detached'});
   await p.evaluate(()=>{for(const t of [3,0,2,0,3])document.querySelector('nav [data-tab="'+t+'"]').click()});
-  await click('[data-pane=collection]');await wait('#my-cards');assert.equal(await current(),'3');
+  await click('[data-pane=collection]');await wait('.library171 [data-library=history]');assert.equal(await current(),'3');
   assert.equal(await p.locator('#club-index,nav [data-tab="4"]').count(),0);
   await fits();
   // Switch away before the first import resolves. It must not open over
@@ -76,12 +76,12 @@ async function run(){
    document.querySelector('#browse-drinks').click();
    document.querySelector('nav [data-tab="3"]').click()
   });
-  await click('[data-pane=collection]');await wait('#my-cards');
+  await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
   await p.evaluate(()=>import('./scanner/browser.mjs?v=1.10.9'));
   assert.equal(await p.locator('#drink-search').count(),0);
   await tab(2);await click('#browse-drinks');await wait('#drink-search');
   assert.equal(requested.filter(path=>path==='/scanner/browser.mjs').length,1);
-  await click('#drink-search .dismiss');await tab(3);await click('[data-pane=collection]');await wait('#my-cards');
+  await click('#drink-search .dismiss');await tab(3);await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
   if(!small){
    const cdp=await p.context().newCDPSession(p);
    // WebKit can lose the last event when the touched node disappears.
@@ -113,9 +113,9 @@ async function run(){
    // A previous single-row tap must not swallow a tap in the compact layout.
    await cdp.send('Page.setFontSizes',{fontSizes:{standard:20}});
    await tab(3);
-   assert.equal(await current(),'3');await click('[data-pane=collection]');await wait('#my-cards');await fits();
+   assert.equal(await current(),'3');await click('[data-pane=collection]');await wait('.library171 [data-library=history]');await fits();
    await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
-   await tab(3);await click('[data-pane=collection]');await wait('#my-cards');await fits();
+   await tab(3);await click('[data-pane=collection]');await wait('.library171 [data-library=history]');await fits();
    console.log('PASS touch during text scaling and 200% sizing')
   }
   assert.deepEqual(errors,[]);

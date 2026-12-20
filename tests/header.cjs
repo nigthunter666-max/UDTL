@@ -104,7 +104,7 @@ async function check(browser,width){
   ['pass-entry100']);
  assert(await menu.evaluateAll(items=>items.every(el=>el.offsetHeight>=44&&el.scrollWidth<=el.clientWidth+1)));
  assert.deepEqual(await p.locator('.library171 button').evaluateAll(items=>items.map(b=>b.dataset.library||b.dataset.open160)),
-  ['history','cards']);
+  ['history']);
  assert(await p.locator('.library171 button').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1)));
  assert.equal(await p.textContent('#buildTag'),'Версия '+await p.getAttribute('meta[name=udtl-version]','content')+' · Живые отзывы');
  await scroll(1000);await settled(true);

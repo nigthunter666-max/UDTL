@@ -296,30 +296,12 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
           const at=Date.now()-i*86400000;
           state.entries20.push({cat,name,grade,author:i===1?'other':author,body:notes[i],image,at,
             nick:['Саша','Мира','Никита','Лена','Марк','Даша','Кирилл','Юля','Тимур','Павел'][i],
-            xpMeta:{first:i===1?at-90000000:at,added:i===9,own:i===1||i===2||i===5},
+            xpMeta:i===4?undefined:{first:i===1?at-90000000:at,added:i===9,own:i===1||i===2||i===5},
             taste:{sweetness:i%2?4:5,acidity:i%3+2,intensity:i%2?5:3,finish:i%2?3:2}});
           if(i===2)threads.set(image,{items:[{seq:1,nick:'Мира',body:'Тоже пью со льдом.',created:at+60000}],mine:null});
           continue
         }
         state.entries20.push({cat,name,grade,author,body:'',nick:i?'Участник '+i:'Саша',image,at:Date.now()-(i+1)*60000})
-      }
-    }
-  }
-  // Real catalogue fronts, fictional ratings, isolated from the passport room.
-  if(sandbox?.queues?.cards){
-    const cards=[
-      ['4680036912698','Gorilla Mint',1,'S'],
-      ['4600494682100','Adrenaline Rush Juiced Berry Energy',2,'A'],
-      ['4600682557456','Flash UP Energy',5,'B'],
-      ['4600494694202','Adrenaline Rush',15,'S']
-    ];
-    const now=Date.now();
-    for(const [i,[code,name,count,grade]] of cards.entries()){
-      const photo=sandbox.cardPhoto(code);
-      for(let j=0;j<count;j++){
-        const image=id();media.set(image,photo);
-        state.entries20.push({cat:'Энергетики',name,grade:j?'SABCA'[j%5]:grade,
-          author:j?'demo-card-'+j:'self',body:'',nick:'Участник '+j,image,at:now-i*60000-j*1000})
       }
     }
   }
@@ -417,12 +399,6 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   }
   function handle(name,p) {
     if(name==='udtl_social35')return friends(p);
-    if(name==='udtl_review_info1109')return Object.fromEntries(state.entries20
-      .filter(r=>r.body?.trim()&&!r.hidden&&p.ids.includes(r.image)).map(r=>{
-        const at=Number(r.at)||Date.parse(r.at),first=r.xpMeta?.first||at;
-        return [r.image,{photo:r.xpMeta?.own===true,edited:first<at,
-          day:first?new Date(first+10800000).toISOString().slice(0,10):null}]
-      }));
     if(name==='udtl_discuss26')return discussion(p);
     if(name==='udtl_delete_review'){
       const {image,cat,name:title,grade,body,at}=p.args;

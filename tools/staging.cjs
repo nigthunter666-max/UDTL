@@ -13,9 +13,9 @@ const types={'.css':'text/css','.svg':'image/svg+xml','.json':'application/json'
  '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel,scenario){
- const rating=scenario==='rating',cards=scenario==='cards',demo=scenario==='moderation',activityDemo=scenario==='activity',cup=scenario==='cup',individual=scenario==='individual'||cup,passport=scenario==='passport'||individual;
+ const rating=scenario==='rating',demo=scenario==='moderation',activityDemo=scenario==='activity',cup=scenario==='cup',individual=scenario==='individual'||cup,passport=scenario==='passport'||individual;
  const gamesDemo=scenario==='games',discovery=scenario==='discovery',medallist=scenario==='medals';
- const key='udtl-test-session-1000'+(scenario==='review'?'-review':rating?'-rating':cards?'-cards':cup?'-cup':individual?'-individual':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-1000'+(scenario==='review'?'-review':rating?'-rating':cup?'-cup':individual?'-individual':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -53,7 +53,7 @@ function browserClient(drawLabel,scenario){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':rating?'rating':cards?'cards':cup?'cup':individual?'individual':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':rating?'rating':cup?'cup':individual?'individual':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -208,7 +208,7 @@ async function createStage(options){
  for(const name of ['workshop/individual.css','workshop/profile-flow.mjs','workshop/cup-story.mjs',...art.map(name=>'workshop/themes/'+name+'.svg'),
    'workshop/profile-ice.svg','media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
-   'workshop/medals.js','workshop/club160.mjs','workshop/cards.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
+   'workshop/medals.js','workshop/club160.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
    'scanner/browser.mjs','workshop/customize.mjs','scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
@@ -275,7 +275,7 @@ async function createStage(options){
    for(const [key,item] of sessions)if(now-item.last>8*3600000){item.games?.then(game=>game.close());sessions.delete(key)}
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{rating:req.headers['x-udtl-demo']==='rating',cards:req.headers['x-udtl-demo']==='cards',cup:req.headers['x-udtl-demo']==='cup',individual:['individual','cup'].includes(req.headers['x-udtl-demo']),passport:['cup','individual','passport'].includes(req.headers['x-udtl-demo']),activityDemo:['activity','passport','individual','cup'].includes(req.headers['x-udtl-demo']),discovery:['cup','individual','passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
+    sessions.set(id,{rating:req.headers['x-udtl-demo']==='rating',cup:req.headers['x-udtl-demo']==='cup',individual:['individual','cup'].includes(req.headers['x-udtl-demo']),passport:['cup','individual','passport'].includes(req.headers['x-udtl-demo']),activityDemo:['activity','passport','individual','cup'].includes(req.headers['x-udtl-demo']),discovery:['cup','individual','passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
    // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;

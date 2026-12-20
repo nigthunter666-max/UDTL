@@ -4458,19 +4458,6 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .liquid-light{display:none}
 }
 /* One row of shortcuts per existing destination, with no change to bottom navigation. */
-#shell button.open170{display:flex;align-items:center;gap:10px;grid-column:1/-1;width:100%;min-height:48px;padding:8px 12px;border-radius:15px;color:var(--ink);background:var(--ice);font-size:15px;font-weight:720;line-height:1.26;text-align:left}
-#shell .drink button.open170{margin:12px 0}
-#shell button.open170 span{flex:1}
-#shell button.open170 svg:first-child{width:24px;height:24px;color:var(--blue)}
-#shell button.open170 svg:last-child{width:16px;height:16px;color:var(--dim)}
-#shell #cards170{box-sizing:border-box;width:min(100%,480px);max-width:100%;max-height:100dvh;color:#f6fbff;background:transparent;border:0;padding:14px 14px max(16px,env(safe-area-inset-bottom));box-shadow:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;outline:0}
-#cards170::backdrop{background:radial-gradient(ellipse at 50% 35%,#102743,#040d1d 73%)}
-#cards170 header{position:static;display:flex;align-items:center;justify-content:space-between;padding:0 4px;gap:10px;background:transparent}
-#cards170 header h2{color:inherit;font-size:20px;margin:0;font-weight:780;line-height:1.2}
-#cards170 .dismiss{color:inherit;background:#ffffff16}
-#cards170 .content170{text-align:center}
-#cards170 :focus-visible,#shell .open170:focus-visible{outline:3px solid #65caff;outline-offset:3px}
-
 #shell .links160{display:flex;gap:8px;margin:12px 0}
 #shell .links160 button{display:flex;align-items:center;gap:8px;min-height:48px;flex:auto;width:auto;font-size:15px;line-height:1.22;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:10px 12px;border-radius:17px}
 #shell .links160 span{flex:1;overflow-wrap:anywhere}
@@ -4515,13 +4502,12 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .summary171 .day100{border-left:0;border-top:1px solid var(--line)}
 }
 /* Keep personal lists and the drink-card album together. */
-#shell .library171{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px;gap:0 16px}
-#shell .library171 button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
- gap:8px;min-width:0;min-height:54px;padding:9px 0;border:0;text-align:left;
+#shell .library171{display:grid;grid-template-columns:minmax(0,1fr);padding:0 12px}
+#shell .library171 button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+ width:100%;gap:10px;min-width:0;min-height:54px;padding:9px 0;border:0;text-align:left;
  font-size:.94rem;font-weight:610;line-height:1.24;background:none}
-#shell .library171 button+button{border:0}
-#shell .library171 button:only-child{grid-column:1/-1}
-#shell .library171 [data-library]{grid-template-columns:auto minmax(0,1fr)}
+#shell .library171 .list-icon{color:var(--blue);width:20px;height:20px;flex:none}
+#shell .library171 button>svg{margin-left:auto;width:16px;height:16px;color:var(--dim);flex:none}
 #shell .section-tabs{display:flex;max-width:none;width:100%;margin:0 0 14px;gap:2px}
 #shell .section-tabs button{flex:1;min-width:0;min-height:44px;padding:5px 3px;white-space:normal;
  font-size:clamp(.8rem,3.55vw,1rem);line-height:1.2;overflow-wrap:anywhere}
@@ -4550,21 +4536,6 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .race-list .xp-totals{font-size:.82rem}
 }
 
-#shell .library171 :is(b,.card-count){color:var(--dim);font-size:.875rem;letter-spacing:0;font-weight:600;font-variant-numeric:tabular-nums}
-#shell .library171 .list-icon{color:var(--blue);width:20px;height:20px}
-@media(max-width:375px){
- #shell .library171{padding-inline:10px;column-gap:12px}
- #shell .library171 button{font-size:.85rem;gap:5px}
- #shell .library171 .list-icon,#shell .library171 svg{width:17px;height:17px}
-}
-@media(max-width:355px){
- #shell .library171 button{grid-template-columns:minmax(0,1fr) auto;min-height:48px}
- #shell .library171 .list-icon{display:none}
-}
-@media(max-width:19em){
- #shell .library171{grid-template-columns:1fr}
- #shell .library171 button+button{border-top:1px solid var(--line)}
-}
 @media(max-width:679px){
  #shell .category-index{background:var(--paper);border:1px solid var(--line);border-radius:20px;gap:0}
  #shell .category-index .category-row{border:0;background:transparent;box-shadow:none;padding-inline:15px;min-height:86px}
@@ -6416,7 +6387,7 @@ function bindLiquid(){
 }
 bindLiquid();
 // Keep route ids stable. The lens, drag and swipe operate in visual order.
-const canCollect=me!=='preview'&&appData.accountId!=='offline-demo';
+const canOpenBoards=me!=='preview'&&appData.accountId!=='offline-demo';
 const controls=[...nav.querySelectorAll('button')];
 const dockTabs=controls.map(b=>Number(b.dataset.tab)),lastSlot=dockTabs.length-1;
 const slotOf=tab=>dockTabs.indexOf(tab);
@@ -11414,45 +11385,6 @@ function openCategories(){
  render();present(dialog)
 }
 // Optional 1.6 features never block the glass, ranking or legacy RPCs.
-// Optional foil artwork and motion are loaded only when a card is opened.
-const icon170='M4 16 2 6l12-3 1 4M8 7h13v15H8zM14.5 10l3 4-3 4-3-4z';
-function cardButton170(){
- return '<button type="button" class="open170" aria-haspopup="dialog">'+glyph(icon170)+'<span>Коллекционная карточка</span>'+chevron+'</button>'
-}
-function openCards170(drink=null,trigger=null){
- if(!shell.isConnected||shell.querySelector('dialog[open]')||$('cards170'))return;
- const dlg=document.createElement('dialog'),events=new AbortController();
- dlg.id='cards170';dlg.setAttribute('aria-labelledby','title170');
- dlg.innerHTML='<header><h2 id="title170">'+(drink?'Карточка напитка':'Мои карточки')+'</h2>'+
-  '<button class="dismiss" aria-label="Закрыть">'+xIcon+'</button></header>'+
-  '<div class="content170"><p role="status">Загружаем карточки…</p></div>';
- const content=dlg.lastElementChild;
- shell.append(dlg);
- const dispose=()=>{
-  events.abort();dlg.remove();
-  if(trigger?.isConnected&&!shell.querySelector('dialog[open]'))trigger.focus({preventScroll:true})
- };
- dlg.onclose=dispose;
- lifetime.signal.addEventListener('abort',dispose,{once:true,signal:events.signal});
- present(dlg);
- const load=async()=>{
-  content.innerHTML='<p role="status">Загружаем карточки…</p>';
-  try{
-   const {showCards}=await import('./workshop/cards.mjs?v=1.10.9');
-   if(!dlg.open||events.signal.aborted||dlg.classList.contains('closing'))return;
-   const source=drink?main.querySelector('.drink-main .cover img,.product-card .cover img'):null;
-   const credit=source?.closest('.drink-main,.product-card')?.querySelector('a.catalog-credit:not([hidden]),a[href*="openfoodfacts.org"]:not([hidden])');
-   showCards(content,{drink,all,me,esc,img,num,source,credit,photoSource,time:ratingTime,signal:events.signal,
-    load:el=>{waitingPhotos.add(el);drainPhotos()},retry:retryPhoto,motion:activeMotion});
-  }catch{
-   if(!dlg.open)return;
-   content.innerHTML='<p role="alert">Не удалось загрузить карточки. Проверь подключение.</p><button class="ghost">Повторить</button>';
-   content.querySelector('button').onclick=load
-  }
- };
- load()
-}
-
 const links160={
  boards:['Мои тир-листы','M3 4H21V20H3ZM3 10H21M3 15H21M9 4V20'],
 };
@@ -11492,7 +11424,6 @@ function open160(id,tab,restore){
 main.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-open160]');
  if(!b||busy||!main.contains(b))return;
- if(b.dataset.open160==='cards')return openCards170(null,b);
  const prev=page,top=main.scrollTop;
  open160(b.dataset.open160,prev,()=>{visit(prev);main.scrollTop=top})
 },listen);
@@ -11650,7 +11581,7 @@ function reviewCard(r,earlier=false,post=false,verified=false){
  return '<div class="review '+(post?'post-body':'card')+'">'+
   '<div class="byline">'+authorLink(name,self)+(verified?'<span class="post-label">Автор поста</span>':'')+
   '<strong aria-label="Оценка '+r.grade+'" style="background:'+tones[letters.indexOf(r.grade)]+'">'+r.grade+'</strong></div>'+
-  '<small class="review-date"></small>'+
+  '<small class="review-date">'+reviewStamp(r)+'</small>'+
   (earlier?'<small>Отзыв из «'+esc(r.name)+'» · В рейтинге учтена более новая оценка</small>':'')+
   (r.xpMeta?.own===false?'':picture(r.image,'Увеличить фото к отзыву'))+
   '<p'+(fold?' class="folded"':'')+'>'+esc(r.body)+'</p>'+
@@ -11861,10 +11792,8 @@ function bindLists(cat,id){
 const archiveRows=()=>Array.isArray(state.archive)?state.archive.filter(a=>a&&typeof a==='object'):[];
 function shortcuts(rows){
  const count=rows.current.length;
- const card=canCollect?'<button id="my-cards" data-open160="cards" aria-haspopup="dialog">'+
-  '<span class="list-icon">'+glyph(icon170)+'</span><span>Карточки</span><span class="card-count">'+count+'</span></button>':'';
  return '<div class="shortcuts surface library171" role="group" aria-label="Мои напитки">'+
-  '<button data-library="history" aria-label="Библиотека. Избранное '+rows.favorites.length+', хочу попробовать '+rows.wishlist.length+', история '+count+'"><span class="list-icon">'+glyph(profileMarks.book)+'</span><span>Библиотека</span></button>'+card+'</div>'
+  '<button data-library="history" aria-label="Библиотека. Избранное '+rows.favorites.length+', хочу попробовать '+rows.wishlist.length+', история '+count+'"><span class="list-icon">'+glyph(profileMarks.book)+'</span><span>Библиотека</span>'+chevron+'</button></div>'
 }
 function libraryPage(list,profileTop,top=0,limit=24,mode='current',tier=''){
  const section=sections[list],history=list==='history',current=history&&mode==='current';
@@ -12077,19 +12006,17 @@ function reviewPanel(reviews,post){
   '<div id="review-stream"></div><button class="ghost" id="review-more" hidden>Ещё отзывы</button></section>'
 }
 const reviewDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Moscow'});
-function reviewStamp(r,info){
+function reviewStamp(r){
  const first=ratingTime({at:r.xpMeta?.first??r.xpMeta?.originalAt});
  const stamp=ratingTime(r);
- const known=info?.day&&Date.parse(info.day+'T12:00:00Z');
- const time=validTime(known)?known:validTime(first)&&first<stamp?first:stamp;
- if(!validTime(time))return '';
- const edited=info?.edited??(validTime(first)&&first<stamp);
- return reviewDate.format(time)+(edited?' · изменено':'')
+ const edited=validTime(first)&&first<stamp;
+ const time=edited?first:stamp;
+ return validTime(time)?reviewDate.format(time)+(edited?' · изменено':''):''
 }
 function bindReviews(d,reviews,post,own,origin){
  const panel=main.querySelector('.live-reviews'),marks=$('friend-marks');
  const gradeButtons=[...main.querySelectorAll('[data-review-grade]')];
- const nodes=new Map(),meta=new Map(),activity=new Map(),previous=new Set(d.earlier);
+ const nodes=new Map(),activity=new Map(),previous=new Set(d.earlier);
  const more=$('review-more'),stream=$('review-stream'),order=$('review-order'),heading=$('review-title');
  const reset=$('review-reset'),photosOnly=$('review-photos'),friendsOnly=$('review-friends');
  const status=$('review-status'),retry=$('review-retry'),step=6;
@@ -12135,32 +12062,6 @@ function bindReviews(d,reviews,post,own,origin){
   cleanupScreen=()=>{clamp?.disconnect();prior?.()}
  };
  stream.resumeReviews();
- const pageInfo=new Map();
- // Only the visible batch needs dates. Fetch the remaining lightweight
- // metadata on demand when a filter needs to examine the whole list.
- async function metadata(rows){
-  const missing=rows.filter(r=>!meta.has(r)&&!pageInfo.has(r));
-  for(let i=0;i<missing.length;i+=100){
-   const part=missing.slice(i,i+100);
-   const request=result(client.rpc('udtl_review_info1109',{ids:part.map(r=>r.image)})).then(data=>{
-    if(!data||typeof data!=='object')throw Error('metadata');
-    for(const r of part){
-     const info=data[r.image];
-     meta.set(r,info||{});
-     const node=nodes.get(r);
-     if(node)annotate(node,r)
-    }
-   }).finally(()=>{for(const r of part)pageInfo.delete(r)});
-   for(const r of part)pageInfo.set(r,request)
-  }
-  await Promise.all(new Set(rows.map(r=>pageInfo.get(r)).filter(Boolean)))
- }
- function annotate(node,r){
-  const info=meta.get(r);
-  node.querySelector('.review-date').textContent=reviewStamp(r,info);
-  const photo=node.querySelector('.sample');
-  if(photo&&(info?.photo??r.xpMeta?.own)===false)photo.remove()
- }
  const popularity=data=>Object.values(data.counts||{}).reduce((a,b)=>a+b,0)+(data.total||0);
  async function popular(rows,serial){
   for(let i=0;i<rows.length;i+=200){
@@ -12190,7 +12091,6 @@ function bindReviews(d,reviews,post,own,origin){
    expand.setAttribute('aria-expanded',String(open));expand.textContent=open?'Свернуть':'Читать полностью';
    if(!open&&expand.getBoundingClientRect().top<main.getBoundingClientRect().top)jump(expand)
   };
-  annotate(node,r);
   return node
  }
  function controls(){
@@ -12204,21 +12104,21 @@ function bindReviews(d,reviews,post,own,origin){
   const serial=++generation,mode=order?.value||'recent';
   controls();
   const current=()=>serial===generation&&panel.isConnected;
-  const needsData=photos||peers||mode==='popular';
+  const needsData=peers||mode==='popular';
   status.textContent=needsData?'Загружаем отзывы…':'';
   retry.hidden=true;more.hidden=true;
   const all=reviews.filter(r=>(!tier||r.grade===tier&&!previous.has(r))&&(!mine||r===own));
   if(needsData){
    stream.setAttribute('aria-busy','true');
    try{
-    await Promise.all([peers&&friends(),photos&&metadata(all),mode==='popular'&&popular(all,serial)])
+    await Promise.all([peers&&friends(),mode==='popular'&&popular(all,serial)])
    }catch{
     if(!current())return;
     stream.hidden=true;stream.removeAttribute('aria-busy');status.textContent='Не удалось загрузить данные отзывов.';retry.hidden=false;return
    }
    if(!current())return
   }
-  const filtered=all.filter(r=>(!peers||friendImages.has(r.image))&&(!photos||meta.get(r)?.photo===true));
+  const filtered=all.filter(r=>(!peers||friendImages.has(r.image))&&(!photos||r.xpMeta?.own===true));
   const recent=(a,b)=>ratingTime(b)-ratingTime(a);
   filtered.sort((a,b)=>{
    if(mode==='author')return Number(b===post)-Number(a===post)||recent(a,b);
@@ -12239,13 +12139,15 @@ function bindReviews(d,reviews,post,own,origin){
   heading.querySelector('span').textContent=mine?'':'('+filtered.length+')';
   status.textContent=!filtered.length?(tier&&!all.length?'Оценки '+tier+' есть, но у них нет текста.':'Подходящих отзывов пока нет.'):
    mode==='popular'?'По сумме реакций и комментариев':'';
+  if(photos&&all.some(r=>(!peers||friendImages.has(r.image))&&typeof r.xpMeta?.own!=='boolean')){
+   status.textContent+=(status.textContent?' ':'')+'Показываем только подтверждённые фото авторов.'
+  }
   more.hidden=limit>=filtered.length;
   more.textContent='Показать ещё · '+(filtered.length-rows.length);
   loadImages(stream);
   const fresh=[...stream.querySelectorAll('.votes:empty')];
   if(fresh.length)void loadVotes(fresh);
   void loadReviewAvatars();
-  if(!photos)void metadata(rows).catch(()=>{});
   if(action==='tier'||action==='list')jump(heading);
   if(action==='mine'||action==='start'&&target){
    const button=nodes.get(action==='mine'?own:target)?.querySelector('.author-link');
@@ -12327,7 +12229,7 @@ function detail(cat,id,origin=null,trigger=null){
     badge(own.grade)+'<b>'+gradePoints(own.grade)+'<small>/100</small></b></div>':'')+
    '<a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a></div></div>'+
    grades+drinkTaste(d.ratings,own)+forecast(d)+'<div class="friend-marks" id="friend-marks" role="status"></div>'+
-   cardButton170()+tools120();
+   tools120();
  const group=origin?.type==='board'&&(fromRank?ranking():all).find(group=>group.name===cat);
  const compare=group&&group.items.length>1;
  const sidebar=compare?'<aside class="comparison surface" aria-label="Сравнить напитки"><h2>'+esc(cat)+
@@ -12347,7 +12249,6 @@ function detail(cat,id,origin=null,trigger=null){
  $('raw-score').onclick=main.querySelector('.place-explain').onclick=()=>openScoreGuide(d);
  openPhoto140(fromPhoto);
  bindDrink120(d,origin?.scan?.code||origin?.labelCode);
- main.querySelector('.open170').onclick=e=>openCards170(d,e.currentTarget);
  if(origin?.offline){
   const note=document.createElement('p');note.className='stale120';note.setAttribute('role','status');
   note.textContent='Из недавних сканов. Не удалось дождаться ответа каталога. Данные могли измениться. Для оценки потребуется повторный скан.';
@@ -17377,9 +17278,6 @@ function form(product,draftId,origin=null){
  if(code&&!d){
   main.querySelector('.product-card').insertAdjacentHTML('beforeend','<button type="button" class="label120" data-action120="nutrition" aria-haspopup="dialog">Пищевая ценность</button>');
   bindDrink120(null,code);
-  const card=main.querySelector('.product-card');
-  card.insertAdjacentHTML('beforeend',cardButton170());
-  card.querySelector('.open170').onclick=e=>openCards170({name:product.name,cat,cover:image,ratings:[]},e.currentTarget)
  }
  queueNote(id);
  $('mascot').replaceWith($('mascot-template').content.cloneNode(true));
@@ -17762,20 +17660,11 @@ function openLink(){
  const route100=location.hash.slice(1);
  if(/^(club|games|archive|tasting|season|season160|duels?|duel-result|league|replay|social|collectors|together)(\/|$)/.test(route100))return profile();
  if(route100==='cards'){
-  profile();
-  // Keep the modal out of the browser's top layer until the launch wave has ended.
-  if(!$('launch'))return openCards170();
-  const afterLaunch=new MutationObserver(()=>{
-   if($('launch'))return;
-   afterLaunch.disconnect();
-   if(location.hash==='#cards'&&page===3)openCards170()
-  });
-  afterLaunch.observe(document.body,{childList:true});
-  lifetime.signal.addEventListener('abort',()=>afterLaunch.disconnect(),{once:true});
-  return
+  section190='collection';
+  return me==='preview'?profile():libraryPage('history',0)
  }
  if(me!=='preview'&&route100==='collections')return open100('collections',()=>profile(),'Профиль',3,{awards:{top:0}});
- if(canCollect&&route100==='boards')return open160('boards',1);
+ if(canOpenBoards&&route100==='boards')return open160('boards',1);
  if(Object.hasOwn(routes100,route100)&&me!=='preview')return open100(route100);
  const activityTab=location.hash==='#streak'?0:location.hash==='#race/week'?1:location.hash==='#month'?2:['#calendar','#race','#week'].indexOf(location.hash);
  if(activityTab>=0&&me!=='preview'&&xpReady())personalActivity(activityTab,()=>profile(),'Профиль');

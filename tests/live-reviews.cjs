@@ -15,7 +15,7 @@ async function run(browser,host,width){
   if(new URL(req.url()).origin!==host){errors.push('external request');return r.abort()}
   if(req.url().endsWith('/_stage/rpc')){
    const {name,args}=req.postDataJSON();
-   if(name==='udtl_review_info1109'){
+   if(name==='udtl_discuss26'&&args.op==='stats'){
     batches.push(args.ids.length);
     if(fail)return r.fulfill({json:{error:{message:'unavailable'}}})
    }
@@ -62,10 +62,11 @@ async function run(browser,host,width){
  await click('#review-photos');await waitCount(1);
  await shot('friends');
  await click('#review-reset');await waitCount(6);
- fail=true;await click('#review-photos');await p.waitForSelector('#review-retry');
- fail=false;await click('#review-retry');await waitCount(3);
+ fail=true;await p.selectOption('#review-order','popular');await p.waitForSelector('#review-retry');
+ fail=false;await click('#review-retry');await waitCount(6);
+ await click('#review-photos');await waitCount(3);
+ assert.match(await p.textContent('#review-status'),/подтверждённые фото авторов/);
  assert.equal(await rows.locator('.sample').count(),3);
- await p.selectOption('#review-order','popular');await waitCount(3);
  assert.match(await rows.first().innerText(),/Никита/);
  await click('.review-expand');assert.equal(await p.getAttribute('.review-expand','aria-expanded'),'true');
  await click('#review-reset');await waitCount(6);
