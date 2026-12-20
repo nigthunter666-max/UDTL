@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" stroke-linecap="round" stroke-linejoin="round">
+<title>Больше объёма</title>
+<defs>
+<linearGradient id="gold" x2="0.8" y2="0.8">
+<stop offset="0%" stop-color="#643715"/>
+<stop offset="20%" stop-color="#e59434"/>
+<stop offset="40%" stop-color="#fff5c3"/>
+<stop offset="60%" stop-color="#f9b960"/>
+<stop offset="80%" stop-color="#974314"/>
+<stop offset="100%" stop-color="#ffe287"/>
+</linearGradient>
+<linearGradient id="silver" x2="0.7" y2="0.67">
+<stop offset="0%" stop-color="#445479"/>
+<stop offset="16.7%" stop-color="#f1ffff"/>
+<stop offset="33.3%" stop-color="#90a5d6"/>
+<stop offset="50%" stop-color="#253356"/>
+<stop offset="66.7%" stop-color="#a6bee6"/>
+<stop offset="83.3%" stop-color="#fefeff"/>
+<stop offset="100%" stop-color="#5668aa"/>
+</linearGradient>
+<radialGradient id="glare" cx=".5" cy=".5" r=".5">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".8"/>
+<stop offset="50%" stop-color="#ffffff" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<g id="star">
+<ellipse cx="0" cy="0" rx="28" ry="28" fill="url(#glare)"/>
+<path d="M0-19Q1-1 14 0Q1 1 0 19Q-1 1-14 0Q-1-1 0-19" fill="#fff"/>
+</g>
+<g id="speck">
+<ellipse cx="0" cy="0" rx="1.9" ry="1.9" fill="#fff"/>
+</g>
+<radialGradient id="bubble" cx=".52" cy=".48" r=".53">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".17"/>
+<stop offset="20%" stop-color="#213167" stop-opacity=".12"/>
+<stop offset="40%" stop-color="#ffffff" stop-opacity=".07"/>
+<stop offset="60%" stop-color="#ffffff" stop-opacity=".26"/>
+<stop offset="80%" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#173373" stop-opacity=".08"/>
+</radialGradient>
+<g id="fizz">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#bubble)"/>
+<path d="M-8 -4Q-7-8-3-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M3 9Q7 7 8 4" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.65"/>
+</g>
+<radialGradient id="sky" cx=".51" cy=".35" r=".62">
+<stop offset="0%" stop-color="#1ce8ff"/>
+<stop offset="50%" stop-color="#0656c8"/>
+<stop offset="100%" stop-color="#010f43"/>
+</radialGradient>
+<linearGradient id="splash" x2="0" y2="1">
+<stop offset="0%" stop-color="#e8ffff"/>
+<stop offset="33.3%" stop-color="#17fcff"/>
+<stop offset="66.7%" stop-color="#0578ff"/>
+<stop offset="100%" stop-color="#142196"/>
+</linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V440H0Z"/>
+<ellipse cx="400" cy="228" rx="86" ry="11" fill="none" stroke="#74feff" stroke-width="3" opacity="0.8"/>
+<ellipse cx="400" cy="228" rx="136" ry="25" fill="none" stroke="#74feff" stroke-width="3" opacity="0.7"/>
+<ellipse cx="400" cy="228" rx="186" ry="39" fill="none" stroke="#74feff" stroke-width="1" opacity="0.7"/>
+<ellipse cx="400" cy="228" rx="236" ry="53" fill="none" stroke="#74feff" stroke-width="2" opacity="0.6"/>
+<ellipse cx="400" cy="228" rx="286" ry="67" fill="none" stroke="#74feff" stroke-width="2" opacity="0.5"/>
+<ellipse cx="400" cy="228" rx="336" ry="81" fill="none" stroke="#74feff" stroke-width="2" opacity="0.5"/>
+<ellipse cx="400" cy="228" rx="386" ry="95" fill="none" stroke="#74feff" stroke-width="3" opacity="0.4"/>
+<ellipse cx="400" cy="228" rx="436" ry="109" fill="none" stroke="#74feff" stroke-width="2" opacity="0.3"/>
+<ellipse cx="400" cy="228" rx="486" ry="123" fill="none" stroke="#74feff" stroke-width="3" opacity="0.2"/>
+<ellipse cx="400" cy="228" rx="536" ry="137" fill="none" stroke="#74feff" stroke-width="1" opacity="0.2"/>
+<path d="M156 221Q275 242 229 108Q324 231 328 146Q372 235 459 168Q502 228 557 91Q551 223 636 216Q443 323 156 221" fill="url(#splash)" stroke="#b8ffff" stroke-width="5"/>
+<path d="M197 214Q248 215 281 149Q339 241 388 168Q451 243 481 129Q507 214 580 203Q423 308 197 214" fill="url(#splash)" stroke="#e8ffff" stroke-width="4"/>
+<path d="M403 21C386 59 345 86 353 125C360 191 462 174 451 109Q447 85 403 21" fill="url(#splash)" stroke="#c6ffff" stroke-width="4"/>
+<path d="M396 60Q362 102 371 128M421 143Q434 134 435 120" fill="none" stroke="#fff" stroke-width="8"/>
+<use href="#fizz" transform="translate(519 144) rotate(0) scale(1)" opacity="1"/>
+<use href="#fizz" transform="translate(313 104) rotate(0) scale(0.6)" opacity="1"/>
+<use href="#fizz" transform="translate(532 128) rotate(0) scale(1.2)" opacity="1"/>
+<use href="#fizz" transform="translate(286 84) rotate(0) scale(0.4)" opacity="1"/>
+<use href="#fizz" transform="translate(589 144) rotate(0) scale(0.4)" opacity="1"/>
+<use href="#fizz" transform="translate(281 97) rotate(0) scale(1)" opacity="1"/>
+<use href="#fizz" transform="translate(501 119) rotate(0) scale(0.7)" opacity="1"/>
+<use href="#fizz" transform="translate(318 123) rotate(0) scale(0.7)" opacity="1"/>
+<use href="#fizz" transform="translate(532 113) rotate(0) scale(1.2)" opacity="1"/>
+<use href="#fizz" transform="translate(274 86) rotate(0) scale(0.3)" opacity="1"/>
+<use href="#fizz" transform="translate(549 99) rotate(0) scale(1.1)" opacity="1"/>
+<use href="#fizz" transform="translate(215 72) rotate(0) scale(0.7)" opacity="1"/>
+<use href="#fizz" transform="translate(236 249) rotate(14) scale(0.7)" opacity="0.8"/>
+<use href="#fizz" transform="translate(523 218) rotate(-25) scale(0.2)" opacity="0.8"/>
+<use href="#fizz" transform="translate(708 26) rotate(2) scale(0.8)" opacity="0.8"/>
+<use href="#fizz" transform="translate(718 215) rotate(18) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(433 22) rotate(15) scale(0.4)" opacity="0.5"/>
+<use href="#fizz" transform="translate(152 27) rotate(20) scale(0.8)" opacity="0.5"/>
+<use href="#fizz" transform="translate(54 73) rotate(12) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(757 77) rotate(-16) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(607 99) rotate(-3) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(140 41) rotate(-7) scale(0.5)" opacity="0.7"/>
+<use href="#fizz" transform="translate(164 256) rotate(2) scale(0.3)" opacity="0.8"/>
+<use href="#fizz" transform="translate(462 155) rotate(16) scale(0.4)" opacity="0.6"/>
+<use href="#fizz" transform="translate(743 139) rotate(8) scale(0.6)" opacity="0.5"/>
+<use href="#fizz" transform="translate(436 94) rotate(5) scale(0.4)" opacity="0.5"/>
+<use href="#fizz" transform="translate(385 193) rotate(12) scale(0.5)" opacity="0.6"/>
+<use href="#fizz" transform="translate(699 181) rotate(13) scale(1.1)" opacity="0.9"/>
+<use href="#fizz" transform="translate(347 120) rotate(19) scale(0.7)" opacity="0.5"/>
+<use href="#fizz" transform="translate(528 185) rotate(-11) scale(0.2)" opacity="0.6"/>
+<use href="#fizz" transform="translate(142 216) rotate(-7) scale(0.2)" opacity="0.7"/>
+<use href="#fizz" transform="translate(381 108) rotate(6) scale(0.1)" opacity="0.9"/>
+<use href="#fizz" transform="translate(617 127) rotate(-14) scale(0.1)" opacity="0.5"/>
+<use href="#fizz" transform="translate(715 282) rotate(-24) scale(0.3)" opacity="0.7"/>
+<use href="#fizz" transform="translate(40 274) rotate(-1) scale(0.4)" opacity="0.9"/>
+<use href="#fizz" transform="translate(648 112) rotate(13) scale(0.3)" opacity="0.6"/>
+<use href="#fizz" transform="translate(215 232) rotate(-25) scale(0.9)" opacity="0.9"/>
+<use href="#fizz" transform="translate(52 180) rotate(15) scale(0.3)" opacity="0.6"/>
+<use href="#fizz" transform="translate(361 162) rotate(-23) scale(0.4)" opacity="0.7"/>
+<use href="#fizz" transform="translate(750 124) rotate(-19) scale(0.4)" opacity="0.7"/>
+<use href="#fizz" transform="translate(277 171) rotate(-21) scale(0.1)" opacity="0.9"/>
+<use href="#fizz" transform="translate(544 143) rotate(19) scale(0.1)" opacity="0.5"/>
+<use href="#fizz" transform="translate(641 262) rotate(20) scale(0.2)" opacity="0.7"/>
+<use href="#fizz" transform="translate(374 110) rotate(-16) scale(0.4)" opacity="0.7"/>
+<use href="#fizz" transform="translate(221 214) rotate(1) scale(0.4)" opacity="0.7"/>
+<use href="#fizz" transform="translate(385 236) rotate(-26) scale(0.9)" opacity="0.8"/>
+<use href="#fizz" transform="translate(582 175) rotate(2) scale(0.1)" opacity="0.9"/>
+<use href="#fizz" transform="translate(80 189) rotate(-16) scale(0.1)" opacity="0.5"/>
+<use href="#star" transform="translate(372 96) rotate(0) scale(1.15)" opacity="1"/>
+<use href="#star" transform="translate(541 169) rotate(0) scale(0.8)" opacity="1"/>
+</svg>

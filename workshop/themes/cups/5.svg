@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" stroke-linecap="round" stroke-linejoin="round">
+<title>Изогнутая трубочка</title>
+<defs>
+<linearGradient id="gold" x2="0.8" y2="0.8">
+<stop offset="0%" stop-color="#643715"/>
+<stop offset="20%" stop-color="#e59434"/>
+<stop offset="40%" stop-color="#fff5c3"/>
+<stop offset="60%" stop-color="#f9b960"/>
+<stop offset="80%" stop-color="#974314"/>
+<stop offset="100%" stop-color="#ffe287"/>
+</linearGradient>
+<linearGradient id="silver" x2="0.7" y2="0.67">
+<stop offset="0%" stop-color="#445479"/>
+<stop offset="16.7%" stop-color="#f1ffff"/>
+<stop offset="33.3%" stop-color="#90a5d6"/>
+<stop offset="50%" stop-color="#253356"/>
+<stop offset="66.7%" stop-color="#a6bee6"/>
+<stop offset="83.3%" stop-color="#fefeff"/>
+<stop offset="100%" stop-color="#5668aa"/>
+</linearGradient>
+<radialGradient id="glare" cx=".5" cy=".5" r=".5">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".8"/>
+<stop offset="50%" stop-color="#ffffff" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<g id="star">
+<ellipse cx="0" cy="0" rx="28" ry="28" fill="url(#glare)"/>
+<path d="M0-19Q1-1 14 0Q1 1 0 19Q-1 1-14 0Q-1-1 0-19" fill="#fff"/>
+</g>
+<g id="speck">
+<ellipse cx="0" cy="0" rx="1.9" ry="1.9" fill="#fff"/>
+</g>
+<radialGradient id="bubble" cx=".52" cy=".48" r=".53">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".17"/>
+<stop offset="20%" stop-color="#213167" stop-opacity=".12"/>
+<stop offset="40%" stop-color="#ffffff" stop-opacity=".07"/>
+<stop offset="60%" stop-color="#ffffff" stop-opacity=".26"/>
+<stop offset="80%" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#173373" stop-opacity=".08"/>
+</radialGradient>
+<g id="fizz">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#bubble)"/>
+<path d="M-8 -4Q-7-8-3-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M3 9Q7 7 8 4" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.65"/>
+</g>
+<radialGradient id="sky" cx=".51" cy=".35" r=".62">
+<stop offset="0%" stop-color="#ffb749"/>
+<stop offset="50%" stop-color="#e9701d"/>
+<stop offset="100%" stop-color="#64292b"/>
+</radialGradient>
+<linearGradient id="juice" x2="0" y2="1">
+<stop offset="0%" stop-color="#ff9820"/>
+<stop offset="33.3%" stop-color="#ff8d0d"/>
+<stop offset="66.7%" stop-color="#ffc829"/>
+<stop offset="100%" stop-color="#ffe887"/>
+</linearGradient>
+<g id="orange">
+<ellipse cx="0" cy="0" rx="106" ry="106" fill="#ed5a04" stroke="#ffcb54" stroke-width="4"/>
+<ellipse cx="0" cy="0" rx="96" ry="96" fill="#fff2b0"/>
+<g transform="rotate(0)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(36)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(72)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(108)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(144)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(180)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(216)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(252)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(288)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<g transform="rotate(324)">
+<path d="M0-8Q3-12 25-84Q0-96-25-84Q-4-10 0-8" fill="url(#juice)"/>
+<path d="M-16-80L-5-43M3 -79L2-48M13 -76L8-61" fill="none" stroke="#fffcd7" stroke-width="2.4" opacity="0.74"/>
+</g>
+<ellipse cx="0" cy="0" rx="11" ry="11" fill="#fff1c1"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V440H0Z"/>
+<use href="#orange" transform="translate(157 238) rotate(16) scale(1.19)" opacity="1"/>
+<use href="#orange" transform="translate(600 208) rotate(-22) scale(1.29)" opacity="1"/>
+<path d="M0 204Q145 117 388 219T800 157V444H0Z" fill="url(#juice)" stroke="#fff296" stroke-width="6"/>
+<g transform="translate(0 0) rotate(0) scale(1)">
+<path d="M338 339L421 91Q426 75 451 70L565 48" fill="none" stroke="#bb3b12" stroke-width="51" />
+<path d="M338 339L421 91Q426 75 451 70L565 48" fill="none" stroke="#fff8e6" stroke-width="46" />
+<path d="M338 339L421 91Q426 75 451 70L565 48" fill="none" stroke="#ff4118" stroke-width="46" stroke-dasharray="17 21"/>
+<path d="M327 335L410 87Q415 62 448 57L565 35" fill="none" stroke="#fff" stroke-width="7" opacity="0.6"/>
+<ellipse cx="566" cy="48" rx="10" ry="23" fill="#7d2913" stroke="#fff5ca" stroke-width="3"/>
+</g>
+<path d="M0 232Q176 163 340 234Q504 305 789 164V440H0Z" fill="#ef6728" stroke="#fff69c" stroke-width="4" opacity="0.75"/>
+<use href="#orange" transform="translate(679 300) rotate(23) scale(0.65)" opacity="1"/>
+<use href="#orange" transform="translate(250 265) rotate(-10) scale(0.7)" opacity="1"/>
+<use href="#fizz" transform="translate(277 236) rotate(-17) scale(0.3)" opacity="0.8"/>
+<use href="#fizz" transform="translate(279 137) rotate(5) scale(0.6)" opacity="0.6"/>
+<use href="#fizz" transform="translate(240 146) rotate(-23) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(186 83) rotate(13) scale(0.2)" opacity="0.5"/>
+<use href="#fizz" transform="translate(315 227) rotate(-4) scale(0.6)" opacity="0.5"/>
+<use href="#fizz" transform="translate(59 220) rotate(-26) scale(0.8)" opacity="0.6"/>
+<use href="#fizz" transform="translate(618 33) rotate(18) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(311 172) rotate(-10) scale(0.2)" opacity="0.7"/>
+<use href="#fizz" transform="translate(216 197) rotate(10) scale(0.3)" opacity="0.9"/>
+<use href="#fizz" transform="translate(322 255) rotate(5) scale(1.1)" opacity="0.8"/>
+<use href="#fizz" transform="translate(406 97) rotate(12) scale(0.1)" opacity="0.6"/>
+<use href="#fizz" transform="translate(725 259) rotate(-27) scale(0.9)" opacity="0.9"/>
+<use href="#fizz" transform="translate(98 174) rotate(7) scale(0.1)" opacity="0.6"/>
+<use href="#fizz" transform="translate(418 47) rotate(-23) scale(0.1)" opacity="0.6"/>
+<use href="#fizz" transform="translate(756 261) rotate(-25) scale(0.1)" opacity="0.9"/>
+<use href="#fizz" transform="translate(220 278) rotate(-5) scale(0.2)" opacity="0.6"/>
+<use href="#fizz" transform="translate(529 38) rotate(17) scale(0.4)" opacity="0.6"/>
+<use href="#fizz" transform="translate(49 163) rotate(0) scale(0.2)" opacity="0.5"/>
+<use href="#fizz" transform="translate(161 49) rotate(-19) scale(0.9)" opacity="0.6"/>
+<use href="#fizz" transform="translate(531 85) rotate(-28) scale(0.2)" opacity="0.6"/>
+<use href="#fizz" transform="translate(333 60) rotate(-1) scale(0.3)" opacity="0.9"/>
+<use href="#fizz" transform="translate(363 78) rotate(3) scale(0.4)" opacity="0.5"/>
+<use href="#fizz" transform="translate(753 28) rotate(-13) scale(0.2)" opacity="0.7"/>
+<use href="#fizz" transform="translate(462 162) rotate(-22) scale(0.3)" opacity="0.9"/>
+<use href="#fizz" transform="translate(652 91) rotate(-16) scale(0.7)" opacity="0.9"/>
+<use href="#fizz" transform="translate(296 82) rotate(20) scale(0.6)" opacity="0.7"/>
+<use href="#fizz" transform="translate(671 216) rotate(8) scale(1)" opacity="0.7"/>
+<use href="#fizz" transform="translate(482 275) rotate(5) scale(0.3)" opacity="0.7"/>
+<use href="#fizz" transform="translate(230 108) rotate(-11) scale(0.6)" opacity="0.8"/>
+<use href="#fizz" transform="translate(80 269) rotate(-28) scale(0.6)" opacity="0.8"/>
+<use href="#fizz" transform="translate(541 215) rotate(4) scale(0.1)" opacity="0.7"/>
+<use href="#fizz" transform="translate(278 225) rotate(-11) scale(0.1)" opacity="0.5"/>
+<use href="#fizz" transform="translate(621 63) rotate(-28) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(665 247) rotate(1) scale(0.2)" opacity="0.7"/>
+<use href="#fizz" transform="translate(593 267) rotate(-25) scale(0.2)" opacity="0.6"/>
+<use href="#fizz" transform="translate(337 171) rotate(-14) scale(1)" opacity="0.7"/>
+<use href="#fizz" transform="translate(91 253) rotate(15) scale(0.2)" opacity="0.8"/>
+<use href="#fizz" transform="translate(395 53) rotate(-28) scale(0.5)" opacity="0.7"/>
+<use href="#fizz" transform="translate(86 47) rotate(-21) scale(0.2)" opacity="0.7"/>
+<use href="#fizz" transform="translate(606 234) rotate(10) scale(0.5)" opacity="0.7"/>
+<use href="#fizz" transform="translate(380 289) rotate(-13) scale(0.7)" opacity="0.8"/>
+<use href="#fizz" transform="translate(647 115) rotate(-26) scale(0.7)" opacity="0.5"/>
+<use href="#fizz" transform="translate(677 153) rotate(9) scale(0.3)" opacity="0.9"/>
+<use href="#fizz" transform="translate(375 214) rotate(-30) scale(0.4)" opacity="0.9"/>
+<use href="#fizz" transform="translate(365 188) rotate(-13) scale(1)" opacity="0.6"/>
+<use href="#fizz" transform="translate(278 69) rotate(-23) scale(0.3)" opacity="0.8"/>
+<use href="#fizz" transform="translate(284 34) rotate(11) scale(0.8)" opacity="0.5"/>
+<use href="#fizz" transform="translate(94 82) rotate(-27) scale(1)" opacity="0.8"/>
+<use href="#fizz" transform="translate(410 164) rotate(-2) scale(0.2)" opacity="0.6"/>
+<use href="#fizz" transform="translate(424 69) rotate(-19) scale(0.5)" opacity="0.7"/>
+<use href="#fizz" transform="translate(577 150) rotate(5) scale(0.7)" opacity="0.9"/>
+<use href="#fizz" transform="translate(156 54) rotate(-17) scale(0.7)" opacity="0.5"/>
+<use href="#fizz" transform="translate(569 98) rotate(-9) scale(0.2)" opacity="0.9"/>
+<use href="#fizz" transform="translate(586 213) rotate(-1) scale(0.6)" opacity="0.8"/>
+<use href="#star" transform="translate(389 150) rotate(0) scale(1)" opacity="1"/>
+<use href="#star" transform="translate(624 141) rotate(0) scale(1.1)" opacity="1"/>
+</svg>

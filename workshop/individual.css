@@ -142,12 +142,33 @@
 @keyframes gleam1100{0%{opacity:.1}100%{opacity:.95}}
 @keyframes gold1100{0%,45%{transform:translateX(-85%)}90%,100%{transform:translateX(85%)}}
 
+/* The CSS variable is inherited by the header, fitting sheet and editor tile. */
+[data-cup-finish="1"]{--cup-art:url('./themes/cups/1.svg')}
+[data-cup-finish="2"]{--cup-art:url('./themes/cups/2.svg')}
+[data-cup-finish="3"]{--cup-art:url('./themes/cups/3.svg')}
+[data-cup-finish="4"]{--cup-art:url('./themes/cups/4.svg')}
+[data-cup-finish="5"]{--cup-art:url('./themes/cups/5.svg')}
+[data-cup-finish="6"]{--cup-art:url('./themes/cups/6.svg')}
+[data-cup-finish="7"]{--cup-art:url('./themes/cups/7.svg')}
+[data-cup-finish="8"]{--cup-art:url('./themes/cups/8.svg')}
+[data-cup-finish="9"]{--cup-art:url('./themes/cups/9.svg')}
+[data-cup-finish="10"]{--cup-art:url('./themes/pour.svg')}
+[data-cup-finish="11"]{--cup-art:url('./themes/cups/11.svg')}
+[data-cup-finish="12"]{--cup-art:url('./themes/cups/12.svg')}
+[data-cup-finish="13"]{--cup-art:url('./themes/cups/13.svg')}
+[data-cup-finish="14"]{--cup-art:url('./themes/cups/14.svg')}
+[data-cup-finish="15"]{--cup-art:url('./themes/cups/15.svg')}
+[data-cup-finish="16"]{--cup-art:url('./themes/cups/16.svg')}
+[data-cup-finish="17"]{--cup-art:url('./themes/cups/17.svg')}
+[data-cup-finish="18"]{--cup-art:url('./themes/cups/18.svg')}
+[data-cup-finish="19"]{--cup-art:url('./themes/cups/19.svg')}
+[data-cup-finish="20"]{--cup-art:url('./themes/cups/20.svg')}
 /* Follow the visible cup. This palette is local to the person being viewed. */
 .scene-level{
  --night-art:color-mix(in srgb,var(--cup-night) 62%,#091424);
  --accent:var(--cup-mid);--glow:var(--cup-body);
  --soda:color-mix(in srgb,var(--cup-mid) 64%,var(--cup-body));
- --art:url('./themes/pour.svg')
+ --art:var(--cup-art)
 }
 #shell :is(.p19-wrap,.p19-peer):has(.scene-level){
  --glow:color-mix(in srgb,var(--cup-body) 84%,var(--cup-mid));
@@ -155,28 +176,38 @@
 }
 #shell .scene-level .art1100{
  background:var(--art) 50% 35%/cover no-repeat,
- radial-gradient(ellipse at 64% 46%,var(--special-shine,var(--cup-shine)),transparent 39%),
- radial-gradient(ellipse at 26% 53%,var(--special-soda,var(--soda)),transparent 45%),
+ radial-gradient(ellipse at 64% 46%,var(--cup-shine),transparent 39%),
+ radial-gradient(ellipse at 26% 53%,var(--soda),transparent 45%),
  linear-gradient(165deg,var(--cup-night),var(--cup-body) 46%,var(--cup-night) 83%)
 }
-#shell #p19-wall.scene-level .p19-sky .art1100{background-position:50% 5%,center,center,center}
-#shell #p19-wall.scene-level .p19-sky:after{background:linear-gradient(130deg,#021027aa 3%,transparent 46%)}
+#shell #p19-wall.scene-level .p19-sky .art1100{background-position:50% 14%,center,center,center}
+#shell #p19-wall.scene-level .p19-sky:after{background:linear-gradient(125deg,#021027d9,transparent 39%),linear-gradient(236deg,#04112770,transparent 30%)}
 #shell #p19-wall.scene-level .p19-depth{inset:16% 0 0;opacity:.62;mask-image:linear-gradient(transparent,#000 22%)}
 #shell #p19-wall.scene-level .p19-depth .art1100{
  background:radial-gradient(ellipse at 105% 25%,color-mix(in srgb,var(--soda) 21%,transparent),transparent 68%),
  linear-gradient(120deg,transparent 58%,color-mix(in srgb,var(--cup-shine) 9%,transparent) 58.2%,transparent 70%),
  linear-gradient(55deg,transparent 28%,color-mix(in srgb,var(--cup-mid) 8%,transparent) 28.1%,transparent 57%)
 }
+#shell #p19-wall.scene-level .p19-depth>.art1100:after{
+ content:"";position:absolute;inset:0;background:var(--art) 25% 35%/cover no-repeat;
+ opacity:.105;mask-image:linear-gradient(145deg,transparent 22%,black 90%)
+}
+@media(min-width:640px){
+ #shell #p19-wall.scene-level .p19-sky .art1100{
+  width:min(100%,700px);margin-inline:auto;
+  mask-image:linear-gradient(90deg,transparent,black 21%,black 79%,transparent)
+ }
+}
 #shell .scene-level .p19-actions h1{text-shadow:0 2px 6px #0511295e}
 #shell #p19-editor.scene-level .art1100{background-position:center 36%,center,center,center}
 #shell .sample1100.scene-level .art1100{background-position:center top,center,center,center}
 #shell .p19-face:has(.frame-level){padding:0;background:none;box-shadow:none}
 #shell .look-frame.frame-level{
- --ornament:var(--cup-rim);position:relative;background:none;isolation:isolate;
+ --ornament:var(--cup-rim);--bleed:8%;position:relative;background:none;isolation:isolate;
  padding:0;border-radius:0;filter:drop-shadow(0 3px 4px #01092154)
 }
 #shell .look-frame.frame-level:before{
- content:"";position:absolute;inset:-10%;background:var(--cup-rim) center/contain no-repeat;
+ content:"";position:absolute;inset:calc(-1 * var(--bleed));background:var(--cup-rim) center/100% 100% no-repeat;
  z-index:2;pointer-events:none;border-radius:0
 }
 #shell .p19-face .frame-level{margin:8px}
@@ -184,25 +215,20 @@
  color:var(--cup-night);
  background:linear-gradient(150deg,var(--cup-light),color-mix(in srgb,var(--cup-shine) 64%,#fff) 48%,var(--cup-mid))
 }
-#shell .look-frame.frame-level :is(.avatar,#preview,#preview .picture,#preview img){border-radius:21%!important}
-#shell :is([data-cup-finish="1"],[data-cup-finish="2"],[data-cup-finish="3"]) .frame-level :is(.avatar,#preview,#preview .picture,#preview img){border-radius:8%!important}
+#shell .look-frame.frame-level :is(.avatar,#preview,#preview .picture,#preview img){border-radius:0!important;border:none}
+#shell .look-frame.frame-level>:is(.avatar,#preview){
+ --rim-size:calc(100% + 2 * var(--bleed));
+ -webkit-mask:var(--cup-aperture) center/var(--rim-size) var(--rim-size) no-repeat;
+ mask:var(--cup-aperture) center/var(--rim-size) var(--rim-size) no-repeat
+}
 #shell .account:not(.p19-card)>.art1100{z-index:-1;opacity:.22}
 #shell .account:not(.p19-card) .frame-level{margin:6px}
-#shell .scene-level:not(.p19-card) .art1100{filter:saturate(1.38)}
-/* Iridescent chrome, ruby inlay and sapphire glass have two highlights. */
-[data-cup-finish="9"]{--special-soda:#52ecfa;--special-shine:#ff9aed}
-[data-cup-finish="17"]{--special-soda:#f32857}
-[data-cup-finish="18"]{--special-soda:#a4b8ef}
-[data-cup-finish="19"]{--special-soda:#208eff}
-[data-cup-finish="20"]{--special-soda:#fe224e;--special-shine:#709dff}
-#shell .scene-level .p19-depth>.art1100{filter:none}
-#shell #p19-wall.scene-level .p19-sky:has(.art1100){mask-image:linear-gradient(black 16%,black 47%,#0007 60%,transparent 84%)}
+#shell #p19-wall.scene-level .p19-sky:has(.art1100){mask-image:linear-gradient(black 16%,black 46%,#0009 60%,transparent 82%)}
 #shell .scene-level .art1100:before{
  content:"";position:absolute;inset:50% 0 0;
  background:linear-gradient(171deg,transparent 11%,color-mix(in srgb,var(--cup-body) 57%,transparent) 48%,transparent 87%)
 }
 #shell #p19-wall.scene-level .p19-depth>.art1100:before{display:none}
-[data-cup-finish="10"] .frame-level :is(.avatar,#preview){clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%)}
 #shell #p19-editor .frame-level{margin:7px}
 #shell .sample1100 .frame-level{margin:6px}
 #shell .for-frame .auto-cup .frame-sample{width:clamp(58px,16vw,72px);flex:none}
@@ -235,21 +261,33 @@
   display:block;position:absolute;inset:-14%;pointer-events:none;z-index:3;overflow:hidden;
   -webkit-mask:var(--ornament) center/contain no-repeat;mask:var(--ornament) center/contain no-repeat
  }
- #shell :is(.p19-card,#p19-editor,.sample1100) .look-frame.frame-level>.rim-light{inset:-10%}
+ #shell :is(.p19-card,#p19-editor,.sample1100) .look-frame.frame-level>.rim-light{inset:calc(-1 * var(--bleed))}
  .rim-light:after{
   content:"";position:absolute;inset:0;
   background:linear-gradient(113deg,transparent 21%,#fff4 38%,#fff 46%,#fff4 54%,transparent 65%);
   animation:reflection1100 4.8s cubic-bezier(.27,.58,.35,1) both
  }
  body:has(#launch) .rim-light:after,body:has(#launch) #shell .scene-level .p19-sky .art1100 i{animation-play-state:paused!important}
+ /* The overlays stop after the entrance. The buttons and the face stay still. */
+ :is([data-cup-finish="1"],[data-cup-finish="3"],[data-cup-finish="4"]){--steam:block}
+ :is([data-cup-finish="5"],[data-cup-finish="7"],[data-cup-finish="8"],[data-cup-finish="10"],[data-cup-finish="11"]){--fizz:block}
+ :is([data-cup-finish="2"],[data-cup-finish="6"],[data-cup-finish="9"],[data-cup-finish="12"],[data-cup-finish="13"],[data-cup-finish="14"],[data-cup-finish="15"],[data-cup-finish="16"],[data-cup-finish="18"],[data-cup-finish="19"],[data-cup-finish="20"]){--glint:block}
+ [data-cup-finish="17"]{--fizz:block;--bubble:#ffe087}
  #shell .scene-level :is(.p19-sky>.art1100,#p19-editor>.art1100,.sample1100>.art1100) i:first-child{
-  inset:32% -10% 22%;background:radial-gradient(ellipse at center,#ffffffe0,transparent 53%);
-  mask-image:linear-gradient(174deg,transparent 34%,black 45%,transparent 55%);
-  animation:ripple1100 4.5s ease-in-out both
+  display:var(--steam,none);inset:11% 22% 30%;
+  background:radial-gradient(ellipse at 38% 52%,#fff5cd70,transparent 22%),radial-gradient(ellipse at 56% 40%,#fff9d58a,transparent 27%);
+  animation:steam1100 4s ease-out both
  }
  #shell .scene-level :is(.p19-sky>.art1100,#p19-editor>.art1100,.sample1100>.art1100) i:nth-child(2){
-  width:7px;height:7px;top:66%;left:44%;border-radius:50%;box-shadow:inset 1px 1px 2px white,66px -22px 0 -2px #fff9,-62px 4px 0 -2px #fff9,133px 26px 0 -1px #fff9;
+  display:var(--fizz,none);width:7px;height:7px;top:64%;left:44%;border-radius:50%;
+  color:var(--bubble,#efffff);box-shadow:inset 1px 1px 2px currentColor,66px -22px 0 -2px,-62px 4px 0 -2px,110px 15px 0 -1px,-38px 11px 0 -1px,50px 5px 0 -2px;
   animation:fizz1100 3.8s ease-out both
+ }
+ #shell .scene-level :is(.p19-sky>.art1100,#p19-editor>.art1100,.sample1100>.art1100) i:last-child{
+  display:var(--glint,none);inset:0;
+  background:linear-gradient(118deg,transparent 43%,#fffff45c 49%,transparent 56%);
+  mask-image:radial-gradient(ellipse,black 12%,transparent 64%);
+  animation:polish1100 2.45s cubic-bezier(.27,.58,.35,1) both
  }
 }
 @keyframes reflection1100{
@@ -257,10 +295,15 @@
  12%,30%{opacity:.94}
  47%,100%{transform:translateX(87%);opacity:0}
 }
-@keyframes ripple1100{
- 0%{transform:translateX(-46%);opacity:0}
- 48%{opacity:.52}
- 100%{transform:translateX(30%);opacity:0}
+@keyframes steam1100{
+ 0%{transform:translateY(17%);opacity:0}
+ 34%{opacity:.9}
+ 100%{transform:translate(6%,-45%) scale(1.3);opacity:0}
+}
+@keyframes polish1100{
+ 0%{transform:translateX(-38%);opacity:0}
+ 23%,46%{opacity:.75}
+ 100%{transform:translateX(42%);opacity:0}
 }
 @keyframes fizz1100{
  0%{transform:translate(0,0);opacity:0}

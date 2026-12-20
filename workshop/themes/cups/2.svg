@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" stroke-linecap="round" stroke-linejoin="round">
+<title>Заплатки</title>
+<defs>
+<linearGradient id="gold" x2="0.8" y2="0.8">
+<stop offset="0%" stop-color="#643715"/>
+<stop offset="20%" stop-color="#e59434"/>
+<stop offset="40%" stop-color="#fff5c3"/>
+<stop offset="60%" stop-color="#f9b960"/>
+<stop offset="80%" stop-color="#974314"/>
+<stop offset="100%" stop-color="#ffe287"/>
+</linearGradient>
+<linearGradient id="silver" x2="0.7" y2="0.67">
+<stop offset="0%" stop-color="#445479"/>
+<stop offset="16.7%" stop-color="#f1ffff"/>
+<stop offset="33.3%" stop-color="#90a5d6"/>
+<stop offset="50%" stop-color="#253356"/>
+<stop offset="66.7%" stop-color="#a6bee6"/>
+<stop offset="83.3%" stop-color="#fefeff"/>
+<stop offset="100%" stop-color="#5668aa"/>
+</linearGradient>
+<radialGradient id="glare" cx=".5" cy=".5" r=".5">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".8"/>
+<stop offset="50%" stop-color="#ffffff" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<g id="star">
+<ellipse cx="0" cy="0" rx="28" ry="28" fill="url(#glare)"/>
+<path d="M0-19Q1-1 14 0Q1 1 0 19Q-1 1-14 0Q-1-1 0-19" fill="#fff"/>
+</g>
+<g id="speck">
+<ellipse cx="0" cy="0" rx="1.9" ry="1.9" fill="#fff"/>
+</g>
+<radialGradient id="bubble" cx=".52" cy=".48" r=".53">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".17"/>
+<stop offset="20%" stop-color="#213167" stop-opacity=".12"/>
+<stop offset="40%" stop-color="#ffffff" stop-opacity=".07"/>
+<stop offset="60%" stop-color="#ffffff" stop-opacity=".26"/>
+<stop offset="80%" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#173373" stop-opacity=".08"/>
+</radialGradient>
+<g id="fizz">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#bubble)"/>
+<path d="M-8 -4Q-7-8-3-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M3 9Q7 7 8 4" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.65"/>
+</g>
+<radialGradient id="sky" cx=".51" cy=".35" r=".62">
+<stop offset="0%" stop-color="#e09351"/>
+<stop offset="50%" stop-color="#a05336"/>
+<stop offset="100%" stop-color="#411f26"/>
+</radialGradient>
+<linearGradient id="cloth" x2="0.6" y2="1">
+<stop offset="0%" stop-color="#d38747"/>
+<stop offset="33.3%" stop-color="#ffd488"/>
+<stop offset="66.7%" stop-color="#f6b452"/>
+<stop offset="100%" stop-color="#cc652b"/>
+</linearGradient>
+<g id="patch">
+<path d="M-105-24Q-105-40-86-40H86Q105-40 105-24V24Q105 40 86 40H-86Q-105 40-105 24Z" fill="url(#cloth)" stroke="#673720" stroke-width="4"/>
+<rect x="-96" y="-32" width="192" height="64" rx="12" stroke="#9e4f29" stroke-dasharray="6 6" fill="none" stroke-width="3"/>
+<ellipse cx="-52" cy="-17" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-68" cy="-17" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-84" cy="-17" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-52" cy="-6" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-68" cy="-6" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-84" cy="-6" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-52" cy="5" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-68" cy="5" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-84" cy="5" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="-52" cy="16" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="68" cy="-17" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="84" cy="-17" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="52" cy="-17" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="68" cy="-6" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="84" cy="-6" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="52" cy="-6" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="68" cy="5" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="84" cy="5" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="52" cy="5" rx="2.4" ry="2.4" fill="#9b512e"/>
+<ellipse cx="68" cy="16" rx="2.4" ry="2.4" fill="#9b512e"/>
+<rect x="-35" y="-30" width="70" height="60" rx="8" fill="#ffda91" stroke="#c18442" stroke-width="3"/>
+</g>
+<pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse">
+<path d="M0 0H8M1 0V8" stroke="#fff4cc" stroke-opacity=".16" stroke-width="2"/>
+</pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V440H0Z"/>
+<path d="M-20 36L187 53 375 234 443 148 551 59 748 74 850 220V460H-20Z" fill="#97452a"/>
+<path d="M-40 251L252 195 372 122 417 172 553 103 830 197V450H-20Z" fill="#793922"/>
+<path d="M0 0H800V440H0Z" fill="url(#weave)"/>
+<path d="M-10 206Q140 255 245 192L346 239 420 218 553 129 681 184 820 121" fill="none" stroke="#441b1b" stroke-width="9"/>
+<path d="M-10 206Q140 255 245 192L346 239 420 218 553 129 681 184 820 121" fill="none" stroke="#ffca84" stroke-width="5" stroke-dasharray="14 14"/>
+<g transform="translate(397 152) rotate(-10) scale(1.18)">
+<use href="#patch" transform="translate(0 8) rotate(29) scale(1)" opacity="1"/>
+<use href="#patch" transform="translate(0 0) rotate(-29) scale(1)" opacity="1"/>
+<path d="M-26-6Q-28-32-3-22L0-18Q22-35 26-9Q29 3 0 23Q-23 5-26-6" fill="url(#gold)" stroke="#a24a27" stroke-width="3"/>
+</g>
+<use href="#patch" transform="translate(123 238) rotate(13) scale(0.64)" opacity="1"/>
+<use href="#patch" transform="translate(701 180) rotate(-30) scale(0.61)" opacity="1"/>
+<use href="#star" transform="translate(491 67) rotate(0) scale(0.66)" opacity="1"/>
+</svg>

@@ -59,9 +59,17 @@ const cupBadges=(()=>{
    const c=canvas.getContext('2d');
    c.drawImage(material(n),0,0,256,256);
    c.globalCompositeOperation='destination-out';
-   c.fill(shape(n,opening(n)));
+   const inset=opening(n);
+   c.fill(shape(n,inset));
+   const rim=canvas.toDataURL();
+   // Extend the portrait under the trim. An identical cut at the two edges
+   // would leave a translucent seam after the browser downsamples the images.
+   c.clearRect(0,0,256,256);
+   c.globalCompositeOperation='source-over';
+   c.fill(shape(n,inset-8));
+   const aperture=canvas.toDataURL();
    const [light,mid,dark]=rimColors[n],[night,body,shine]=wells[n];
-   finishes.set(n,{light,mid,dark,night,body,shine,rim:canvas.toDataURL()})
+   finishes.set(n,{light,mid,dark,night,body,shine,rim,aperture})
   }
   return finishes.get(n)
  }

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440" stroke-linecap="round" stroke-linejoin="round">
+<title>Графит</title>
+<defs>
+<linearGradient id="gold" x2="0.8" y2="0.8">
+<stop offset="0%" stop-color="#643715"/>
+<stop offset="20%" stop-color="#e59434"/>
+<stop offset="40%" stop-color="#fff5c3"/>
+<stop offset="60%" stop-color="#f9b960"/>
+<stop offset="80%" stop-color="#974314"/>
+<stop offset="100%" stop-color="#ffe287"/>
+</linearGradient>
+<linearGradient id="silver" x2="0.7" y2="0.67">
+<stop offset="0%" stop-color="#445479"/>
+<stop offset="16.7%" stop-color="#f1ffff"/>
+<stop offset="33.3%" stop-color="#90a5d6"/>
+<stop offset="50%" stop-color="#253356"/>
+<stop offset="66.7%" stop-color="#a6bee6"/>
+<stop offset="83.3%" stop-color="#fefeff"/>
+<stop offset="100%" stop-color="#5668aa"/>
+</linearGradient>
+<radialGradient id="glare" cx=".5" cy=".5" r=".5">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".8"/>
+<stop offset="50%" stop-color="#ffffff" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<g id="star">
+<ellipse cx="0" cy="0" rx="28" ry="28" fill="url(#glare)"/>
+<path d="M0-19Q1-1 14 0Q1 1 0 19Q-1 1-14 0Q-1-1 0-19" fill="#fff"/>
+</g>
+<g id="speck">
+<ellipse cx="0" cy="0" rx="1.9" ry="1.9" fill="#fff"/>
+</g>
+<radialGradient id="bubble" cx=".52" cy=".48" r=".53">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".17"/>
+<stop offset="20%" stop-color="#213167" stop-opacity=".12"/>
+<stop offset="40%" stop-color="#ffffff" stop-opacity=".07"/>
+<stop offset="60%" stop-color="#ffffff" stop-opacity=".26"/>
+<stop offset="80%" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="100%" stop-color="#173373" stop-opacity=".08"/>
+</radialGradient>
+<g id="fizz">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#bubble)"/>
+<path d="M-8 -4Q-7-8-3-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M3 9Q7 7 8 4" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.65"/>
+</g>
+<radialGradient id="sky" cx=".51" cy=".35" r=".62">
+<stop offset="0%" stop-color="#9b8cff"/>
+<stop offset="50%" stop-color="#211a4d"/>
+<stop offset="100%" stop-color="#080918"/>
+</radialGradient>
+<linearGradient id="carbon" x2="0.66" y2="0.84">
+<stop offset="0%" stop-color="#434257"/>
+<stop offset="33.3%" stop-color="#25263c"/>
+<stop offset="66.7%" stop-color="#101224"/>
+<stop offset="100%" stop-color="#101122"/>
+</linearGradient>
+<linearGradient id="edge" x2="0" y2="1">
+<stop offset="0%" stop-color="#a99cd8"/>
+<stop offset="33.3%" stop-color="#434460"/>
+<stop offset="66.7%" stop-color="#070611"/>
+<stop offset="100%" stop-color="#665981"/>
+</linearGradient>
+<g id="carbonCell">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="url(#edge)"/>
+<g transform="translate(0 0) rotate(0) scale(0.956)">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="url(#carbon)"/>
+</g>
+<path d="M-48 14V-28L-5-54" fill="none" stroke="#7b789b" stroke-width="1.8" opacity="0.65"/>
+</g>
+<g id="port">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="url(#carbon)" stroke="#c8bdff" stroke-width="1.1"/>
+<path d="M-50 13V-29L0-58 51-29V1" fill="none" stroke="#c4aeff" stroke-width="3"/>
+<path d="M-50 3V-29L0-58" fill="none" stroke="#f4ecff" stroke-width="1.5"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V440H0Z"/>
+<use href="#carbonCell" transform="translate(-100 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(15 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(130 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(245 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(360 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(475 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(590 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(705 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(820 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(935 -32) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(-43 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(72 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(187 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#port" transform="translate(302 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(417 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(532 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(647 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(762 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(877 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(992 68) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(-100 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(15 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(130 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(245 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(360 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(475 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(590 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(705 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(820 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(935 168) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(-43 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(72 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(187 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(302 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(417 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(532 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(647 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(762 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(877 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(992 268) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(-100 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(15 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(130 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(245 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(360 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(475 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(590 368) rotate(0) scale(1)" opacity="0.91"/>
+<use href="#carbonCell" transform="translate(705 368) rotate(0) scale(1)" opacity="0.91"/>
+<g transform="translate(402 143) rotate(0) scale(1.98)">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="#19152d" stroke="#ae85ff" stroke-width="2"/>
+<g transform="translate(0 0) rotate(0) scale(0.94)">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="url(#edge)"/>
+</g>
+<g transform="translate(0 0) rotate(0) scale(0.84)">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="url(#carbon)"/>
+</g>
+<g transform="translate(0 0) rotate(0) scale(0.74)">
+<path d="M0 -63L55-32V32L0 63 -55 32V-32Z" fill="#18142e" stroke="#c5bfff" stroke-width="1.8"/>
+</g>
+<path d="M0-38L31-18V17L0 37-31 17V-18Z" fill="url(#silver)"/>
+<path d="M-31-18L0 0V37L-31 17Z" fill="#514a8c"/>
+<path d="M0 0L31-18V17L0 37Z" fill="#191539"/>
+<path d="M0 37V0L-31-18M0 0L31-18" fill="none" stroke="#fff" stroke-width="1"/>
+</g>
+<use href="#star" transform="translate(293 78) rotate(0) scale(0.75)" opacity="1"/>
+<use href="#star" transform="translate(511 204) rotate(0) scale(0.96)" opacity="1"/>
+<path d="M0 164L75 207 129 176M687 87L759 128 810 97" fill="none" stroke="#ce98ff" stroke-width="3"/>
+</svg>

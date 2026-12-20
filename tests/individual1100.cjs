@@ -15,6 +15,10 @@ const {createStage}=require('../tools/staging.cjs');
   const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'ru-RU',serviceWorkers:'block',
    colorScheme:small?'light':'dark',reducedMotion:small?'reduce':'no-preference'});
   const faults=[];
+  const pending=new Set();
+  p.on('request',r=>{if(r.url().startsWith(host+'/_stage/'))pending.add(r)});
+  p.on('requestfinished',r=>pending.delete(r));
+  p.on('requestfailed',r=>pending.delete(r));
   let offline=false,legacy=false,headers,sequence=0;
   p.setDefaultTimeout(15500);
   p.on('pageerror',err=>{faults.push(err.message);console.error(err.message)});
@@ -34,8 +38,15 @@ const {createStage}=require('../tools/staging.cjs');
   });
   const click=s=>p.locator(s).first().click(),ready=s=>p.waitForSelector(s);
   async function visit(place='profile',owner=false,demo='individual'){
-   // Let WebKit finish the previous page's intercepted local requests before teardown.
-   if(sequence)await p.waitForLoadState('networkidle');
+   // The document may have reached networkidle before a later in-app save.
+   // Let WebKit finish those local responses before replacing the document.
+   if(sequence){
+    await p.waitForLoadState('networkidle');
+    for(const request of pending){
+     const response=await request.response();
+     if(response)await response.finished()
+    }
+   }
    await p.goto(host+'/?demo='+demo+'&layout=profile'+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
    await p.locator('#launch').waitFor({state:'detached'})
   }
@@ -78,6 +89,13 @@ const {createStage}=require('../tools/staging.cjs');
    const cup=await p.getAttribute('.p19-card .cup-badge','data-inspect');
    await ready('#p19-wall[data-cup-finish="'+cup+'"]');
    assert.equal(await p.getAttribute('.p19-card','data-cup-finish'),cup);
+   const art=await p.locator('#p19-wall .p19-sky .art1100').evaluate(async el=>{
+    const img=new Image();
+    img.src=getComputedStyle(el).backgroundImage.split('"')[1];
+    await img.decode();
+    return new URL(img.src).pathname
+   });
+   assert.equal(art,cup==='10'?'/workshop/themes/pour.svg':'/workshop/themes/cups/'+cup+'.svg');
    await checkTrim('.p19-card .frame-level');
    await fit(shot)
   }
