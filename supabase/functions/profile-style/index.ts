@@ -1,11 +1,12 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {validStyle,canWear,receipts,isExtra,isGame,isFounder} from './styles.mjs';
+import {validStyle,canWear,receipts,isExtra,isGame,isFounder,metricsFor,wardrobe} from './styles.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const auth = {persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
-const storage = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage;
+const service = createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
+const storage = service.storage;
 const bucket = 'udtl-profile-style-v1';
 const objects = storage.from(bucket);
 const headers = {
@@ -63,7 +64,7 @@ Deno.serve(async req=>{
     if(!session.data.user||session.error)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
     const op=input?.op,target=input?.target;
-    if(!['get','save','collect'].includes(op)||target!==undefined&&
+    if(!['get','save','collect','wardrobe'].includes(op)||target!==undefined&&
        (op!=='get'||typeof target!=='string'||!/^[1-9][0-9]{8}$/.test(target))||
        op==='save'&&!validStyle(input.style))return response(400,{error:'invalid'});
 
@@ -89,31 +90,37 @@ Deno.serve(async req=>{
       if(!style&&target===undefined&&path!==privateKey)return response(200,{style:await read(privateKey)});
       return response(200,{style});
     }
-    const issue=op==='collect';
-    if(issue||input.style.badges.length||input.style.pick){
-      const [snapshot,links,records,passport,games]=await Promise.all([
+    const issue=op==='collect',fitting=op==='wardrobe';
+    const metrics=op==='save'?metricsFor(input.style):[];
+    if(issue||fitting||metrics.length||input.style.badges.length||input.style.pick){
+      const needsRecords=fitting||metrics.some((k:string)=>['bestRun','weeks','photos'].includes(k));
+      const [snapshot,links,records,passport,games,role,ledger]=await Promise.all([
         client.rpc('udtl_tiers21',{op:'get',args:{}}),currentLinks(),
-        issue||input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null,
-        issue||input.style.badges.some(isFounder)?client.rpc('udtl_compass100',{op:'brief',payload:{}}):null,
-        issue||input.style.badges.some(isGame)?client.rpc('udtl_play99',{op:'list',payload:{}}):null
+        issue||needsRecords||input.style.badges.some(isExtra)?client.rpc('udtl_records98'):null,
+        issue||!fitting&&input.style.badges.some(isFounder)?client.rpc('udtl_compass100',{op:'brief',payload:{}}):null,
+        issue||!fitting&&input.style.badges.some(isGame)?client.rpc('udtl_play99',{op:'list',payload:{}}):null,
+        fitting||metrics.includes('owner')?service.rpc('udtl_hub94',{actor:session.data.user.id,action:'role',args:{}}):null,
+        fitting||metrics.includes('monster')?client.rpc('udtl_collector110',{op:'read',payload:{}}):null
       ]);
+      if(role?.error||role?.data?.error||ledger?.error||ledger?.data?.error||records?.data?.error)throw Error('offline');
       if(passport?.error||games?.error||passport?.data?.error||games?.data?.error||records?.error||snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');
       const proof={
-        serial:passport?.data?.serial,earned:games?.data?.earned,league:games?.data?.league
+        serial:passport?.data?.serial,earned:games?.data?.earned,league:games?.data?.league,
+        owner:role?.data?.owner===true,receipts:ledger?.data?.owned??[]
       };
+      if(fitting)return response(200,{items:wardrobe(snapshot.data.entries20,links,records?.data??{},proof)});
       if(issue){
         if(!records?.data||records.data.error||!games?.data?.earned||!games.data.league||!passport?.data)throw Error('offline');
-        const admin=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth});
         const badges=receipts(snapshot.data.entries20,links,records.data,proof);
-        const issued=await admin.rpc('udtl_issue110',{actor:session.data.user.id,badges});
+        const issued=await service.rpc('udtl_issue110',{actor:session.data.user.id,badges});
         if(issued.error)throw Error('ledger');
         const status=await client.rpc('udtl_collector110',{op:'read',payload:{}});
         if(status.error||!status.data?.owned)throw Error('ledger');
         return response(200,{...status.data,fresh:issued.data});
       }
       const eligible=(receipts:string[])=>canWear(input.style,snapshot.data.entries20,links,records?.data??{},Date.now(),{...proof,receipts});
-      if(!eligible([])){
-        const past=input.style.badges.some((s:string)=>s.startsWith('brand:'))?
+      if(!eligible(proof.receipts)){
+        const past=!ledger&&input.style.badges.some((s:string)=>s.startsWith('brand:'))?
           await client.rpc('udtl_collector110',{op:'read',payload:{}}):null;
         if(!past?.data?.owned||!eligible(past.data.owned))return response(200,{error:'locked'});
       }

@@ -479,6 +479,10 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       if(name==='profile-style'){
         if(sandbox?.queues?.passport){
           const profiles=sandbox.queues.styles??=new Map();
+          if(sandbox.queues.individual&&!profiles.size){
+            profiles.set('531208644',{background:'space',frame:'facets',title:'taster',badges:['star','chat','map']});
+            profiles.set('426981735',{background:'marble',frame:'royal',title:'founder',badges:['star','chat','map']})
+          }
           if(body.target&&!contacts.some(c=>c.id===body.target&&c.status==='friend'))return {data:{error:'forbidden'}};
           if(body.op==='save')profiles.set(myId,structuredClone(body.style));
           if(profiles.has(body.target||myId))return {data:{style:structuredClone(profiles.get(body.target||myId))}}
