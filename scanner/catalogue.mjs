@@ -369,8 +369,17 @@ export function preparationMatches({preparations={}},{cat='',query=''}){
  }
  return result
 }
+export function withAdditions(rows,items){
+ const added=new Map();
+ for(const {code,name,cat} of items){
+  if(!/^\d{14}$/.test(code)||!name||!cat)continue;
+  const label=code.startsWith('000000')?code.slice(-8):code.startsWith('0')?code.slice(1):code;
+  added.set(code,{code:label,name,cat,flags:0,key:null})
+ }
+ return added.size?[...added.values(),...rows.filter(r=>!added.has(r.code.padStart(14,'0')))]:rows
+}
 if(typeof self!=='undefined'&&typeof document==='undefined'){
- let snapshot,index,latest;
+ let snapshot,index,latest,merged,version;
  self.onmessage=async({data})=>{
   try{
    snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.3.0',import.meta.url))
@@ -383,7 +392,12 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    }
    latest=data.id;
    index??=snapshot.then(buildIndex);
-   const rows=await index;
+   const base=await index;
+   if(data.additions){
+    const next=JSON.stringify(data.additions);
+    if(next!==version){merged=withAdditions(base,data.additions);version=next}
+   }
+   const rows=merged||base;
    if(data.id!==latest)return;
    const result=search(rows,data);
    // Offer one precise way out of an empty market filter. No second
@@ -403,6 +417,6 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
     if(Number.isSafeInteger(ml)&&ml>0&&ml<=20000)item.ml=ml
    }
    self.postMessage({...result,id:data.id})
-  }catch{snapshot=index=null;self.postMessage({id:data.id,error:true})}
+  }catch{snapshot=index=merged=version=null;self.postMessage({id:data.id,error:true})}
  }
 }

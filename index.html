@@ -1302,11 +1302,33 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .scan-tools input{position:absolute;inset:0;height:100%;width:100%;opacity:0;margin:0;cursor:pointer}
 .scan-tools label:focus-within{outline:2px solid var(--blue)}
 #scan-action,#suggest-product{border-radius:16px}
-#package-request{padding:14px 0 8px;color:var(--ink)}
-#package-request h3{margin:0}
+#package-request{padding:0 0 8px;color:var(--ink)}
+#scanner:has(#package-request:not([hidden])) .scan-content>:is(.scan-tools,.scan-notice,#return-catalogue,#scan-status:empty){display:none}
+#scanner #package-request img{height:clamp(108px,16dvh,154px)}
 #package-request p{font-size:14px;color:var(--dim);line-height:1.45}
 #package-request img,.drink-review img{display:block;width:100%;height:192px;object-fit:contain;border-radius:16px;background:var(--ice);margin:12px 0}
 #package-request small,.drink-review small{display:block;line-height:1.45;color:var(--dim);margin:10px 0}
+#package-request fieldset{border:0;padding:0;margin:12px 0;min-width:0;scroll-margin:10px}
+#package-request legend,.proposal-caption{font-weight:700;padding:0;margin:0 0 8px}
+.proposal-caption{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.proposal-caption span{color:var(--dim);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+#package-request textarea{width:100%;font-size:16px;min-height:94px;line-height:1.4;margin:0;resize:vertical;scroll-margin:12px}
+.proposal-grades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.proposal-grades label{position:relative;margin:0;cursor:pointer}
+.proposal-grades input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.proposal-grades span{display:grid;place-items:center;min-height:50px;border-radius:14px;background:var(--ice);pointer-events:none;
+ font-size:18px;font-weight:750;color:var(--ink);padding:5px 0;gap:3px}
+.proposal-grades span:after{content:'';height:4px;width:13px;background:var(--tone);border-radius:3px}
+.proposal-grades :checked+span{background:var(--tone);color:#11283a;box-shadow:inset 0 0 0 2px #11283a66}
+.proposal-grades :checked+span:after{background:currentColor;width:19px}
+.proposal-grades :focus-visible+span{outline:2px solid var(--blue);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ .proposal-grades span{transition:transform 140ms cubic-bezier(.2,.8,.2,1)}
+ #shell:not(.key-input) .proposal-grades input:active+span{transform:scale(.96)}
+}
+.proposal-review{margin:12px 0;padding:14px;background:var(--ice);border-radius:16px;overflow-wrap:anywhere}
+.proposal-review b{display:flex;align-items:center;gap:10px}
+.proposal-review p{white-space:pre-wrap;line-height:1.45;margin:8px 0 0}
 .drink-review [data-read]{width:100%}
 .drink-review strong{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .drink-review .line button{flex:1}
@@ -8659,7 +8681,7 @@ function browseDrinks(initial='',saved=null){
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
   canonical,drinkKey,editionTag,cataloguePhoto,categoryStill,showPackage,packageVolume,
-  barsIcon,tween,shift,chevron,keepIndex,takeIndex,
+  barsIcon,tween,shift,chevron,keepIndex,takeIndex,catalogueAction,
   get keyboardAction(){return keyboardAction}
  },initial,saved))
 }
@@ -8677,9 +8699,15 @@ function rememberRequest(code){
  if(receiptKey)try{localStorage.setItem(receiptKey,JSON.stringify(submitted))}catch{}
  if($('my-requests'))$('my-requests').hidden=false
 }
+async function syncApprovedProduct(){
+ const before=state;
+ const [data,decisions]=await refreshCatalogue();
+ if(!shell.isConnected||state!==before||busy)return;
+ installDecisions(decisions);applySnapshot(readSnapshot(data))
+}
 function myRequests(page=0){
  show(2,back('К сканеру','id="requests-back"')+'<h1>Мои заявки</h1>'+
-  '<p class="hint">Последние 20 кодов, отправленных с этого устройства. После одобрения отсканируй упаковку ещё раз.</p>'+
+  '<p class="hint">Последние 20 заявок с этого устройства. После одобрения оценка и отзыв появятся автоматически.</p>'+
   '<div id="requests" class="proposal-list"></div><div class="line">'+
   '<button class="ghost" id="requests-prev"'+(!page?' hidden':'')+'>Назад</button>'+
   '<button class="ghost" id="requests-reload">Обновить</button>'+
@@ -8694,11 +8722,25 @@ function myRequests(page=0){
   card.className='surface request-state';
   card.innerHTML='<small>'+esc(code)+'</small><strong>Проверяем…</strong>';root.append(card);
   const title=card.querySelector('strong');
-  catalogueAction({op:'status',code}).then(({status,name})=>{
+  catalogueAction({op:'status',code}).then(({status,name,cat,review})=>{
    if(!root.isConnected)return;
    if(status==='pending'){title.textContent='На проверке';return}
    if(!['missing','available'].includes(status))throw Error();
    title.textContent=status==='available'?'В каталоге · '+name:'Можно отправить новое фото';
+   if(review&&status==='available'){
+    const ref=canonical(cat,name),open=document.createElement('button');
+    open.className='ghost';open.textContent='Открыть напиток';
+    const find=()=>drinkById(all,ref.cat,ref.id);
+    const ready=find()?Promise.resolve():syncApprovedProduct().catch(()=>{});
+    open.onclick=async()=>{
+     open.disabled=true;await ready;
+     if(!root.isConnected)return;
+     open.disabled=false;
+     if(!find()){toast('Не удалось загрузить отзыв. Обнови список.');return}
+     detail(ref.cat,ref.id,{type:'requests',restore:()=>myRequests(page)})
+    };
+    card.append(open);return
+   }
    const scan=document.createElement('button');scan.className='ghost';scan.textContent='Сканировать упаковку';
    scan.onclick=()=>openScanner({selection:{code,name:name||code}});
    card.append(scan)
@@ -8711,14 +8753,28 @@ function requestDrink(dialog,code,info,lookup,reason){
  const missingPhoto=reason==='not_found'||reason==='no_photo';
  const panel=dialog.querySelector('#package-request');
  panel.hidden=false;
- panel.innerHTML='<h3>Добавить в каталог</h3><p>Сфотографируй упаковку спереди. Название и вкус должны быть видны. В кадре не должно быть людей.</p>'+
+ info.textContent='';
+ dialog.querySelector('#scan-title').textContent='Предложить напиток';
+ panel.innerHTML='<p>Сфотографируй упаковку без людей. Название и вкус должны быть видны.</p>'+
   '<div class="scan-tools"><label>'+cameraIcon+'Камера<input type="file" accept="image/*" capture="environment"></label>'+
   '<label>'+galleryIcon+'Галерея<input type="file" accept="image/*"></label></div>'+
   '<img hidden alt="Фото для заявки">'+photoLightControl+
-  '<p class="scan-notice">Отправляя своё фото, ты разрешаешь UDTL показать его всем после проверки. Отправим только этот снимок и код товара.</p>'+
+  '<fieldset><legend>Твоя оценка</legend><div class="proposal-grades">'+
+    [...letters].map((g,i)=>'<label style="--tone:'+tones[i]+'"><input type="radio" name="proposal-grade" required value="'+g+'" aria-label="Оценка '+g+'"><span>'+g+'</span></label>').join('')+
+  '</div></fieldset><label class="proposal-caption" for="proposal-review">Твой отзыв<span id="proposal-count">0 / 1200</span></label>'+
+  '<textarea id="proposal-review" name="review" rows="3" maxlength="1200" required aria-describedby="proposal-count" placeholder="Что запомнилось во вкусе?"></textarea>'+
+  '<p class="scan-notice">После одобрения фото, оценка и отзыв появятся в UDTL от твоего имени.</p>'+
   '<button class="primary" type="button" disabled>Отправить на проверку</button><small role="status"></small>';
  const send=panel.querySelector('button'),preview=photoPreview(panel),status=panel.querySelector('[role=status]');
  const inputs=panel.querySelectorAll('input[type=file]');
+ const grade=()=>panel.querySelector('input[name="proposal-grade"]:checked')?.value;
+ const body=panel.querySelector('textarea'),scores=panel.querySelector('fieldset');
+ let preparing=false,sending=false;
+ function validate(){
+  panel.querySelector('#proposal-count').textContent=body.value.length+' / 1200';
+  send.disabled=preparing||sending||!preview.value||!grade()||!body.value.trim()||body.value.length>1200
+ }
+ scores.onchange=body.oninput=validate;
  const current=()=>dialog.open&&send.isConnected&&!dialog.classList.contains('closing');
  function lock(locked){
   for(const input of inputs)input.disabled=locked;
@@ -8726,7 +8782,7 @@ function requestDrink(dialog,code,info,lookup,reason){
  }
  for(const input of inputs)input.onchange=async()=>{
   const selected=input.files[0];input.value='';if(!selected||input.disabled)return;
-  lock(true);send.disabled=true;preview.clear();
+  preparing=true;lock(true);send.disabled=true;preview.clear();
   status.textContent='Готовим снимок…';
   try{
    if(!/^image\//.test(selected.type)||selected.type==='image/svg+xml')throw Error();
@@ -8735,29 +8791,36 @@ function requestDrink(dialog,code,info,lookup,reason){
    if(!current())return;
    await preview.show(photos);
    if(!current())return;
-   send.disabled=false;status.textContent='';
-   send.scrollIntoView({block:'nearest'})
+   status.textContent='';
+   scores.scrollIntoView({block:'nearest'})
   }catch{preview.clear();status.textContent='Не удалось подготовить фото. Выбери другой снимок.'}
-  finally{lock(false)}
+  finally{preparing=false;if(current()){lock(false);validate()}}
  };
  send.onclick=async()=>{
   const image=preview.value;
-  if(!image||!current()||send.disabled)return;
-  lock(true);send.disabled=true;status.textContent='Отправляем…';
+  if(!current())return;
+  validate();if(send.disabled)return;
+  sending=true;lock(true);send.disabled=scores.disabled=body.disabled=true;status.textContent='Отправляем…';
   try{
-   const {status:result}=await catalogueAction({op:'suggest',code,image,consent:true});
+   const {status:result}=await catalogueAction({op:'suggest_review',code,image,consent:true,grade:grade(),body:body.value.trim()});
    if(result==='sent'&&shell.isConnected)rememberRequest(code);
    if(!current())return;
    if(result==='exists'){lookup(code);return}
+   if(result!=='sent'&&result!=='pending')throw Error('unconfirmed');
    panel.replaceChildren();panel.hidden=true;
-   info.textContent=(result==='sent'?'Заявка отправлена.':'Этот код уже на проверке.')+' После одобрения отсканируй код ещё раз.'
+   dialog.querySelector('#scan-title').textContent='Сканер напитков';
+   info.textContent=result==='sent'?'Заявка отправлена. После одобрения оценка и отзыв появятся автоматически.':
+    'Этот код уже на проверке. Вторую заявку не отправили.';
+   info.scrollIntoView({block:'nearest'})
   }catch(e){
    if(!current())return;
    status.textContent=({limit:'Сегодня уже отправлено пять заявок. Попробуй завтра.',photo:'Выбери другое фото упаковки.'})[e.message]||'Не удалось подтвердить отправку. Попробуй ещё раз.';
-   lock(false);send.disabled=false
+   sending=false;scores.disabled=body.disabled=false;lock(false);validate();
+   status.scrollIntoView({block:'nearest'})
   }
  };
- panel.scrollIntoView({block:'nearest'})
+ dialog.querySelector('.scan-content').scrollTop=0;
+ if(keyboardAction)inputs[0].focus({preventScroll:true})
 }
 
 async function reviewMisses(page=0){
@@ -9101,7 +9164,8 @@ function photoNotices(history=false){
     const good=['approved','fixed','merged','edited'].includes(row.outcome)&&!row.withdrawn;
     const icon=({comment:feedIcon,friend:peopleIcon,reaction:starIcon,issue:issueIcon,category:proposalIcon,card:pencil,product:barsIcon,duplicate:duplicateIcon})[row.kind]||cameraIcon;
     const photo=row.kind==='photo',reason=rejectReasons[row.reason]||rejectReasons.other;
-    const text=photo&&!row.withdrawn?(row.outcome==='approved'?'Снимок опубликован в карточке. Опыт уже начислен.':
+    const text=row.kind==='product'&&row.review?(good?'Оценка и отзыв опубликованы вместе с напитком.':'Оценка и отзыв не опубликованы.'):
+     photo&&!row.withdrawn?(row.outcome==='approved'?'Снимок опубликован в карточке. Опыт уже начислен.':
      row.outcome==='other'?'В карточке уже опубликовано другое фото.':row.outcome==='rejected'?reason[0]+'. '+reason[1]:''):
      ({comment:'К твоему отзыву оставили комментарий.',reaction:'На твой отзыв отреагировали.',friend:'Открой профиль, чтобы принять или отклонить заявку.'})[row.kind]||'';
     card.className='surface photo-event'+(good?' approved':'');
@@ -9637,14 +9701,15 @@ function reviewProducts(){
  if(state.mod!==true)return;
  const top=main.scrollTop;
  show(3,back('К профилю','id="queue-back"')+'<h1 class="proposal-title">Новые напитки</h1>'+
-  '<p class="hint">Сверь название, вкус и категорию с упаковкой. Откажи, если фото не подходит. После одобрения товар можно будет оценить по коду.</p>'+
+  '<p class="hint">Проверь упаковку и отзыв. При одобрении они появятся в каталоге вместе с оценкой автора.</p>'+
   '<button class="ghost" id="show-misses">Неизвестные коды</button>'+
   '<div role="status" id="queue-status" class="proposal-status"></div><div class="proposal-list" id="drink-queue"></div>',1);
  const root=$('drink-queue'),status=$('queue-status');
  const controller=new AbortController();
  $('show-misses').onclick=()=>{controller.abort();reviewMisses()};
  $('queue-back').onclick=()=>{controller.abort();profile(top)};
- const errors={invalid:'Проверь название и категорию.',changed:'Эта заявка уже рассмотрена.',forbidden:'Требуются права модератора.'};
+ const errors={invalid:'Проверь название и категорию.',changed:'Эта заявка уже рассмотрена.',forbidden:'Требуются права модератора.',
+  already_rated:'У автора уже есть оценка этого напитка. Проверь название и вкус или отклони заявку.'};
  async function load(){
   status.textContent='Загружаем заявки…';
   try{
@@ -9656,6 +9721,7 @@ function reviewProducts(){
     const card=document.createElement('form');
     card.className='surface category-form drink-review';
     card.innerHTML='<strong>'+esc(row.code)+'</strong><button data-zoom type="button" aria-label="Увеличить фото заявки"><img alt="Упаковка напитка"></button>'+
+      (row.review?'<div class="proposal-review"><b>'+badge(row.review.grade)+' Отзыв автора</b><p>'+esc(row.review.body)+'</p></div>':'')+
       '<button class="ghost" type="button" data-read>Распознать надпись</button>'+
       '<small class="scan-notice">Распознавание на устройстве. При первом запуске загрузится около 10 МБ.</small>'+
       '<label>Название и вкус<input name="title" placeholder="Например, Добрый Мультифрукт" required minlength="2" maxlength="90"></label>'+
@@ -9694,17 +9760,22 @@ function reviewProducts(){
      }catch{notice.textContent='Распознавание недоступно. Заполни поля вручную.'}
      finally{read.disabled=false}
     };
+    let deciding=false;
     async function decide(op){
+     if(deciding)return;
+     deciding=true;
      const buttons=card.querySelectorAll('button');
      buttons.forEach(b=>b.disabled=true);
      try{
       const result=await catalogueAction({op,id:row.id,code:row.code,name:name.value.trim(),cat:cat.value});
+      if(result.review&&result.status==='approved')await syncApprovedProduct().catch(()=>{});
       if(!root.isConnected)return;
       card.remove();
       if(!root.childElementCount)await load();
-      toast(({rejected:'Заявка отклонена',approved:'Добавлено в каталог',exists:'Товар уже есть в каталоге'})[result.status])
+      toast(({rejected:'Заявка отклонена',approved:result.review?'Напиток и отзыв опубликованы':'Добавлено в каталог',exists:'Товар уже есть в каталоге'})[result.status])
      }catch(e){
       notice.textContent=errors[e.message]||'Не удалось сохранить решение. Попробуй ещё раз.';
+      deciding=false;
       buttons.forEach(b=>b.disabled=false)
      }
     }
@@ -9763,6 +9834,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
   video.srcObject=null;view.hidden=true;camera.hidden=false;action.hidden=true;
   recent.hidden=true;recent.onclick=null;
   suggest.hidden=panel.hidden=true;panel.replaceChildren();privacy.hidden=false;
+  dialog.querySelector('#scan-title').textContent=proposal?'Предложить вкус':'Сканер напитков';
   result.hidden=true;digits.textContent='';
   return serial
  }
@@ -9839,7 +9911,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
      return
     }
    }
-   const messages={pending:'Эта упаковка уже на проверке. После одобрения отсканируй код ещё раз.',not_found:'Сканер не нашёл эту упаковку. Проверь номер под штрихкодом.',
+   const messages={pending:'Эта упаковка уже на проверке.',not_found:'Сканер не нашёл эту упаковку. Проверь номер под штрихкодом.',
     demo_only:'В демоверсии доступны только тестовые напитки. Для поиска по упаковке открой основную версию UDTL.',
     category:'Не удалось определить категорию напитка. Попробуй другой код на упаковке.',
     incomplete:'В каталоге нет полного названия напитка. Попробуй другой код.',
@@ -10758,6 +10830,7 @@ function detail(cat,id,origin=null,trigger=null){
  const link=origin?.type==='discovery'?back(esc(origin.label||'К подборке'),'id="to-picks"'):
   origin?.type==='insights'?back('К моему вкусу','id="to-insights"'):
   origin?.type==='friend'?back(origin.comparison?'К сравнению':'К оценкам друга','id="to-friend"'):
+  origin?.type==='requests'?back('К заявкам','id="to-requests"'):
   origin?.type==='activity'?back('К ленте','id="to-activity"'):
   origin?.type==='library'?back(sections[origin.list].title,'id="to-library"'):
   origin?.type==='leaderboard'?back('К напиткам','id="to-leaders"'):
@@ -10766,7 +10839,7 @@ function detail(cat,id,origin=null,trigger=null){
   origin?.type==='results'?back('К результатам','id="to-results"'):
   origin?.type==='profile'?back('К профилю','id="to-profile"'):back(esc(cat),'id="to-board"');
  const fromRank=origin?.type==='board'&&origin.rankTop!=null;
- const tab=origin?.type==='insights'?origin.tab:fromRank||['activity','leaderboard','discovery'].includes(origin?.type)?0:['editor','scan'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
+ const tab=origin?.type==='insights'?origin.tab:fromRank||['activity','leaderboard','discovery'].includes(origin?.type)?0:['editor','scan','requests'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
  const header='<div class="drink-main">'+picture(d.cover,'Увеличить фото напитка «'+d.name+'»',true)+
   '<div class="drink-info"><small>'+esc(cat)+'</small><div class="score-label">Общая оценка</div><div class="line">'+badge(d.tier)+'<b>'+num(d.points)+' <span>из 100</span></b></div>'+
   '<small class="vote-total">'+peopleIcon+votes(d.ratings.length)+'</small>'+
@@ -10829,6 +10902,7 @@ function detail(cat,id,origin=null,trigger=null){
  });
  if($('to-insights'))$('to-insights').onclick=origin.restore;
  if($('to-activity'))$('to-activity').onclick=origin.restore;
+ if($('to-requests'))$('to-requests').onclick=origin.restore;
  if($('to-editor'))$('to-editor').onclick=()=>drafts.has(origin.draftId)?resumeDraft(origin.draftId):addPage();
  if($('to-add'))$('to-add').onclick=addPage;
  if($('to-friend'))$('to-friend').onclick=()=>friendPage(origin.id,origin.profileTop,origin.top,origin.limit,origin.tier,origin.from,origin.comparison,origin.mode);
@@ -11091,7 +11165,7 @@ function closeRemoval(dialog){
 function afterRemoval(d,origin){
  if(drinkById(all,d.cat,d.id))return detail(d.cat,d.id,origin?.scan?{...origin,scan:null}:origin);
  if(origin?.type==='scan')return addPage();
- if(origin?.type==='activity')return origin.restore();
+ if(origin?.type==='activity'||origin?.type==='requests')return origin.restore();
  if(origin?.type==='library')return libraryPage(origin.list,origin.profileTop,origin.top,origin.limit,origin.mode,origin.tier);
  if(origin?.type==='leaderboard'){rank();main.scrollTop=origin.top;return}
  if(origin?.type==='results'){lists();main.scrollTop=origin.top;return}

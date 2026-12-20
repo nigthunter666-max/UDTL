@@ -129,7 +129,28 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
    }
    if(op==='list')return [...unknown.values()].sort((a,b)=>b.hits-a.hits||b.minute.localeCompare(a.minute)||a.code.localeCompare(b.code)).slice(page*20,page*20+21)
   });
-  const context={offline:true,activity,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
+  const additions=room.additions??=new Map(),decisions=room.reviewDecisions??=new Map();
+  async function reviews(action,args){
+   if(action==='catalogue')return {items:[...additions.values()].map(({udtl:code,name,cat})=>({code,name,cat}))};
+   const {ticket,code,sha,cat,name,grade,body,image}=args;
+   if(action==='lookup')return additions.get(code)||{};
+   if(!owner)return {error:'forbidden'};
+   if(decisions.has(ticket))return decisions.get(ticket);
+   if(!room.tickets.has(ticket))return {error:'changed'};
+   const status=action==='approve'?'approved':'rejected';
+   if(action==='approve'){
+    const author=room.reviewPeers.get(room.tickets.get(ticket)?'owner':'participant');
+    if(!author.save({code,cat,name,grade,body,image}))return {error:'already_rated'};
+    additions.set(code,{udtl:code,cat,name,sha})
+   }
+   decisions.set(ticket,{status,name,cat});
+   await activity('audit',{kind:'product',ticket,code,name:name||code,outcome:status,review:true});
+   return decisions.get(ticket)
+  }
+  const notify=id=>{
+   if(!room.alerts.some(row=>row.kind==='product'&&row.ticket===id))alert('product',{id})
+  };
+  const context={offline:true,activity,reviews,notify,actor:owner?'staging-user':'staging-participant',isModerator:async()=>owner,misses};
   return async(name,args)=>{
    if(room.passport&&['publish-rating','drink-barcode'].includes(name)&&
       ['04006381333931','00000096385074'].includes(gtin(args.entry?.code||args.code||'')))
@@ -189,10 +210,8 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
     covers.set(row.code,{image:row.image,at:Date.now(),owner:false});
     return {data:{status:'approved'}}
    }
-   if(['status','suggest','queue','approve','reject','misses'].includes(args.op)){
-    const data=await resolveCode(args,store,context);
-    if(args.op==='suggest'&&data.status==='sent')alert('product');
-    return {data}
+   if(['status','suggest','suggest_review','catalogue_additions','queue','approve','reject','misses'].includes(args.op)){
+    return {data:await resolveCode(args,store,context)}
    }
    if(args.op==='lookup')await misses.recheck();
    const code=gtin(args.code);
@@ -265,7 +284,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   await invoke('drink-duplicates',{op:'report',a:tea('Зелёный чай с манго'),b:tea('Чёрный чай с персиком'),note:'Проверьте, пожалуйста, вкусы на этикетке'});
   await invoke('drink-barcode',{op:'submit_cover',code:'04680232932629',photo:samples.get(gtin('4680232930564')).image});
   await invoke('community',{op:'suggest',name:'Комбуча',section:1});
-  await invoke('drink-barcode',{op:'suggest',code:'04690363226269',consent:true,image:samples.get(gtin('4600494223013')).image})
+  await invoke('drink-barcode',{op:'suggest_review',code:'04690363226269',grade:'A',body:'Яркий цитрус и лёгкая кислинка. Лучше пить охлаждённым.',consent:true,image:samples.get(gtin('4600494223013')).image})
  }
  return {session,catalogueStats,seed}
 }

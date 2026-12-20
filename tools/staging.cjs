@@ -15,7 +15,7 @@ const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js'
 function browserClient(drawLabel,scenario){
  const cards=scenario==='cards',demo=scenario==='moderation',activityDemo=scenario==='activity',passport=scenario==='passport';
  const gamesDemo=scenario==='games',discovery=scenario==='discovery',medallist=scenario==='medals';
- const key='udtl-test-session-1000'+(cards?'-cards':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-1000'+(scenario==='review'?'-review':cards?'-cards':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -106,6 +106,8 @@ function stageHTML(original,drawLabel,revision){
   .replace('test:null, // Food label fixture on the isolated server only.',
    "test:async code=>code==='4006381333931'?{status:1,product:{code,nutrition_data_per:'100ml',nutriments:{sugars_100g:0,caffeine_100g:.032,'energy-kcal_100g':3}}}:{status:0},")
   // Rehearse a known code without camera permission, only in the isolated catalogue.
+  .replace("else if(location.hash==='#scans'&&me!=='preview')addPage();",
+    "else if(stageScenario==='review'&&location.hash==='#suggest'){addPage();openScanner({lookupCode:'4690363226269',proposal:'Новая упаковка'})}else if(stageScenario==='review'&&location.hash==='#requests')myRequests();$&")
   .replace("else if(location.hash==='#scans'&&me!=='preview')addPage();",
     "else if(['#sample','#burn'].includes(location.hash)&&me!=='preview'&&stageScenario==='passport'){addPage();openScanner({lookupCode:location.hash==='#burn'?'96385074':'4006381333931'})}$&")
   .replace('if(!lookupCode)rememberScan(product,code);',"if(!lookupCode||location.hash==='#sample')rememberScan(product,code);")

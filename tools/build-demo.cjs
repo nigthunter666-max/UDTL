@@ -446,6 +446,25 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     ['00000096385074',product(state.entries20.find(row=>row.name==='Ванильный латте'))]]);
   if(sandbox){
     sandbox.collectorRows=()=>state.entries20;
+    if(sandbox.queues){
+      const peers=sandbox.queues.reviewPeers??=new Map();
+      const recent=sandbox.queues.reviewSamples??=[];
+      const other=(row,photo)=>{
+        if(state.entries20.some(x=>x.image===row.image))return;
+        const {xpMeta,...visible}=row;
+        media.set(row.image,photo);
+        state.entries20.push({...visible,author:'proposal-author',nick:'Саша'})
+      };
+      for(const saved of recent)if(saved.role!==sandbox.role)other(saved.row,saved.photo);
+      peers.set(sandbox.role,{other,save(args){
+        if(state.entries20.some(r=>r.author==='self'&&r.cat===args.cat&&key(args.name)===key(r.name)))return false;
+        handle('udtl_xp57',{op:'save',args,catalog_photo:true});
+        const row=state.entries20.at(-1);
+        recent.push({row,photo:args.image,role:sandbox.role});
+        for(const [role,peer] of peers)if(role!==sandbox.role)peer.other(row,args.image);
+        return true
+      }})
+    }
     if(sandbox.queues?.passport){
       for(const [code,name] of [['04006381333931','Adrenaline Rush Zero'],['00000096385074','Burn Original']])
         codes.set(code,product(state.entries20.find(row=>row.name===name)))

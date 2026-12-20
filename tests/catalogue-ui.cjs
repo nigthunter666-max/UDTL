@@ -212,6 +212,12 @@ async function run(){
   });
   const sampleFile={name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')};
   await p.setInputFiles('#package-request input[type=file]:not([capture])',sampleFile);
+  await p.waitForSelector('#package-request img:not([hidden])');
+  assert(await p.locator('#package-request button').isDisabled());
+  await p.check('#package-request input[value=B]');
+  await p.fill('#proposal-review','  ');
+  assert(await p.locator('#package-request button').isDisabled());
+  await p.fill('#proposal-review','  Лёгкая кислинка <мята>  ');
   await p.waitForSelector('#package-request button:enabled');
   assert(await p.locator('#package-request .photo-light').isHidden());
   const gallery=await p.getAttribute('#package-request img','src');
@@ -223,10 +229,13 @@ async function run(){
   const original=await p.getAttribute('#package-request img','src');
   assert.equal(original,gallery);
   assert.notEqual(original,corrected);
-  assert.equal(calls.filter(r=>r.args?.op==='suggest').length,0);
+  assert.equal(calls.filter(r=>r.args?.op==='suggest_review').length,0);
+  await shot('review');
   await p.click('#package-request button');await p.getByText('Заявка отправлена.',{exact:false}).waitFor();
-  const suggestions=calls.filter(r=>r.args?.op==='suggest');
+  const suggestions=calls.filter(r=>r.args?.op==='suggest_review');
   assert.equal(suggestions.length,1);
+  assert.equal(suggestions[0].args.body,'Лёгкая кислинка <мята>');
+  assert.equal(suggestions[0].args.grade,'B');
   assert.equal(suggestions[0].args.code,'4690363226269');
   assert(suggestions[0].args.image.startsWith('/9j/'));
   assert.equal(suggestions[0].args.image,original.split(',')[1]);
@@ -240,6 +249,10 @@ async function run(){
   await p.getByText(/Эта упаковка уже на проверке/).waitFor();
   assert(await p.locator('#suggest-product').isHidden());
   await p.click('#scanner .dismiss');await p.click('nav [data-tab="3"]');await p.click('#catalogue-queue');
+  await p.waitForSelector('.proposal-review');
+  assert.equal(await p.textContent('.proposal-review p'),'Лёгкая кислинка <мята>');
+  assert.equal(await p.textContent('.proposal-review .tier'),'B');
+  await shot('review-owner');
   await p.waitForSelector('.drink-review img');
   await p.click('[data-read]');
   await p.waitForSelector('[data-read]:enabled',{timeout:35000});
@@ -256,14 +269,13 @@ async function run(){
   await p.getByText('Нет неизвестных кодов.').waitFor();
   await p.click('nav [data-tab="2"]');await p.click('#my-requests');
   await p.getByText('В каталоге · Тестовый лимонад').waitFor();
-  await p.click('.request-state button');await p.setInputFiles('#scan-photo','tests/fixtures/4690363226269.png');
-  await p.waitForSelector('.product-card');
-  await fullPhoto();
-  assert.equal(await p.textContent('.product-card h2'),'Тестовый лимонад');
-  assert.equal(await p.locator('.product-card a').count(),0);
-  assert.match(await p.innerText('.product-card'),/Каталог UDTL/);
-  assert.equal(await p.locator('.taste-panel').count(),0);
-  await p.click('[data-grade=B]');await p.click('#send');await p.waitForSelector('.tile');
+  await p.click('.request-state button');await p.waitForSelector('.drink-info');
+  assert.equal(await p.textContent('.personal-result .tier'),'B');
+  assert.match(await p.innerText('main'),/Лёгкая кислинка <мята>/);
+  await shot('review-published');
+  await p.click('#to-requests');await p.click('#requests-back');await p.click('#browse-drinks');
+  await search.locator('input').fill('Тестовый лимонад');
+  await search.locator('[data-code="4690363226269"]').waitFor();
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
   await scan('4690363226269');await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),'Тестовый лимонад');
@@ -475,7 +487,7 @@ async function run(){
   await phone.close();
   console.log('PASS saved with a temporary illustration, loaded the actual cover on rescan without extra photo XP');
   assert.deepEqual(errors,[]);
-  console.log('PASS isolated mobile search, required scan, full background, switchable camera lighting, missing GTIN, consent, request history, OCR, matches, approval, rescan, save and reload')
+  console.log('PASS mobile search, missing GTIN, photo, grade and review, history, OCR, moderation, automatic publication and reload')
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error((await p.locator('body').innerText()).slice(-540));console.error(e);throw e}finally{await browser.close();app.close()}
 }
 run().catch(()=>process.exitCode=1)

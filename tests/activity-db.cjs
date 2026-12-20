@@ -82,4 +82,5 @@ module.exports=async({db,sql,as,one,service,a,b,c,submit,review,read})=>{
  assert.equal((await bot('personal')).items.length,0);
  await db.exec('reset role');
  console.log('PASS 0.94 private activity, reports, opt-in, bot identity, replay, undo, XP and deletion of private photos')
+ await require('./product-review-db.cjs')({db,sql,as,one,service,a,b,c,hub})
 }

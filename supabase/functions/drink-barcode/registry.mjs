@@ -2,7 +2,7 @@ import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 
 import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.mjs';
 import {encodePhoto,storedPhoto} from './photos.mjs';
-import {catalogueRequest} from './requests.mjs';
+import {catalogueRequest,recoverReview} from './requests.mjs';
 import {gtin,identify,photoURL,archiveURL,byCategory} from './product.mjs';
 export {catalogueRevision,seededProduct};
 export {trackMisses} from './misses.mjs';
@@ -101,7 +101,7 @@ export async function resolveCode(input,store,context) {
     const page=await context.misses.page(input.page);
     return page.error?page:{...page,revision:catalogueRevision}
   }
-  if(context&&['status','suggest','queue','approve','reject'].includes(input?.op)){
+  if(context&&['status','suggest','suggest_review','catalogue_additions','queue','approve','reject'].includes(input?.op)){
     const result=await catalogueRequest(input,store,context);
     if(input.op==='approve'&&['approved','exists'].includes(result.status))
       await note(context,'resolved',input.code);
@@ -117,7 +117,12 @@ export async function resolveCode(input,store,context) {
   if(fresh)drink=await seededProduct(code);
   const unknown=!drink;
   if(unknown){
-    if(context&&store.files&&await store.files.read('pending/'+code+'.json').catch(()=>null))return {error:'pending'};
+    const pending=context&&store.files&&await store.files.read('pending/'+code+'.json').catch(()=>null);
+    if(pending){
+      const restored=await recoverReview(code,store,context.reviews,pending);
+      if(!restored)return {error:'pending'};
+      return product(restored,code,store,context)
+    }
     drink=context?.offline?{error:'not_found'}:await liveProduct(code);
     if(drink.error){
       await note(context,'report',code,drink.error);

@@ -27,7 +27,7 @@ export function browseDrinks(api,initial='',saved=null){
  }
  compact.addEventListener('change',positionFoot);positionFoot();
  const groups=new Map(),products=new Map();
- let worker,timer,serial=0,filterChange=0,appear;
+ let worker,timer,serial=0,filterChange=0,appear,additions;
  input.value=initial;
  const tune=dialog.querySelector('[data-tune]'),summary=dialog.querySelector('.active140');
  let constraints={},brands=[],sheet;
@@ -251,7 +251,8 @@ export function browseDrinks(api,initial='',saved=null){
     worker=takeIndex();
     worker.onmessage=e=>{showPage(e);positionFoot()};worker.onerror=failed
    }
-   worker.postMessage({...constraints,id:++serial,query:input.value,cat:cat.value,ru:ru.getAttribute('aria-pressed')==='true',offset})
+   worker.postMessage({...constraints,id:++serial,query:input.value,cat:cat.value,ru:ru.getAttribute('aria-pressed')==='true',offset,additions});
+   additions=undefined
   }catch{failed()}
  }
  list.onclick=e=>{
@@ -277,5 +278,11 @@ export function browseDrinks(api,initial='',saved=null){
  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();historyUI.save();input.blur();request()}};
  cat.onchange=()=>request(0,true);
  ru.onclick=()=>{ru.setAttribute('aria-pressed',String(ru.getAttribute('aria-pressed')!=='true'));request(0,true)};
- request()
+ request();
+ // Keep the bundled catalogue usable offline. Refresh new moderated codes
+ // once per opening, never on every keystroke or application start.
+ if(me!=='preview'&&api.catalogueAction)api.catalogueAction({op:'catalogue_additions'}).then(({items})=>{
+  if(!dialog.open||!Array.isArray(items)||!items.length)return;
+  additions=items;request()
+ }).catch(()=>{})
 }

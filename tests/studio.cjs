@@ -40,7 +40,8 @@ async function verify(browser){
   assert.equal(await p.locator('#file,#send,.upload,.product-card').count(),0);
   await p.click('#suggest-product');
   await p.setInputFiles('#package-request input[capture]',require('node:path').join(__dirname,'fixtures/catalogue/4600494223013.jpg'));
-  await p.waitForSelector('#package-request button:enabled');
+  await p.waitForSelector('#package-request img:not([hidden])');
+  assert(await p.locator('#package-request button').isDisabled());
   assert.equal(await p.isVisible('#package-request .photo-light'),blocked==='no_photo');
   await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'})
  }

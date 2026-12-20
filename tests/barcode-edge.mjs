@@ -5,7 +5,9 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const keys={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
 let serve,moderator=false,coverOwner=false;
-const storage=new Set(),rpc=[],tasks=[];
+const storage=new Set(),rpc=[],tasks=[],tracked=[],decisions=[];
+let failPin=false,failAlert=false;
+const alerts=new Set();
 globalThis.EdgeRuntime={waitUntil:promise=>tasks.push(promise)};
 async function flush(){await Promise.all(tasks.splice(0))}
 globalThis.Deno={env:{get:k=>keys[k]},serve:callback=>{serve=callback}};
@@ -15,7 +17,28 @@ const reply=(data,status=200)=>Response.json(data,{status});
 globalThis.fetch=async (url,options)=>{
  const req=new Request(url,options),path=new URL(req.url).pathname;
  const token=req.headers.get('authorization');
- if(path==='/rest/v1/rpc/udtl_bot94'||path==='/rest/v1/rpc/udtl_hub94')return reply({status:'ok',owner:false});
+ if(path==='/rest/v1/rpc/udtl_bot94'||path==='/rest/v1/rpc/udtl_hub94'){
+  const {actor,action,args}=await req.json();
+  if(action==='track')tracked.push({actor,...args});
+  if(action==='enqueue'&&args.topic==='product'){
+   alerts.add(args.ticket);
+   if(failAlert)return reply({message:'lost response'},400)
+  }
+  return reply({status:'ok',owner:coverOwner})
+ }
+ if(path==='/rest/v1/rpc/udtl_product_review'){
+  assert.equal(token,'Bearer test-service');
+  const {actor,action,args}=await req.json();
+  assert.equal(actor,'person');
+  const original=decisions.find(d=>d.code===args.code);
+  if(action==='lookup')return reply(original?{udtl:args.code,name:original.name,cat:original.cat,sha:original.sha}:{});
+  if(action==='catalogue')return reply({items:decisions.map(({code,cat,name})=>({code,cat,name}))});
+  assert.equal(action,'approve');
+  assert(coverOwner);
+  if(!original)decisions.push(args);
+  const {cat,name}=original||args;
+  return reply({status:'approved',cat,name})
+ }
  if(path==='/rest/v1/rpc/udtl_owner_alert')return reply({items:[]});
  if(path==='/rest/v1/rpc/udtl_photo_events'){
   assert.equal(token,'Bearer client');
@@ -92,6 +115,7 @@ globalThis.fetch=async (url,options)=>{
    return reply(media.get(id));
   }
   assert.equal(req.headers.get('x-upsert'),'false');
+  if(failPin&&id.startsWith(bucket+'/codes/'))return reply({message:'cache offline'},400);
   if(media.has(id))return reply({error:'Already exists'},409);
   media.set(id,await req.json());return reply({Id:id,Key:id})
  }
@@ -179,25 +203,53 @@ assert.deepEqual(Object.keys(reports[0].args).sort(),['code','reason','revision'
 assert.equal(reports[0].args.code,'0'+missing);
 assert.equal(reports[0].args.reason,'not_found');
 assert.deepEqual(await send('status',missing),{status:'missing'});
-assert.deepEqual(await send('suggest',missing,{consent:true,image:sample}),{status:'sent'});
+const proposal={consent:true,image:sample,actor:'fake',grade:'A',body:'  Цитрус и мята  '};
+assert.deepEqual(await send('suggest',missing,proposal),{error:'review_required'});
+for(const bad of [{body:''},{body:'   '},{body:'x'.repeat(1201)},{grade:'AA'},{grade:null},{body:1}]){
+ assert.deepEqual(await send('suggest_review',missing,{...proposal,...bad}),{error:'review_required'})
+}
+failAlert=true;
+assert.deepEqual(await send('suggest_review',missing,proposal),{error:'unavailable'});
+failAlert=false;
+assert.deepEqual(await send('suggest_review',missing,proposal),{status:'sent'});
+assert.deepEqual(await send('suggest_review',missing,{...proposal,grade:'S'}),{status:'pending'});
+assert.deepEqual([...alerts],[tracked[0].ticket]);
+assert.deepEqual(await send('catalogue_additions'),{items:[]});
+assert.equal(tracked.length,1);assert.equal(tracked[0].actor,'person');
 assert.deepEqual(await send('status',missing),{status:'pending'});
 assert.deepEqual(await send('product',missing),{error:'pending'});
 assert.deepEqual(await send('queue',null,{mod:true}),{error:'forbidden'});
 moderator=true;
+assert.deepEqual(await send('queue'),{error:'forbidden'});
+coverOwner=true;
 assert.deepEqual(await send('misses',null,{page:-1}),{error:'invalid'});
 const missesPage=await send('misses');
 assert.equal(missesPage.items[0].code,'0'+missing);
 assert.equal(missesPage.revision,(await import('../supabase/functions/drink-barcode/seed.mjs')).catalogueRevision);
 const [row]=(await send('queue')).items;
 assert.equal(row.code,'0'+missing);
+assert.deepEqual(row.review,{grade:'A',body:'Цитрус и мята'});
+assert.equal(tracked[0].ticket,row.id);
+assert.equal(row.actor,undefined);
+assert.equal(row.fingerprint,undefined);
 const label={name:'Тестовый образец',cat:'Энергетики'};
-assert.deepEqual(await send('approve',missing,{...label,id:row.id}),{status:'approved'});
+failPin=true;
+assert.deepEqual(await send('approve',missing,{...label,id:row.id,grade:'F',body:'Подмена'}),{error:'unavailable'});
+assert.equal(decisions.length,1);
+assert.equal(decisions[0].body,row.review.body);
+assert.equal(decisions[0].grade,row.review.grade);
+assert.equal(decisions[0].sha,tracked[0].sha);
+failPin=false;
+assert.deepEqual((await send('product',missing)).drink,{udtl:'0'+missing,...label});
+assert.deepEqual(await send('approve',missing,{...label,id:row.id}),{status:'approved',review:true});
+assert.deepEqual(await send('catalogue_additions'),{items:[{code:'0'+missing,...label}]});
+assert.equal(decisions.length,1);
 await flush();
 assert.equal(rpc.filter(q=>q.op==='report').length,1);
 assert(rpc.some(q=>q.op==='resolved'&&q.args.code==='0'+missing));
 assert.deepEqual(await send('queue'),{items:[]});
-moderator=false;
-assert.deepEqual(await send('status',missing),{status:'available',...label});
+moderator=false;coverOwner=false;
+assert.deepEqual(await send('status',missing),{status:'available',...label,review:true});
 const approved=await send('product',missing);
 assert.deepEqual(approved.drink,{udtl:'0'+missing,...label});
 assert(approved.image.startsWith('/9j/'));

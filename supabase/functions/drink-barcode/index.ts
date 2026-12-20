@@ -109,10 +109,17 @@ Deno.serve(async req=>{
       // Always use the caller's JWT, never the Storage service key.
       const {data,error}=await client.rpc('udtl_tiers21',{op:'get',args:{}});
       if(error)throw error;
-      return data?.mod===true
+      if(data?.mod!==true)return false;
+      if(['queue','approve','reject'].includes(input?.op))return (await hub(service,actor,'role',{})).owner===true;
+      return true
     }
     const uuid=(id:unknown)=>typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
     const activity=(op:string,args:object)=>hub(service,actor,op,args);
+    const reviews=async(action:string,args:object)=>{
+      const {data,error}=await service.rpc('udtl_product_review',{actor,action,args});
+      if(error||!data)throw Error('product_review');
+      return data
+    };
     if(input?.op==='missing_photos'){
       return response(200,await missingPage(input.cursor??0,async(codes:string[])=>(await activity('missing',{codes})).codes,input.term))
     }
@@ -220,8 +227,8 @@ Deno.serve(async req=>{
         return true
       }catch{return false}
     };
-    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity,validatePhoto});
-    if(input?.op==='suggest'&&result.status==='sent')await notifyOwner(service,'product',crypto.randomUUID());
+    const notify=(ticket:string)=>notifyOwner(service,'product',ticket);
+    const result=await resolveCode(input,store,{misses,defer,actor,isModerator,activity,validatePhoto,reviews,notify});
     return response(200,result);
   } catch {
     return response(503,{error:'unavailable'});

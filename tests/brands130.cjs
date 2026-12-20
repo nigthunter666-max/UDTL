@@ -90,6 +90,8 @@ const {once}=require('node:events');
   await ready('#package-request button');
   assert(await p.locator('#package-request button').isDisabled());
   await p.setInputFiles('#package-request input[type=file]:not([capture])','tests/fixtures/catalogue/5060608742790.jpg');
+  await tap('#package-request input[value=B]');
+  await p.fill('#proposal-review','Мягкий вкус, сладости в меру.');
   await ready('#package-request button:enabled');await shot('submit');
   await tap('#package-request button');await p.getByText('Заявка отправлена.',{exact:false}).waitFor();
   await tap('#scanner .dismiss');await p.locator('#scanner').waitFor({state:'detached'});
