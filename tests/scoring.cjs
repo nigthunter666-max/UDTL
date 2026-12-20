@@ -49,7 +49,7 @@ async function checkBlender(guide){
  assert(await row.evaluate(el=>el.getAnimations({subtree:true}).some(a=>
   a.animationName==='pourScore'&&a.playState==='running'&&a.currentTime<1000)));
  await row.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.finish()));
- assert.equal(await row.locator('.flavour-points').textContent(),'90')
+ assert.equal(await row.locator('.flavour-points').textContent(),'72')
 }
 async function check(browser,width,height){
  const {page:p,errors}=await openPage(browser,width,rows);
@@ -60,7 +60,7 @@ async function check(browser,width,height){
  await open.click();
  assert.equal(await guide.getAttribute('aria-labelledby'),'guide-title');
  assert.equal(await guide.locator('.example-total strong').textContent(),'«Апельсин» на 1‑м месте');
- assert.equal(await guide.locator('.calculation').textContent(),'Отрыв в 30 баллов');
+ assert.equal(await guide.locator('.calculation').textContent(),'Отрыв в 12 баллов');
  assert.doesNotMatch(await guide.innerText(),/Балл категории|категории делят место/);
  assert.deepEqual(await guide.locator('.guide-drink small b').allTextContents(),['S','B']);
  assert.deepEqual(await guide.locator('.mix-inputs b').allTextContents(),['A','S']);
@@ -102,11 +102,11 @@ async function check(browser,width,height){
    ]
   }));
   for(const [i,grade] of [...'SABCDF'].entries()){
-   const mine=mode==='mine',own=100-20*i,drink=mine?own:(own+100)/2,gap=Math.abs(drink-60);
+   const mine=mode==='mine',own=100-20*i,drink=mine?own:(own+100)/2,index=mine?drink:(2*drink+180)/5,gap=Math.abs(index-60);
    assert.deepEqual(values[i],[
     (mine?grade:'('+own+' + 100) ÷ 2')+' = '+drink,
-    mine?grade:'SSAABB'[i],String(drink),'B','60',
-    gap?'Отрыв в '+gap+' баллов':'По 60 баллов',
+    mine?grade:'SSAABB'[i],String(index),'B','60',
+    gap?'Отрыв в '+gap+(!mine&&gap===4?' балла':' баллов'):'По 60 баллов',
     drink===60?'Оба на 1‑м месте':drink>60?'«Апельсин» на 1‑м месте':'«Вишня» на 1‑м месте',1
    ])
   }

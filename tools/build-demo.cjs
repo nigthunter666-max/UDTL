@@ -266,6 +266,28 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
     }
     const first=state.entries20[0];first.at=today;first.xpMeta={first:today,own:true,added:true};
   }
+  // Identical fictional votes for comparing raw means and adjusted places.
+  if(sandbox?.queues?.rating){
+    const sample=[
+      ['5060639124275','Black Monster','S',1],
+      ['5060466510982','Burn Apple Kiwi','SSSSAA',3],
+      ['4600494694202','Adrenaline Rush','SSSSAAAAAB',2],
+      ['9002490210397','Red Bull Energy Drink','SSAABBBB',5],
+      ['4680036912698','Gorilla Mint','AA',6],
+      ['4600682557456','Flash UP Energy','SAACDF',4],
+      ['4600494666612','Adrenaline Rush Zero Sugar','BBBCC',7]
+    ];
+    state.testPlaces=[];
+    for(const [code,name,votes,place] of sample){
+      const photo=sandbox.cardPhoto(code),cat='Энергетики';
+      state.testPlaces.push([cat+':'+name.toLowerCase().replace(/ /g,''),place]);
+      for(const [i,grade] of [...votes].entries()){
+        const image=id();media.set(image,photo);
+        const author=i||!['Adrenaline Rush','Black Monster','Flash UP Energy'].includes(name)?'demo-rank-'+i:'self';
+        state.entries20.push({cat,name,grade,author,body:'',nick:i?'Участник '+i:'Саша',image,at:Date.now()-(i+1)*60000})
+      }
+    }
+  }
   // Real catalogue fronts, fictional ratings, isolated from the passport room.
   if(sandbox?.queues?.cards){
     const cards=[

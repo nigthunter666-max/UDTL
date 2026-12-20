@@ -17,9 +17,9 @@ async function ranking(browser){
  await p.click('[data-scope="0"]');await p.click('[data-rank-view=drinks]');
  const rows=p.locator('[data-leader]');
  assert.equal(await rows.count(),2);
- assert.deepEqual(await rows.first().locator('.leader-stats span').allTextContents(),['90 из 100','2 оценки']);
+ assert.deepEqual(await rows.first().locator('.leader-stats span').allTextContents(),['S90','Пока 2 оценки']);
  await p.selectOption('#drink-sort','popular');
- assert.deepEqual(await rows.first().locator('.leader-stats span').allTextContents(),['2 оценки','90 из 100']);
+ assert.deepEqual(await rows.first().locator('.leader-stats span').allTextContents(),['Пока 2 оценки','S90']);
  await p.selectOption('#drink-sort','recent');assert.equal(await rows.count(),2);
  await tab(1);
  for(const q of ['адреналин','РАШ','ADREna-line']){
@@ -34,7 +34,7 @@ async function ranking(browser){
   favorites:['Энергетики:адреналин','Энергетики:adrenalinerush'],wishlist:['Энергетики:адреналинраш'],
   history:[{id:'Энергетики:адреналин',grade:'F',at:10}]})));
  await p.reload();await p.waitForSelector('[data-overview]');await tab(3);
- assert.deepEqual(await p.locator('.shortcuts b').allTextContents(),['1','1','1']);
+ assert.deepEqual((await p.getAttribute('[data-library=history]','aria-label')).match(/\d+/g),['1','1','1']);
  await p.click('[data-library=history]');await p.click('[data-journal=timeline]');
  assert.deepEqual(await p.locator('.library-score').allTextContents(),['FA','F']);
  assert.deepEqual(errors,[]);await p.close();

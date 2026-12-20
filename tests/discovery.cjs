@@ -85,7 +85,7 @@ async function rankings(browser,width){
  assert.deepEqual(await p.locator('.drink-group').allTextContents(),['Кофе','Соки','Чай']);
  assert.deepEqual(await drinks.locator('.medal').allTextContents(),['1','1','3','1','1']);
  assert.equal(await drinks.last().getAttribute('data-group'),'Чай');
- assert.equal(await drinks.last().locator('.leader-stats span').first().textContent(),'90 из 100');
+ assert.equal(await drinks.last().locator('.leader-stats span').first().textContent(),'S90');
  await p.selectOption('#drink-sort','popular');await fit(p);
  assert.deepEqual(await drinks.locator('.medal').allTextContents(),['1','2','2','1','1']);
  assert.equal(await drinks.first().locator('strong').first().textContent(),'Американо');

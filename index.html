@@ -2686,7 +2686,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  .example-total{padding-inline:11px}
 }
 @media(prefers-reduced-motion:no-preference){
- .example-mode:before,.guide-drink i{transition:transform .32s cubic-bezier(.2,.76,.24,1)}
+ #shell:not(.key-input) .example-mode:before,#shell:not(.key-input) .guide-drink i{transition:transform .24s cubic-bezier(.23,1,.32,1)}
  .example-grades button{transition:box-shadow .16s,transform .19s}
 }
 /* Ranking modes and score rows */
@@ -2711,26 +2711,79 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .drink-group:first-child{margin-top:0}
 .drink-group .category-mark{width:32px;height:32px;border-radius:11px}
 .leaders{overflow:hidden}
-.leader strong+.leader-stats{margin-top:5px}
-.leader{padding:13px clamp(10px,3vw,19px);text-align:left;gap:clamp(9px,2.7vw,15px);border-radius:0;background:transparent}
-.leader+.leader{border-top:1px solid var(--line)}
-.leader .thumb{width:clamp(48px,14vw,64px);height:clamp(58px,16vw,72px);flex:none;background:var(--sky)}
-.leader .medal{width:30px;height:30px;font-size:15px}
+.standing{display:flex;align-items:stretch;position:relative;isolation:isolate}
+.standing+.standing{border-top:1px solid var(--line)}
+.standing[data-podium="1"]{--metal:#ecaf3d}
+.standing[data-podium="2"]{--metal:#a1bbd5}
+.standing[data-podium="3"]{--metal:#dc905c}
+.standing:is([data-podium="1"],[data-podium="2"],[data-podium="3"]){
+ background:linear-gradient(100deg,color-mix(in srgb,var(--metal) 13%,transparent),transparent 74%)
+}
+.standing-place{display:grid;justify-items:center;gap:4px;flex:none;min-width:32px}
+.leader{padding:10px 0 10px clamp(9px,3vw,19px);text-align:left;gap:clamp(8px,2.4vw,14px);border-radius:0;background:transparent}
+.leader .thumb{width:clamp(46px,13vw,60px);height:clamp(58px,16vw,72px);flex:none;background:var(--sky)}
+.leader .medal{min-width:30px;width:auto;padding-inline:4px;height:30px;font-size:15px}
+#shell .standing .medal:is([data-place="1"],[data-place="2"],[data-place="3"]){
+ border:1px solid color-mix(in srgb,var(--metal),white 22%);font-weight:820;
+ box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 3px #6434061f,0 2px 5px #09254421;
+ outline:1px solid color-mix(in srgb,currentColor 30%,transparent);outline-offset:-4px
+}
+.rank-delta{display:inline-flex;align-items:center;font-size:.8125rem;font-weight:720;line-height:1.2;font-variant-numeric:tabular-nums}
+.rank-delta svg{width:14px;height:14px;stroke-width:2.6}
+.rank-delta.up{color:light-dark(#066646,#82edba)}
+.rank-delta.down{color:light-dark(#a43138,#ffa8aa)}
 .leader .grow{font-size:16px;line-height:1.25}
 .leader strong,.leader small{display:block}
 .leader small{margin:3px 0 5px;font-size:14px}
-.leader .tier{display:grid;width:35px;height:35px;border-radius:12px}
-.leader-stats{display:flex;flex-wrap:wrap;gap:3px 8px;color:var(--dim);font-size:13px;font-weight:500;line-height:1.3}
-.leader-stats span:first-child{color:var(--blue);font-weight:740}
-.leader-stats span+span{border-left:1px solid var(--line);padding-left:8px}
+.leader-stats,.raw-result{display:flex;align-items:center;gap:4px}
+.leader-stats{margin-top:5px;flex-wrap:wrap;column-gap:9px;color:var(--dim);font-size:13px;font-weight:510;line-height:1.3}
+.leader-stats .raw-result{font-weight:690;color:var(--ink)}
+.raw-result i{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:#142d46;font-weight:780;font-style:normal}
+.few-votes{color:light-dark(#8a4904,#ffd28d)}
+.index-score{display:grid;align-content:center;justify-items:end;gap:1px;flex:none;min-width:62px;width:auto;background:none;padding:6px clamp(10px,3.2vw,18px) 6px 6px;color:var(--blue);font-variant-numeric:tabular-nums}
+.index-score b{font-size:1.25rem;letter-spacing:-.02em;line-height:1.25}
+.index-score small{font-size:.8125rem;font-weight:550}
+#shell :is(.index-score,.place-explain,#raw-score):focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+#shell #open-scoring.ranking-note{background:none;margin:-6px 0 4px;min-height:44px;padding:5px 2px;gap:6px;color:var(--blue);font-size:.875rem;font-weight:610}
+.ranking-note .week-hint{margin-left:auto;color:var(--dim);display:flex;align-items:center;font-size:.8125rem;font-weight:500;gap:3px}
+#open-scoring.ranking-note svg,.place-explain svg:not(.rank-delta svg){width:17px;height:17px;flex:none;color:var(--blue)}
+#raw-score{padding:0;min-height:44px;background:none;border-radius:10px}
+.drink .drink-grades{margin-top:10px}
+.place-explain{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:44px;padding:7px 0;border-radius:0;border-bottom:1px solid var(--line);font-size:.9375rem;background:none;font-variant-numeric:tabular-nums}
+.place-explain>span,.place-explain b{display:flex;gap:6px;align-items:center}
+.place-explain b{color:var(--blue)}
+.opinion{margin:12px 0 8px;font-size:.9375rem;font-weight:650}
+.drink-grades .legend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.drink-grades .legend span{justify-content:center;min-width:0}
+@media(max-width:370px){.drink-grades .legend span{flex-direction:column}}
+.actual-score{padding:var(--gap);margin:0 0 12px}
+.actual-score h3{margin:0 0 2px;font-size:1.2rem;overflow-wrap:anywhere;line-height:1.25}
+.score-pair{display:flex;padding:13px 0;margin:13px 0;border-block:1px solid var(--line)}
+.score-pair>span{display:grid;gap:5px;width:50%;font-weight:600;color:var(--dim);font-size:.875rem}
+.score-pair>span+span{border-left:1px solid var(--line);padding-left:16px}
+.score-pair b{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:1.5rem;line-height:1.2}
+.score-pair>span+span b{color:var(--blue)}
+.score-pair .tier{display:grid;place-items:center;font-size:1rem;width:28px;height:28px;padding:0;border-radius:9px}
+.actual-score p+p,.score-rules p+p{margin-top:9px}
+.index-math{margin:10px 0;padding:9px 5px;border-radius:12px;background:var(--ice);font-weight:620;font-size:1rem;text-align:center}
+.index-math b{color:var(--blue)}
+.actual-score .week-note{font-size:.875rem;border-top:1px solid var(--line);padding-top:10px}
+.score-rules summary{cursor:pointer;color:var(--blue);font-weight:620;min-height:44px;padding:14px 0 8px}
+.score-rules summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.score-rules p{padding:0 2px}
+@media(hover:hover) and (pointer:fine){
+ .index-score:hover,.place-explain:hover,#raw-score:hover{background:var(--ice)}
+}
 .recent-title{margin:18px 0 4px;font-size:20px}
 .recent-title+p{margin:0}
 .rank-date{font-size:14px;font-weight:650;color:var(--dim);margin:18px 2px 8px}
 #more-drinks{margin-top:12px}
 @media(max-width:355px){
- .leader{padding:12px 9px;gap:7px}
+ .leader{padding:10px 0 10px 8px;gap:6px}
+ .leader .thumb{width:38px;height:54px}
+ .standing-place{min-width:26px}
+ .index-score{min-width:54px;padding-inline:4px 8px}
  .leader .medal{width:26px;height:26px;font-size:14px}
- .leader .tier{width:30px;height:30px}
  .leader .grow{font-size:15px}
  .rank-head h1{font-size:23px}
  .rank-head .scope button{font-size:13px}
@@ -3091,7 +3144,7 @@ a{text-underline-offset:.18em;text-decoration-thickness:from-font}
 .feed-card .votes{border-color:var(--line)}
 #shell :is(.feed-product,.leader,.tile,.category-row,.level-line,.cup-controls) small{letter-spacing:0}
 #shell :is(.tier,.rank,.letter){font-variant-numeric:tabular-nums}
-#shell .leader .tier,.feed-product .rank,#matches .rank,.byline strong{box-shadow:inset 0 -2px 2px #1f223014,inset 0 1px 2px #ffffff5e}
+#shell .raw-result i,.feed-product .rank,#matches .rank,.byline strong{box-shadow:inset 0 -2px 2px #1f223014,inset 0 1px 2px #ffffff5e}
 .leader .grow{line-height:1.35}
 .leader-stats{font-size:var(--text-caption)}
 .leader .medal{box-shadow:inset 0 0 0 1px #ffffff4d}
@@ -3129,7 +3182,7 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
  background:radial-gradient(ellipse 48% 172% at 88% 82%,color-mix(in srgb,var(--hue) 23%,transparent),transparent 90%)
 }
 .category-row>svg{width:15px;opacity:.82}
-#shell #open-scoring{
+#shell #open-scoring.help{
  border:1px solid #ffffff36;border-radius:20px;color:white;font-size:var(--text-copy);
  padding:16px;box-shadow:0 6px 15px #1345aa1f;
  background:radial-gradient(ellipse at 92% -55%,#1689ed,transparent 71%),linear-gradient(120deg,#132f6d,#124fad)
@@ -3142,7 +3195,7 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
  .category-index .category-row{padding:0 11px 0 15px;min-height:80px}
  .category-still{width:73px;height:74px}
  .category-row .grow{font-size:1rem}
- #shell #open-scoring{padding:13px 10px;gap:9px;font-size:var(--text-label)}
+ #shell #open-scoring.help{padding:13px 10px;gap:9px;font-size:var(--text-label)}
 }
 
 /* Search, scanning, reviews and community */
@@ -3378,7 +3431,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 .podium{display:grid;place-items:center;flex:none}
 .podium>*{grid-area:1/1}
 .podium-pack{width:clamp(62px,19vw,84px);height:86px;object-fit:contain;background:var(--paper);border-radius:16px;box-shadow:0 4px 10px #09254521}
-.podium-pack:not([src]),.podium-pack[data-failed]{display:none}
+.podium-pack:not([src]){visibility:hidden}
+.podium-pack[data-failed]{display:none}
 .podium:has(img[src]:not([data-failed])) .category-still{background-size:0 0}
 #shell main .tile-title{display:block;overflow-wrap:anywhere;-webkit-line-clamp:unset}
 #shell .drink-main{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(12px,3vw,26px)}
@@ -3387,6 +3441,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .drink-info>.line{gap:6px;align-items:center}
 #shell .drink-info .personal-result{padding:7px 9px;border-radius:14px;background:var(--ice)}
 #shell .own-tier{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.875rem;line-height:1.35;font-weight:650;color:var(--ink);margin-top:7px}
+#shell .leader .own-tier{font-size:.8125rem;margin-top:4px;color:var(--dim);font-weight:500;gap:4px}
+#shell .leader .own-tier b{min-width:20px;min-height:20px;font-size:.8125rem;border-radius:6px}
 #shell .own-tier b{display:grid;place-items:center;font-size:.875rem;min-width:24px;min-height:24px;color:#162636;border-radius:8px}
 #shell .just-rated{outline:2px solid var(--blue);outline-offset:-2px}
 #shell #toast.reversible:not([hidden]){
@@ -5507,13 +5563,27 @@ const printedNames=new Map([
  ['BURN "Яблоко Киви"','Burn Яблоко · Киви']
 ]);
 const printName=name=>esc(printedNames.get(name)||name);
-const packageName=udtlXP.packageName;
-function canonical(cat,name){
+// Accept a single explicitly labelled retail volume. Keep the original label
+// for edits, discussions and rewards. Never strip a quantity or a multipack.
+function packageName(label){
+ const base=udtlXP.packageName(label);
+ if(base!==label)return base;
+ if(!/[лl.\])]+$/iu.test(label))return label;
+ const normalized=label.replace(/(?:,\s*|\s+|(?=[(\[]))[(\[]?\s*(\d{1,5}(?:[.,]\d{1,3})?)\s*(мл|ml|л|l|cl|сл)\s*[)\]]?\.?$/iu,(suffix,n,u)=>{
+  const pair=suffix.replace(/[^\[\]()]/g,'');
+  return !pair||pair==='[]'||pair==='()'?' '+n+' '+u:suffix
+ });
+ const name=udtlXP.packageName(normalized);
+ return name===normalized?label:name
+}
+const canonical=(cat,name)=>canonicalLabel(cat,name,packageName);
+const rewardDrink=(cat,name)=>canonicalLabel(cat,name,udtlXP.packageName);
+function canonicalLabel(cat,name,stripSize){
  cat=publicCategory(cat,name);name=catalogueName(cat,name);
  const id=drinkId(cat,name);
  const decision=redirects.get(drinkKey(cat,id));
  if(decision)return decision;
- const base=packageName(name);
+ const base=stripSize(name);
  if(base===name)return {cat,id,name};
  const group=drinkId(cat,base);
  return redirects.get(drinkKey(cat,group))||{cat,id:group,name:base}
@@ -5532,19 +5602,28 @@ const order=(a,b)=>b.points-a.points||a.name.localeCompare(b.name,'ru');
 // The RPC can return a timestamp as milliseconds, a numeric string or ISO text.
 function ratingTime(r){return udtlXP.timestamp(r.at)}
 function validEntry(r){
- return categories.includes(r?.cat)&&typeof r.name==='string'&&key(r.name)&&
-  typeof r.image==='string'&&r.image.trim()&&r.author!=null&&
+ return categories.includes(r?.cat)&&r.hidden!==true&&typeof r.name==='string'&&key(r.name)&&
+  typeof r.image==='string'&&r.image.trim()&&
+  (typeof r.author==='string'?r.author.trim():Number.isSafeInteger(r.author))&&
   typeof r.grade==='string'&&r.grade.length===1&&letters.includes(r.grade)
 }
-function boards(entries){
+// The prior has the weight of three ratings. Only effective votes contribute
+// to the global mean. Never feed an adjusted score back into the raw tier.
+const priorWeight=3;
+const indexFor=(sum,n,mean)=>(sum+priorWeight*mean)/(n+priorWeight);
+const scoreOf=d=>d.indexScore??d.points;
+const sameScore=(a,b)=>Math.abs(a-b)<1e-10;
+function boards(entries,community=false){
+ let total=0,voters=0;
  const groups=new Map();
  for(const r of entries){
   if(!validEntry(r))continue;
-  const {cat,id}=canonical(r.cat,r.name);
+  const {cat,id,name}=canonical(r.cat,r.name);
   if(!groups.has(cat))groups.set(cat,new Map());
   const g=groups.get(cat);
   if(!g.has(id))g.set(id,{authors:new Map(),originals:new Map(),firstAt:0,firstAuthor:null,unverifiedTime:false});
   const item=g.get(id),authors=item.authors,prev=authors.get(r.author);
+  if(community&&name!==r.name&&rewardDrink(r.cat,r.name).id!==id)item.extendedSize=true;
   // A later review must not turn an existing drink into a new arrival.
   const stamp=ratingTime(r);
   const original=r.xpMeta?.first??r.xpMeta?.originalAt;
@@ -5554,7 +5633,13 @@ function boards(entries){
    else if(initial===item.firstAt&&r.author!==item.firstAuthor)item.firstAuthor=null
   }else item.unverifiedTime=true;
   const row={...r,body:typeof r.body==='string'?r.body.trim():''};
-  if(!prev||stamp>=ratingTime(prev))authors.set(r.author,row);
+  if(!prev||stamp>=ratingTime(prev)){
+   authors.set(r.author,row);
+   if(community){
+    if(!prev)voters++;
+    total+=gradePoints(r.grade)-(prev?gradePoints(prev.grade):0)
+   }
+  }
   // Preserve the last public review on each source card, even when the
   // same participant rated both. Older versions of one review stay hidden.
   {
@@ -5563,9 +5648,11 @@ function boards(entries){
    if(!last||stamp>=ratingTime(last))item.originals.set(source,row)
   }
  }
+ const mean=voters?total/voters:0;
  return Array.from(groups,([name,g])=>{
-  const items=Array.from(g,([id,{authors,originals,firstAt,firstAuthor,unverifiedTime}])=>{
-   const ratings=[...authors.values()].sort((a,b)=>ratingTime(b)-ratingTime(a)),points=avg(ratings.map(r=>gradePoints(r.grade)));
+  const items=Array.from(g,([id,{authors,originals,firstAt,firstAuthor,unverifiedTime,extendedSize}])=>{
+   const ratings=[...authors.values()].sort((a,b)=>ratingTime(b)-ratingTime(a));
+   const sum=ratings.reduce((s,r)=>s+gradePoints(r.grade),0),points=sum/ratings.length;
    const source=drinkKey(name,id),pinned=postPhotos.has(source);
    const added=ratings.filter(r=>r.xpMeta?.added===true);
    const sole=ratings.length===1&&!(ratings[0].xpMeta?.first&&ratings[0].xpMeta.added===false);
@@ -5580,8 +5667,18 @@ function boards(entries){
     return newer!==r&&(r.body||packageName(r.name)!==r.name||packageName(newer.name)!==newer.name)
    })
     .sort((a,b)=>ratingTime(b)-ratingTime(a));
-   return {id,name:title,cat:name,points,tier:tierForPoints(points),ratings,earlier,firstAt,post,editable,verified:!!confirmed,cover:(post||ratings[0]).image}
-  }).sort(order);
+   const drink={id,name:title,cat:name,points,tier:tierForPoints(points),ratings,earlier,firstAt,post,editable,verified:!!confirmed,cover:(post||ratings[0]).image};
+   if(community){
+    Object.assign(drink,{mean,sum,indexScore:indexFor(sum,ratings.length,mean)});
+    if(extendedSize)drink.extendedSize=true
+   }
+   return drink
+  }).sort(community?(a,b)=>sameScore(a.indexScore,b.indexScore)?order(a,b):b.indexScore-a.indexScore:order);
+  let place=0;
+  for(let i=0;i<items.length;i++){
+   if(!i||!sameScore(scoreOf(items[i]),scoreOf(items[i-1])))place=i+1;
+   items[i].place=place
+  }
   return {name,items}
  }).sort((a,b)=>a.name.localeCompare(b.name,'ru'))
 }
@@ -5939,16 +6036,45 @@ function loadImages(root=main){
  if(waitingPhotos.size)drainPhotos()
 }
 const me=seed.user.id;
+// Reuse a computed board across clock, profile and XP updates. A change to a
+// single vote may affect every category via the prior, so invalidate as a unit.
+let lastBoard;
 function readSnapshot(data){
  if(!Array.isArray(data?.entries20))throw Error('invalid_snapshot');
- return {data,groups:boards(data.entries20)}
+ const revision=decisionVersion+'|'+categories.join('|');
+ if(lastBoard?.revision!==revision||!sameSnapshot(lastBoard.rows,data.entries20,false)){
+  lastBoard={revision,rows:data.entries20,groups:boards(data.entries20,true)}
+ }
+ return {data,groups:lastBoard.groups}
 }
 let all=readSnapshot(state).groups;
 let xpSync=performance.now();
 const xpReady=()=>Number.isSafeInteger(state.xpNow);
 const xpClock=()=>xpReady()?state.xpNow+Math.max(0,performance.now()-xpSync):Date.now();
-// The rating RPC calls every signed-in author "self". Only the actual Auth ID
-// is suitable for separating the browser's saved lists between accounts.
+// The RPC can replace or delete a rating without returning its former value.
+// Compare actual observations exactly seven Moscow dates apart, never replay
+// today's votes as history. Only public drink keys and places stay on device.
+const weekKey=me!=='preview'&&appData.accountId?'udtl-rank-week-v1:'+appData.accountId:null;
+let lastDay,observedBoard,weekPlaces=new Map();
+function observePlaces(now){
+ if(!weekKey||!Number.isSafeInteger(now)||now<=0)return;
+ const day=udtlXP.day(now);
+ if(day===lastDay&&all===observedBoard)return;
+ lastDay=day;observedBoard=all;weekPlaces=new Map();
+ try{
+  const history=JSON.parse(localStorage.getItem(weekKey)||'{}');
+  const recent={};
+  for(let i=day-7;i<day;i++)if(Array.isArray(history?.[i]))recent[i]=history[i];
+  for(const entry of recent[day-7]||[]){
+   if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isSafeInteger(entry[1])&&entry[1]>0)
+    weekPlaces.set(entry[0],entry[1])
+  }
+  recent[day]=all.flatMap(c=>c.items.map(d=>[drinkKey(c.name,d.id),d.place]));
+  localStorage.setItem(weekKey,JSON.stringify(recent))
+ }catch{/* Ranking also works in storage-restricted webviews. */}
+}
+observePlaces(state.xpNow);
+// Use the Auth ID, since "self" is shared by all sessions.
 const libraryKey=typeof appData.accountId==='string'&&appData.accountId?'udtl-library-v1:'+appData.accountId:null;
 function savedDrinkKey(ref){
  ref=currentRef(ref);
@@ -6059,7 +6185,7 @@ function completeProgress(data,previous){
 function applySnapshot(snapshot){
  if(!completeProgress(snapshot.data,state))return false;
  // Some snapshots only contain each participant's current rating.
- for(const category of snapshot.groups){
+ if(snapshot.groups!==all)for(const category of snapshot.groups){
   const before=all.find(c=>c.name===category.name);
   if(!before)continue;
   const times=new Map(before.items.map(d=>[d.id,d.firstAt]));
@@ -6069,6 +6195,7 @@ function applySnapshot(snapshot){
   }
  }
  state=snapshot.data;all=snapshot.groups;xpSync=performance.now();
+ observePlaces(state.xpNow);
  currentRef=catalogueRefs(state.entries20);
  if(appData.media)appData.media.update(state,warmCovers);else resetPhotos();
  rememberGrades(state.entries20);
@@ -6999,6 +7126,8 @@ function syncSectionBar(){
 }
 main.addEventListener('scroll',syncSectionBar,{...listen,passive:true});
 main.addEventListener('focusin',event=>{
+ // Never move the pressed control out from under an active pointer.
+ if(slide||event.target.matches(':active'))return;
  // Keyboard navigation can reach a title-row action from below the fold.
  const row=main.querySelector('.section-bar.compact+*');
  if(row?.contains(event.target)||event.target.closest('.ranking-context'))main.scrollTop=0
@@ -7105,19 +7234,73 @@ async function refreshProfile141(){
  }catch(e){if(!blocked())reportFault141('sync',e)}
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)refreshVisibleData()},listen);
+// Match visible rows by category and stable ID. A refresh can insert a row
+// above the viewport or remove the anchor itself. Keep the next survivor.
+function rememberRanking(){
+ const top=main.scrollTop,bounds=main.getBoundingClientRect();
+ const edge=bounds.top+(main.querySelector('.section-bar')?.offsetHeight||0);
+ const rows=()=>main.querySelectorAll('.standing,.tile,.category-row');
+ const rowKey=row=>{
+  const data=(row.querySelector('[data-leader]')||row).dataset;
+  return data.cat||drinkKey(data.group,data.item)
+ };
+ const old=new Map(),focus=document.activeElement;
+ const focused=focus?.closest('.standing,.tile,.category-row');
+ const focusKey=focused&&rowKey(focused);
+ const selector=focus?.id?'#'+CSS.escape(focus.id):focus?.dataset.rankView?'[data-rank-view="'+focus.dataset.rankView+'"]':null;
+ for(const row of rows()){
+  const box=row.getBoundingClientRect();
+  if(box.bottom>edge&&box.top<bounds.bottom)old.set(rowKey(row),box)
+ }
+ return ()=>{
+  main.scrollTop=top;
+  const fresh=new Map(Array.from(rows(),row=>[rowKey(row),row]));
+  if(top>1&&old.values().next().value?.top<=edge){
+   for(const [key,box] of old){
+    const row=fresh.get(key);
+    if(row){main.scrollTop+=row.getBoundingClientRect().top-box.top;break}
+   }
+  }
+  if(focusKey){
+   const row=fresh.get(focusKey);
+   const target=row?.matches('.standing')?row.querySelector(focus.hasAttribute('data-index')?'[data-index]':'[data-leader]'):row;
+   target?.focus({preventScroll:true})
+  }else if(selector)main.querySelector(selector)?.focus({preventScroll:true});
+  if(!canNavigateWithMotion())return;
+  const moves=[];
+  for(const [key,from] of old){
+   const row=fresh.get(key);
+   if(!row)continue;
+   const box=row.getBoundingClientRect(),x=from.left-box.left,y=from.top-box.top;
+   if(box.bottom<=edge||box.top>=bounds.bottom||Math.hypot(x,y)<1)continue;
+   moves.push({row,x,y})
+  }
+  for(const {row,x,y} of moves)tween(row,[{transform:shift(x,y)},{transform:'none'}],240,'cubic-bezier(.77,0,.175,1)')
+ }
+}
 async function refresh21(i){
  const activeBoard=$('tier-board');
  if(i===0&&rankView==='friends'&&!activeBoard)return;
  const n=++fetching,old=state;
  try{const [x,decisions]=await refreshCatalogue();if(!shell.isConnected||n!==fetching||slide||busy||$('category-picker')?.open||$('score-guide')?.open||$('scanner')?.open||state!==old||i!==page||document.hidden||!completeProgress(x,state))return;
  if(activeBoard?activeBoard!==$('tier-board'):!main.querySelector('[data-overview]'))return;
- // The server clock can advance without a single change in the ranking.
- if(installDecisions(decisions)||!sameSnapshot(x,old)){
+ // A new server day can change the weekly comparison without any votes.
+ const newDay=Number.isSafeInteger(x.xpNow)&&weekKey&&udtlXP.day(x.xpNow)!==lastDay;
+ if(installDecisions(decisions)||newDay||!sameSnapshot(x,old)){
   const top=main.scrollTop,search=i===1&&$('query')===document.activeElement?$('query'):null;
   const selection=search&&[search.selectionStart,search.selectionEnd];
+  const before=all;
   applySnapshot(readSnapshot(x));
-  if(activeBoard){activeBoard.refreshBoard(top);return}
+  if(activeBoard||i===0&&rankView==='drinks'){
+   if(before===all&&!newDay)return;
+   const restore=rememberRanking();
+   if(activeBoard)activeBoard.refreshBoard(top);
+   else rank();
+   restore();return
+  }
+  const restore=i===0&&rememberRanking();
   [rank,lists][i]();
+  if(restore){restore();return}
   if(selection&&$('query')){
    $('query').focus({preventScroll:true});$('query').setSelectionRange(...selection)
   }
@@ -7289,8 +7472,8 @@ function activityEvents(friends,onlyFriends,levels=new Map()){
  for(const [p,ratings] of groups){
   const counts=new Map(),totals=emptyTotals(),earned=new Set();
   const summary=hasLevelLedger()?levels.get(p.self?'self':p.id):
-   udtlXP.balance(ratings.map(e=>e.row),p.self?retainedXP():new Map(),p.self?state:{freezeFrom:state.freezeFrom},
-    xpClock(),canonical,xpRatingTime,true);
+   udtlXP.balance(progressVotes(ratings.map(e=>e.row)),p.self?retainedXP():new Map(),p.self?state:{freezeFrom:state.freezeFrom},
+    xpClock(),rewardDrink,xpRatingTime,true);
   const promotions=new Map(summary?.promotions.map(x=>[x.image,x]));
   const limit=summary?udtlXP.levelAt(summary.xp).level:1;
   for(const event of ratings.sort((a,b)=>xpRatingTime(a.row.r)-xpRatingTime(b.row.r))){
@@ -7572,10 +7755,11 @@ function activityPage(){
 // Always assign places before combining categories or paginating the rows.
 // Equal results share a place, e.g. 1, 1, 3. A board already has score order.
 function placedDrinks(category,popular=false){
- const rows=popular?[...category.items].sort((a,b)=>b.ratings.length-a.ratings.length||order(a,b)):category.items;
+ if(!popular)return category.items.map(drink=>({drink,place:drink.place}));
+ const rows=[...category.items].sort((a,b)=>b.ratings.length-a.ratings.length||order(a,b));
  let place=0,previous;
  return rows.map((drink,i)=>{
-  const value=popular?drink.ratings.length:drink.points;
+  const value=drink.ratings.length;
   if(!i||Math.abs(value-previous)>1e-10){place=i+1;previous=value}
   return {drink,place}
  })
@@ -7583,6 +7767,24 @@ function placedDrinks(category,popular=false){
 function medal(place){
  return '<b class="medal" data-place="'+place+'" aria-label="Место '+place+'">'+place+'</b>'
 }
+function weekChange(d,full=false){
+ const previous=weekPlaces.get(drinkKey(d.cat,d.id));
+ if(previous==null)return full?'На этом устройстве нет данных за тот же день прошлой недели.':'';
+ const delta=previous-d.place;
+ if(full)return 'Неделю назад — '+previous+'-е место. '+(delta?'Сейчас — '+d.place+'-е.':'Место не изменилось.');
+ if(!delta)return '';
+ return '<span class="rank-delta '+(delta>0?'up':'down')+'" aria-label="'+
+  (delta>0?'Подъём':'Снижение')+' за неделю на '+Math.abs(delta)+'">'+
+  glyph(delta>0?'M12 21V3M5 10l7-7 7 7':'M12 3v18M5 14l7 7 7-7')+Math.abs(delta)+'</span>'
+}
+function opinion(d){
+ if(d.ratings.length<priorWeight)return 'Пока мало оценок';
+ const points=d.ratings.map(r=>gradePoints(r.grade));
+ if(points.every(p=>p===points[0]))return 'Все выбрали тир '+d.tier;
+ const variance=avg(points.map(p=>(p-d.points)**2));
+ return variance<=100?'Оценки близки':variance>=400?'Мнения разделились':'Оценки различаются'
+}
+const scoreInfo=glyph('M12 11v5m0-9v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0');
 function drinkMarkup(){
  const recent=drinkSort==='recent',popular=drinkSort==='popular';
  const selected=!recent&&all.length>1&&all.find(c=>c.name===drinkCategory);
@@ -7592,7 +7794,7 @@ function drinkMarkup(){
   groups.flatMap(c=>placedDrinks(c,popular));
  const dateFormat=recent?new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'}):null;
  const sorter='<label class="sort-drinks">'+glyph('M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4')+
-  '<select id="drink-sort" aria-label="Сортировка напитков"><option value="points">По баллам</option>'+
+  '<select id="drink-sort" aria-label="Сортировка напитков"><option value="points">По индексу</option>'+
   '<option value="popular" '+(popular?'selected':'')+'>По популярности</option>'+
   '<option value="recent" '+(recent?'selected':'')+'>Сначала новые</option></select></label>';
  let content='';
@@ -7608,30 +7810,43 @@ function drinkMarkup(){
     '<h3 class="rank-date">'+label+'</h3>':
     selected?'':'<h2 class="drink-group">'+categoryIcon(label)+esc(label)+'</h2>')+'<div class="surface leaders">';
    section=label;
-   const result=num(d.points)+' из 100',count=votes(d.ratings.length);
-   return prefix+'<button class="leader" data-leader data-item="'+esc(d.id)+'" data-group="'+esc(d.cat)+'">'+
-    (recent?'':medal(place))+img(d.cover,'thumb')+'<span class="grow"><strong>'+printName(d.name)+'</strong>'+
+   const count=votes(d.ratings.length),few=d.ratings.length<priorWeight;
+   const result='<span class="raw-result" aria-label="Тир '+d.tier+', средний балл '+num(d.points)+'"><i style="background:'+tones[letters.indexOf(d.tier)]+'">'+d.tier+'</i>'+num(d.points)+'</span>';
+   const voters='<span'+(few?' class="few-votes" title="Пока мало оценок"':'')+'>'+(few?'Пока ':'')+count+'</span>';
+   return prefix+'<div class="standing"'+(recent?'':' data-podium="'+place+'"')+'>'+
+    '<button class="leader" data-leader data-item="'+esc(d.id)+'" data-group="'+esc(d.cat)+'">'+
+    (recent?'':'<span class="standing-place">'+medal(place)+(popular?'':weekChange(d))+'</span>')+
+    img(d.cover,'thumb')+'<span class="grow"><strong>'+printName(d.name)+'</strong>'+
     (recent?'<small>'+esc(d.cat)+'</small>':'')+
-    '<span class="leader-stats"><span>'+(popular?count:result)+'</span><span>'+(popular?result:count)+'</span></span>'+ownTier(d)+'</span>'+
-    badge(d.tier)+'</button>'
+    '<span class="leader-stats">'+(popular?voters+result:result+voters)+'</span>'+ownTier(d)+'</span></button>'+
+    '<button class="index-score" data-index="'+esc(d.id)+'" data-group="'+esc(d.cat)+'" aria-haspopup="dialog" aria-label="'+
+    esc(d.name)+'. Индекс '+num(d.indexScore)+'. Как считаются баллы?"><b>'+num(d.indexScore)+'</b><small>Индекс</small></button></div>'
   }).join('');
   content+=rows+'</div>';
   if(items.length>rankLimit)content+='<button id="more-drinks" class="ghost">Показать ещё</button>';
-  if(!recent)content+='<details class="surface help"><summary>Как определяются места?</summary>'+
-   '<p>В каждой категории свой рейтинг. По баллам выше напиток с лучшей средней оценкой. По популярности выше тот, который оценило больше людей.</p>'+
-   'Учитывается последняя оценка каждого участника. При равном результате напитки делят место.</details>'
  }
- return rankHeader(sorter)+'<p class="ranking-note">По оценкам всех участников</p><div class="motion-window"><div class="rank-stream">'+content+'</div></div>'
+ const note=!popular&&!recent&&weekPlaces.size?'<span class="week-hint">'+glyph('M6 18V4M2 8l4-4 4 4m8-2v14m-4-4 4 4 4-4')+'За неделю</span>':'';
+ return rankHeader(sorter)+'<button class="ranking-note" id="open-scoring" aria-haspopup="dialog" aria-label="Как считаются баллы?">'+
+  scoreInfo+'Как считаются баллы?'+note+'</button><div class="motion-window"><div class="rank-stream">'+content+'</div></div>'
 }
 function drinkRanking(){
  if(all.length<=1||!all.some(c=>c.name===drinkCategory))drinkCategory='';
  show(0,drinkMarkup());
+ $('open-scoring').onclick=()=>openScoreGuide();
+ main.querySelector('.rank-stream').onclick=e=>{
+  const button=e.target.closest('[data-index]');
+  if(button)openScoreGuide(drinkById(all,button.dataset.group,button.dataset.index))
+ };
  if($('drink-category'))$('drink-category').onchange=e=>{
   drinkCategory=e.target.value;rankLimit=24;changeSection(null,'.rank-stream',rank);
   $('drink-category')?.focus({preventScroll:true})
  };
  $('drink-sort').onchange=e=>{
-  drinkSort=e.target.value;rankLimit=24;changeSection(null,'.rank-stream',rank);
+  const reorder=drinkSort!=='recent'&&e.target.value!=='recent';
+  const restore=reorder&&rememberRanking();
+  drinkSort=e.target.value;
+  if(restore){rank();restore()}
+  else{rankLimit=24;changeSection(null,'.rank-stream',rank)}
   $('drink-sort').focus({preventScroll:true})
  };
  if($('more-drinks'))$('more-drinks').onclick=()=>{
@@ -7643,7 +7858,7 @@ function drinkRanking(){
 function scoreGuideButton(){
  const chart=[...letters].map((g,i)=>'<i style="--tone:'+tones[i]+';height:'+(5+gradePoints(g)*.17)+'px"></i>').join('');
  return '<button class="surface help" id="open-scoring" aria-haspopup="dialog" aria-label="Как считаются баллы?"><span class="score-chart" aria-hidden="true">'+chart+
-  '</span><span class="grow">Как считаются баллы?<small>Попробуй на примере газировки</small></span>'+chevron+'</button>'
+  '</span><span class="grow">Как считаются баллы?<small>Средний балл, тир и место в рейтинге</small></span>'+chevron+'</button>'
 }
 function citrusArt(){
  const slices=Array.from({length:8},(_,i)=>'<path transform="rotate('+45*i+')" d="M1.5-2Q.3-2 1-13Q5-14 8.5-10Z"/>').join('');
@@ -7711,13 +7926,27 @@ function blenderArt(){
   </g>
  </svg>`
 }
-// The example shares the ranking's scale and averaging rules, never its entries.
-function openScoreGuide(){
+function indexExplanation(d){
+ const n=d.ratings.length;
+ return '<section class="surface actual-score">'+
+  '<h3>'+printName(d.name)+'</h3><p>'+esc(d.cat)+' · '+d.place+'-е место</p>'+
+  '<div class="score-pair"><span>Средний балл<b>'+badge(d.tier)+num(d.points)+'</b></span>'+
+  '<span>Индекс<b>'+num(d.indexScore)+'</b></span></div>'+
+  '<p>'+votes(n)+' · '+num(d.sum)+' из '+num(n*100)+' баллов. Тир зависит от среднего балла.</p>'+
+  '<p>Средний балл по всему UDTL — '+num(d.mean)+'. Для расчёта места добавляем три такие оценки и делим сумму на '+(n+priorWeight)+'.</p>'+
+  '<div class="index-math">('+num(d.sum)+' + 3 × '+num(d.mean)+') ÷ '+(n+priorWeight)+' ≈ <b>'+num(d.indexScore)+'</b></div>'+
+  '<p>Чем больше людей оценили напиток, тем ближе индекс к его среднему баллу.</p>'+
+  '<p class="week-note">'+weekChange(d,true)+'</p></section>'+
+  '<button class="ghost" id="try-score">Попробовать на примере</button>'
+}
+// Real scores and the isolated example use the same arithmetic.
+function openScoreGuide(drink=null,ownMode=false){
  if($('score-guide'))return;
  const dialog=document.createElement('dialog');
  dialog.id='score-guide';
  dialog.setAttribute('aria-labelledby','guide-title');
- let mine=personal,choice='A';
+ let mine=ownMode,choice='A';
+ const exampleMean=60;
  const friendGrade='S';
  const grades=scale.map(([grade])=>{
   const points=gradePoints(grade);
@@ -7731,11 +7960,13 @@ function openScoreGuide(){
  dialog.innerHTML=`<div class="picker-head"><h2 id="guide-title">Как считаются баллы?</h2>
   <button class="dismiss" aria-label="Закрыть" autofocus>${glyph('M6 6l12 12M6 18 18 6')}</button></div>
   <div class="guide-body">
+   ${drink?indexExplanation(drink):''}
+   <div class="score-example" ${drink?'hidden':''}>
    <div role="group" aria-label="Рейтинг в примере" class="scope example-mode">
     <button data-example-mode="all">Общий</button><button data-example-mode="mine">Мой</button>
    </div>
    <section class="guide-step surface">
-    <div class="guide-intro">${citrusArt()}<h3><span>1</span>Балл напитка</h3>
+    <div class="guide-intro">${citrusArt()}<h3><span>1</span>Средний балл</h3>
      <p>Для примера оцени лимонад «Апельсин».</p>
     </div>
     <div class="example-grades" role="group" aria-label="Твоя оценка в примере">${grades}</div>
@@ -7743,23 +7974,39 @@ function openScoreGuide(){
     <div class="example-math"></div>
    </section>
    <section class="guide-step surface">
-    <h3><span>2</span>Места среди газированных напитков</h3>
+    <h3><span>2</span><b class="place-rule"></b></h3>
     <p class="category-rule"></p>
+    <div class="index-math"></div>
     <div class="guide-flavours">${flavour(orangeIcon,'Апельсин',true)}${flavour(cherryIcon,'Вишня')}</div>
     <div class="example-total ocean" role="status" aria-atomic="true">
      <div><strong></strong><span class="calculation"></span></div>${trophy}
     </div>
    </section>
-   <p class="guide-note">При равных баллах напитки делят место. Пример не меняет твои оценки.</p>
+   </div>
+   <details class="score-rules"><summary>Подробнее о правилах</summary>
+    <p>Один человек даёт напитку один голос. Для разных объёмов одного вкуса берём последнюю оценку. Разные вкусы и версии без сахара считаем отдельно.</p>
+    <p>Шаг между тирами — 20 баллов. Средний балл округляем до ближайшего тира, ровно посередине выбираем верхний. Например, 90 — это S.</p>
+    <p>Индекс = (сумма баллов + 3 × средний балл UDTL) ÷ (число оценок + 3). В среднем по UDTL каждый голос за каждый напиток учитывается один раз. Три условные оценки смягчают влияние первых S и F. В карточке они не прибавляются к числу голосов.</p>
+    <p>Места считаем внутри категории по индексу до округления. При равенстве места делятся, например 1, 1, 3. По популярности сравниваем число оценивших. В личном рейтинге учитываем только твои баллы.</p>
+    <p>До трёх голосов вывод предварительный. Если все выбрали один тир, показываем его. Оценки близки при стандартном отклонении до 10 баллов включительно. От 20 баллов мнения разделились.</p>
+    <p>Стрелки показывают изменение места по индексу за семь дней. Сравниваем с последним местом, которое это устройство сохранило в тот день по Москве. Если данных нет или место прежнее, стрелки нет.</p>
+   </details>
+   <p class="guide-note">Пример не меняет твои оценки.</p>
   </div>`;
  const find=selector=>dialog.querySelector(selector);
+ if(drink)find('#try-score').onclick=()=>{
+  find('.actual-score').hidden=true;find('#try-score').hidden=true;
+  find('.score-example').hidden=false;find('.guide-body').scrollTop=0;
+  find('[data-example-mode="all"]').focus({preventScroll:true});update(false)
+ };
  const modes=find('.example-mode'),tiers=find('.example-grades');
  const [orangeRow,cherryRow]=dialog.querySelectorAll('.guide-drink');
  const tone=g=>tones[letters.indexOf(g)];
  const badge=g=>'<b style="background:'+tone(g)+'">'+g+'</b>';
  function updateRow(row,grades){
-  const points=avg(grades.map(gradePoints));
-  const tier=tierForPoints(points);
+  const sum=grades.reduce((s,g)=>s+gradePoints(g),0);
+  const points=mine?sum:indexFor(sum,grades.length,exampleMean);
+  const tier=tierForPoints(sum/grades.length);
   row.querySelector('small').innerHTML=badge(tier);
   row.style.setProperty('--tier-color',tone(tier));
   const inputs=row.querySelector('.mix-inputs');
@@ -7768,11 +8015,11 @@ function openScoreGuide(){
   row.querySelector('.flavour-points span').textContent=num(points);
   return points
  }
- const cherry=updateRow(cherryRow,['B']);
+
  function mixOrange(){
   orangeRow.classList.toggle('orange-mix',!mine);
   orangeRow.classList.remove('mixing');
-  if(mine)return;
+  if(mine||keyboardAction||find('.score-example').hidden)return;
   orangeRow.style.setProperty('--own',tone(choice));
   orangeRow.style.setProperty('--other',tone(friendGrade));
   // Restart all CSS tracks together without replacing the focused button.
@@ -7781,6 +8028,7 @@ function openScoreGuide(){
  }
  find('.remix').onclick=mixOrange;
  function update(animate){
+  const cherry=updateRow(cherryRow,['B']);
   const orange=updateRow(orangeRow,mine?[choice]:[choice,friendGrade]);
   const gap=Math.abs(orange-cherry);
   modes.classList.toggle('mine',mine);
@@ -7790,16 +8038,21 @@ function openScoreGuide(){
    'Берём только твою последнюю оценку каждого напитка.':
    'У тебя '+badge(choice)+', у друга '+badge(friendGrade)+'. Берём среднее.';
   mixOrange();
+  find('.place-rule').textContent=mine?'Место в твоём рейтинге':'Индекс и место в категории';
   find('.category-rule').textContent=mine?
-   'Сравниваем твои баллы за две газировки. Выше тот, который тебе понравился больше.':
-   'Сравниваем средние баллы напитков одной категории. У «Вишни» одна оценка B.';
+   'Сравниваем твои баллы за две газировки. У «Вишни» твоя оценка B.':
+   'Сравним индексы напитков одной категории. К каждому добавим три оценки по 60 — это средний балл UDTL в примере. У «Вишни» один голос B.';
+  const sum=gradePoints(choice)+(mine?0:gradePoints(friendGrade));
+  const indexMath=find('.score-example .index-math');
+  indexMath.hidden=mine;
+  indexMath.innerHTML='('+sum+' + 3 × '+exampleMean+') ÷ 5 = <b>'+num(orange)+'</b>';
   const math=find('.example-math');
   const expression=mine?choice:'('+gradePoints(choice)+' + '+gradePoints(friendGrade)+') ÷ 2';
-  math.innerHTML=expression+' = <b>'+num(orange)+'</b>';
+  math.innerHTML=expression+' = <b>'+num(mine?sum:sum/2)+'</b>';
   const leader=find('.example-total strong');
   leader.textContent=gap?(orange>cherry?'«Апельсин»':'«Вишня»')+' на 1‑м месте':'Оба на 1‑м месте';
   find('.calculation').textContent=gap?'Отрыв в '+plural(gap,'балл','балла','баллов'):'По '+num(orange)+' баллов';
-  if(animate){reveal(math,4,165);pulseControl(find('.example-total .trophy'))}
+  if(animate&&canNavigateWithMotion()){pulseControl(find('.example-total .trophy'))}
  }
  for(const b of modes.children)b.onclick=()=>{
   const next=b.dataset.exampleMode==='mine';
@@ -8237,11 +8490,11 @@ function ownTier(d){
 function categoryStats(c){
  const count=personal?0:c.items.reduce((total,d)=>total+d.ratings.length,0);
  const best=c.items[0];
- const tied=c.items.filter(d=>Math.abs(best.points-d.points)<1e-10).length;
+ const tied=c.items.filter(d=>d.place===1).length;
  const title=tied>1?'Делят 1-е место · '+tied:best.name;
  return '<span class="category-data"><small>'+drinks(c.items.length)+'</small>'+
   (count?'<span>'+votes(count)+'</span>':'')+'</span>'+
-  '<span class="category-best"><b role="img" aria-label="Первое место">1</b><span>'+esc(title)+'</span><strong>'+num(best.points)+'</strong></span>'
+  '<span class="category-best"><b role="img" aria-label="Первое место">1</b><span>'+esc(title)+'</span><strong>'+(personal?'':'Индекс ')+num(scoreOf(best))+'</strong></span>'
 }
 // Recommendations are derived in memory from the current canonical catalogue.
 // Keep taste preferences and successful scans private to this local account.
@@ -8777,7 +9030,7 @@ function categoryMarkup(picks={}){
  const rows=groups.map(c=>
   '<button class="category-row" data-cat="'+esc(c.name)+'">'+
   '<span class="grow">'+esc(c.name)+categoryStats(c)+'</span>'+
-  '<span class="podium">'+categoryStill(c.name)+(c.items[0].points===c.items[1]?.points?'':img(c.items[0].cover,'podium-pack'))+'</span>'+chevron+'</button>'
+  '<span class="podium">'+categoryStill(c.name)+(c.items[1]?.place===1?'':img(c.items[0].cover,'podium-pack'))+'</span>'+chevron+'</button>'
  ).join('');
  const content=rows?'<div class="category-index">'+rows+'</div>':
   '<div class="ocean first"><strong>'+(personal?'Твой рейтинг пока пуст':'Что ты сегодня пьёшь?')+'</strong><p>Оцени напиток, чтобы увидеть его место в своей категории.</p><button class="primary" data-add="">Сканировать код</button>'+'</div>';
@@ -8789,7 +9042,7 @@ function showCategories(){
  show(0,categoryMarkup(picks));
  bindHomePicks(picks.rows);bindOverview100();
  bindInsights(0);
- $('open-scoring').onclick=openScoreGuide;
+ $('open-scoring').onclick=()=>openScoreGuide(null,personal);
  const buttons=main.querySelectorAll('[data-scope]');
  buttons.forEach(b=>b.onclick=()=>{
   const next=b.dataset.scope==='1';
@@ -11702,7 +11955,9 @@ function detail(cat,id,origin=null,trigger=null){
  const bars=scale.filter(([g])=>counts[g]).map(([g])=>
   '<span style="background:'+tones[letters.indexOf(g)]+';flex:'+counts[g]+'"></span>').join('');
  const legend=scale.map(([g])=>'<span class="'+(counts[g]?'rated':'')+'"><i style="--tone:'+tones[letters.indexOf(g)]+'">'+g+'</i> <b>'+counts[g]+'</b></span>').join('');
- const grades='<div class="drink-grades"><div class="distribution" aria-hidden="true">'+bars+'</div>'+
+ const grades='<div class="drink-grades"><button class="place-explain" aria-haspopup="dialog">'+
+  '<span>'+d.place+'-е место '+weekChange(d)+'</span><b>Индекс '+num(d.indexScore)+scoreInfo+'</b></button>'+
+  '<div class="opinion">'+opinion(d)+'</div><div class="distribution" aria-hidden="true">'+bars+'</div>'+
   '<div class="legend'+(Math.max(...Object.values(counts))>=10?' many':'')+'" role="group" aria-label="Оценки по тирам">'+legend+'</div></div>';
  const link=origin?.type==='discovery'?back(esc(origin.label||'К подборке'),'id="to-picks"'):
   origin?.type==='insights'?back('К моему вкусу','id="to-insights"'):
@@ -11718,7 +11973,7 @@ function detail(cat,id,origin=null,trigger=null){
  const fromRank=origin?.type==='board'&&origin.rankTop!=null;
  const tab=origin?.type==='insights'?origin.tab:fromRank||['activity','leaderboard','discovery'].includes(origin?.type)?0:['editor','scan','requests'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
  const header='<div class="drink-main">'+picture(d.cover,'Увеличить фото напитка «'+d.name+'»',true)+
-  '<div class="drink-info"><small>'+esc(cat)+'</small><div class="score-label">Общая оценка</div><div class="line">'+badge(d.tier)+'<b>'+num(d.points)+' <span>из 100</span></b></div>'+
+  '<div class="drink-info"><small>'+esc(cat)+'</small><div class="score-label">Средний балл</div><button class="line" id="raw-score" aria-haspopup="dialog" aria-label="Средний балл '+num(d.points)+', тир '+d.tier+'. Как считаются баллы?">'+badge(d.tier)+'<b>'+num(d.points)+' <span>из 100</span></b></button>'+
   '<small class="vote-total">'+peopleIcon+votes(d.ratings.length)+'</small>'+
    (own?'<div class="personal-result'+(fromRank&&personal?' highlighted':'')+'"><span>Твоя</span>'+badge(own.grade)+'<b>'+gradePoints(own.grade)+'<small>/100</small></b></div>':'')+
    '<a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a></div></div>'+
@@ -11739,6 +11994,7 @@ function detail(cat,id,origin=null,trigger=null){
   '<button class="quiet-action" id="report-duplicate"  aria-haspopup="dialog">'+duplicateIcon+'Сообщить о дубле</button></div></section>'+
   (others.length?'<h2>'+(post?'Другие отзывы':'Отзывы')+' · '+others.length+'</h2>'+others.map(r=>reviewCard(r,d.earlier.includes(r))).join(''):post?'':'<p class="hint no-reviews">Отзывов пока нет</p>')+
   '<div role="status" id="error"></div>'+(compare?'</div>':''),origin?.comparison?3:2,!!fromPhoto);
+ $('raw-score').onclick=main.querySelector('.place-explain').onclick=()=>openScoreGuide(d);
  openPhoto140(fromPhoto);
  bindDrink120(d,origin?.scan?.code||origin?.labelCode);
  main.querySelector('.open170').onclick=e=>openCards170(d,e.currentTarget);
@@ -13549,23 +13805,41 @@ function ratingTotals(rows){
  for(const row of rows)countRating(totals,counts,row);
  return totals
 }
+// Presentation can group more size spellings than the reward ledger.
+// Rebuild only affected receipts with the original package IDs, including
+// the latest review for each previously credited variant.
+function progressVotes(rows){
+ if(!rows.some(({d})=>d.earlier?.length||d.extendedSize))return rows;
+ return rows.flatMap(row=>{
+  const {d,r}=row;
+  if(!d.earlier?.length&&!d.extendedSize)return row;
+  const versions=new Map();
+  for(const entry of [r,...(d.earlier||[])]){
+   if(entry.author!==r.author)continue;
+   const source=rewardDrink(entry.cat,entry.name);
+   if(!versions.has(source.id))versions.set(source.id,{cat:source.cat,d:source,r:entry})
+  }
+  return [...versions.values()]
+ })
+}
 function retainedXP(){
- return udtlXP.receipts(Array.isArray(state.xpHistory)?state.xpHistory:localCredits,canonical,catalogueEntry)
+ return udtlXP.receipts(Array.isArray(state.xpHistory)?state.xpHistory:localCredits,rewardDrink,catalogueEntry)
 }
 function retainLegacyXP(own,data){
  if(Array.isArray(data.xpHistory)||own.xpMeta?.repeat)return;
- const {cat,name}=own,d=canonical(cat,name);
+ const {cat,name}=own,d=rewardDrink(cat,name);
  if(retainedXP().has(drinkKey(d.cat,d.id)))return;
  const ref=udtlXP.comparison(own.body);
  localCredits.push({cat,name,at:xpRatingTime(own),xpMeta:own.xpMeta,reviewed:!!own.body?.trim(),
-  comparisonId:ref?.length>=20?canonical(cat,ref.name).id:undefined});
+  comparisonId:ref?.length>=20?rewardDrink(cat,ref.name).id:undefined});
  if(creditKey)try{localStorage.setItem(creditKey,JSON.stringify(localCredits))}catch{}
 }
 function playerProgress(rows,self=false){
  // Receipts belong exclusively to the signed-in user and never become public ratings.
+ rows=progressVotes(rows);
  const credits=self?retainedXP():new Map();
  const {totals:xpTotals,tasks,xp,level,start,next,bonus,photoCount,boost,lastReward,dayFactors,quest,activity}=
-  udtlXP.balance(rows,credits,self?state:{freezeFrom:state.freezeFrom},xpClock(),canonical,xpRatingTime);
+  udtlXP.balance(rows,credits,self?state:{freezeFrom:state.freezeFrom},xpClock(),rewardDrink,xpRatingTime);
  const totals=ratingTotals(rows);
  const awards=series.flatMap(({key,steps,goal,tone})=>steps.map(([target,name,icon])=>({
   key,target,name,icon,tone,goal:goal(target),count:totals[key],earned:totals[key]>=target
@@ -15538,7 +15812,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.8 · Силуэты стаканов</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.8 · Честный рейтинг</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -16355,9 +16629,9 @@ async function commit(change,done){
    // Never congratulate someone for a lower level after a delayed reply.
    const ownRows=fresh.groups.flatMap(({name:cat,items})=>items.flatMap(d=>
     d.ratings.filter(r=>r.author===me).map(r=>({cat,d,r}))));
-   priorLevel=Math.max(priorLevel,udtlXP.balance(ownRows,
-    udtlXP.receipts(catalogue.xpHistory||localCredits,canonical,catalogueEntry),catalogue,
-    catalogue.xpNow||xpClock(),canonical,xpRatingTime).level);
+   priorLevel=Math.max(priorLevel,udtlXP.balance(progressVotes(ownRows),
+    udtlXP.receipts(catalogue.xpHistory||localCredits,rewardDrink,catalogueEntry),catalogue,
+    catalogue.xpNow||xpClock(),rewardDrink,xpRatingTime).level);
    if(shell.isConnected)$('error').textContent='';
    if(!shell.isConnected)return;
    const drink=drinkById(fresh.groups,cat,id);

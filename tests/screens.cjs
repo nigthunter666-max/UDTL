@@ -30,6 +30,14 @@ async function screens(browser,width){
  const categories=()=>p.locator('[data-cat]').evaluateAll(rows=>rows.map(r=>r.dataset.cat));
  const names=['Вода','Кисломолочные напитки','Кофе','Чай'];
  assert.deepEqual(await categories(),names);
+ // Visit every cover before checking counts, including those hidden
+ // in the compact category layout. Review images stay lazy.
+ await p.click('[data-rank-view=drinks]');
+ for(const row of await p.locator('[data-leader]').all()){
+  await row.scrollIntoViewIfNeeded();
+  await p.waitForFunction(el=>el.querySelector('img')?.naturalWidth>0,await row.elementHandle())
+ }
+ await p.click('[data-rank-view=categories]');
  assert.deepEqual(await all('[data-cat] small'),['1 напиток','1 напиток','1 напиток','2 напитка']);
  // Count only current votes. The earlier edit for the same author is excluded.
  assert.equal(await p.textContent('[data-cat="Чай"] .category-data span'),'3 оценки');
@@ -59,7 +67,8 @@ async function screens(browser,width){
  assert.deepEqual(await categories(),names.slice(1));
  assert.equal(await p.locator('[data-cat] .medal,[data-cat] .score').count(),0);
  assert.equal(await p.textContent('[data-cat="Чай"] small'),'1 напиток');
- assert.deepEqual((await p.evaluate(()=>window.photoCalls)).sort(),[...new Set(rows.map(r=>r.image))].sort());
+ // Only covers should be requested before opening the other user's review.
+ assert.deepEqual((await p.evaluate(()=>window.photoCalls)).sort(),[...new Set(rows.filter(r=>r!==other).map(r=>r.image))].sort());
  await p.click('[data-cat="Чай"]');
  assert.equal(await p.locator('.tile').count(),1);
  assert.equal(await p.textContent('.tile small'),'80');
@@ -74,6 +83,7 @@ async function screens(browser,width){
   document.querySelector('.review .byline').getBoundingClientRect().top));
  assert.equal(await p.locator('.review').count(),2);
  await picture('.cover');await picture('.review .sample');
+ assert.deepEqual((await p.evaluate(()=>window.photoCalls)).sort(),[...new Set(rows.map(r=>r.image))].sort());
  await fit();
  await p.click('#to-board');await p.click('#to-rank');
  assert.equal(await p.getAttribute('[data-scope="1"]','aria-pressed'),'true');

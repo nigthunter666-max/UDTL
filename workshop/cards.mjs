@@ -79,7 +79,7 @@ function face(d,api,total){
  const own=d.ratings.find(r=>r.author===api.me);
  const title=api.esc(d.name),cat=api.esc(d.cat);
  const photo=api.source?.naturalWidth&&api.source.src.startsWith('data:image/jpeg;base64,')?api.source.src.slice(23):d.cover;
- const scores=[['Рейтинг',n?api.num(d.points):'—'],['Оценок',n],['Мой тир',own?.grade||'—']];
+ const scores=[['Среднее',n?api.num(d.points):'—'],['Оценок',n],['Мой тир',own?.grade||'—']];
  return `<article class="card170" aria-label="${title}" style="--a:${a};--b:${b};--d:${deep}">
    <div class="plate170">
     ${engraving}
