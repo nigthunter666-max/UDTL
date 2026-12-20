@@ -22,6 +22,10 @@ const {createStage}=require('../tools/staging.cjs');
    return route.continue()
   });
   const clean=()=>p.waitForFunction(()=>!document.querySelector('.flow190'));
+  const scrub=ms=>p.evaluate(async ms=>{
+   seek(ms);
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  },ms);
   const check=async n=>{
    assert.equal(await p.getAttribute('#shell','data-cup-finish'),String(n));
    assert.equal(await p.innerText('nav [aria-pressed=true]'),String(n));
@@ -49,26 +53,46 @@ const {createStage}=require('../tools/staging.cjs');
     el.inert&&el.getAttribute('aria-hidden')==='true'&&getComputedStyle(el).pointerEvents==='none',
     el.getAnimations()[0].effect.getTiming().duration])
   });
-  assert.deepEqual(data.sort(),['flow-cup','flow-rim','flow-sky'].map(k=>[k,true,280]));
+  assert.deepEqual(data.sort(),['flow-cup','flow-rim','flow-sky'].map(k=>[k,true,1960]));
   await check(13);await capture('start');
-  await p.evaluate(()=>seek(112));await capture('middle');
+  assert.equal(await p.locator('#badge.in-flight190').count(),1);
+  const center=()=>p.locator('canvas.flow-cup').evaluate(c=>{
+   const ctx=c.getContext('2d');
+   return Array.from(ctx.getImageData(c.width/2-9,c.height*.35-9,18,18).data)
+  });
+  assert((await center()).every(n=>!n));
+  await scrub(840);await capture('middle');
+  const midway=await center();
+  assert(midway.some(n=>n>0));
   assert(await p.locator('.flow190').evaluateAll(nodes=>nodes.every(el=>{
    const style=getComputedStyle(el);
-   return +style.opacity>0&&+style.opacity<1&&!el.querySelector('input,button,[id]')
+   return +style.opacity>0&&(el.matches('canvas')||+style.opacity<1)&&!el.querySelector('input,button,[id]')
   })));
-  await p.evaluate(()=>{
+  // When interrupted the current illustration carries over, including its material.
+  await p.evaluate(()=>{switchTo(17);seek(0)});
+  await scrub(0);
+  assert.equal(await p.locator('canvas.flow-cup').count(),1);
+  assert.deepEqual(await center(),midway);
+  await scrub(1300);
+  assert.notDeepEqual(await center(),midway);
+  const burst=await p.evaluate(()=>{
    for(const a of document.getAnimations())if(a.playState==='paused')a.play();
-   for(const n of [20,11,15,2,4,10,7,9,13,1,16,19,17])switchTo(n)
+   return [20,11,15,2,4,10,7,9,13,1,16,19,17].map(n=>{
+    switchTo(n);
+    return [document.querySelectorAll('.flow190').length,document.querySelectorAll('canvas.flow-cup').length]
+   })
   });
+  assert(burst.every(([layers,canvases])=>layers<=5&&canvases===1));
   await check(17);
-  assert(await p.locator('.flow190').count()<=9);
   await clean();await capture('end');
+  assert.equal(await p.locator('#badge').evaluate(el=>getComputedStyle(el).opacity),'1');
   await p.click('nav button:nth-child(17)');
   assert.equal(await p.locator('.flow190').count(),0);
   await p.keyboard.press('ArrowLeft');await check(16);
   assert.equal(await p.locator('.flow190').count(),0);
   await p.evaluate(()=>{switchTo(1);seek(90)});
   await p.emulateMedia({reducedMotion:'reduce'});await clean();
+  assert.equal(await p.locator('.in-flight190').count(),0);
   await p.click('nav button:nth-child(13)');await check(13);
   assert.equal(await p.locator('.flow190').count(),0);
   await capture('reduced');

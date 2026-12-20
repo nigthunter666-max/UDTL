@@ -311,24 +311,18 @@
  100%{transform:translate(6px,-98px);opacity:0}
 }
 
-/* Only the previous artwork recedes. Text, controls and hit areas stay live. */
+/* Only artwork moves. The original badge stays interactive until landing. */
 #shell .flow190{pointer-events:none;isolation:isolate;z-index:3;overflow:visible}
-#shell .flow-sky{
- position:absolute;inset:0 0 auto;height:200%;overflow:hidden;z-index:0;
- mask-image:radial-gradient(ellipse 146% 70% at 34% 4%,#000 82%,#000b 90%,transparent 100%)
-}
+#shell .flow-sky{overflow:hidden;z-index:0;transform-origin:50% 32%}
+#shell canvas.flow190{position:absolute;inset:0 auto auto 0;width:100%;z-index:0}
+#shell .in-flight190{opacity:0}
 #shell #p19-editor .photo-head>div:first-child{position:relative}
-#shell .p19-card .cup-badge .cup-chip{z-index:4}
 @media(prefers-reduced-motion:no-preference){
- #shell .flow-sky:after{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(ellipse 146% 70% at 34% 4%,transparent 81%,#cbf1ff36 88%,#dffaff70 89%,transparent 90%)
- }
  #shell :is(.p19-wrap,.p19-peer)[data-cup-finish] :is(.p19-lvl,.look-title,.p19-caption button,.p19-month,.p19-shared),
  #shell .p19-wrap[data-cup-finish] .p19-nav:before{
-  transition:color 280ms cubic-bezier(.29,.48,.21,1),background-color 280ms cubic-bezier(.29,.48,.21,1)
+  transition:color 1.1s ease-in-out,background-color 1.1s ease-in-out
  }
  #shell .p19-wrap[data-cup-finish] .p19-nav:not(:has(:focus-visible)):before{
-  transition:transform 245ms cubic-bezier(.22,.75,.22,1),background-color 280ms cubic-bezier(.29,.48,.21,1)
+  transition:transform 245ms cubic-bezier(.22,.75,.22,1),background-color 1.1s ease-in-out
  }
 }

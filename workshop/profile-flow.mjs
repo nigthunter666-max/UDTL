@@ -1,8 +1,9 @@
-// The new look is live immediately. Only outgoing artwork is kept for the dissolve.
+import {beginStory,storyTime} from './cup-story.mjs?v=1.10.0-story';
+// Apply the new selection synchronously. The artwork can keep moving after a tap.
 // No screen captures, cloned controls, IDs or interaction delays.
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const running=new Set();
-const duration=280,easing='cubic-bezier(.29,.48,.21,1)';
+
 function stop(){
  for(const effect of running)effect.cancel()
 }
@@ -94,52 +95,45 @@ function portrait(frame){
  if(rim)copy.append(rim);
  return {host,copy,kind:'rim'}
 }
-function badge(cup){
- const host=cup.offsetParent,img=cup.matches('img')?cup:cup.querySelector('img');
- if(!host||!img)return;
- const copy=document.createElement('span');
- copy.style.position='absolute';
- inset(cup,copy.style);
- copy.style.background='center / contain no-repeat url("'+img.src+'")';
- return {host,copy,kind:'cup'}
-}
-
-function dissolve({host,copy,kind}){
- if(!host.isConnected)return;
- const wave=kind==='sky';
- const layer=wave?document.createElement('span'):copy;
- layer.className='flow190 flow-'+kind;
- layer.setAttribute('aria-hidden','true');
- layer.inert=true;
- // Insert below still-fading layers. Retaps retain their current opacity and
- // remaining time. Coalesce changes made before the browser paints a frame.
- const layers=host.querySelectorAll(':scope > .flow-'+kind);
- if(layers.length&&!(layers[0].getAnimations()[0]?.currentTime>0))return;
- if(layers.length>=3)layers[layers.length-1].remove();
- host.insertBefore(layer,layers[0]||null);
- const timing={duration,easing,fill:'forwards'};
- // A feathered, curved edge travels up. Counter-move the image inside the
- // double-height mask so only its edge moves, without repainting a gradient.
- if(wave){
-  layer.append(copy);
-  copy.style.height='50%';
-  copy.style.overflow='hidden';
-  copy.animate([{transform:'none'},{transform:'translateY(150%) scale(1.025)'}],timing)
- }
- const end=wave?'translateY(-76%)':kind==='cup'?'translateY(-4px) scale(.93)':'none';
- const frames=[{opacity:1,transform:'none'},{opacity:0,transform:end}];
- if(wave)frames.splice(1,0,{opacity:.94,offset:.58});
- const effect=layer.animate(frames,timing);
+function track(effect){
+ if(!effect)return;
  running.add(effect);
- effect.onfinish=effect.oncancel=()=>{layer.remove();running.delete(effect)}
+ const done=()=>running.delete(effect);
+ effect.addEventListener('finish',done,{once:true});
+ effect.addEventListener('cancel',done,{once:true})
 }
 
-export function changeLook({scene,frame,cup},paint,motion=true){
+function dissolve({host,copy,kind},duration){
+ if(!host.isConnected)return;
+ copy.className='flow190 flow-'+kind;
+ copy.setAttribute('aria-hidden','true');
+ copy.inert=true;
+ const layers=host.querySelectorAll(':scope > .flow-'+kind);
+ // An opaque layer already covers the previous target. Keep its current
+ // timeline on rapid taps, instead of flashing an intermediate selection.
+ if(layers.length&&Number(getComputedStyle(layers[0]).opacity)>.9)return;
+ if(layers.length>=2)layers[layers.length-1].remove();
+ host.insertBefore(copy,layers[0]||null);
+ const frames=kind==='sky'?[
+  {opacity:1,transform:'none'},
+  {opacity:.88,transform:'scale(1.09)',offset:.21},
+  {opacity:0,transform:'scale(1.28)',offset:.58},
+  {opacity:0,transform:'scale(1.28)'}
+ ]:[{opacity:1},{opacity:1,offset:.12},{opacity:0,offset:.76},{opacity:0}];
+ const effect=copy.animate(frames,{duration,easing:'ease-in-out',fill:'forwards'});
+ effect.onfinish=effect.oncancel=()=>copy.remove();
+ track(effect)
+}
+
+export function changeLook({scene,frame,cup,level},paint,motion=true){
  if(!motion||reduce.matches||document.hidden||!Element.prototype.animate){
   stop();
   return paint()
  }
- const layers=[scene&&backdrop(scene),frame&&portrait(frame),cup&&badge(cup)];
+ const play=scene&&beginStory(scene,cup);
+ const layers=[scene&&backdrop(scene),frame&&portrait(frame)];
  paint();
- for(const layer of layers)if(layer)dissolve(layer)
+ const duration=storyTime(scene,cup);
+ for(const layer of layers)if(layer)dissolve(layer,duration);
+ if(play)track(play(level))
 }

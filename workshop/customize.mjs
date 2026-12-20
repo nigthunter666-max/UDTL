@@ -193,13 +193,14 @@ export function customize(api,top,from,startTab='background'){
    if(!dlg)return;
    const active=draft[field]===id;
    const auto=id==='level',theme=field==='background';
+   const origin=theme?draft.background:view.background;
    const other=theme?'frame':'background';
    const pair=auto&&view[other]!=='level';
    const hint=auto?(theme?'Тема будет меняться':'Рамка будет меняться')+' вместе со стаканчиком при повышении уровня.':item.hint;
    const meter=item.goal>1?'<div class="goal1100"><progress max="'+item.goal+'" value="'+item.current+'" aria-label="Прогресс"></progress><b>'+
     item.current+' из '+item.goal+'</b></div>':'';
    dlg.querySelector('.fitting1100').innerHTML=
-    '<section class="sample1100 scene-'+view.background+'">'+scenery(view.background)+
+    '<section class="sample1100 scene-'+origin+'">'+scenery(origin)+
     '<div class="identity">'+framed(photoMarkup(name,identity.photo()),view.frame)+'<div class="grow"><strong dir="auto">'+esc(name)+'</strong>'+
     lookTitle(view.title)+'<small>Уровень '+progress.level+'</small></div>'+api.levelCup(progress.level,progress.level,false)+'</div></section>'+
     '<div class="benefit1100 rarity-'+item.rarity+(auto?' auto-info':'')+'"><b>'+(auto?esc(cupCaption):grade(item,field))+'</b><span>'+
@@ -209,7 +210,13 @@ export function customize(api,top,from,startTab='background'){
     (item.earned&&!active||pair?'<button class="primary" data-wear>Выбрать</button>':'<button class="ghost" data-dismiss>К оформлению</button>');
    const art=dlg.querySelector('.sample1100');
    api.matchCup190(dlg,progress.level);
-   if(view.background==='space')api.parallax1100(art,art.querySelector('.art1100'));
+   function switchScene(){
+    api.flow190({scene:art},()=>{
+     art.className='sample1100 scene-'+view.background;
+     art.firstElementChild.outerHTML=scenery(view.background);
+     api.parallax1100(art,art.querySelector('.scene-space>.art1100'))
+    })
+   }
    const accept=dlg.querySelector('[data-wear]');
    if(pair){
     const both=dlg.querySelector('.pair-cup input');
@@ -223,13 +230,7 @@ export function customize(api,top,from,startTab='background'){
        frame.outerHTML=framed(photoMarkup(name,identity.photo()),view.frame);
        loadImages(art)
       })
-     }else{
-      api.flow190({scene:art},()=>{
-       art.className='sample1100 scene-'+view.background;
-       art.firstElementChild.outerHTML=scenery(view.background);
-       api.parallax1100(art,art.querySelector('.scene-space>.art1100'))
-      })
-     }
+     }else switchScene()
     }
    }
    const close=dlg.onclose;
@@ -243,6 +244,8 @@ export function customize(api,top,from,startTab='background'){
     if(apply&&editor.isConnected&&tab===field){draft=view;warning='';paint(id)}
    };
    loadImages(dlg);api.present(dlg,button)
+   if(origin!==view.background)switchScene();
+   else if(view.background==='space')api.parallax1100(art,art.querySelector('.art1100'))
   }
   function options(){
    if(tab==='badges')return visible().map(a=>option(a.icon,a.name,a.earned?'':a.pendingLine?'Вне зачёта':a.count+' / '+a.target,pinMark(a))).join('')||

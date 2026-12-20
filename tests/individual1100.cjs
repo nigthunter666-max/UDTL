@@ -114,8 +114,14 @@ const {createStage}=require('../tools/staging.cjs');
    });
    observer.observe(document.querySelector('#p19-editor'),{childList:true,subtree:true})
   });
-  await trial('deep','wear');await tab('frame');await trial('facets','wear');
-  assert.deepEqual(await p.evaluate(()=>[...stylesInMotion].sort()),small?[]:['flow-rim','flow-sky']);
+  await trial('deep','wear',async()=>{
+   const active=await p.locator('.sample1100').evaluate(el=>{
+    const art=el.querySelector('canvas.flow-material');
+    return art?art.getAnimations()[0].effect.getTiming().duration:0
+   });
+   assert.equal(active,small?0:1680)
+  });await tab('frame');await trial('facets','wear');
+  assert.deepEqual(await p.evaluate(()=>[...stylesInMotion].sort()),small?[]:['flow-material','flow-rim','flow-sky']);
   await click('[data-choice=level]');await ready('#try1100 .pair-cup input');
   const moving=await p.locator('.pair-cup input').evaluate(n=>{
    n.click();n.click();n.click();

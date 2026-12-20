@@ -410,9 +410,9 @@ const cupBadges=(()=>{
   const n=Math.ceil(level);
   paint(canvas,n,level+1-n)
  }
- function illustrate(c,n,t,silhouette=false){
+ function illustrate(c,n,t,silhouette=false,pose=null){
   const level=n===1?1:n-1+t;
-  const phase=(n,a=.1,b=.81)=>progress(level,n-1+a,n-1+b);
+  const phase=pose||((n,a=.1,b=.81)=>progress(level,n-1+a,n-1+b));
   const crushed=1-phase(2,.079,.487),clean=phase(3,.1,.76);
   const lid=phase(4,.06,.55),tube=phase(5,.07,.68),base=phase(6,.03,.43),logo=phase(6,.26,.61);
   const paint=phase(7),big=phase(8),metal=phase(9),glass=phase(10,.04,.89);
@@ -762,5 +762,10 @@ const cupBadges=(()=>{
    host.style.setProperty('--cup-aperture','url("'+aperture+'")')
   }
  }
- return {image,silhouette,draw,paint,duration,size,finish,setFinish}
+ // Draw the same paths at any intermediate pose, independently of the
+ // earned-level reveal. Origin and scale belong to the profile scene.
+ function drawPose(c,pose){
+  illustrate(c,1,1,false,pose)
+ }
+ return {image,silhouette,draw,paint,duration,size,finish,setFinish,drawPose,material}
 })();

@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark"><title>UDTL · Оформление по уровням</title>
-<link rel="stylesheet" href="/workshop/individual.css?v=1.10.0-flow">
+<link rel="stylesheet" href="/workshop/individual.css?v=1.10.0-story">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;color:#f2f8ff;background:linear-gradient(170deg,#152641,#091522 60%);font-family:system-ui,-apple-system,sans-serif}
@@ -12,7 +12,7 @@ h1{font-size:clamp(19px,5.4vw,24px);margin:0;letter-spacing:-.7px;line-height:1.
 a{display:flex;align-items:center;justify-content:center;min-height:44px;color:#a6e2ff;font-weight:650;font-size:15px;text-decoration:none}
 button{color:inherit;background:transparent;border:none;min-height:44px;padding:0;cursor:pointer;touch-action:manipulation;font:inherit}
 button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#shell{position:relative;isolation:isolate;border-radius:22px;overflow:hidden;margin:12px 0;background:var(--night-art);height:clamp(190px,56vw,258px);border:1px solid #dbedff2e}
+#shell{position:relative;isolation:isolate;border-radius:22px;overflow:hidden;margin:12px 0;background:var(--night-art);height:clamp(219px,min(75vw,36svh),344px);border:1px solid #dbedff2e}
 #p19-wall,.p19-sky{position:absolute;inset:0;pointer-events:none}
 #p19-wall{background:var(--night-art)}
 #p19-wall .p19-sky:after{content:"";position:absolute;inset:0}
@@ -35,7 +35,7 @@ nav img{display:block;width:100%;height:auto;aspect-ratio:1;margin:0 auto 2px}
 nav button{padding:5px 5px 3px;border-radius:14px;font-size:13px;font-weight:650;color:#bdcfe1}
 nav button[aria-pressed=true]{color:white;background:#295580;box-shadow:inset 0 0 0 1.5px #96e5ff}
 @media(hover:hover){nav button:hover,.name button:enabled:hover{background:#324d6b}}
-@media(prefers-reduced-motion:no-preference){button:active{transform:scale(.97)}.row small{transition:color 280ms cubic-bezier(.29,.48,.21,1)}}
+@media(prefers-reduced-motion:no-preference){button:active{transform:scale(.97)}.row small{transition:color 1.1s ease-in-out}}
 @media(max-height:700px){main{padding-top:4px}#shell{margin-top:5px}.name{margin:10px 0}nav img{width:min(45px,100%)}}
 </style></head>
 <body><main>
@@ -54,16 +54,16 @@ nav button[aria-pressed=true]{color:white;background:#295580;box-shadow:inset 0 
 </div>
 <nav aria-label="Стаканчики по уровням"></nav>
 </main>
-<script src="/cup-levels.js"></script><script src="/workshop/badges.js?v=1.10.0-flow"></script>
+<script src="/cup-levels.js"></script><script src="/workshop/badges.js?v=1.10.0-story"></script>
 <script type="module">
-import {changeLook} from '/workshop/profile-flow.mjs?v=1.10.0-flow';
+import {changeLook} from '/workshop/profile-flow.mjs?v=1.10.0-story';
 const root=document.querySelector('#shell'),options=document.querySelector('nav'),prev=document.querySelector('#back'),forward=document.querySelector('#next');
 const scene=document.querySelector('#p19-wall'),frame=document.querySelector('.frame-level'),cup=document.querySelector('#badge');
 let current;
 function draw(n,motion=true){
  if(n<1||n>cupLevels.max||current===n)return;
  const item=cupLevels.info(n);
- changeLook({scene,frame,cup},()=>{
+ changeLook({scene,frame,cup,level:n},()=>{
   cupBadges.setFinish(root,n);
   scene.querySelector('.p19-sky').innerHTML='<span class="art1100"><i></i><i></i><i></i></span>';
   root.querySelector('small').textContent='Уровень '+n;
