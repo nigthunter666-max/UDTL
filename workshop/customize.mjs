@@ -6,12 +6,14 @@ export function customize(api,top,from,startTab='background'){
   looks,scenery,framed,photoMarkup,nick,lookTitle,memberBanner,refreshPrismOption,
   defaultLook,xIcon,loadImages,changeSection,styleCall,rememberOwnerStyle,toast,onLeave,
   lock}=api;
+ const combined=!!api.identity;
  const restore=()=>profile(top,from);
  show(3,'<div class="look-toolbar">'+back('Профиль','id="style-back"')+
-  '<button class="primary" id="style-save" disabled>Сохранить</button></div><div class="look-heading"><h1>Оформление</h1>'+
+  '<button class="primary" id="style-save" disabled>Сохранить</button></div><div class="look-heading"><h1>'+(combined?'Изменить профиль':'Оформление')+'</h1>'+
   '<button class="quiet-action" id="style-reset" disabled>Сбросить</button></div>'+
   '<div id="style-editor"><div class="surface library-empty" role="status">Загружаем оформление…</div></div>',1);
  const editor=$('style-editor'),saveButton=$('style-save'),reset=$('style-reset');
+ if(combined)reset.setAttribute('aria-label','Сбросить оформление');
  $('style-back').onclick=restore;
  Promise.all([loadStyle(),profileRecords().catch(()=>null)]).then(([look,records])=>{
   if(!editor.isConnected)return;
@@ -41,7 +43,7 @@ export function customize(api,top,from,startTab='background'){
    const badges=look.badges.includes(id)?look.badges.filter(key=>key!==id):[...look.badges.slice(0,2),id];
    return {...look,badges}
   };
-  editor.innerHTML='<div id="style-preview"></div><div id="order102" role="group" aria-label="Поменять медали местами" hidden></div>'+
+  editor.innerHTML=(combined?'<div id="error" role="status"></div>':'')+'<div id="style-preview"></div><div id="order102" role="group" aria-label="Поменять медали местами" hidden></div>'+
    '<div id="order-status102" role="status"></div>'+
    (api.state.photoCount>=50?'<button class="ghost" id="style-prism" aria-haspopup="dialog"></button>':'')+
    '<div class="pick-control">'+stylePick(drinks98,chosen)+'</div>'+
@@ -50,6 +52,15 @@ export function customize(api,top,from,startTab='background'){
    '</div><div id="style-message" role="status"></div>'+
    '<div id="filter102" hidden><select aria-label="Фильтр наград"></select><span role="status"></span><button hidden>Повторить</button></div>'+
    '<div class="motion-window"><div id="style-options"></div></div>';
+  const identity=api.identity?.(editor,saveButton,photo=>{
+   if(photo)paint();
+   else syncSave()
+  },()=>customize(top,from,tab));
+  if(combined)editor.append(editor.querySelector('.pick-control'));
+  function syncSave(){
+   saveButton.disabled=api.busy||!!trial||!!editor.querySelector('#photo-status button')||
+    equal(initial,draft)&&!identity?.changed()
+  }
   if($('month-pick98'))$('month-pick98').onchange=e=>{
    const selected=drinks98[e.target.value];
    draft={...draft};delete draft.pick;
@@ -149,13 +160,16 @@ export function customize(api,top,from,startTab='background'){
   }
   function paint(focus){
    const view=trial?selection(draft,trial.id):draft;
-   $('style-preview').innerHTML=memberBanner(nick(),api.state.avatar,'',null,'',view,progress,true);
+   if(identity){
+    identity.preview(view);
+    $('style-preview').innerHTML=tab==='badges'?api.displayRack(view,progress,true,false):''
+   }else $('style-preview').innerHTML=memberBanner(nick(),api.state.avatar,'',null,'',view,progress,true);
    refreshPrismOption();
    if($('month-pick98'))$('month-pick98').value=draft.pick?String(drinks98.findIndex(row=>row.r.image===draft.pick.image)):'';
    updateTools();
    const area=$('style-options');area.className='style-options for-'+tab;area.innerHTML=options();
    editor.querySelectorAll('[data-style-tab]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.styleTab===tab));
-   saveButton.disabled=!!trial||equal(initial,draft);
+   syncSave();
    reset.disabled=equal(draft,defaultLook())&&!trial;
    const message=$('style-message');
    message.className=trial?'trial-note':warning?'style-warning':'';
@@ -178,7 +192,7 @@ export function customize(api,top,from,startTab='background'){
    paint(id);
    if(trial||warning)$('style-preview').scrollIntoView({block:'nearest',behavior:activeMotion()?'smooth':'instant'});
    const changed={background:'.look-scene',frame:'.look-scene',title:'.look-title',badges:'.look-rack'};
-   const target=$('style-preview').querySelector(changed[tab]);
+   const target=(combined&&tab!=='badges'?$('p19-editor'):$('style-preview')).querySelector(changed[tab]);
    if(!warning&&['frame','background'].includes(tab)&&activeMotion())target?.closest('.account')?.classList.add('scene-enter98');
    else if(!warning&&target&&activeMotion())tween(target,[{opacity:.15},{opacity:getComputedStyle(target).opacity}],165)
   }
@@ -201,8 +215,16 @@ export function customize(api,top,from,startTab='background'){
   };
   reset.onclick=()=>{draft=defaultLook();trial=null;warning='';paint()};
   saveButton.onclick=async()=>{
-   if(api.busy||trial||equal(initial,draft))return;
-   lock(true);saveButton.disabled=true;saveButton.textContent='Сохраняем…';
+   const styleChanged=!equal(initial,draft),detailsChanged=identity?.changed();
+   if(api.busy||trial||!styleChanged&&!detailsChanged)return;
+   saveButton.disabled=true;saveButton.textContent='Сохраняем…';
+   if(detailsChanged){
+    const ok=await identity.save();
+    if(!editor.isConnected)return;
+    if(!ok){saveButton.textContent='Сохранить';syncSave();return}
+    if(!styleChanged){restore();toast('Профиль сохранён');return}
+   }
+   lock(true);
    try{
     const confirmed=await styleCall({op:'save',style:draft});
     if(!confirmed||!equal(availableLook(confirmed,progress),draft))throw Error('offline');
@@ -210,13 +232,14 @@ export function customize(api,top,from,startTab='background'){
    }catch(error){
     if(editor.isConnected){
      warning=error.message==='locked'?'Доступные награды изменились. Открой профиль заново.':'Не удалось сохранить оформление. Попробуй ещё раз.';
+     if(detailsChanged)warning='Данные профиля сохранены. '+warning;
      paint();$('style-message').scrollIntoView({block:'nearest'})
     }
     return
    }finally{
-    lock(false);saveButton.textContent='Сохранить'
+    lock(false);saveButton.textContent='Сохранить';syncSave()
    }
-   if(editor.isConnected){restore();toast('Оформление сохранено')}
+   if(editor.isConnected){restore();toast(combined?'Профиль сохранён':'Оформление сохранено')}
   };
   paint()
  }

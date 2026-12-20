@@ -4512,23 +4512,75 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 .p19-wrap,.p19-peer{position:relative;isolation:isolate}
 #shell :is(.p19-wrap,.p19-peer) [hidden]{display:none!important}
 #shell .p19-card.account{padding:0;overflow:visible;background:none;box-shadow:none;border:0;margin:0;isolation:isolate}
-#shell .p19-card .p19-cover{height:clamp(112px,32vw,166px);border-radius:25px;position:relative;overflow:hidden;background:var(--sky);isolation:isolate}
-.p19-cover .p19-fruit,.p19-cover:after{position:absolute;inset:0;pointer-events:none}
-.p19-fruit{background:#087abd url('./workshop/profile-ice.svg') center 53%/cover}
-.p19-cover:after{content:"";box-shadow:inset 0 0 0 1px #ffffff38;border-radius:inherit;background:linear-gradient(134deg,#04235399,transparent 46%)}
-#shell .p19-cover .look-scene{opacity:.13;z-index:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;mask-image:none;color:white}
-#shell .p19-card.scene-ocean .look-scene{opacity:.08}
-.p19-card:not(.scene-ocean) .p19-fruit{background:radial-gradient(ellipse at 77% 115%,#fff5,transparent 55%),linear-gradient(112deg,#061d49,var(--glow) 63%,var(--accent))}
-#shell .p19-card:not(.scene-ocean) .look-scene{opacity:.68}
-.p19-card.prism-profile .p19-fruit{filter:hue-rotate(54deg)}
+/* One fixed scene behind the entire profile, including the safe areas. */
+#p19-wall{position:absolute;inset:0;isolation:isolate;overflow:hidden;pointer-events:none;z-index:-1;
+ --base:light-dark(#eef7ff,#0b192c);
+ background:radial-gradient(ellipse 120% 62% at 110% 93%,color-mix(in srgb,var(--accent) 23%,transparent),transparent 80%),
+  radial-gradient(ellipse 95% 58% at 0 42%,color-mix(in srgb,var(--glow) 14%,transparent),transparent),
+  var(--base)}
+#p19-wall>.p19-sky{position:absolute;inset:0 0 auto;height:clamp(225px,58vw,302px);
+ background:linear-gradient(125deg,#06244c,var(--glow) 45%,var(--accent));
+ mask-image:linear-gradient(#000 12%,#000 38%,#0005 66%,transparent 100%)}
+#p19-wall .p19-sky:after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,#001937ad,transparent 58%)}
+#p19-wall .look-scene{width:100%;height:100%;z-index:0;color:white;opacity:.62;mask-image:none}
+#p19-wall.scene-ocean .p19-sky{background:#087abd url('./workshop/profile-ice.svg') center 53%/cover}
+#p19-wall.scene-ocean .p19-sky .look-scene{opacity:.09}
+#p19-wall .p19-depth{position:absolute;inset:27% -8% 0;opacity:.12;transform:rotate(180deg);mask-image:linear-gradient(#000,transparent 98%)}
+#p19-wall .p19-depth .look-scene{color:var(--accent);opacity:1}
+#p19-wall.scene-ocean .p19-depth:before{content:"";position:absolute;inset:0;
+ background:url('./workshop/profile-ice.svg') 32% 50%/auto 100% no-repeat;opacity:.78}
+#p19-wall.p19-prismatic{filter:hue-rotate(52deg)}
+#shell .p19-card .p19-cover{height:clamp(126px,35vw,176px);position:relative}
+#shell .p19-card .cup-badge{align-self:flex-start;width:clamp(66px,20vw,94px);margin:-15px 0 0 auto;filter:drop-shadow(0 5px 7px #001c4640)}
+#shell .p19-card .cup-chip{right:0;bottom:-2px}
+#shell #peer.p19-peer .p19-cover{height:clamp(96px,26vw,135px)}
+#shell .p19-peer>.level-card,.p19-wrap .level-card{margin-top:16px}
+#shell:has(main #peer.p19-peer) #friends-back{color:white;text-shadow:0 1px 5px #002049}
+#shell .cup-dialog.p19-guest .cup-view{display:flex;justify-content:center}
+#shell .cup-dialog.p19-guest .cup-goal{display:block;text-align:center}
+#shell .p19-card .p19-sub:empty{display:none}
+#shell main:has(#p19-editor) .look-toolbar{position:sticky;top:0;z-index:4;padding:4px 0 8px;isolation:isolate}
+#shell main:has(#p19-editor) .look-toolbar:before{content:"";position:absolute;inset:-16px calc(0px - var(--gutter)) 0;background:color-mix(in srgb,var(--sky) 94%,transparent);backdrop-filter:blur(16px);z-index:-1;pointer-events:none}
+#shell main:has(#p19-editor){scroll-padding-top:72px}
+#shell main:has(#p19-editor) .look-heading h1{font-size:clamp(22px,6.6vw,32px);line-height:1.16;letter-spacing:-.65px}
+#shell main:has(#p19-editor) #style-reset{min-width:auto;padding:6px 5px}
+#p19-editor{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(120deg,#062249,var(--glow) 165%);color:white;isolation:isolate}
+#p19-editor>.look-scene{height:100%;width:100%;opacity:.42;mask-image:none;color:white}
+#p19-editor.scene-ocean:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#042650d4,#07366273),url('./workshop/profile-ice.svg') center /cover}
+#shell #p19-editor .upload{box-shadow:none;background:none;color:white;padding:15px;position:relative}
+#p19-editor #preview{width:clamp(66px,20vw,94px);aspect-ratio:1;display:grid;place-items:center;background:#effaff;border-radius:50%}
+#p19-editor #preview .camera-art{width:75%}
+#shell #p19-editor #preview .picture,#shell #p19-editor #preview img{border-radius:50%;object-fit:cover}
+#shell #p19-editor .photo-copy{flex:1}
+#shell #p19-editor .photo-copy label{width:100%;font-size:14px;color:#fff;margin:0;font-weight:650}
+#shell #p19-editor #name{margin:5px 0 0;min-height:44px;background:#08223ed9;color:#fff;border:1px solid #cdeeff73;padding:8px 10px;border-radius:12px}
+#shell #p19-editor .sources label{background:#f1faff;color:#0b4572}
+#p19-editor .look-title{font-size:13px;color:white;filter:drop-shadow(0 1px 2px #002744)}
+#shell #p19-editor :is(input:focus-visible,.sources label:focus-within){outline:2px solid #fff;outline-offset:2px}
+#shell #p19-editor #undo-photo{min-height:44px}
+#shell #p19-editor ~ .style-tabs button{min-height:44px}
+#shell #style-editor:has(#p19-editor) #style-preview .look-rack:empty{display:none}
+#shell #style-editor:has(#p19-editor) #style-preview .look-rack{border-top:none;padding:0}
+#shell #style-editor:has(#p19-editor) #style-preview .pin-mark .medal-art{width:min(72px,100%)}
+#shell #style-editor:has(#p19-editor) .pick-control{margin:18px 0}
+#shell #style-editor:has(#p19-editor) [hidden]{display:none!important}
+#shell #style-editor:has(#p19-editor) .scene-sample.scene-ocean{background:linear-gradient(90deg,#06254ade,transparent 86%),url('./workshop/profile-ice.svg') center /cover}
+#shell #style-editor:has(#p19-editor) .style-item[data-choice=ocean]{color:white}
+#shell #style-editor:has(#p19-editor) #error:empty{display:none}
+#shell #style-editor:has(#p19-editor) #error{margin:9px 0;line-height:1.3}
+@media(max-height:680px){
+ #p19-wall>.p19-sky{height:187px}
+ #shell #peer.p19-peer .p19-cover{height:72px}
+}
+
 .p19-actions,.p19-line,.p19-sub,.p19-caption,.p19-item,.p19-taste,.p19-saved button,.p19-caption button,.p19-stats{display:flex;align-items:center}
-#shell .p19-actions{position:relative;padding:10px 12px 0 18px;gap:6px;z-index:1}
+#shell .p19-actions{position:relative;padding:0;gap:8px;z-index:1}
 #shell .p19-actions h1{font-size:clamp(20px,5.6vw,25px);font-weight:750;margin:0 auto 0 0;color:#fff;letter-spacing:-.7px;text-shadow:0 1px 5px #00325a45}
 #shell .p19-actions button{position:relative;width:44px;height:44px;min-height:44px;margin:0;display:grid;place-items:center;flex:none;border-radius:50%;border:1px solid #fff4;background:#03295293;backdrop-filter:blur(14px);color:white;padding:0}
 #shell .p19-actions svg{height:21px;width:21px;stroke-width:1.75}
 #shell .p19-wrap:has(#requests-shortcut:not([hidden])) [data-stat=friends] b:after{content:"";position:absolute;margin-left:4px;width:8px;height:8px;border-radius:50%;background:light-dark(#d00038,#ff6684)}
 #shell .p19-actions #photo-notices b:not([hidden]){position:absolute;right:-2px;top:-2px;min-width:19px;padding:1px 5px;border-radius:20px;line-height:17px;font-size:12px;background:#ca1945;color:white}
-#shell .p19-card .identity{padding:0 10px 0 14px;gap:14px;align-items:flex-start;position:relative}
+#shell .p19-card .identity{padding:0 4px;gap:12px;align-items:flex-start;position:relative}
 .p19-face{margin-top:-32px;padding:4px;background:light-dark(#eff8ff,#0e2031);border-radius:50%;display:grid;flex-shrink:0;box-shadow:0 5px 12px #0020591c}
 #shell .p19-face .avatar{width:clamp(72px,21vw,94px);height:auto;object-fit:cover;border-radius:50%;font-weight:750;font-size:32px}
 #shell .p19-face span.avatar{display:grid;place-items:center;background:linear-gradient(145deg,#dcfaff,#83dfff 49%,#498cec);color:#082e68;border:1px solid #cefeffb3;box-shadow:inset 1px 1px 10px #e8fbff9c}
@@ -4541,10 +4593,12 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .p19-sub .look-title{margin:0}
 #shell .p19-sub .user-code{font-size:13px;letter-spacing:.1px;font-weight:550;padding:0;min-height:44px;margin:-4px 0;color:var(--dim)}
 #shell .p19-card .shelf-label{display:none}
-#shell .p19-card .look-rack:not(:empty){border:none;padding:0;justify-content:center;align-items:center;gap:6px;margin:6px 0 0}
-#shell .p19-card .look-rack [data-pin]{width:49px;flex:0 0 auto;min-height:46px;background:none;box-shadow:none;padding:1px;display:grid;place-items:center;border:none}
+#shell .p19-card .look-rack:not(:empty){border:none;padding:0;justify-content:center;align-items:center;gap:clamp(10px,4vw,25px);margin:12px 0 0}
+#shell .p19-card .look-rack [data-pin]{width:clamp(68px,20vw,92px);aspect-ratio:1;flex:0 0 auto;min-height:68px;background:none;box-shadow:none;padding:1px;display:grid;place-items:center;border:none}
 #shell .p19-card .look-rack [data-pin]>span:last-child:not(:only-child){display:none}
-#shell .p19-card .look-rack .pin-mark{width:43px;height:43px}
+#shell .p19-card .look-rack .pin-mark,#shell .p19-card .look-rack .medal-art{width:100%;height:auto;aspect-ratio:1}
+#shell .p19-card .look-rack [data-pin]{grid-template-columns:minmax(0,1fr);justify-content:center;align-content:center}
+#shell .p19-card .look-rack [data-pin] .pin-mark{filter:drop-shadow(0 4px 4px #04163529)}
 #shell .p19-stats{margin:11px 0 15px}
 #shell .p19-stats button{background:none;border:none;padding:3px 0;min-height:53px;position:relative;flex:1;font-size:14px;font-weight:520;color:var(--dim);line-height:1.3}
 #shell .p19-stats b{display:block;color:var(--ink);font-size:23px;letter-spacing:-.48px;line-height:1.2;font-variant-numeric:tabular-nums;margin-bottom:3px}
@@ -4624,12 +4678,12 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 }
 @media (prefers-reduced-motion:no-preference){
  .p19-nav:not(:has(:focus-visible)):before{transition:transform 245ms cubic-bezier(.22,.75,.22,1)}
- :is(.p19-tile,.p19-item,.p19-stats button,.p19-actions button){transition:transform 155ms ease-out}
- :is(.p19-tile,.p19-item,.p19-stats button,.p19-actions button):active:not(:focus-visible){transform:scale(.97)}
+ :is(.p19-tile,.p19-item,.p19-stats button,.p19-actions button){transition:transform 155ms cubic-bezier(.22,.75,.22,1)}
+ :is(.p19-tile,.p19-item,.p19-stats button,.p19-actions button):active:not(:focus-visible){transform:scale(.97);transition-duration:85ms}
 }
 @media(max-width:355px){
- #shell .p19-actions{padding:7px 8px 0 14px;gap:4px}
- #shell .p19-card .identity{padding:0 4px 0 8px;gap:9px}
+ #shell .p19-actions{padding:0;gap:8px}
+ #shell .p19-card .identity{padding:0 2px;gap:7px}
  #shell .p19-tile small{font-size:12px}
  #shell .p19-caption{margin-top:9px}
  #shell .p19-taste>svg:first-child{margin-inline:1px}
@@ -6866,6 +6920,7 @@ async function openPanel(load,render){
  }
 }
 function leaveScreen(){
+ $('p19-wall')?.remove();
  panelIntent++;main.removeAttribute('aria-busy');
  sectionMotion?.cancel();sectionMotion=null;
  // Once the user navigates, keep any unseen upgrades in the profile.
@@ -9400,6 +9455,7 @@ function bindModeration(panel=$('mod-center')){
      const label=main.querySelector('[data-to-awards] [data-mini-level]');
      if(label){
       label.textContent='Ур. '+progress.level;
+      updateCup190(main,progress,false);
       label.parentElement.setAttribute('aria-label','Уровень '+progress.level+'. Открыть достижения')
      }
      for(const selector of ['#profile-level','.level-link','.cup-badge']){
@@ -9758,6 +9814,7 @@ function displayMedals(account,stats,own){
  }
  const prism=stats.photoPrism&&count>=50;
  account.classList.toggle('prism-profile',!!prism);
+ if(account.classList.contains('p19-card'))$('p19-wall')?.classList.toggle('p19-prismatic',!!prism);
 
  const container=own&&account.classList.contains('p19-card')&&!favorite?$('p19-awards'):account;
  let ribbon=(account.closest('.p19-wrap')||account).querySelector('.photo-ribbon');
@@ -12449,6 +12506,7 @@ function customize(top,from,startTab='background'){
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
   looks,scenery,framed,photoMarkup,nick,lookTitle,memberBanner,refreshPrismOption,
   defaultLook,xIcon,loadImages,changeSection,styleCall,rememberOwnerStyle,toast,
+  identity:preview190?identity190:null,displayRack,
   get keyboardAction(){return keyboardAction},
   get state(){return state},get busy(){return busy},
   lock(value){busy=nav.inert=main.inert=value},
@@ -12964,9 +13022,15 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    if(!peer.isConnected||comparison)return;
    displayMedals(peer.querySelector('.account'),data,false);
    const label=peer.querySelector('[data-mini-level]');
-   if(label)label.textContent='Ур. '+progress.level;
+   if(label){
+    label.textContent='Ур. '+progress.level;
+    updateCup190(peer,progress,true)
+   }
    const level=peer.querySelector('.level-card');
-   if(level){level.outerHTML=levelPanel(progress,'friend');bindLevelBadge(peer);resumeCupBadges(peer)}
+   if(level){
+    level.outerHTML=levelPanel(progress,'friend');
+    if(!preview190){bindLevelBadge(peer);resumeCupBadges(peer)}
+   }
   }).catch(()=>{/* A temporary failure must not hide a friend's ratings. */});
   loadStyle(entry).then(look=>{
    if(!peer.isConnected||JSON.stringify(friendStyle)===JSON.stringify(look))return;
@@ -13020,7 +13084,8 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    }
    bindShowcase(peer.querySelector('.account'),progress,friendStyle||{},()=>openDrink(pick.cat,pick.d.id),false,null,p.id);
    displayMedals(peer.querySelector('.account'),friendMedals,false);
-   bindLevelBadge(peer);
+   if(preview190)wall190(peer.querySelector('.p19-card'));
+   bindLevelBadge(peer,preview190?progress:null);
    $('taste-open').onclick=()=>toggleComparison();
    $('unfriend').onclick=e=>changeFriend(e.currentTarget,'remove',p,goBack);
    peer.querySelectorAll('[data-friend-mode]').forEach(b=>b.onclick=()=>{
@@ -13315,7 +13380,7 @@ function returnCups(levels){
  const queue=levels.filter(n=>n<=limit&&cupView(n)==='badge');
  if(!queue.length)return;
  if(!canMove()){queue.forEach(completeCupView);return}
- const host=n=>main.querySelector('.level-cup[data-level="'+n+'"]');
+ const host=n=>main.querySelector('.level-cup[data-level="'+n+'"]:not(.p19-peer *)');
  const last=queue.at(-1),profileIcon=main.querySelector('.cup-badge .level-cup');
  const series=profileIcon&&profileIcon===host(last)&&queue.every((n,i)=>n===queue[0]+i);
  const canvas=document.createElement('canvas');
@@ -13414,16 +13479,16 @@ function levelCup(level,limit,preview=true,group=false){
  if(waiting&&group)while(visible>1&&['new','badge'].includes(cupView(visible)))visible--;
  return '<span class="level-cup'+(waiting?' awaiting':'')+'" aria-hidden="true" data-level="'+level+'"><img alt="" src="'+cupBadges.image(visible)+'"></span>'
 }
-function levelBadge(level,limit){
+function levelBadge(level,limit,guest=false){
  if(level>limit)return '<span class="cup-badge sealed" role="img" aria-label="Силуэт стакана уровня '+level+'. Ты ещё не открыл этот уровень.">'+
   '<span class="cup-silhouette" style="--cup-outline:url('+cupBadges.silhouette(level)+')"></span></span>';
- return '<button class="cup-badge" data-inspect="'+level+'" aria-label="Рассмотреть стакан уровня '+level+' в 3D">'+levelCup(level,limit,true,true)+
+ return '<button class="cup-badge" data-inspect="'+level+'" aria-label="Рассмотреть стакан уровня '+level+' в 3D">'+levelCup(level,limit,!guest,true)+
   '<span class="cup-chip" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 1.5 18 6v8l-8 4.5L2 14V6zM2 6l8 4.4L18 6m-8 4.4v8.1"/></svg>3D</span></button>'
 }
-function bindLevelBadge(root){
+function bindLevelBadge(root,guest=null){
  const button=root.querySelector('button.cup-badge');
  if(!button)return;
- button.onclick=()=>cupPreview(myProgress(),Number(button.dataset.inspect),button)
+ button.onclick=()=>cupPreview(guest||myProgress(),Number(button.dataset.inspect),button,guest?'friend':'open')
 }
 function levelCaption(p){
  return p.next===null?'Максимальный уровень':'Ещё '+(p.next-p.xp)+' XP до уровня '+(p.level+1)
@@ -13484,14 +13549,15 @@ function progressBar(value,total){
  return '<span class="meter" aria-hidden="true"><i style="width:'+(total?Math.min(100,100*value/total):0)+'%"></i></span>'
 }
 function levelPanel(p,view='gallery'){
- const friend=view==='friend',limit=friend?myProgress().level:p.level;
+ const friend=view==='friend',inHeader=preview190&&view!=='gallery';
+ const limit=friend&&!inHeader?myProgress().level:p.level;
  const caption=friend?'Достижения · '+p.unlocked+' из '+p.awards.length:levelCaption(p);
  const details='<span class="level-line"><b>Уровень '+p.level+'</b><span>'+p.xp+' XP</span></span>'+
   (p.level>limit?'':'<span class="level-material">'+cupName(p.level)+(view==='gallery'?chevron:'')+'</span>')+
   (p.next===null?progressBar(1,1):progressBar(p.xp-p.start,p.next-p.start))+'<small>'+caption+'</small>';
  const info=friend?'<span class="grow">'+details+'</span>':
   '<button class="grow level-info" '+(view==='gallery'?'id="levels-open" title="Все уровни"':'id="profile-level"')+'>'+details+'</button>';
- const row='<div class="level-row">'+levelBadge(p.level,limit)+info+'</div>';
+ const row='<div class="level-row">'+(inHeader?'':levelBadge(p.level,limit))+info+'</div>';
  if(view==='gallery')return row;
  if(friend)return '<div class="surface level-card">'+row+'</div>';
  return '<section id="achievements" class="surface level-card">'+row+
@@ -14266,9 +14332,11 @@ function loadStudio(){
  return studioJob
 }
 async function cupPreview(p,level,origin=null,mode='open'){
- const limit=Math.min(p.level,myProgress().level,cupLevels.max);
+ const guest=mode==='friend';
+ if(guest&&level!==p.level)return;
+ const limit=Math.min(p.level,guest?p.level:myProgress().level,cupLevels.max);
  if(!Number.isInteger(level)||level<1||level>limit)return;
- if($('xp-notice')?.querySelector('.level-cup')?.dataset.level===String(level))$('xp-notice').remove();
+ if(!guest&&$('xp-notice')?.querySelector('.level-cup')?.dataset.level===String(level))$('xp-notice').remove();
  endCupReturn?.();
  if(mode==='open'&&cupView(level)==='badge'&&!reduced()){
   if(typeof cupStudio!=='undefined')cupStudio.unlock();
@@ -14288,6 +14356,10 @@ async function cupPreview(p,level,origin=null,mode='open'){
  const replay=dialog.querySelector('.cup-replay'),sound=dialog.querySelector('.cup-audio');
  let studio,timer,auto,track,continuous=false;
  const controls=dialog.querySelector('.cup-controls');
+ if(guest){
+  dialog.classList.add('p19-guest');
+  prev.remove();next.remove();controls.remove()
+ }
  function stopSeries(){
   clearTimeout(timer);continuous=false;track?.pause();
   if(auto){
@@ -14298,7 +14370,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  function advance(ended,reverse){
   if(!dialog.open||dialog.classList.contains('closing')||document.hidden||level!==ended)return;
   art.dataset.playback='still';
-  if(!reverse&&cupView(ended)!=='seen'){
+  if(!guest&&!reverse&&cupView(ended)!=='seen'){
    completed.add(ended);
    setCupView(ended,'badge')
   }
@@ -14325,7 +14397,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
   const state=level===p.level?(p.next===null?'Максимальный уровень':'Твой уровень'):'Уже открыт';
   dialog.querySelector('.cup-info').innerHTML=`<small>Уровень ${level} · ${goal} XP</small><h2 id="cup-name">${step[0]}</h2>`;
   dialog.querySelector('.cup-change').textContent=step[1];
-  dialog.querySelector('.cup-goal').innerHTML='<b>'+state+'</b>'+progressBar(goal?p.xp:1,goal||1);
+  dialog.querySelector('.cup-goal').innerHTML=guest?'<b>Стакан друга</b>':'<b>'+state+'</b>'+progressBar(goal?p.xp:1,goal||1);
   if(studio){
    studio.play(level,play,reverse,opening);
    art.dataset.playback=studio.playing?'playing':'still'
@@ -14365,7 +14437,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
   controls.hidden=false;
   studio=cupStudio.attach(art.querySelector('canvas'),{onEnd:advance,progress:p});syncSound();
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
-  if(limit>1){
+  if(!guest&&limit>1){
    auto=document.createElement('button');auto.className='cup-auto';controls.append(auto);stopSeries();
    auto.onclick=()=>continuous?pause():startSeries();
   }
@@ -14384,7 +14456,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  }
  if(mode==='series'&&auto&&!motion.matches)startSeries(opening);
  else if(first<level&&auto&&!motion.matches)startSeries(opening,first);
- else render(false,mode==='replay'||cupView(level)!=='seen',opening)
+ else render(false,!guest&&(mode==='replay'||cupView(level)!=='seen'),opening)
 }
 
 const streakGoals=[[3,'Искра'],[7,'В ритме'],[30,'Марафон']];
@@ -14915,6 +14987,83 @@ function taste190(rows){
  if(!best.likes)return plural(counts.size,'категория','категории','категорий')+' в коллекции';
  return cat+' · '+plural(best.likes,'высокая оценка','высокие оценки','высоких оценок')
 }
+// Dim the bright part of the cover as content scrolls into it.
+function syncWall190(){
+ const sky=$('p19-wall')?.firstElementChild;
+ if(sky)sky.style.opacity=Math.max(.08,1-Math.max(0,main.scrollTop)/138)
+}
+if(preview190)main.addEventListener('scroll',syncWall190,{...listen,passive:true});
+function wall190(card){
+ const scene=[...card.classList].find(name=>name.startsWith('scene-'))||'scene-ocean';
+ const wall=$('p19-wall')||document.createElement('div');
+ if(!wall.isConnected){
+  wall.id='p19-wall';wall.setAttribute('aria-hidden','true');shell.prepend(wall)
+ }
+ if(!wall.classList.contains(scene)){
+  const lines=scenery(scene.slice(6));
+  wall.className=scene;
+  wall.innerHTML='<div class="p19-sky">'+lines+'</div><div class="p19-depth">'+lines+'</div>'
+ }
+ wall.classList.toggle('p19-prismatic',card.classList.contains('prism-profile'));
+ syncWall190()
+}
+function updateCup190(root,progress,guest){
+ const cup=root.querySelector('.p19-card .cup-badge');
+ if(!cup||+cup.dataset.inspect===progress.level)return;
+ cup.outerHTML=levelBadge(progress.level,progress.level,guest);
+ bindLevelBadge(root,guest?progress:null);
+ if(!guest)resumeCupBadges(root)
+}
+// Keep the file controls mounted across style changes and partial saves.
+function identity190(editor,saveButton,refresh,reopen){
+ const draft=profileDraft,avatar=draft?.image??state.avatar;
+ const form=document.createElement('div');
+ form.id='p19-editor';
+ form.innerHTML=upload('Фото профиля',avatar);
+ const stack=form.querySelector('.photo-copy'),undo=stack.querySelector('#undo-photo');
+ stack.innerHTML='<label>Имя<input id="name" maxlength="36" autocomplete="nickname" value="'+esc(draft?.name??nick())+'"></label><div id="p19-title"></div>';
+ stack.append(undo);
+ form.querySelector('#camera').setAttribute('capture','user');
+ const frame=document.createElement('div'),photo=form.querySelector('#preview');
+ photo.before(frame);frame.append(photo);
+ editor.prepend(form);
+ const field=$('name'),error=$('error');
+ let saved=state.avatar;
+ const pic=bindFile(avatar,saved,saveButton,()=>refresh(true));
+ const changed=()=>field.value.trim()!==nick()||pic()!==saved;
+ captureScreen=()=>saveProfileDraft(changed()?{name:field.value,image:pic()}:null);
+ draftPanel(draft,()=>{
+  captureScreen=null;saveProfileDraft(null);
+  reopen()
+ });
+ field.oninput=()=>{error.textContent='';field.removeAttribute('aria-invalid');refresh(false)};
+ return {
+  changed,
+  preview(view){
+   const scene='scene-'+view.background;
+   if(form.className!==scene){
+    form.className=scene;form.querySelector('.look-scene')?.remove();
+    form.insertAdjacentHTML('afterbegin',scenery(view.background))
+   }
+   frame.className=view.frame==='plain'?'':'look-frame frame-'+view.frame;
+   $('p19-title').innerHTML=lookTitle(view.title)
+  },
+  async save(){
+   const name=field.value.trim();
+   if(!name){
+    error.textContent='Введи имя';field.setAttribute('aria-invalid','true');field.focus();return false
+   }
+   let ok=false;
+   await commit({avatar:pic(),identity:{...state.identity,nick:name}},()=>{
+    ok=true;saved=pic();saveProfileDraft(null);error.textContent='';field.value=nick()
+   });
+   if(!ok&&editor.isConnected)error.textContent='Не удалось сохранить имя и фото. Изменения остались в редакторе. Попробуй ещё раз.';
+   return ok
+  }
+ }
+}
+
+
 function mast190(name,avatar,progress,look,friend){
  const own=!friend;
  const menu=own?
@@ -14923,12 +15072,13 @@ function mast190(name,avatar,progress,look,friend){
   '<button class="p19-gear" type="button" aria-expanded="false" aria-controls="p19-tools" aria-label="Настройки профиля">'+settings190+'</button>':'';
  const level='<span class="p19-lvl" data-mini-level>Ур. '+progress.level+'</span>';
  return '<section class="surface account p19-card scene-'+look.background+'">'+
-  '<div class="p19-cover"><div class="p19-fruit"></div>'+scenery(look.background)+
+  '<div class="p19-cover">'+
    (own?'<div class="p19-actions"><h1>Профиль</h1>'+menu+'</div>':'')+'</div>'+
   '<div class="identity"><div class="p19-face">'+framed(photoMarkup(name,avatar),look.frame)+'</div>'+
    '<div class="grow"><div class="p19-line"><strong dir="auto">'+esc(name)+'</strong>'+
     (own?'<button type="button" data-to-awards aria-label="Уровень '+progress.level+'. Открыть достижения">'+level+'</button>':level)+'</div>'+
-    '<div class="p19-sub">'+lookTitle(look.title)+(own?'<div id="own-code"></div>':'<div class="user-code">ID '+formatCode(friend.id)+'</div>')+'</div></div></div>'+
+    '<div class="p19-sub">'+lookTitle(look.title)+(own?'<div id="own-code"></div>':'<div class="user-code">ID '+formatCode(friend.id)+'</div>')+'</div></div>'+
+    levelBadge(progress.level,progress.level,!own)+'</div>'+
    displayRack(look,progress,false,false)+
    (own?'<div class="p19-stats" aria-label="Моя статистика" role="group">'+
     [['ratings',progress.totals.drinks,'Оценки'],['reviews',progress.totals.reviews,'Отзывы'],['friends','…','Друзья']].map(([key,n,label])=>
@@ -14939,7 +15089,6 @@ function tools190(){
  return '<section id="p19-tools" hidden aria-label="Настройки профиля">'+
   '<button id="requests-shortcut" hidden>'+peopleIcon+'Заявки в друзья<b></b></button>'+
   '<button id="settings">'+pencil+'Изменить профиль</button>'+
-  '<button id="style-open">'+brush+'Оформление</button>'+
   '<button id="theme" aria-haspopup="dialog" aria-label="'+esc(themeAction())+'">'+glyph('M20.5 13A9 9 0 0 1 11 3a9 9 0 1 0 9.5 10Z')+'Тема приложения</button>'+
   (appData.welcome?.setting()||'')+
   profileFooter()+'</section>'
@@ -14992,6 +15141,8 @@ function earned190(progress,box){
 }
 function bind190(rows,from,drink,progress){
  const root=main.querySelector('.p19-wrap'),menu=$('p19-tools'),gear=root.querySelector('.p19-gear');
+ wall190(root.querySelector('.p19-card'));
+ bindLevelBadge(root);
  const sections=[...root.querySelectorAll('[data-pane]')];
  function toggleMenu(on){
   menu.hidden=!on;gear.setAttribute('aria-expanded',String(on))
@@ -15142,7 +15293,8 @@ function profile(top=0,from=null){
  displayMedals(main.querySelector('.account'),state,true);
  bindInsights(3,from);
  if(from)$('discussion-back').onclick=from.restore;
- $('out').onclick=logout;$('settings').onclick=settings;
+ $('out').onclick=logout;
+ $('settings').onclick=preview190?()=>customize(main.scrollTop,from):settings;
  $('theme').onclick=chooseTheme;
  appData.welcome?.bindSwitch($('welcome-setting'),toast);
  if($('style-open'))$('style-open').onclick=()=>customize(main.scrollTop,from);
@@ -15345,10 +15497,10 @@ function guardFileDrop(e){
 }
 window.addEventListener('dragover',guardFileDrop,listen);
 window.addEventListener('drop',guardFileDrop,listen);
-function bindFile(initial,original){
+function bindFile(initial,original,send=$('send'),onReady=null){
  let image=initial;
  const inputs=[$('file'),$('camera')],panel=main.querySelector('.upload');
- const send=$('send'),info=$('photo-status'),preview=$('preview'),undo=$('undo-photo');
+ const info=$('photo-status'),preview=$('preview'),undo=$('undo-photo');
  function updateUndo(){
   undo.hidden=!image||image===original;
   undo.textContent=original?'Вернуть прежнее фото':'Убрать фото'
@@ -15367,7 +15519,7 @@ function bindFile(initial,original){
  }
  undo.onclick=()=>{
   if(busy)return;
-  replace(original);
+  replace(original);onReady?.();
   info.textContent=original?'Прежнее фото восстановлено.':'Фото убрано.';
   $('file').focus({preventScroll:true})
  };
@@ -15397,13 +15549,14 @@ function bindFile(initial,original){
    if(image){
     const keep=document.createElement('button');
     keep.type='button';keep.textContent='Оставить предыдущее фото';
-    keep.onclick=()=>{info.textContent='Оставлено предыдущее фото';send.disabled=false};
+    keep.onclick=()=>{info.textContent='Оставлено предыдущее фото';send.disabled=false;onReady?.()};
     info.append(keep)
    }else send.disabled=false
   }finally{
    lifetime.signal.removeEventListener('abort',stop);stop();
    busy=false;nav.inert=false;inputs.forEach(i=>i.disabled=false);undo.disabled=false;
-   panel.removeAttribute('aria-busy')
+   panel.removeAttribute('aria-busy');
+   if(panel.isConnected&&!send.disabled)onReady?.()
   }
  }
  inputs.forEach(input=>input.onchange=()=>{
