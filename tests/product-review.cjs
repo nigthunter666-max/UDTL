@@ -70,6 +70,15 @@ const {once}=require('node:events');
   assert.equal(calls.filter(r=>r.op==='suggest_review').length,2);
   await go('participant','requests');await p.getByText('На проверке',{exact:true}).waitFor();
   assert.equal(await p.locator('.request-state button').count(),0);
+  async function checkPhotos(role,n){
+   await go(role,'awards');
+   await p.waitForSelector('.contribution .medal-info');
+   await p.locator('.contribution').scrollIntoViewIfNeeded();
+   assert.equal(await p.textContent('.contribution .medal-info span'),'Опубликовано · '+n);
+   assert.equal(await p.textContent('.contribution .medal-info b'),n?'+75 XP':'+0 XP');
+   assert.equal(await p.locator('.contribution .earned').count(),n)
+  }
+  await checkPhotos('participant',0);
   await go('owner','queue/product');
   await p.waitForSelector('.proposal-review');
   assert.equal(await p.textContent('.proposal-review p'),review);
@@ -90,6 +99,9 @@ const {once}=require('node:events');
   assert.equal(await p.textContent('#edit'),'Изменить свой отзыв');
   await shot('published');
   await p.click('#to-requests');await p.getByText('Открыть напиток').waitFor();
+  await checkPhotos('participant',1);await shot('photo-credit');
+  await checkPhotos('owner',0);
+  await checkPhotos('participant',1);
   assert(!calls.some(r=>r.name==='publish-rating'),'no extra save from the browser');
   assert.deepEqual(errors,[]);
   console.log('PASS',engine.name(),'two accounts, retry, rapid actions, review credited to submitter, no rescan or second publication')

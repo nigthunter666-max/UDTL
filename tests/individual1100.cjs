@@ -96,6 +96,24 @@ const {createStage}=require('../tools/staging.cjs');
    await p.locator('#try1100').waitFor({state:'detached'});
    if(action==='wear')await ready(tile+'[aria-pressed=true]')
   }
+  async function checkHeader(){
+   const samples=await p.locator('.p19-card .identity').evaluate(el=>{
+    const name=el.querySelector('strong'),level=el.querySelector('.p19-lvl');
+    const title=el.querySelector('.look-title'),code=el.querySelector('.user-code');
+    const original=[name.textContent,level.textContent];
+    try{
+     level.textContent='Ур. 14';
+     return ['Никита','Александр Александрович','Оченьдлинноеимябезпробелов'].map(label=>{
+      name.textContent=label;
+      const rect=node=>node.getBoundingClientRect();
+      return {label,gap:rect(title).top-rect(level).bottom,idGap:rect(code).top-rect(title).bottom,
+       fits:[name,level,title,code].every(node=>node.scrollWidth<=node.clientWidth+1&&rect(node).right<=rect(el).right+1),
+       button:level.closest('button')?.offsetHeight}
+     })
+    }finally{[name.textContent,level.textContent]=original}
+   });
+   for(const row of samples)assert(row.gap>=6&&row.idGap>=-0.5&&row.fits&&(!row.button||row.button>=44),JSON.stringify(row))
+  }
   async function checkCup(shot){
    await ready('.p19-card.scene-level .frame-level');
    const cup=await p.getAttribute('.p19-card .cup-badge','data-inspect');
@@ -152,8 +170,8 @@ const {createStage}=require('../tools/staging.cjs');
   await trial('monster','locked');await trial('founder','locked');
   await trial('scout','wear');await click('#style-save');
   await ready('.p19-card.scene-level .title-scout');
-  await visit();await ready('.p19-card.scene-level .title-scout');await checkCup('scout');
-  await visit('friend',true);await ready('#peer .scene-level .title-scout');assert.equal(await checkCup('public'),participantLevel);
+  await visit();await ready('.p19-card.scene-level .title-scout');await checkCup('scout');await checkHeader();
+  await visit('friend',true);await ready('#peer .scene-level .title-scout');assert.equal(await checkCup('public'),participantLevel);await checkHeader();
   await visit('profile',true);await ready('.p19-card .title-founder');assert.equal(await checkCup('owner'),ownerLevel);
   await visit('wardrobe',true);await editor();await trial('founder','current');
   await trial('champion','wear');await click('#style-save');

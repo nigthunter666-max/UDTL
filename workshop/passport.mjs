@@ -1,5 +1,5 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.10.3';
+import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.10.4';
 import {labelInfo} from '../scanner/labels130.mjs?v=1.3.0';
 export {collections};
 

@@ -86,5 +86,69 @@ module.exports=async({db,sql,as,one,service,a,b,c,hub})=>{
  assert.equal((await mine(a))[0].body,data.body);
  await db.exec('reset role');
  assert.equal(await one("select count(*)::int x from udtl_xp.receipts where account=$1 and gtin=$2",[a,data.code]),1);
+ // The first package was approved on the previous schema. Its approval date,
+ // award and reviewer must be preserved through upgrades and retries.
+ const credit=sql('20261220151500_udtl_product_photo_credit');
+ const points=()=>one(`select jsonb_agg(jsonb_build_array(p.account,p.code,b.points,b.awarded_at=p.created_at)
+  order by p.code) x from udtl_xp.catalogue_photos p join udtl_xp.bonuses b using(account,award_id)
+  where product_digest is not null`);
+ await db.exec(credit);await db.exec(credit);
+ const restored=[[a,data.code,50,true]];
+ assert.deepEqual(await points(),restored);
+ assert.equal(await one(`select p.created_at=a.happened x from udtl_xp.catalogue_photos p
+  join udtl_xp.activity a on a.unique_key=$1 where p.code=$2`,['product:'+ticket,data.code]),true);
+ await as(a);await assert.rejects(points(),/permission denied/);
+ await service();
+ assert.deepEqual(await rpc(c,'approve',data),approved);
+ assert.equal((await inbox(c,'off',off)).error,'filled');
+ const submitter=crypto.randomUUID();
+ await db.exec(`reset role; insert into auth.users values('${submitter}');
+  insert into public.telegram_accounts(user_id) values('${submitter}')`);
+ await service();
+ const image='/9j/'+'T'.repeat(160);
+ const sha=require('node:crypto').createHash('sha256').update(Buffer.from(image,'base64')).digest('hex');
+ async function send(code,name,hash=sha){
+  const next={...data,ticket:crypto.randomUUID(),code,name,sha:hash,image};
+  await hub(submitter,'track',{kind:'product',ticket:next.ticket,code,sha:hash});
+  return next
+ }
+ const next=await send('04600494223013','Вишня');
+ assert.equal((await rpc(b,'approve',next)).error,'forbidden');
+ assert.equal((await rpc(c,'approve',{...next,body:' '})).error,'invalid');
+ await db.exec('reset role');assert.deepEqual(await points(),restored);
+ await service();
+ const publish=()=>inbox(c,'decide',{...next,revision:0,decision:'approve'});
+ assert.equal((await publish()).status,'approved');
+ assert.equal((await publish()).status,'approved');
+ const duplicate=await send('04006381333931','Другой вкус');
+ assert.equal((await rpc(c,'approve',duplicate)).status,'approved');
+ const broken=await send(bad.code,'Неудачное сохранение','b'.repeat(64));
+ await assert.rejects(rpc(c,'approve',broken),/scan_required/);
+ const list=await one("select public.udtl_published_covers($1,'') x",[c]);
+ assert(list.items.every(row=>row.image&&row.code!==next.code));
+ assert.equal((await one("select public.udtl_replace_cover($1,$2,$3,null) x",[c,next.code,image])).error,'changed');
+ assert.equal((await one("select public.udtl_submit_cover($1,'09998887776661',$2) x",[b,image])).error,'duplicate');
+ await db.exec('reset role');await db.exec(credit);
+ assert.deepEqual(await points(),[[submitter,next.code,50,true],...restored]);
+ await as(submitter);
+ const state=await one("select public.udtl_xp57('get') x");
+ assert.equal(state.photoCount,1);assert.equal(state.xpBonus,75);
+ assert.equal(state.medalXP,25);assert(state.photoDates[1]);
+ assert.deepEqual(state.otherGrants,[]);
+ // Mixed sources must unlock exactly one five-photo award and leave personal
+ // grants out of the streak multiplier, including the public level inputs.
+ await db.exec('reset role');
+ for(let i=1;i<=4;i++)assert.equal(await one('select udtl_xp.publish_cover($1,$2,$3) x',
+  [submitter,'0811100000000'+i,'/9j/'+String(i).repeat(160)]),true);
+ await as(submitter);
+ const five=await one(`select public.udtl_photo_medals('pin','{"goal":5}') x`);
+ assert.equal(five.photoCount,5);assert.equal(five.photoPin,5);assert.equal(five.medalXP,75);
+ assert.equal(five.xpBonus,325);assert(five.photoDates[5]);
+ await service();
+ const [{snapshot}]=await one("select public.udtl_level_inputs186($1,array['self']) x",[submitter]);
+ assert.equal(snapshot.photoCount,5);assert.equal(snapshot.xpBonus,325);
+ assert.equal(snapshot.photoGrants.reduce((sum,r)=>sum+r.points,0),325);
+ await db.exec('reset role');
+ console.log('PASS product photo credit, dated backfill, rejected and failed saves, duplicate photo, retry and role isolation')
  console.log('PASS single moderated save as author, XP, code, notification, rejection, rollback, replay, ownership and conflicts')
 }

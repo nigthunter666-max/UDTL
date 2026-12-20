@@ -145,9 +145,13 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
    if(!room.tickets.has(ticket))return {error:'changed'};
    const status=action==='approve'?'approved':'rejected';
    if(action==='approve'){
-    const author=room.reviewPeers.get(room.tickets.get(ticket)?'owner':'participant');
+    const submittedBy=room.tickets.get(ticket),track=tracks.get(ticket);
+    if(track?.code!==code||track.sha!==sha||track.owner!==submittedBy)return {error:'changed'};
+    const author=room.reviewPeers.get(submittedBy?'owner':'participant');
     if(!author.save({code,cat,name,grade,body,image}))return {error:'already_rated'};
-    additions.set(code,{udtl:code,cat,name,sha})
+    additions.set(code,{udtl:code,cat,name,sha});
+    if(!covers.has(code)&&![...covers.values()].some(p=>(p.productDigest||revision(p.image))===sha))
+     covers.set(code,{productDigest:sha,at:Date.now(),owner:submittedBy})
    }
    const reason=args.reason;
    decisions.set(ticket,{status,name,cat,reason,draft:args.draft});
@@ -223,7 +227,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
    }
    if(args.op==='published_covers'){
     if(!owner)return {data:{error:'forbidden'}};
-    const keys=[...covers.keys()].filter(k=>k>(args.after||'')).sort();
+    const keys=[...covers.keys()].filter(k=>covers.get(k).image&&k>(args.after||'')).sort();
     const items=await Promise.all(keys.slice(0,6).map(async code=>{
      const {image}=covers.get(code);
      return {code,image,revision:revision(image),name:(await seededProduct(code))?.name}
@@ -255,11 +259,12 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
    if(['submit_cover','contribute','replace_cover'].includes(args.op)){
     const drink=await seededProduct(code);
     if(!drink?.art||!args.photo?.startsWith('/9j/')||args.photo.length>145000)return {data:{error:'photo'}};
-    const saved=covers.get(code);
+    const saved=covers.get(code),digest=revision(args.photo);
+    const duplicate=()=>[...covers.values(),...proposals.values()].some(p=>p.image===args.photo||p.productDigest===digest);
     if(args.op==='replace_cover'){
      if(!owner)return {data:{error:'forbidden'}};
-     if(!saved||args.revision!==revision(saved.image))return {data:{error:'changed'}};
-     if([...covers.values(),...proposals.values()].some(p=>p.image===args.photo))return {data:{error:'duplicate'}};
+     if(!saved?.image||args.revision!==revision(saved.image))return {data:{error:'changed'}};
+     if(duplicate())return {data:{error:'duplicate'}};
      saved.image=args.photo;hub.audit({kind:'photo',code,name:drink.name,outcome:'replaced'});
      return {data:{status:'replaced',image:args.photo,revision:revision(args.photo)}}
     }
@@ -268,7 +273,7 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
     if(saved)return {data:{error:'filled'}};
     if(!owner&&proposals.has(code))return {data:{status:'pending'}};
     if(!owner&&proposals.size>=5)return {data:{error:'limit'}};
-    if([...covers.values(),...proposals.values()].some(p=>p.image===args.photo))
+    if(duplicate())
      return {data:{error:'duplicate'}};
     if(owner){
      if(proposals.has(code))record(proposals.get(code),'other');
