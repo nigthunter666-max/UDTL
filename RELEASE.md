@@ -2,7 +2,7 @@
 
 Работаем в `staging` или в ветке от неё. GitHub Pages публикует каждый коммит из `main`. Любая запись туда меняет сайт. Ветка `production` хранит контрольную копию. До первого согласованного выпуска она содержит снимок 0.58.1. Источник Pages оставьте на `main`, пока ветки различаются.
 
-## Напиток и первый отзыв в одной заявке · staging
+## UDTL 1.8.2 Performance · Напиток и первый отзыв в одной заявке
 
 На изолированном стенде откройте в одном браузере `?demo=review&as=participant#suggest`, затем `?demo=review#queue/product` и `?demo=review&as=participant#requests`. Убедитесь, что после одного одобрения оценка и отзыв принадлежат участнику. Проверьте поиск в каталоге, повторную отправку после потери ответа и отказ. Для тестов используйте `tests/product-review.cjs` в Chromium и с `NARROW=1` в WebKit, `tests/catalogue-ui.cjs`, `tests/barcode-edge.mjs` и `tests/experience-db.cjs` с временной базой.
 
