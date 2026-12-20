@@ -12,6 +12,10 @@ export async function hub(service,actor,action,args={}){
  if(error||!data)throw Error('hub');
  return data
 }
+/**
+ * @param {string | null} [topic]
+ * @param {string | null} [ticket]
+ */
 export async function notifyOwner(service,topic=null,ticket=null){
  // Photo and issue submissions already enqueue transactionally. The scheduled job handles retries.
  if(!topic)return;
