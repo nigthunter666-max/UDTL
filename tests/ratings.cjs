@@ -69,6 +69,7 @@ function mock(entries20) {
         state.avatar=args.image;
         return {data:structuredClone(state)};
       }
+      if(name==='udtl_review_info1109')return {data:{}};
       if(name==='udtl_discuss26'){
         if(op==='list'&&window.failList)return {error:Error('offline')};
         if(op==='list'&&window.mockComments)return {data:{total:window.mockComments.length,items:window.mockComments}};

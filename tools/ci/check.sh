@@ -2,7 +2,7 @@
 set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
-  app) tests=(staging.cjs media.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs product-review.cjs launch.cjs review-keyboard.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs fair-ranking.cjs scoring.cjs transitions.cjs liquid.cjs club160.cjs cards170.cjs navigation171.cjs) ;;
+  app) tests=(staging.cjs media.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs product-review.cjs launch.cjs review-keyboard.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs fair-ranking.cjs live-reviews.cjs scoring.cjs transitions.cjs liquid.cjs club160.cjs cards170.cjs navigation171.cjs) ;;
   community) tests=(rivals.cjs competitions.cjs discovery95.cjs taste140.cjs activity.cjs medals.cjs community.cjs public-profiles.cjs tastes.cjs friend-activity.cjs library.cjs duplicates.cjs screens.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
   levels)
     node tools/ci/build-three.cjs --check
@@ -21,7 +21,7 @@ case "$1" in
     "$pgtools/initdb" -A trust -U "$PGUSER" -D "$PGDATA" --locale=C -E UTF8 >/dev/null
     "$pgtools/pg_ctl" -o "-h '' -k $PGHOST" -l "$temp/postgres.log" -D "$PGDATA" start
     trap '"$pgtools/pg_ctl" -D "$PGDATA" stop' EXIT
-    tests=(social-db.cjs social.cjs)
+    tests=(social-db.cjs social.cjs review-info.cjs)
     ;;
   *) echo 'Unknown test suite' >&2; exit 2 ;;
 esac

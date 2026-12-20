@@ -284,6 +284,23 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       for(const [i,grade] of [...votes].entries()){
         const image=id();media.set(image,photo);
         const author=i||!['Adrenaline Rush','Black Monster','Flash UP Energy'].includes(name)?'demo-rank-'+i:'self';
+        if(name==='Adrenaline Rush'){
+          const notes=[
+            'Холодным понравился больше. Кислинка хорошо уравновешивает сладость.',
+            'Яркий цитрус, после пары глотков чувствуется мандарин. Сладкий, но послевкусие лёгкое.',
+            'Попробовал со льдом. Сначала чувствуется апельсин, потом лёгкая горчинка. Без льда вкус показался слишком сладким, особенно в конце. В следующий раз возьму маленькую банку и хорошо охлажу её перед прогулкой. В большой банке к последним глоткам уже почти не осталось пузырьков.',
+            'Хорошо освежает, особенно в жару.', 'Для меня слишком сладко, зато аромат отличный.',
+            'Вкус знакомый, с заметной кислинкой.', 'Напоминает апельсиновый лимонад.',
+            'Очень яркий аромат.', 'Нравится послевкусие.', ''
+          ];
+          const at=Date.now()-i*86400000;
+          state.entries20.push({cat,name,grade,author:i===1?'other':author,body:notes[i],image,at,
+            nick:['Саша','Мира','Никита','Лена','Марк','Даша','Кирилл','Юля','Тимур','Павел'][i],
+            xpMeta:{first:i===1?at-90000000:at,added:i===9,own:i===1||i===2||i===5},
+            taste:{sweetness:i%2?4:5,acidity:i%3+2,intensity:i%2?5:3,finish:i%2?3:2}});
+          if(i===2)threads.set(image,{items:[{seq:1,nick:'Мира',body:'Тоже пью со льдом.',created:at+60000}],mine:null});
+          continue
+        }
         state.entries20.push({cat,name,grade,author,body:'',nick:i?'Участник '+i:'Саша',image,at:Date.now()-(i+1)*60000})
       }
     }
@@ -400,6 +417,12 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   }
   function handle(name,p) {
     if(name==='udtl_social35')return friends(p);
+    if(name==='udtl_review_info1109')return Object.fromEntries(state.entries20
+      .filter(r=>r.body?.trim()&&!r.hidden&&p.ids.includes(r.image)).map(r=>{
+        const at=Number(r.at)||Date.parse(r.at),first=r.xpMeta?.first||at;
+        return [r.image,{photo:r.xpMeta?.own===true,edited:first<at,
+          day:first?new Date(first+10800000).toISOString().slice(0,10):null}]
+      }));
     if(name==='udtl_discuss26')return discussion(p);
     if(name==='udtl_delete_review'){
       const {image,cat,name:title,grade,body,at}=p.args;
