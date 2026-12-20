@@ -9,7 +9,7 @@ const {execFileSync}=require('node:child_process');
 const installDemo=require('./build-demo.cjs');
 const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name));
-const types={'.json':'application/json','.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
+const types={'.svg':'image/svg+xml','.json':'application/json','.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
  '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel,scenario){
@@ -187,7 +187,7 @@ async function createStage(options){
  const manifest=JSON.parse(read('manifest.webmanifest'));
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
- for(const name of ['media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
+ for(const name of ['workshop/profile-ice.svg','media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/club160.mjs','workshop/cards.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',

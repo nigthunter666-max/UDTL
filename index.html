@@ -4508,6 +4508,135 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .category-row .grow{padding-block:12px}
  #shell .category-row:focus-visible{outline-offset:-3px}
 }
+/* UDTL profile preview */
+.p19-wrap,.p19-peer{position:relative;isolation:isolate}
+#shell :is(.p19-wrap,.p19-peer) [hidden]{display:none!important}
+#shell .p19-card.account{padding:0;overflow:visible;background:none;box-shadow:none;border:0;margin:0;isolation:isolate}
+#shell .p19-card .p19-cover{height:clamp(112px,32vw,166px);border-radius:25px;position:relative;overflow:hidden;background:var(--sky);isolation:isolate}
+.p19-cover .p19-fruit,.p19-cover:after{position:absolute;inset:0;pointer-events:none}
+.p19-fruit{background:#087abd url('./workshop/profile-ice.svg') center 53%/cover}
+.p19-cover:after{content:"";box-shadow:inset 0 0 0 1px #ffffff38;border-radius:inherit;background:linear-gradient(134deg,#04235399,transparent 46%)}
+#shell .p19-cover .look-scene{opacity:.13;z-index:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;mask-image:none;color:white}
+#shell .p19-card.scene-ocean .look-scene{opacity:.08}
+.p19-card:not(.scene-ocean) .p19-fruit{background:radial-gradient(ellipse at 77% 115%,#fff5,transparent 55%),linear-gradient(112deg,#061d49,var(--glow) 63%,var(--accent))}
+#shell .p19-card:not(.scene-ocean) .look-scene{opacity:.68}
+.p19-card.prism-profile .p19-fruit{filter:hue-rotate(54deg)}
+.p19-actions,.p19-line,.p19-sub,.p19-caption,.p19-item,.p19-taste,.p19-saved button,.p19-caption button,.p19-stats{display:flex;align-items:center}
+#shell .p19-actions{position:relative;padding:10px 12px 0 18px;gap:6px;z-index:1}
+#shell .p19-actions h1{font-size:clamp(20px,5.6vw,25px);font-weight:750;margin:0 auto 0 0;color:#fff;letter-spacing:-.7px;text-shadow:0 1px 5px #00325a45}
+#shell .p19-actions button{position:relative;width:44px;height:44px;min-height:44px;margin:0;display:grid;place-items:center;flex:none;border-radius:50%;border:1px solid #fff4;background:#03295293;backdrop-filter:blur(14px);color:white;padding:0}
+#shell .p19-actions svg{height:21px;width:21px;stroke-width:1.75}
+#shell .p19-wrap:has(#requests-shortcut:not([hidden])) [data-stat=friends] b:after{content:"";position:absolute;margin-left:4px;width:8px;height:8px;border-radius:50%;background:light-dark(#d00038,#ff6684)}
+#shell .p19-actions #photo-notices b:not([hidden]){position:absolute;right:-2px;top:-2px;min-width:19px;padding:1px 5px;border-radius:20px;line-height:17px;font-size:12px;background:#ca1945;color:white}
+#shell .p19-card .identity{padding:0 10px 0 14px;gap:14px;align-items:flex-start;position:relative}
+.p19-face{margin-top:-32px;padding:4px;background:light-dark(#eff8ff,#0e2031);border-radius:50%;display:grid;flex-shrink:0;box-shadow:0 5px 12px #0020591c}
+#shell .p19-face .avatar{width:clamp(72px,21vw,94px);height:auto;object-fit:cover;border-radius:50%;font-weight:750;font-size:32px}
+#shell .p19-face span.avatar{display:grid;place-items:center;background:linear-gradient(145deg,#dcfaff,#83dfff 49%,#498cec);color:#082e68;border:1px solid #cefeffb3;box-shadow:inset 1px 1px 10px #e8fbff9c}
+#shell .p19-card .grow{min-width:0;display:block}
+#shell .p19-card .identity strong{font-size:clamp(22px,6vw,28px);line-height:1.14;letter-spacing:-.7px;margin:0;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#shell .p19-line{gap:0 9px;flex-wrap:wrap;min-height:43px;padding-top:4px}
+#shell .p19-line button{flex:none;width:auto;padding:0;margin:0;display:flex;align-items:center;min-height:44px;background:none;border:0}
+#shell .p19-lvl{flex:none;padding:4px 9px;border-radius:12px;font-size:13px;font-weight:700;color:var(--blue);background:var(--ice);white-space:nowrap;letter-spacing:0}
+#shell .p19-sub{margin-top:-4px;gap:0 10px;flex-wrap:wrap}
+#shell .p19-sub .look-title{margin:0}
+#shell .p19-sub .user-code{font-size:13px;letter-spacing:.1px;font-weight:550;padding:0;min-height:44px;margin:-4px 0;color:var(--dim)}
+#shell .p19-card .shelf-label{display:none}
+#shell .p19-card .look-rack:not(:empty){border:none;padding:0;justify-content:center;align-items:center;gap:6px;margin:6px 0 0}
+#shell .p19-card .look-rack [data-pin]{width:49px;flex:0 0 auto;min-height:46px;background:none;box-shadow:none;padding:1px;display:grid;place-items:center;border:none}
+#shell .p19-card .look-rack [data-pin]>span:last-child:not(:only-child){display:none}
+#shell .p19-card .look-rack .pin-mark{width:43px;height:43px}
+#shell .p19-stats{margin:11px 0 15px}
+#shell .p19-stats button{background:none;border:none;padding:3px 0;min-height:53px;position:relative;flex:1;font-size:14px;font-weight:520;color:var(--dim);line-height:1.3}
+#shell .p19-stats b{display:block;color:var(--ink);font-size:23px;letter-spacing:-.48px;line-height:1.2;font-variant-numeric:tabular-nums;margin-bottom:3px}
+#shell .p19-stats button+button:before{content:"";position:absolute;left:0;top:20%;bottom:20%;width:1px;background:var(--line)}
+#shell #p19-tools{position:absolute;right:6px;top:60px;width:min(310px,calc(100% - 12px));border-radius:20px;box-shadow:0 12px 52px #00153150;background:var(--paper);border:1px solid var(--panel-edge);z-index:5;padding:6px 15px}
+#shell #p19-tools button{border:0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;color:var(--ink);background:none;min-height:49px;max-width:none;padding:4px;margin:0;text-align:left;font-size:16px;font-weight:600;border-radius:0;height:auto}
+#shell #p19-tools #requests-shortcut b{position:static;padding:2px 6px;margin-left:auto;border:0;text-align:center;border-radius:12px}
+#shell #p19-tools svg{width:20px;height:20px;color:var(--blue)}
+#shell #p19-tools #out,#shell #p19-tools #out svg{color:light-dark(#b51e35,#ff95a4);border:0}
+#shell #p19-tools .app-version{padding:10px 4px;margin:0}
+#shell .p19-nav,#shell .p19-filters{display:grid;position:relative;isolation:isolate;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:23px;background:light-dark(#dceaf8,#172e45);padding:3px;box-shadow:inset 0 0 0 1px var(--panel-edge)}
+#shell .p19-nav:before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);z-index:-1;background:light-dark(#fff,#29537b);box-shadow:0 2px 6px #00183c17,inset 0 0 0 1px #ffffff2b,inset 0 1px 2px #c5f6ff44;border-radius:24px}
+#shell .p19-nav:has(button:nth-child(2)[aria-pressed=true]):before{transform:translateX(100%)}
+#shell .p19-nav:has(button:nth-child(3)[aria-pressed=true]):before{transform:translateX(200%)}
+#shell :is(.p19-nav,.p19-filters) button{padding:0 3px;min-height:44px;font-size:clamp(12px,3.54vw,16px);background:none;color:var(--dim);margin:0;border:0;letter-spacing:-.26px;font-weight:650}
+#shell :is(.p19-nav,.p19-filters) button[aria-pressed=true]{color:light-dark(#074f9b,#fff);font-weight:740}
+#shell .p19-filters{grid-template-columns:1fr 1fr;margin:18px 0 12px}
+#shell .p19-filters button[aria-pressed=true]{border-radius:22px;background:light-dark(white,#2b5782)}
+#shell .p19-caption{justify-content:space-between;margin:13px 0 8px;gap:6px}
+#shell .p19-caption h2,#shell .p19-empty h2{margin:0;font-size:clamp(19px,5.1vw,22px);letter-spacing:-.5px}
+#shell .p19-caption button{background:none;min-height:44px;padding:0 0 0 8px;margin:0;width:auto;color:var(--blue);font-size:14px;font-weight:620;gap:3px}
+#shell .p19-caption svg{width:16px;height:16px}
+.p19-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.4vw,16px);align-items:start}
+#shell .p19-tile{background:none;padding:0;text-align:left;overflow:hidden;border:0;margin:0;border-radius:16px 16px 5px 5px}
+.p19-shot{display:grid;place-items:center;width:100%;position:relative;aspect-ratio:1/1.12;border-radius:17px;overflow:hidden;background:radial-gradient(ellipse at 50% 63%,color-mix(in srgb,var(--flavor) 35%,transparent),transparent 72%),color-mix(in srgb,var(--flavor) 14%,var(--paper));box-shadow:inset 0 0 0 1px var(--panel-edge)}
+#shell .p19-shot .p19-bottle{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#shell .p19-index,#shell .p19-shot .tier{position:absolute;top:6px;z-index:1;display:grid;place-items:center;font-size:13px;line-height:1;width:24px;height:24px;border-radius:8px;font-weight:800}
+#shell .p19-index{left:6px;color:white;background:#07213ca6;backdrop-filter:blur(10px)}
+#shell .p19-shot .tier{right:6px;min-width:0;min-height:0;padding:0;margin:0}
+#shell .p19-tile strong,#shell .p19-tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.22}
+#shell .p19-tile strong{font-size:clamp(14px,3.95vw,18px);font-weight:680;letter-spacing:-.26px;margin-top:8px;color:var(--ink)}
+#shell .p19-tile small{font-size:13px;color:var(--dim);margin-top:4px;font-weight:480}
+#shell .p19-tile .p19-month{font-weight:620;color:var(--blue)}
+#shell .p19-tile strong{min-height:2.44em}
+#shell .p19-filters{scroll-margin-top:74px}
+#shell .p19-earned{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;padding:0 0 16px}
+#shell .p19-earned p{grid-column:1/-1}
+#shell .p19-earned button{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:0;padding:0;border:0;background:none;text-wrap:balance;font-size:clamp(13px,3.8vw,16px);font-weight:600;line-height:1.26;overflow-wrap:anywhere}
+#shell .p19-earned .pin-mark{width:min(86%,98px);height:auto;aspect-ratio:1;border-radius:0}
+#shell .p19-earned .medal-art{width:100%;height:auto}
+#shell .p19-pass,#shell .p19-saved,#shell .p19-empty,#shell .p19-awards{margin-top:18px;background:var(--paper);border:1px solid var(--panel-edge);padding:0 14px;border-radius:19px}
+#shell :is(.p19-pass,.p19-saved) button,#shell .p19-item{width:100%;display:flex;align-items:center;gap:11px;padding:12px 0;margin:0;border:0;border-radius:0;text-align:left;background:none}
+#shell :is(.p19-pass,.p19-saved) button+button,#shell .p19-item+.p19-item{border-top:1px solid var(--line)}
+#shell :is(.p19-pass,.p19-item) .thumb{width:43px;height:50px;border-radius:10px;flex:none;object-fit:cover}
+#shell :is(.p19-pass,.p19-item) .grow{min-width:0;display:block}
+#shell :is(.p19-pass,.p19-item) :is(small,strong){display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+#shell :is(.p19-pass,.p19-item) small{font-size:13px;color:var(--dim);font-weight:490;margin-top:2px}
+#shell .p19-pass .spotlight98 .grow>span{display:none}
+#shell .p19-pass .tier{flex:none;place-items:center;display:grid}
+#shell :is(.p19-pass,.p19-saved) button>svg{width:22px;height:22px;flex:none;color:var(--blue)}
+#shell :is(.p19-pass,.p19-saved) button>svg:last-child{width:18px;height:18px;color:var(--dim)}
+#shell .p19-taste>svg:first-child{margin-inline:10px 11px}
+#shell .p19-saved span{flex:1;font-size:16px}
+#shell .p19-saved b{font-size:15px;color:var(--dim)}
+#shell .p19-empty{padding-block:18px}
+#shell .p19-wrap p{color:var(--dim);font-size:15px;line-height:1.45}
+#shell .p19-peer .p19-cover{height:clamp(92px,27vw,140px)}
+#shell .p19-peer .taste-link{margin:14px 0 6px;padding:10px 14px;gap:12px;min-height:68px}
+#shell .p19-peer .taste-dial{width:49px;height:49px;flex:none;font-size:14px}
+#shell .p19-peer .taste-link .grow{min-width:0;font-size:16px}
+#shell .p19-peer .taste-link small{font-size:13px}
+#shell .p19-peer .friend-modes{margin:12px 0 8px}
+#shell .p19-peer .my-tiers{margin:9px 0}
+#shell .p19-peer .p19-shared{margin:0;padding:0;width:100%;text-align:left;font-size:15px;min-height:44px;line-height:1.3;color:var(--blue);font-weight:650;display:flex;align-items:center;gap:7px;background:none;border:0}
+#shell .p19-shared svg{width:19px;height:19px}
+#shell .p19-shared svg:last-child{margin-left:auto}
+#shell :is(.p19-peer,.p19-wrap) button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-height:680px){
+ #shell .p19-card .p19-cover{height:92px}
+ #shell .p19-peer .p19-card .p19-cover{height:72px}
+ #shell .p19-stats{margin:6px 0 10px}
+ #shell .p19-peer .taste-link{margin:7px 0 2px;padding:7px 10px;min-height:60px}
+ #shell .p19-peer .friend-modes{margin:3px 0 6px}
+ #shell .p19-peer .my-tiers{margin:6px 0}
+ #shell .p19-peer .my-tiers button{padding:4px 1px;gap:1px;font-size:13px}
+ #shell .p19-peer .my-tiers span{width:25px;height:25px;border-radius:8px;font-size:14px}
+}
+@media (prefers-reduced-motion:no-preference){
+ .p19-nav:not(:has(:focus-visible)):before{transition:transform 245ms cubic-bezier(.22,.75,.22,1)}
+ :is(.p19-tile,.p19-item,.p19-stats button,.p19-actions button){transition:transform 155ms ease-out}
+ :is(.p19-tile,.p19-item,.p19-stats button,.p19-actions button):active:not(:focus-visible){transform:scale(.97)}
+}
+@media(max-width:355px){
+ #shell .p19-actions{padding:7px 8px 0 14px;gap:4px}
+ #shell .p19-card .identity{padding:0 4px 0 8px;gap:9px}
+ #shell .p19-tile small{font-size:12px}
+ #shell .p19-caption{margin-top:9px}
+ #shell .p19-taste>svg:first-child{margin-inline:1px}
+ #shell .p19-pass{padding-inline:10px}
+ #shell .p19-pass button{gap:8px}
+}
+#shell h1.p19-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 </style>
 <template id="design"><div id="app-actions">
 <button type="button" class="ghost" id="update-app" hidden></button>
@@ -9212,11 +9341,11 @@ function watchHealth141(){
  document.addEventListener('visibilitychange',()=>checkHealth141(),listen);
  lifetime.signal.addEventListener('abort',()=>{clearTimeout(initial);clearInterval(poll)},{once:true})
 }
-function moderationMarkup(){
+function moderationMarkup(compact=false){
  if(me==='preview')return '';
  const personal=typeof state.coverOwner==='boolean'?'<div class="profile-rows surface" role="group" aria-label="Уведомления и фото">'+
-   '<button class="insight-link" type="button" id="photo-notices">'+bellIcon+
-   '<span>Уведомления<small role="status">Проверяем события…</small></span><b hidden></b>'+chevron+'</button>'+
+   (compact?'':'<button class="insight-link" type="button" id="photo-notices">'+bellIcon+
+   '<span>Уведомления<small role="status">Проверяем события…</small></span><b hidden></b>'+chevron+'</button>')+
    '<button class="insight-link" id="need-photos">'+cameraIcon+'<span>Напитки без фото<small>Добавить снимок · +50 XP</small></span>'+chevron+'</button></div>':'';
  if(state.mod!==true)return personal;
  const owner=state.coverOwner===true;
@@ -9265,7 +9394,14 @@ function bindModeration(panel=$('mod-center')){
     syncMedals(data);celebratePhotos();
     if(state.xpBonus!==previous){
      const panel=$('achievements'),updated=document.createElement('template');
-     updated.innerHTML=levelPanel(myProgress(),'profile');
+
+     const progress=myProgress();
+     updated.innerHTML=levelPanel(progress,'profile');
+     const label=main.querySelector('[data-to-awards] [data-mini-level]');
+     if(label){
+      label.textContent='Ур. '+progress.level;
+      label.parentElement.setAttribute('aria-label','Уровень '+progress.level+'. Открыть достижения')
+     }
      for(const selector of ['#profile-level','.level-link','.cup-badge']){
       const current=panel.querySelector(selector),next=updated.content.querySelector(selector);
       if(!current||!next)continue;
@@ -9622,11 +9758,14 @@ function displayMedals(account,stats,own){
  }
  const prism=stats.photoPrism&&count>=50;
  account.classList.toggle('prism-profile',!!prism);
- let ribbon=account.querySelector('.photo-ribbon');
+
+ const container=own&&account.classList.contains('p19-card')&&!favorite?$('p19-awards'):account;
+ let ribbon=(account.closest('.p19-wrap')||account).querySelector('.photo-ribbon');
+ if(ribbon&&ribbon.parentElement!==container)container.append(ribbon);
  if(!awards.length||account.querySelector(favorite?'[data-pin="photo'+favorite[0]+'"]':'[data-pin^="photo"]')){ribbon?.remove();return}
  if(!ribbon){
   ribbon=document.createElement('button');ribbon.className='photo-ribbon';ribbon.type='button';
-  ribbon.setAttribute('aria-haspopup','dialog');account.append(ribbon)
+  ribbon.setAttribute('aria-haspopup','dialog');container.append(ribbon)
  }
  ribbon.innerHTML=(favorite?medalArt(favorite[0]):'')+'<span><small>'+
   (favorite?'Избранная медаль':'Фото для каталога')+'</small><strong>'+
@@ -12785,7 +12924,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
  function screen(){
   const title=comparison?'Совпадение вкусов':'Профиль друга';
   const label=comparison?'К профилю друга':from?.label||'К друзьям';
-  show(3,back(label,'id="friends-back"')+'<h1>'+title+'</h1><div id="peer" aria-live="polite">Загружаем профиль…</div>',comparison?2:1);
+  show(3,back(label,'id="friends-back"')+'<h1'+(preview190&&!comparison?' class="p19-reader"':'')+'>'+title+'</h1><div id="peer" aria-live="polite">Загружаем профиль…</div>',comparison?2:1);
   $('friends-back').onclick=comparison?()=>friendPage(id,profileTop,top,limit,tier,from,null,mode):goBack;
   watchDirectory(()=>{
    if(!directoryError&&!directory?.items.some(item=>item.id===id&&item.status==='friend')){
@@ -12824,6 +12963,8 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    Object.assign(progress,udtlXP.levelAt(xp),{xp});
    if(!peer.isConnected||comparison)return;
    displayMedals(peer.querySelector('.account'),data,false);
+   const label=peer.querySelector('[data-mini-level]');
+   if(label)label.textContent='Ур. '+progress.level;
    const level=peer.querySelector('.level-card');
    if(level){level.outerHTML=levelPanel(progress,'friend');bindLevelBadge(peer);resumeCupBadges(peer)}
   }).catch(()=>{/* A temporary failure must not hide a friend's ratings. */});
@@ -12836,14 +12977,14 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    if(!comparison)top=main.scrollTop;
    detail(cat,item,{type:'friend',id,profileTop,top,limit,tier,from,comparison,mode,reviewPhoto})
   }
-  function toggleComparison(){
+  function toggleComparison(filter='shared'){
    if(!comparison)top=main.scrollTop;
-   comparison=comparison?null:{filter:'shared',top:0,limit:24,rules:false};
+   comparison=comparison?null:{filter,top:0,limit:24,rules:false};
    peer=screen();render()
   }
   function render(){
    if(comparison){
-    $('friends-back').onclick=toggleComparison;
+    $('friends-back').onclick=()=>toggleComparison();
     tastePage(peer,p,tastes,comparison,openDrink);return
    }
    const reading=mode==='reviews',entries=reading?reviews:ratings;
@@ -12855,7 +12996,11 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
     '<span class="grow">'+esc(d.name)+'<small>'+esc(cat)+'</small>'+
     (reading?'<span class="review-excerpt">'+esc(r.body)+'</span>':'')+'</span>'+badge(r.grade)+chevron+'</button>').join('');
    const pick=drinkSelection(ratings,friendStyle).drink;
-   peer.innerHTML=identityCard(displayName(p.name),p.avatar,progress,false,id,friendStyle,'',pick)+tasteLink(tastes)+
+   const compact=preview190?mast190(displayName(p.name),p.avatar,progress,availableLook(friendStyle,progress),p):'';
+   peer.classList.toggle('p19-peer',preview190);
+   const shared=preview190&&tastes.favorites.length?'<button class="p19-shared" type="button">'+sections.favorites.icon+
+     'Общие любимчики · '+tastes.favorites.length+chevron+'</button>':'';
+   peer.innerHTML=(compact||identityCard(displayName(p.name),p.avatar,progress,false,id,friendStyle,'',pick))+tasteLink(tastes)+shared+
     (reviews.length?'<div class="scope friend-modes" role="group" aria-label="Оценки друга">'+
      '<button data-friend-mode="ratings" aria-pressed="'+!reading+'">Оценки · '+ratings.length+'</button>'+
      '<button data-friend-mode="reviews" aria-pressed="'+reading+'">Отзывы · '+reviews.length+'</button></div>':
@@ -12865,11 +13010,18 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
      tones[letters.indexOf(g)]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div><div class="surface personal-list">'+rows+'</div>':
      '<div class="surface library-empty">У друга пока нет оценок</div>')+
     (selected.length>limit?'<button class="ghost people-more" id="friend-more">Показать ещё</button>':'')+
+    (preview190?(pick?'<div class="p19-pass">'+drinkSpotlight(pick)+'</div>':'')+levelPanel(progress,'friend'):'')+
     '<button class="quiet-action" id="unfriend">Убрать из друзей</button>';
+   if(preview190){
+    const matches=peer.querySelector('.p19-shared');
+    if(matches)matches.onclick=()=>toggleComparison('favorites');
+    const fav=peer.querySelector('[data-spotlight]');
+    if(fav)fav.onclick=()=>openDrink(pick.cat,pick.d.id)
+   }
    bindShowcase(peer.querySelector('.account'),progress,friendStyle||{},()=>openDrink(pick.cat,pick.d.id),false,null,p.id);
    displayMedals(peer.querySelector('.account'),friendMedals,false);
    bindLevelBadge(peer);
-   $('taste-open').onclick=toggleComparison;
+   $('taste-open').onclick=()=>toggleComparison();
    $('unfriend').onclick=e=>changeFriend(e.currentTarget,'remove',p,goBack);
    peer.querySelectorAll('[data-friend-mode]').forEach(b=>b.onclick=()=>{
     if(b.dataset.friendMode===mode)return;
@@ -14621,7 +14773,7 @@ function themeLandscape(){
  </svg>`
 }
 function chooseTheme(){
- const dialog=detailSheet('theme-picker','Тема приложения',$('theme'),'theme-options');
+ const dialog=detailSheet('theme-picker','Тема приложения',main.querySelector('.p19-gear')||$('theme'),'theme-options');
  if(!dialog)return;
  const options=dialog.querySelector('.theme-options');
  const device=glyph('M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3ZM10 18.5h4');
@@ -14741,11 +14893,184 @@ function chooseTheme(){
  draw(position);
  present(dialog)
 }
-function profileMarkup(lists=libraryRows(),progress,drink){
+// Opt-in preview. The regular layout and the profile editor use the same
+// account, catalogue, style and friend permissions as these views.
+const preview190=new URLSearchParams(location.search).get('layout')==='profile'&&me!=='preview';
+let section190='overview',collection190='ratings',limit190=20;
+const settings190=glyph('M10 3l.4-1h3.2l.6 2 2 .9 2-.8 2.2 2.2-.8 2 .9 2 2 .6v3.2l-2 .6-.9 2 .8 2-2.2 2.2-2-.8-2 .9-.6 2h-3.2l-.6-2-2-.9-2 .8-2.2-2.2.8-2-.9-2-2-.6v-3.2l2-.6.9-2-.8-2 2.2-2.2 2 .8 2-.9zM15.5 12.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0');
+function top190(rows){
+ return [...rows].sort((a,b)=>gradePoints(b.r.grade)-gradePoints(a.r.grade)||ratingTime(b.r)-ratingTime(a.r)||a.d.name.localeCompare(b.d.name,'ru')).slice(0,3)
+}
+function taste190(rows){
+ const counts=new Map();
+ for(const row of rows){
+  const n=counts.get(row.cat)||{count:0,points:0,likes:0};
+  n.count++;n.points+=gradePoints(row.r.grade);
+  if(['S','A'].includes(row.r.grade))n.likes++;
+  counts.set(row.cat,n)
+ }
+ const entries=[...counts].sort(([,a],[,b])=>b.likes-a.likes||b.points/b.count-a.points/a.count||b.count-a.count);
+ if(!entries.length)return 'Здесь появятся твои предпочтения';
+ const [cat,best]=entries[0];
+ if(!best.likes)return plural(counts.size,'категория','категории','категорий')+' в коллекции';
+ return cat+' · '+plural(best.likes,'высокая оценка','высокие оценки','высоких оценок')
+}
+function mast190(name,avatar,progress,look,friend){
+ const own=!friend;
+ const menu=own?
+  (typeof state.coverOwner==='boolean'?'<button type="button" id="photo-notices" aria-label="Уведомления" aria-describedby="p19-event">'+bellIcon+
+    '<small id="p19-event" hidden role="status">Проверяем события…</small><b hidden></b></button>':'')+
+  '<button class="p19-gear" type="button" aria-expanded="false" aria-controls="p19-tools" aria-label="Настройки профиля">'+settings190+'</button>':'';
+ const level='<span class="p19-lvl" data-mini-level>Ур. '+progress.level+'</span>';
+ return '<section class="surface account p19-card scene-'+look.background+'">'+
+  '<div class="p19-cover"><div class="p19-fruit"></div>'+scenery(look.background)+
+   (own?'<div class="p19-actions"><h1>Профиль</h1>'+menu+'</div>':'')+'</div>'+
+  '<div class="identity"><div class="p19-face">'+framed(photoMarkup(name,avatar),look.frame)+'</div>'+
+   '<div class="grow"><div class="p19-line"><strong dir="auto">'+esc(name)+'</strong>'+
+    (own?'<button type="button" data-to-awards aria-label="Уровень '+progress.level+'. Открыть достижения">'+level+'</button>':level)+'</div>'+
+    '<div class="p19-sub">'+lookTitle(look.title)+(own?'<div id="own-code"></div>':'<div class="user-code">ID '+formatCode(friend.id)+'</div>')+'</div></div></div>'+
+   displayRack(look,progress,false,false)+
+   (own?'<div class="p19-stats" aria-label="Моя статистика" role="group">'+
+    [['ratings',progress.totals.drinks,'Оценки'],['reviews',progress.totals.reviews,'Отзывы'],['friends','…','Друзья']].map(([key,n,label])=>
+     '<button type="button" data-stat="'+key+'"><b>'+n+'</b>'+label+'</button>').join('')+'</div>':'')+
+   '</section>'
+}
+function tools190(){
+ return '<section id="p19-tools" hidden aria-label="Настройки профиля">'+
+  '<button id="requests-shortcut" hidden>'+peopleIcon+'Заявки в друзья<b></b></button>'+
+  '<button id="settings">'+pencil+'Изменить профиль</button>'+
+  '<button id="style-open">'+brush+'Оформление</button>'+
+  '<button id="theme" aria-haspopup="dialog" aria-label="'+esc(themeAction())+'">'+glyph('M20.5 13A9 9 0 0 1 11 3a9 9 0 1 0 9.5 10Z')+'Тема приложения</button>'+
+  (appData.welcome?.setting()||'')+
+  profileFooter()+'</section>'
+}
+function profileFooter(){
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.8.5 · Performance</small></div>'+
+  '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
+}
+function tile190({d,r,cat},i,monthly,index){
+ const tint=['#ffac49','#53dbbf','#a690ff'][i];
+ return '<button type="button" class="p19-tile" data-top="'+index+'" style="--flavor:'+tint+'">'+
+  '<span class="p19-shot">'+img(r.image,'p19-bottle')+'<span class="p19-index">'+(i+1)+'</span>'+badge(r.grade)+'</span>'+
+  '<strong>'+esc(d.name)+'</strong>'+(monthly?'<small class="p19-month">Выбор месяца</small>':'<small>'+esc(cat)+'</small>')+'</button>'
+}
+function row190({cat,d,r},i,review){
+ return '<button class="p19-item" type="button" data-entry190="'+i+'">'+img(r.image,'thumb')+
+  '<span class="grow"><strong>'+esc(d.name)+'</strong><small>'+esc(review?r.body:cat)+'</small></span>'+badge(r.grade)+'</button>'
+}
+function previewMarkup190(lists,progress,drink,rows){
+ const picks=top190(rows),look=availableLook(ownerStyle.look,progress);
+ const favorite=picks.findIndex(item=>item.r.image===drink?.r.image);
+ const tabs=[['overview','Обзор'],['collection','Коллекция'],['awards','Достижения']];
+ const pane=id=>'<section id="p19-'+id+'" class="p19-panel"'+(section190===id?'':' hidden')+'>';
+ return '<div class="p19-wrap">'+mast190(nick(),state.avatar,progress,look)+tools190()+
+  '<div class="p19-nav" role="group" aria-label="Разделы профиля">'+tabs.map(([id,label])=>
+   '<button data-pane="'+id+'" aria-controls="p19-'+id+'" aria-pressed="'+(section190===id)+'">'+label+'</button>').join('')+'</div>'+
+  pane('overview')+
+  (picks.length?'<div class="p19-caption"><h2>'+(picks.length===3?'Мой топ-3':'Мои оценки')+'</h2><button data-show-all>Все оценки'+chevron+'</button></div>'+
+   '<div class="p19-picks">'+picks.map((item,i)=>tile190(item,i,i===favorite,rows.indexOf(item))).join('')+'</div>':
+   '<div class="p19-empty"><h2>Здесь будет твой топ-3</h2><p>Оцени первый напиток, чтобы начать коллекцию.</p><button class="primary" data-start-rating>Оценить напиток</button></div>')+
+  '<div class="p19-pass">'+(favorite<0?drinkSpotlight(drink):'')+
+  '<button class="p19-taste" id="pass-entry100">'+glyph(marks100.passport)+
+   '<span class="grow"><strong>Паспорт вкуса</strong><small>'+esc(taste190(rows))+'</small></span>'+chevron+'</button></div>'+
+  '<section id="friends-area"></section>'+moderationMarkup(true)+'</section>'+
+  pane('collection')+shortcuts(lists)+
+  '<div class="p19-saved">'+savedLists.map(k=>'<button data-library="'+k+'">'+sections[k].icon+'<span>'+sections[k].title+'</span><b>'+lists[k].length+'</b>'+chevron+'</button>').join('')+'</div>'+
+  '<div class="p19-filters" role="group" aria-label="Моя коллекция"><button data-read190="ratings">Оценки · '+rows.length+'</button>'+
+   '<button data-read190="reviews">Отзывы · '+progress.totals.reviews+'</button></div>'+
+  '<div id="p19-list"></div></section>'+
+  pane('awards')+levelPanel(progress,'profile')+
+   '<div class="p19-caption"><h2>Мои медали</h2><button data-rack>Витрина'+chevron+'</button></div>'+
+   '<div class="p19-earned"></div></section></div>'
+}
+function earned190(progress,box){
+ const won=milestones(progress).filter(a=>a.earned).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
+ if(!won.length){box.innerHTML='<p>За первую оценку ты получишь медаль «Дебют».</p>';return}
+ box.innerHTML=won.map((a,i)=>'<button data-won="'+i+'" aria-haspopup="dialog">'+pinMark(a)+'<span>'+esc(a.name)+'</span></button>').join('');
+ for(const b of box.querySelectorAll('[data-won]'))b.onclick=()=>inspectAward(won[+b.dataset.won]);
+ mint(box)
+}
+function bind190(rows,from,drink,progress){
+ const root=main.querySelector('.p19-wrap'),menu=$('p19-tools'),gear=root.querySelector('.p19-gear');
+ const sections=[...root.querySelectorAll('[data-pane]')];
+ function toggleMenu(on){
+  menu.hidden=!on;gear.setAttribute('aria-expanded',String(on))
+ }
+ gear.onclick=()=>{
+  toggleMenu(menu.hidden);
+  if(!menu.hidden&&keyboardAction)menu.querySelector('button:not([hidden])').focus()
+ };
+ root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleMenu(false);gear.focus()}});
+ root.addEventListener('focusout',e=>{if(e.relatedTarget&&!menu.contains(e.relatedTarget)&&e.relatedTarget!==gear)toggleMenu(false)});
+ root.addEventListener('click',e=>{if(!gear.contains(e.target)&&(!menu.contains(e.target)||e.target.closest('button:not(#welcome-setting)')))toggleMenu(false)});
+ function open(item,review=false){
+  detail(item.cat,item.d.id,{type:'profile',top:main.scrollTop,from,reviewPhoto:review?item.r.image:undefined})
+ }
+ root.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>open(rows[+b.dataset.top]));
+ const spot=root.querySelector('[data-spotlight]');
+ if(spot)spot.onclick=()=>open(drink);
+ const start=root.querySelector('[data-start-rating]');if(start)start.onclick=addPage;
+ const listing=$('p19-list');
+ function renderCollection(){
+  const review=collection190==='reviews',items=review?rows.filter(x=>x.r.body?.trim()):rows;
+  root.querySelectorAll('[data-read190]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.read190===collection190)));
+  listing.innerHTML=items.length?items.slice(0,limit190).map((v,i)=>row190(v,i,review)).join('')+
+   (items.length>limit190?'<button class="ghost" data-more190>Показать ещё</button>':''):
+   '<p class="hint">'+(review?'Добавь отзыв к любой своей оценке.':'Здесь появятся твои оценки.')+'</p>';
+  listing.querySelectorAll('[data-entry190]').forEach(b=>b.onclick=()=>open(items[+b.dataset.entry190],review));
+  const more=listing.querySelector('[data-more190]');
+  if(more)more.onclick=()=>{const old=limit190;limit190+=20;renderCollection();listing.querySelectorAll('[data-entry190]')[old]?.focus({preventScroll:true})};
+  loadImages(listing)
+ }
+ function choose(id,motion=true){
+  const old=section190;
+  section190=id;
+  for(const b of sections){
+   const active=b.dataset.pane===id;
+   b.setAttribute('aria-pressed',String(active));$('p19-'+b.dataset.pane).hidden=!active
+  }
+  if(id==='collection'&&!listing.childElementCount)renderCollection();
+  if(id==='awards'){
+   const box=root.querySelector('.p19-earned');
+   if(!box.childElementCount)earned190(progress,box);
+   resumeCupBadges($('achievements'))
+  }
+  if(motion&&id!==old&&activeMotion()){
+   const node=$('p19-'+id);
+   node.getAnimations?.().forEach(a=>a.cancel());
+   tween(node,[{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],180,'cubic-bezier(.23,1,.32,1)')
+  }
+ }
+ sections.forEach(b=>b.onclick=()=>choose(b.dataset.pane));
+ root.querySelector('[data-to-awards]').onclick=()=>choose('awards');
+ root.querySelector('[data-rack]').onclick=()=>customize(main.scrollTop,from,'badges');
+ root.querySelectorAll('[data-read190]').forEach(b=>b.onclick=()=>{
+  if(collection190!==b.dataset.read190){collection190=b.dataset.read190;limit190=20;renderCollection()}
+ });
+ function jump(key){
+  if(key==='friends'){
+   choose('overview');
+   const friends=root.querySelector('[data-requests="0"]');
+   if(friends)friends.click();else requestTab=false;
+   $('friends-area').scrollIntoView({block:'start',behavior:activeMotion()?'smooth':'instant'});
+   $('find-friends')?.focus({preventScroll:true});return
+  }
+  collection190=key;limit190=20;renderCollection();choose('collection');
+  root.querySelector('.p19-filters').scrollIntoView({block:'start',behavior:activeMotion()?'smooth':'instant'});
+  if(keyboardAction)root.querySelector('[data-read190="'+key+'"]').focus({preventScroll:true})
+ }
+ root.querySelectorAll('[data-stat]').forEach(b=>b.onclick=()=>jump(b.dataset.stat));
+ root.querySelector('[data-show-all]')?.addEventListener('click',()=>jump('ratings'));
+ root.querySelector('#requests-shortcut')?.addEventListener('click',()=>choose('overview'));
+ choose(section190,false)
+}
+
+function profileMarkup(lists=libraryRows(),progress,drink,rows){
  if(!progress){
-  const rows=lists.current.map(({cat,d,mine:r})=>({cat,d,r}));
+  rows=lists.current.map(({cat,d,mine:r})=>({cat,d,r}));
   progress=playerProgress(rows,true);drink=drinkSelection(rows,ownerStyle.look).drink
  }
+ if(preview190)return previewMarkup190(lists,progress,drink,rows);
  return '<div class="look-heading"><h1>Профиль</h1>'+
   (me==='preview'?'':'<button id="requests-shortcut" hidden>'+peopleIcon+'<b></b></button>'+
     '<button id="style-open" aria-label="Оформление" title="Оформление">'+brush+'<span>Оформление</span></button>')+
@@ -14761,8 +15086,7 @@ function profileMarkup(lists=libraryRows(),progress,drink){
   '<section id="friends-area"></section>'+
   (appData.welcome?.setting()||'')+
   (me==='preview'?insightLink():'')+moderationMarkup()+
-  '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.8.5 · Performance</small></div>'+
-  '<button class="back" id="out">Выйти из аккаунта</button>'
+  profileFooter()
 }
 function setRequestCount(button,data){
  if(!button)return;
@@ -14801,7 +15125,7 @@ function friendsMarkup(data){
 function profile(top=0,from=null){
  const lists=libraryRows(),rows=lists.current.map(({cat,d,mine:r})=>({cat,d,r}));
  const progress=playerProgress(rows,true),drink=drinkSelection(rows,ownerStyle.look).drink;
- show(3,(from?back(from.label,'id="discussion-back"'):'')+profileMarkup(lists,progress,drink));
+ show(3,(from?back(from.label,'id="discussion-back"'):'')+profileMarkup(lists,progress,drink,rows));
  bindShowcase(main.querySelector('.account'),progress,ownerStyle.look,()=>detail(drink.cat,drink.d.id,{type:'profile',top:main.scrollTop,from}),true,from);
  if($('pass-entry100'))$('pass-entry100').onclick=()=>{
   const top=main.scrollTop;open100('passport',()=>profile(top,from),'Профиль',3)
@@ -14845,6 +15169,7 @@ function profile(top=0,from=null){
  if(!ownerStyle.confirmed)loadStyle().then(look=>{
   if(panel.isConnected&&JSON.stringify(look)!==JSON.stringify(shown))profile(main.scrollTop,from)
  }).catch(()=>{/* The profile and friend list work even when customization is offline. */});
+ if(preview190)bind190(rows,from,drink,progress);
  bindFriendsPanel(top);bindModeration()
 }
 function bindFriendsPanel(top){
@@ -14854,6 +15179,8 @@ function bindFriendsPanel(top){
   const search=$('friend-query'),selection=search&&document.activeElement===search?[search.selectionStart,search.selectionEnd]:null;
   const shortcut=$('requests-shortcut');
   setRequestCount(shortcut,data);
+  const number=main.querySelector('[data-stat="friends"] b');
+  if(number)number.textContent=directory?data.filter(row=>row.status==='friend').length:directoryError?'—':'…';
   if(shortcut)shortcut.onclick=()=>{
    requestTab=true;render();
    panel.scrollIntoView({block:'start',behavior:reduced()?'instant':'smooth'});
@@ -16254,6 +16581,17 @@ function openLink(){
  else if(location.hash==='#scans'&&me!=='preview')addPage();
  else if(location.hash==='#awards'&&me!=='preview')showAchievements(0);
  else if(location.hash==='#levels')levelGallery(myProgress(),'Достижения',()=>showAchievements(0),2);
+ else if(preview190&&location.hash==='#friend'){
+  profile();
+  const panel=$('friends-area');
+  // The initial directory sync starts immediately after openLink.
+  queueMicrotask(async()=>{
+   await refreshDirectory();
+   if(!panel?.isConnected||directoryError)return;
+   const first=directory?.items.find(person=>person.status==='friend');
+   if(first)friendPage(first.id,0)
+  })
+ }
  else if(location.hash==='#profile')profile();
  else if(location.hash==='#inbox'&&me!=='preview')photoNotices();
  else if(location.hash==='#photos'&&me!=='preview')missingPhotos();
