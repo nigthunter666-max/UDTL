@@ -6915,8 +6915,17 @@ function refreshVisibleData(){
   else refreshProfile141()
  }else if(page<2&&($('tier-board')||main.querySelector('[data-overview]')))refresh21(page)
 }
-const visibleTimer=setInterval(refreshVisibleData,60000);
-lifetime.signal.addEventListener('abort',()=>clearInterval(visibleTimer),{once:true});
+// The feed owns its own refresh while mounted. Profiles keep their slower cadence.
+function pollCatalogue(refresh){
+ return setInterval(()=>{
+  if(!document.hidden&&navigator.onLine!==false)refresh()
+ },15000)
+}
+const catalogueTimer=pollCatalogue(()=>{if(page<2)refreshVisibleData()});
+const profileTimer=setInterval(()=>{if(page===3)refreshVisibleData()},60000);
+lifetime.signal.addEventListener('abort',()=>{
+ clearInterval(catalogueTimer);clearInterval(profileTimer)
+},{once:true});
 const plural=(n,one,few,many)=>n+' '+(n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many);
 const drinks=n=>plural(n,'напиток','напитка','напитков');
 const votes=n=>plural(n,'оценка','оценки','оценок');
@@ -7326,8 +7335,8 @@ function activityPage(){
    request++;loading=false;events=[];rendered='';list.replaceChildren()
   }else load()
  };
- const reconnect=()=>{if(list.querySelector('.feed-error'))load(true)};
- const timer=setInterval(()=>load(),60000);
+ const reconnect=()=>load(true);
+ const timer=pollCatalogue(()=>load());
  window.addEventListener('online',reconnect);
  document.addEventListener('visibilitychange',resume);
  cleanupScreen=()=>{

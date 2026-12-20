@@ -94,6 +94,8 @@ async function owner(browser,bonus){
 }
 async function board(browser){
  const {page:p,tab,errors}=await openPage(browser,402,rows.slice(0,2));
+ await p.clock.install();
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
  await tab(1);await p.click('[data-cat]');
  await p.waitForSelector('#tier-board');
  assert.equal(await p.locator('.tile').count(),2);
@@ -103,8 +105,37 @@ async function board(browser){
  },rows[2]);
  await p.getByText('3 напитка',{exact:true}).first().waitFor();
  assert.equal(await p.locator('.tile').count(),3);
+ // Count the catalogue decisions fetched alongside each snapshot. Leave
+ // one read pending across the next tick to check request coalescing.
+ await p.evaluate(row=>{
+  window.publishRating(row);
+  window.reads=0;
+  window.duplicatesMock=async()=>{
+   if(++window.reads===1)await new Promise(resolve=>window.releaseRead=resolve);
+   return {data:{version:0,links:{}}}
+  };
+  Object.defineProperty(document,'hidden',{configurable:true,value:true})
+ },rows[3]);
+ const tick=()=>p.clock.fastForward(15000);
+ const reads=()=>p.evaluate(()=>window.reads);
+ await tick();assert.equal(await reads(),0);
+ await p.evaluate(()=>{delete document.hidden;Object.defineProperty(navigator,'onLine',{configurable:true,value:false})});
+ await tick();assert.equal(await reads(),0);
+ await p.evaluate(()=>{delete navigator.onLine});
+ await tick();assert.equal(await reads(),1);
+ await tick();assert.equal(await reads(),1);
+ await p.evaluate(()=>window.releaseRead());
+ await p.getByText('4 напитка',{exact:true}).first().waitFor();
+ assert.equal(await p.locator('.tile').count(),4);
+ await tab(0);await p.click('[data-rank-view=friends]');
+ await p.waitForSelector('#feed-refresh:enabled');
+ const before=await reads();
+ await p.evaluate(row=>window.publishRating(row),rows[4]);
+ await tick();
+ await p.locator('.feed-product b').filter({hasText:rows[4].name}).waitFor();
+ assert.equal(await reads(),before+1,'only the feed should poll');
  assert.deepEqual(errors,[]);await p.close();
- console.log('PASS an open tier list refreshes on resume')
+ console.log('PASS resume and 15-second board/feed updates, paused when hidden or offline, no overlapping reads')
 }
 (async()=>{
  const b=process.env.NARROW?await webkit.launch({executablePath:webkit.executablePath()}):await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
