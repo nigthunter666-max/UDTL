@@ -62,7 +62,7 @@ const send=async(body,actor='alice',site=origin)=>{
  const req=new Request('https://mock.test/functions/v1/profile-style',{method:'POST',headers:{origin:site,authorization:'Bearer '+actor,'content-type':'application/json'},body:JSON.stringify(body)});
  const result=await serve(req);return await result.json()
 };
-const style={background:'grove',frame:'amber',title:'none',badges:['compass','cup','chat']};
+const style={background:'level',frame:'level',title:'none',badges:['compass','cup','chat']};
 const save={op:'save',style},read={op:'get'},alice={...read,target:ids.alice};
 assert.deepEqual(await send(read),{style:null});
 assert.equal((await send(save,'missing')).error,'auth');
@@ -90,11 +90,17 @@ assert.deepEqual((await send({op:'save',style:chosen})).style,chosen);
 assert.equal((await send({op:'save',style:{...chosen,pick:{...pick,month:'2000-01'}}})).error,'locked');
 assert.equal((await send({op:'save',style:{...chosen,pick:{...pick,image:'<b>'}}})).error,'invalid');
 entries20.pop();media.clear();
+const reset={frame:'level',background:'level',title:'none',badges:[]};
 const custom={background:'space',frame:'crown',title:'none',badges:[]};
 const ratings=entries20;
 entries20=[];
-assert.deepEqual(await send({op:'save',style:custom}),{style:custom});
-assert.deepEqual(await send(read),{style:custom});
+const key='profiles/'+ids.alice+'.json';
+media.set(key,{...chosen,background:'grove',frame:'amber'});
+assert.deepEqual(await send(read),{style:chosen});
+assert.deepEqual(await send(alice,'bob'),{style:chosen});
+assert.deepEqual(await send({op:'save',style:custom}),{style:reset});
+assert.deepEqual(media.get(key),reset);
+assert.deepEqual(await send(read),{style:reset});
 assert.equal((await send(save)).error,'locked');
 entries20=ratings;
 assert.deepEqual(await send(save),{style});
@@ -105,12 +111,13 @@ accepted=false;assert.equal((await send(alice,'bob')).error,'forbidden');
 links={'Кофе:кофе':{cat:'Чай',name:'Чай'}};
 assert.equal((await send(save)).error,'locked');
 links={};
-const reset={frame:'plain',background:'ocean',title:'none',badges:[]};
 unavailable=true;assert.equal((await send({op:'save',style:reset})).error,'unavailable');
 assert.deepEqual(await send(read),{style});unavailable=false;
 assert.deepEqual(await send({op:'save',style:reset}),{style:reset});
 assert.deepEqual(await send(read),{style:reset});
 legacy=true;
+media.set('private/bob.json',{...special,background:'deep',frame:'mint'});
+assert.deepEqual(await send(read,'bob'),{style:special});
 assert.deepEqual(await send(save,'bob'),{style});
 assert.deepEqual(await send(read,'bob'),{style});
 assert.deepEqual(await send(read,'alice'),{style:null});
@@ -168,7 +175,7 @@ const shelf=()=>send({op:'wardrobe'});
 assert.equal((await send({op:'wardrobe',target:ids.bob})).error,'invalid');
 for(const patch of [{title:'founder'},{frame:'royal'}]){
  assert.equal((await fit(patch,'bob')).error,'locked');
- assert.deepEqual((await fit(patch)).style,{...reset,...patch})
+ assert.deepEqual((await fit(patch)).style,{...reset,title:patch.title||'none'})
 }
 assert.equal((await send({op:'save',style:{...reset,title:'founder'},owner:true,serial:1},'bob')).error,'locked');
 records={weeks:0,photos:9,bestRun:29};

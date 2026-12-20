@@ -1,4 +1,4 @@
-// Private tier-list drafts and previously earned profile frames.
+// Private tier-list drafts and previously earned medals.
 const months=['Полярная звезда','Ледяное сердце','Первая капля','Цветение','Лаймовый сад','Солнечный свет','Манговый закат','Ягодный лёд','Янтарь','Пряный клён','Туман','Северное небо'];
 const hueOf=start=>(190+Number(start.slice(5,7))*37)%360;
 const seasonName=start=>months[Number(start.slice(5,7))-1];
@@ -55,37 +55,18 @@ function poster(theme,heading,sub,rows){
  return c
 }
 
-export function renderFrames(root,data,call,notify){
+export function renderSeasonMedals(root,data){
  const section=document.createElement('section');
  section.className='award-group';
  section.innerHTML='<h2>Памятные медали</h2><div class="surface archive-frames"></div>';
  const list=section.lastElementChild;
  for(const start of data.medals){
   if(!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(start))continue;
-  const button=document.createElement('button');
-  button.dataset.frame=start;
-  button.innerHTML=badge(start).replaceAll('rim160','rim-'+start)+'<span>'+seasonName(start)+' · '+month(start)+'<small></small></span>';
-  list.append(button)
+  const row=document.createElement('div');
+  row.innerHTML=badge(start).replaceAll('rim160','rim-'+start)+'<span>'+seasonName(start)+' · '+month(start)+'</span>';
+  list.append(row)
  }
- function update(){
-  for(const button of list.children){
-   const worn=button.dataset.frame===data.frame;
-   button.setAttribute('aria-pressed',worn);
-   button.querySelector('small').textContent=worn?'Снять рамку':'Надеть рамку'
-  }
- }
- update();root.append(section);
- list.onclick=async event=>{
-  const button=event.target.closest('button');
-  if(!button||list.hasAttribute('aria-busy'))return;
-  list.setAttribute('aria-busy','true');
-  try{
-   const next=await call('wear',{month:button.dataset.frame===data.frame?null:button.dataset.frame});
-   if(!next||next.error||!Object.hasOwn(next,'frame'))throw Error();
-   data.frame=next.frame;update()
-  }catch{if(list.isConnected)notify('Не удалось изменить рамку. Попробуй ещё раз.')}
-  finally{list.removeAttribute('aria-busy')}
- }
+ if(list.childElementCount)root.append(section)
 }
 
 export function mountClub(root,api){

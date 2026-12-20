@@ -53,12 +53,13 @@ async function run(){
   await p.reload();await wait(act('edit:0'));await tap(act('edit:0'));
   assert.equal(await first('#title160').inputValue(),'Пробная подборка');
   await wait('.berry [data-drop="1"] .tile160');
-  await open('awards','[data-frame]');await tap('[data-frame]');
-  await wait('[data-frame][aria-pressed=true]');await tap('#achievements-back');
-  await wait('.account.wear160');await tap('[data-pane=awards]');await tap('.level-link');await wait('[data-frame][aria-pressed=true]');
-  await tap('[data-frame]');await wait('[data-frame][aria-pressed=false]');
+  await open('awards','.archive-frames .coin160');
+  assert.equal(await p.locator('[data-frame],.archive-frames button').count(),0);
+  await tap('#achievements-back');await wait('.account.scene-level .frame-level');
+  assert.equal(await p.locator('.account.wear160').count(),0);
+  await tap('[data-pane=awards]');await tap('.level-link');await wait('.archive-frames .coin160');
   assert.deepEqual(errors,[]);
-  console.log('Private drafts, export and existing profile frames OK at',width)
+  console.log('Private drafts, export and archived commemorative medals OK at',width)
  }finally{await browser?.close();server.close()}
 }
 run().catch(err=>{console.error(err);process.exitCode=1});

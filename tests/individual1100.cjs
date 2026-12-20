@@ -16,7 +16,7 @@ const {createStage}=require('../tools/staging.cjs');
    colorScheme:small?'light':'dark',reducedMotion:small?'reduce':'no-preference'});
   const faults=[];
   const pending=new Set();
-  let offline=false,legacy=false,headers,sequence=0;
+  let offline=false,legacy=false,cacheOnly=false,headers,sequence=0;
   p.on('request',r=>{
    if(r.url().startsWith(host+'/_stage/'))pending.add(r);
    if(r.url()===host+'/_stage/fn'){
@@ -31,11 +31,13 @@ const {createStage}=require('../tools/staging.cjs');
   p.on('pageerror',err=>{faults.push(err.message);console.error('Visit',sequence,p.url(),err.message)});
   // Observe ordinary saves without intercepting and resuming in-flight feed
   // requests during navigation. Only the offline and legacy cases use mocks.
-  await p.route(url=>/^https?:$/.test(url.protocol)&&(url.origin!==host||legacy&&url.pathname==='/_stage/fn'),async route=>{
+  await p.route(url=>/^https?:$/.test(url.protocol)&&(url.origin!==host||(legacy||cacheOnly)&&url.pathname==='/_stage/fn'),async route=>{
    const request=route.request(),url=new URL(request.url());
    if(url.origin!==host){faults.push(url.origin);return route.abort()}
    if(url.pathname==='/_stage/fn'){
     const {name,args}=request.postDataJSON();
+    if(cacheOnly&&name==='profile-style'&&args.op==='get'&&!args.target)
+     return route.fulfill({status:503,json:{error:'unavailable'}})
     if(offline&&name==='profile-style'&&args.op==='wardrobe')
      return route.fulfill({status:503,json:{error:'unavailable'}})
     if(legacy&&name==='profile-style'&&args.op==='get'&&!args.target)
@@ -58,7 +60,7 @@ const {createStage}=require('../tools/staging.cjs');
      if(response)await response.finished()
     }
    }
-   await p.goto(host+'/?demo='+demo+''+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
+   await p.goto(host+'/?demo='+demo+(cacheOnly?'&layout=classic':'')+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
    await p.locator('#launch').waitFor({state:'detached'})
   }
   async function fit(name){
@@ -79,12 +81,11 @@ const {createStage}=require('../tools/staging.cjs');
    assert.equal(state.spin,'none');
    assert.deepEqual(state.motion,small?[]:[['reflection1100',false]])
   }
-  async function tab(id){
-   await click('[data-style-tab='+id+']');await ready('.for-'+id+' .piece1100')
-  }
   async function trial(id,action,check){
    const tile='[data-choice='+id+']';
    await click(tile);await ready('#try1100[open] .sample1100');
+   await ready('#try1100 .sample1100.scene-level .frame-level');
+   assert.equal(await p.getAttribute('#try1100','data-cup-finish'),await p.getAttribute('#style-editor','data-cup-finish'));
    if(check)await check();
    assert(await p.locator('.sample1100 .avatar').evaluate(el=>Math.abs(el.offsetWidth-el.offsetHeight)<=1),id);
    assert.equal(await p.locator('#try1100 [data-wear]').count(),Number(action==='wear'),id);
@@ -114,93 +115,72 @@ const {createStage}=require('../tools/staging.cjs');
   await click('[data-pane=collection]');await ready('#p19-collection');await checkCup('cup-collection');
   await click('[data-pane=overview]');await click('#friends-area [data-friend]');
   await ready('#peer .title-founder');await checkCup('cup-friend');await click('#friends-back');
-  await click('.p19-gear');await click('#settings');await ready('[data-choice=level][aria-pressed=true]');
-  await fit('cup-editor');
-  await p.evaluate(()=>{
-   window.stylesInMotion=new Set();
-   const observer=new MutationObserver(records=>{
-    for(const record of records)for(const n of record.addedNodes){
-     if(n.classList?.contains('flow190'))stylesInMotion.add(n.classList[1])
-    }
-   });
-   observer.observe(document.querySelector('#p19-editor'),{childList:true,subtree:true})
-  });
-  await trial('deep','wear',async()=>{
-   const active=await p.locator('.sample1100').evaluate(el=>{
-    const art=el.querySelector('canvas.flow-material');
-    return art?art.getAnimations()[0].effect.getTiming().duration:0
-   });
-   assert.equal(active,small?0:1680)
-  });await tab('frame');await trial('facets','wear');
-  assert.deepEqual(await p.evaluate(()=>[...stylesInMotion].sort()),small?[]:['flow-material','flow-rim','flow-sky']);
-  await click('[data-choice=level]');await ready('#try1100 .pair-cup input');
-  const moving=await p.locator('.pair-cup input').evaluate(n=>{
-   n.click();n.click();n.click();
-   return !!document.querySelector('.sample1100 .flow-sky')
-  });
-  assert.equal(moving,!small);
-  await ready('.sample1100.scene-level .frame-level');await fit('cup-pair');
-  await click('#try1100 [data-wear]');await ready('[data-choice=level][aria-pressed=true]');
-  await ready('#p19-editor.scene-level .frame-level');
-  assert(await p.isDisabled('#style-save'));
-  await tab('background');await trial('deep','wear');await click('#style-save');
-  await ready('.p19-card.scene-deep .frame-level');
-  await visit('wardrobe',false,'cup');await ready('#p19-editor.scene-deep .frame-level');
-  await trial('level','wear');await click('#style-save');await ready('.p19-card.scene-level .frame-level');
+  async function editor(){
+   await ready('#p19-editor.scene-level .frame-level');
+   await ready('[data-choice=none]');
+   assert.deepEqual(await p.locator('[data-style-tab]').allTextContents(),['Титулы','Награды']);
+   assert.equal(await p.locator('[data-choice=level],[data-choice=space],[data-choice=royal],#style-prism').count(),0);
+   const level=await p.getAttribute('#style-editor','data-cup-finish');
+   assert.ok(level&&level!=='0');
+   assert.ok((await p.innerText('.cup-caption')).includes('Уровень '+level+' ·'));
+   assert.ok(await p.isDisabled('#style-save'))
+  }
+  await click('.p19-gear');await click('#settings');await editor();await fit('cup-editor');
+  await trial('taster','current');
   await visit('friend',true,'cup');await ready('#peer .title-taster');await checkCup('cup-public');
-  await visit();await ready('.p19-card.scene-space .frame-facets');await ready('#friends-area [data-friend]');
-  await fit('identity');
-  assert.equal(await motion('.p19-sky'),!small);
+  const cacheKey='udtl-style-v1:staging-participant';
+  const cached={background:'sunset',frame:'mint',title:'scout',badges:['star','chat','map']};
+  await p.evaluate(([key,style])=>localStorage.setItem(key,JSON.stringify(style)),[cacheKey,cached]);
+  cacheOnly=true;await visit();await ready('.p19-card .title-scout');await checkCup('old-cache');
+  assert.deepEqual(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),cacheKey),{...cached,background:'level',frame:'level'});
+  cacheOnly=false;
+  await visit();await ready('.p19-card .title-taster');await ready('#friends-area [data-friend]');
+  await checkCup('identity');
+  assert.equal(await p.locator('.p19-card [data-pin]').count(),3);
   assert.equal(await motion('.p19-card .look-frame'),!small);
-  await p.locator('.p19-card').dispatchEvent('pointermove',{clientX:40,clientY:75});
-  assert.equal(!!await p.locator('.p19-sky .art1100').evaluate(n=>n.style.transform),!small);
-  await p.locator('.p19-card').dispatchEvent('pointerleave');
-  assert.equal(await p.locator('.p19-sky .art1100').evaluate(n=>n.style.transform),'');
-  await click('#friends-area [data-friend]');await ready('#peer .frame-royal');await ready('#peer .title-founder');
-  await fit('friend');await click('#friends-back');
-  await click('.p19-gear');await click('#settings');await ready('[data-choice=space]');
-  await fit('editor');
+  await click('#friends-area [data-friend]');await ready('#peer .title-founder');
+  await checkCup('friend');await click('#friends-back');
+  await click('.p19-gear');await click('#settings');await editor();await fit('editor');
   assert.equal(await motion('#style-options'),false);
   for(const patch of [{frame:'royal'},{title:'founder'},{background:'marble'}]){
    const style={background:'ocean',frame:'plain',title:'none',badges:[],...patch};
    const reply=await p.request.post(host+'/_stage/fn',{headers,data:{name:'profile-style',args:{op:'save',style,owner:true}}});
    assert.equal((await reply.json()).data.error,'locked')
   }
-  await trial('marble','locked');
-  await trial('ice','locked');
-  await trial('space','current');
-  await trial('deep','wear',async()=>assert.equal(await motion('.sample1100 .art1100'),!small));
-  await tab('frame');await fit('frames');
-  assert.equal(await motion('#style-options'),false);
-  for(const key of ['blaze','arc','chrome','venom','laurel','royal']){
-   await trial(key,'locked',async()=>checkTrim('.sample1100 .look-frame'))
-  }
-  await tab('title');await fit('titles');
+  await trial('taster','current',async()=>checkTrim('.sample1100 .look-frame'));
   await trial('critic','locked',async()=>assert.match(await p.innerText('.goal1100'),/4 из 25/));
   await trial('monster','locked');await trial('founder','locked');
   await trial('scout','wear');await click('#style-save');
-  await ready('.p19-card.scene-deep .title-scout');
-  await visit();await ready('.p19-card.scene-deep .title-scout');await fit('ocean');
-  await visit('friend',true);await ready('#peer .scene-deep .title-scout');
-  await visit('profile',true);await ready('.p19-card.scene-marble .frame-royal');await fit('owner');
-  await visit('wardrobe',true);await ready('[data-choice=neon]');
-  await trial('neon','wear');await tab('frame');await trial('royal','current');
-  await trial('arc','wear');await tab('title');await trial('champion','wear');await click('#style-save');
-  await ready('.p19-card.scene-neon .frame-arc');await ready('.p19-card .title-champion');
-  await visit('friend');await ready('#peer .scene-neon .title-champion');await fit('night');
+  await ready('.p19-card.scene-level .title-scout');
+  await visit();await ready('.p19-card.scene-level .title-scout');await checkCup('scout');
+  await visit('friend',true);await ready('#peer .scene-level .title-scout');await checkCup('public');
+  await visit('profile',true);await ready('.p19-card .title-founder');await checkCup('owner');
+  await visit('wardrobe',true);await editor();await trial('founder','current');
+  await trial('champion','wear');await click('#style-save');
+  await ready('.p19-card.scene-level .frame-level');await ready('.p19-card .title-champion');
+  await visit('friend');await ready('#peer .scene-level .title-champion');await checkCup('night');
+  await visit('profile',true,'medals');await ready('.p19-card .photo-ribbon');
+  assert.equal(await p.locator('.prism-profile,.p19-prismatic').count(),0);
+  await checkCup('photo-award');await click('.photo-ribbon');await ready('#medal-dialog[open] #medal-pin');
+  assert.ok(await p.isHidden('#medal-prism'));
+  await visit('wardrobe',true,'medals');await editor();
   offline=true;legacy=true;await visit('wardrobe');await ready('#style-editor .library-empty button');
   offline=false;await click('#style-editor .library-empty button');
   await ready('#style-message.style-warning');
   await p.fill('#name','ОченьДлинноеИмяБезПробеловДляТеста');
   await p.setInputFiles('#file',path.resolve(__dirname,'../icon-192.png'));
   await ready('#undo-photo:not([hidden])');
-  await trial('deep','wear',async()=>{
+  await trial('legend','locked',async()=>{
    await p.waitForFunction(()=>document.querySelector('.sample1100 img.avatar')?.naturalWidth>0);
    assert.match(await p.innerText('.sample1100 .identity'),/ОченьДлинноеИмя/)
   });
-  assert.equal(await p.isDisabled('#style-save'),true);
-  await tab('title');await trial('none','wear');await ready('#style-save:enabled');
+  // Editing only the name or photo does not resubmit a legacy locked title.
+  await ready('#style-save:enabled');
+  await click('[data-style-tab=badges]');await click('.for-badges [data-choice=star]');
+  assert.ok(await p.isDisabled('#style-save'));
+  await click('[data-style-tab=title]');
+  await trial('none','wear');await ready('#style-save:enabled');
   assert.deepEqual(faults,[]);
-  console.log('PASS individual '+width+' try-on, styling, motion, saves, roles, friend, offline, legacy')
+  console.log('PASS individual '+width+' automatic cup styling, old cache, title try-on, motion, saves, roles, friend, offline, legacy')
  }finally{await browser.close();stage.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

@@ -158,7 +158,7 @@ function encoding(header=''){
 async function createStage(options){
  const catalogue=await require('./staging-catalogue.cjs')(options);
  const play=require('./staging-play.cjs')();
- const {receipts,validStyle,wardrobe,metricsFor,canWear}=await import('../supabase/functions/profile-style/styles.mjs');
+ const {byLevel,receipts,validStyle,wardrobe,metricsFor,canWear}=await import('../supabase/functions/profile-style/styles.mjs');
  const {community}=await import('../supabase/functions/community/community.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
@@ -173,7 +173,10 @@ async function createStage(options){
   return target
  };
  // Immutable snapshot. A partial edit on disk cannot mix two builds.
- const html=stageHTML(read('index.html').toString(),fixture().drawLabel,revision);
+ // The historical comparison is opt-in for test runners, never a public URL flag.
+ const source=read('index.html').toString();
+ const html=stageHTML(options?.legacyProfile?source.replace("const preview190=me!=='preview';",
+  "const preview190=me!=='preview'&&new URLSearchParams(location.search).get('layout')!=='classic';"):source,fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
  for(const [,file] of html.matchAll(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g)){
   assets.set('/'+file,read(file))
@@ -188,7 +191,7 @@ async function createStage(options){
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
  assets.set('/_profile/levels.html',read('tools/profile-levels.html'));
- const art=['pour','deep','space','neon','ice','marble','facets','blaze','chrome','arc','royal','laurel','venom'];
+ const art=['pour'];
  for(let level=1;level<=20;level++)if(level!==10)art.push('cups/'+level);
  for(const name of ['workshop/individual.css','workshop/profile-flow.mjs','workshop/cup-story.mjs',...art.map(name=>'workshop/themes/'+name+'.svg'),
    'workshop/profile-ice.svg','media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
@@ -287,6 +290,7 @@ async function createStage(options){
      const {background,frame,title}=args.style;
      if(!canWear({background,frame,title,badges:[]},item.rows(),{},records,Date.now(),proof))return reject('locked')
     }
+    if(!options?.legacyProfile)args.style=byLevel(args.style)
    }
    if(url==='/_stage/fn'&&name==='profile-style'&&args.op==='collect'){
     const {data:passport}=await play(sandbox,role,'udtl_compass100',{op:'brief'});
@@ -301,6 +305,7 @@ async function createStage(options){
     {data:{serial:null}}:
     url==='/_stage/rpc'&&['udtl_play99','udtl_alerts99','udtl_compass100','udtl_collector110','udtl_medal_dates140','udtl_health141','udtl_club160'].includes(name)?
     await play(sandbox,role,name,args):url==='/_stage/rpc'?await item.client.rpc(name,args):await item.invoke(name,args);
+   if(!options?.legacyProfile&&name==='profile-style'&&reply?.data?.style)reply.data.style=byLevel(reply.data.style);
    end(200,JSON.stringify(reply))
   }catch{end(400,'{"error":"staging_request"}')}
  })

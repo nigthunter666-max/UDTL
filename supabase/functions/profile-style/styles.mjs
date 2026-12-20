@@ -1,3 +1,7 @@
+// Keep reading pre-1.10.2 IDs, but never expose or store a manually chosen pair.
+// The client derives the actual finish from the profile's own progress.
+export const byLevel=style=>({...style,background:'level',frame:'level'});
+
 import {brandNames,collections,complete} from './collections.mjs';
 import {catalogueEntry,catalogueRefs,ref} from '../drink-duplicates/reports.mjs';
 

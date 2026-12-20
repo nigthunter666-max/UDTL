@@ -2,7 +2,7 @@
 // the worker. Search spelling must never define the identity of a rating.
 import {labelInfo} from './labels130.mjs?v=1.3.0';
 import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
-import {series} from '../supabase/functions/profile-style/energy121.mjs?v=1.3.0';
+import {series} from '../supabase/functions/profile-style/energy121.mjs';
 
 // Group only verified packages, never fuzzy matches.
 const packLines=new Map(),brands=[...brandNames],filterBrand=new WeakMap();

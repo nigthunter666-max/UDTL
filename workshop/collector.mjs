@@ -1,6 +1,6 @@
 import {names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 export {brandIndex,brandNames} from '../supabase/functions/profile-style/brands121.mjs';
-import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.3.0';
+import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.10.2';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
 const share='M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2';
@@ -154,37 +154,6 @@ export function createCollector(api){
   }catch{toast('Не удалось сохранить. Повтори попытку.')}
   finally{button.disabled=false}
  }
- function setAura(card,value){
-  if(card?.isConnected)card.dataset.aura110=['ice','sun'].includes(value)?value:''
- }
- async function aura(card,code){
-  try{setAura(card,(code?await rpc('peer',{code}):await sync()).aura)}catch{}
- }
- async function lights(root){
-  try{await sync()}catch{return}
-  if(!root?.isConnected)return;
-  function paint(){
-   const s=status;
-   const options=[['','Без сияния',true],['ice','Северное сияние',s.owned.includes('founder')],['sun','Закат',s.owned.some(m=>m.startsWith('brand:'))]];
-   root.innerHTML='<section class="surface slab100"><h2>Сияние профиля</h2><div class="lights110" data-aura110="'+s.aura+'"><b>'+esc(nick())+'</b><span>Медали · '+s.owned.length+'</span></div>'+
-     options.map(([key,label,allowed])=>'<button data-light110="'+key+'" aria-pressed="'+(s.aura===key)+'" '+(allowed?'':'disabled')+'>'+label+
-      (allowed?(s.aura===key?' ✓':''):' · '+(key==='ice'?'Основатель':'Собери линейку'))+'</button>').join('')+
-     '<small>Сияние дополняет выбранный фон. Его видят и друзья.</small></section>';
-  }
-  paint();
-  root.onclick=async e=>{
-   const b=e.target.closest('[data-light110]');
-   if(!b||b.disabled||root.hasAttribute('aria-busy'))return;
-   root.setAttribute('aria-busy','true');
-   try{
-    await set('aura',b.dataset.light110);
-    if(!root.isConnected)return;
-    paint();confirmPulse();
-    if(api.keyboard())root.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
-   }catch{if(root.isConnected)toast('Не удалось изменить сияние. Попробуй ещё раз.')}
-   finally{root.removeAttribute('aria-busy')}
-  }
- }
  function animate(stage,a,id){
   const level=rarity(id,status);
   if(!stage?.isConnected||!level||level.tier<2||!activeMotion())return;
@@ -303,5 +272,5 @@ export function createCollector(api){
    inspectAward({...prize(group),completed:true},true)
   }catch{/* Retry verification when the catalogue is opened again. */}
  }
- return {groups,lookup,stats,nextTaste,overview,focus,prize,available,favorite,held,sync,lights,aura,decorate,animate,completed,scan,chip}
+ return {groups,lookup,stats,nextTaste,overview,focus,prize,available,favorite,held,sync,decorate,animate,completed,scan,chip}
 }

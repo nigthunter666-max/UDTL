@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
+// Recreate the pre-wardrobe client only in this offline compatibility fixture.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const classic = html.replace("const preview190=me!=='preview';","const preview190=false;");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 const version = html.match(/name="udtl-version" content="([^"]+)"/)[1];
 assert.equal(manifest.start_url, './index.html?v=' + version);
@@ -141,7 +143,7 @@ async function openPage(browser,width,rows) {
     if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return r.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return r.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
-    if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:html,contentType:'text/html'});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/index.html')return r.fulfill({body:url.searchParams.get('layout')==='classic'?classic:html,contentType:'text/html'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/manifest.webmanifest')return r.fulfill({json:manifest});
     if(url.origin==='https://udtl.test'&&['/scanner/v2/reader.mjs','/scanner/browser.mjs','/workshop/customize.mjs','/workshop/medals.js'].includes(url.pathname))
       return r.fulfill({path:path.join(root,url.pathname),contentType:'text/javascript'});

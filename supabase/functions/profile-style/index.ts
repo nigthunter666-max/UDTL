@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {validStyle,canWear,receipts,isExtra,isGame,isFounder,metricsFor,wardrobe} from './styles.mjs';
+import {byLevel,validStyle,canWear,receipts,isExtra,isGame,isFounder,metricsFor,wardrobe} from './styles.mjs';
 
 const origin = 'https://nigthunter666-max.github.io';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -37,7 +37,7 @@ async function read(path:string){
   if(error){if(missing(error))return null;throw error}
   const look=JSON.parse(await data.text());
   if(!validStyle(look))throw Error('style');
-  return look;
+  return byLevel(look);
 }
 async function currentLinks(){
   const decisions=storage.from('udtl-drink-duplicates-v1');
@@ -125,12 +125,13 @@ Deno.serve(async req=>{
         if(!past?.data?.owned||!eligible(past.data.owned))return response(200,{error:'locked'});
       }
     }
+    const style=byLevel(input.style);
     await ensureBucket();
-    const {error}=await objects.upload(path,JSON.stringify(input.style),{
+    const {error}=await objects.upload(path,JSON.stringify(style),{
       contentType:'application/json',cacheControl:'0',upsert:true
     });
     if(error)throw error;
-    return response(200,{style:input.style});
+    return response(200,{style});
   } catch {
     return response(503,{error:'unavailable'});
   }

@@ -4,7 +4,7 @@ const {chromium,webkit}=require('playwright');
 const {createStage}=require('../tools/staging.cjs');
 const {once}=require('node:events');
 (async()=>{
- const small=process.env.NARROW==='1',stage=await createStage();
+ const small=process.env.NARROW==='1',stage=await createStage({legacyProfile:true});
  stage.listen(0,'127.0.0.1');await once(stage,'listening');
  const host='http://127.0.0.1:'+stage.address().port;
  const b=await (small?webkit:chromium).launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});

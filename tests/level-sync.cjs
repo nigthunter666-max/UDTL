@@ -39,6 +39,7 @@ async function peer(browser,modern=false){
  await p.click('[data-friend]');await p.waitForSelector('#peer .mine-row');
  assert.equal(await p.locator('#peer .level-line').count(),0,'no guessed level while waiting');
  assert.equal(await p.locator('#peer [data-mini-level],#peer .cup-badge').count(),0);
+ if(modern)assert.equal(await p.locator('#peer .frame-level,#p19-wall[data-cup-finish]').count(),0);
  await p.waitForFunction(()=>window.releaseLevels!==undefined);
  await p.evaluate(()=>{window.delayLevels=false;window.releaseLevels()});
  await p.waitForSelector('#peer .level-line');
@@ -47,6 +48,8 @@ async function peer(browser,modern=false){
  if(modern){
   assert.equal(await p.textContent('#peer [data-mini-level]'),'Ур. 12');
   assert.equal(await p.getAttribute('#peer .cup-badge','data-inspect'),'12');
+  await p.waitForSelector('#peer .p19-card[data-cup-finish="12"] .frame-level');
+  assert.equal(await p.getAttribute('#p19-wall','data-cup-finish'),'12');
  }
  // The older refresh finishes last. It must not move 12 back to 11.
  await p.evaluate(()=>{
@@ -77,6 +80,7 @@ async function peer(browser,modern=false){
  await p.click('[data-friend]');await p.getByText('Не удалось обновить уровень').waitFor();
  assert.equal(await p.locator('#peer .level-line').count(),0);
  assert.equal(await p.locator('#peer [data-mini-level],#peer .cup-badge').count(),0);
+ if(modern)assert.equal(await p.locator('#peer .frame-level,#p19-wall[data-cup-finish]').count(),0);
  assert(await p.locator('#peer .mine-row').count()>0);
  await p.evaluate(()=>window.offlineLevels=false);
  await p.click('[data-retry-level]');
