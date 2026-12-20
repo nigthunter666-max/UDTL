@@ -4,6 +4,7 @@ import {stripTypeScriptTypes,createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server'};
+const mirrored=[];
 const files=new Map(),storage='udtl-community-v1',photo='bbbbbbbb-1111-2222-3333-aaaaaaaaaaaa';
 let profileReads=0,handler,ready=false,accepted=false,ambiguous=false;
 globalThis.Deno={env:{get:k=>config[k]},serve:callback=>handler=callback};
@@ -53,7 +54,11 @@ globalThis.fetch=async (url,options)=>{
    xpNow:at+1,xpHistory:[],xpBonus:1220,otherGrants:[{at:at-1,points:1220}]
   }}]:[])
  }
- if(path==='/storage/v1/object/list/udtl-drink-duplicates-v1')return reply([]);
+ if(path==='/storage/v1/object/list/udtl-drink-duplicates-v1')return reply([{name:'000000000002.json'}]);
+ if(path.endsWith('/udtl-drink-duplicates-v1/decisions/000000000002.json'))return reply({
+  version:2,links:{'Чай:тест':{cat:'Чай',name:'Улун',private:'excluded'}},owners:{private:'excluded'}
+ });
+ if(path==='/rest/v1/rpc/udtl_catalogue_rules1105'){mirrored.push(await req.json());return reply(null)}
  if(path==='/storage/v1/bucket/'+storage)return ready?reply({public:false}):missing();
  if(path==='/storage/v1/bucket'){const b=await req.json();assert.equal(b.public,false);ready=true;return reply({name:storage})}
  if(path==='/storage/v1/object/list/'+storage){
@@ -98,11 +103,13 @@ assert.equal((await send('profile',{target},'writer')).error,'self');
 assert.equal((await send('profile',{target:'self'})).error,'bad_id');
 assert.equal((await send('profile',{target:'666666666'})).error,'unknown');
 assert.equal(profileReads,0);
+assert.equal(mirrored.length,0);
 assert.deepEqual(await send('profile',{target,actor:'writer',status:'friend',photos:[]}),{
  id:target,name:'Тёзка',status:'outgoing',ticket:'1',photos:[photo],level:12,
  avatar:'v'.repeat(36),style:{title:'taster',badges:['star']}
 });
 assert.equal(profileReads,1);
+assert.deepEqual(mirrored,[{revision:2,links:{'Чай:тест':{cat:'Чай',name:'Улун'}}}]);
 console.log('PASS member access, author before sync, public level only, protected lists and quota');
 assert.equal((await send('register',{id:'999999999',photos:[]},'writer')).ok,true);
 assert.equal((await send('author',{photo})).id,'123456789');
@@ -115,7 +122,7 @@ accepted=true;assert.deepEqual((await send('feed')).friends,[{id:'123456789',nam
 const targets=['123456789','123456789'];
 assert.equal((await send('levels',{targets},'invalid')).error,'auth');
 assert.equal((await send('levels',{targets:['reader']})).error,'invalid');
-assert.deepEqual(await send('levels',{targets,actor:'writer'}),{levels:[{id:'123456789',xp:1290,
+assert.deepEqual(await send('levels',{targets,actor:'writer',links:{},version:99}),{levels:[{id:'123456789',xp:1290,
  promotions:[{at:Date.UTC(2026,11,16,12),image:photo,level:12}]}]});
 accepted=false;assert.deepEqual((await send('feed')).friends,[]);
 assert.deepEqual(await send('levels',{targets}),{levels:[]});
@@ -164,3 +171,5 @@ const other=next.requests.find(x=>x.status==='pending');
 assert.deepEqual((await send('reject',{id:other.id},'mod')).requests,[]);
 assert.equal((await send('mine')).requests.find(x=>x.id===other.id).status,'rejected');
 console.log('PASS duplicate names, private proposals, approvals, rejection and shared categories')
+
+assert.equal(mirrored.length,1);

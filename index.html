@@ -7038,11 +7038,21 @@ function refreshCatalogue(){
  }
  return refreshInFlight
 }
+function progressFocus(){
+ const el=document.activeElement;
+ if(!main.contains(el))return ()=>{};
+ const attr=['data-goal','data-award','data-section','data-replay'].find(key=>el.hasAttribute(key));
+ const selector=el.id?'#'+CSS.escape(el.id):attr?'['+attr+'="'+CSS.escape(el.getAttribute(attr))+'"]':null;
+ return ()=>{if(selector&&!el.isConnected)main.querySelector(selector)?.focus({preventScroll:true})}
+}
+let medalRevision=0;
 async function refreshProfile141(){
- const anchor=$('buildTag'),old=state;
+ const awards=$('award-body'),photos=main.querySelector('.missing-query')&&main.querySelector('.contribution');
+ const anchor=awards||photos||$('buildTag'),old=state,revision=medalRevision;
  const blocked=()=>page!==3||!anchor?.isConnected||$('discussion-back')||document.hidden||slide||busy||
-  $('launch')||shell.querySelector('dialog[open]')||!shell.isConnected||state!==old;
- if(blocked()||Date.now()-profileChecked<20000||navigator.onLine===false)return;
+  $('launch')||shell.querySelector('dialog[open]')||!shell.isConnected||state!==old||revision!==medalRevision||
+  (!photos&&main.querySelector('input:focus,textarea:focus,select:focus,[contenteditable]:focus,details[open]'));
+ if(blocked()||Date.now()-profileChecked<12000||navigator.onLine===false)return;
  profileChecked=Date.now();
  try{
   const [x,links]=await refreshCatalogue();
@@ -7054,9 +7064,13 @@ async function refreshProfile141(){
    if(Number.isSafeInteger(x.xpNow)){state.xpNow=x.xpNow;xpSync=performance.now()}
    return
   }
-  const focus=main.contains(document.activeElement)?document.activeElement.id:null;
-  applySnapshot(readSnapshot(x));profile(main.scrollTop);
-  if(focus)$(focus)?.focus({preventScroll:true});
+  const restore=progressFocus(),top=main.scrollTop;
+  if(!applySnapshot(readSnapshot(x)))return;
+  if(awards)awards.refreshProgress();
+  else if(photos){
+   photos.outerHTML=photoMedals();bindMedals();celebratePhotos()
+  }else profile(top);
+  main.scrollTop=top;restore();
   if(collectorPromise110)collectorPromise110.then(c=>c.sync(true)).catch(()=>{})
  }catch(e){if(!blocked())reportFault141('sync',e)}
 }
@@ -7092,16 +7106,17 @@ function refreshVisibleData(){
   const peer=$('peer');
   if(peer)peer.refreshLevel?.();
   else refreshProfile141()
- }else if(page<2&&($('tier-board')||main.querySelector('[data-overview]')))refresh21(page)
+ }else if(page===2)$('requests')?.refreshPending?.();
+ else if(page<2&&($('tier-board')||main.querySelector('[data-overview]')))refresh21(page)
 }
-// The feed owns its own refresh while mounted. Profiles keep their slower cadence.
+// The feed owns its own refresh while mounted. No extra timers for pending reviews.
 function pollCatalogue(refresh){
  return setInterval(()=>{
   if(!document.hidden&&navigator.onLine!==false)refresh()
  },15000)
 }
-const catalogueTimer=pollCatalogue(()=>{if(page<2)refreshVisibleData()});
-const profileTimer=setInterval(()=>{if(page===3)refreshVisibleData()},60000);
+const catalogueTimer=pollCatalogue(()=>{if(page<3||!$('peer'))refreshVisibleData()});
+const profileTimer=setInterval(()=>{if(page===3&&$('peer'))refreshVisibleData()},60000);
 lifetime.signal.addEventListener('abort',()=>{
  clearInterval(catalogueTimer);clearInterval(profileTimer)
 },{once:true});
@@ -8342,7 +8357,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.5').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.5&build=progress').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9126,7 +9141,7 @@ async function accountProposals(){
  if(receiptKey)try{localStorage.setItem(receiptKey,JSON.stringify(submitted))}catch{}
  if($('my-requests')&&submitted.length)$('my-requests').hidden=false
 }
-async function myRequests(page=0){
+async function myRequests(page=0,loaded=false){
  show(2,back('К сканеру','id="requests-back"')+'<h1>Мои заявки</h1>'+
   '<p class="hint" id="request-sync" role="status">Обновляем заявки…</p>'+
   '<div id="requests" class="proposal-list"></div><div class="line">'+
@@ -9167,10 +9182,28 @@ async function myRequests(page=0){
   })
  }
  try{
-  await accountProposals();
+  if(!loaded)await accountProposals();
   sync.textContent=submitted.length?'Последние 20 заявок аккаунта. Черновики хранятся на этом устройстве.':local.size?'Черновики видны только на этом устройстве.':'Заявок пока нет.'
  }catch{sync.textContent='Не удалось обновить заявки. Проверь связь и нажми «Обновить».'}
  if(!root.isConnected)return;
+ // Poll only mounted pending cards. Keep local drafts and the current page.
+ const signature=()=>JSON.stringify(submitted.slice(page*5,page*5+5).map(code=>remoteProducts.get(proposalCode(code))));
+ const visible=signature();
+ let checking=false;
+ root.refreshPending=async()=>{
+  if(checking||navigator.onLine===false||!root.querySelector('[data-pending]')||
+     proposalJobs.size||root.querySelector('button:disabled'))return;
+  checking=true;
+  try{
+   await accountProposals();
+   if(!root.isConnected||document.hidden||slide||busy||proposalJobs.size||root.querySelector('button:disabled')||
+      shell.querySelector('dialog[open]')||signature()===visible)return;
+   const top=main.scrollTop,restore=progressFocus();
+   await myRequests(page,true);
+   main.scrollTop=top;restore()
+  }catch(e){if(root.isConnected)reportFault141('sync',e)}
+  finally{checking=false}
+ };
  $('requests-next').hidden=submitted.length<=(page+1)*5;
  for(const code of submitted.slice(page*5,page*5+5)){
   if(local.has(proposalCode(code)))continue;
@@ -9191,7 +9224,7 @@ async function myRequests(page=0){
    });
    continue
   }
-  if(remote&&!remote.resolved){title.textContent='На проверке';continue}
+  if(remote&&!remote.resolved){title.textContent='На проверке';title.dataset.pending='';continue}
 
   catalogueAction({op:'status',code}).then(({status,name,cat,review})=>{
    if(!root.isConnected)return;
@@ -9881,6 +9914,7 @@ function displayMedals(account,stats,own){
 }
 function syncMedals(data){
  if(!Number.isSafeInteger(data?.photoCount)||!Number.isSafeInteger(data?.xpBonus))return;
+ medalRevision++;
  for(const key of ['photoCount','photoDates','otherGrants','photoPin','photoPrism','medalXP','xpBonus'])if(Object.hasOwn(data,key))state[key]=data[key];
  if($('own-code'))displayMedals($('own-code').closest('.account'),state,true);
  refreshPrismOption()
@@ -12571,7 +12605,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.10.5'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.10.5&build=progress'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -14755,6 +14789,7 @@ function showAchievements(top,from,history=false){
    '<button class="surface challenge" id="open-challenge"><span>Испытание недели <b>'+(q.count>=q.goal?'✓ ':'')+'+'+pendingXP(p,'challenge')+' XP</b></span>'+
    '<strong>'+q.name+'</strong><span>'+q.detail+' <b>'+Math.min(q.goal,q.count)+'/'+q.goal+'</b></span>'+progressBar(q.count,q.goal)+'</button>':''),1);
  mint(main);
+ $('award-body').refreshProgress=()=>showAchievements(top,from,history);
  if($('special-awards'))extraAwards($('special-awards'));
  if($('award-contribute')){bindMedals();$('award-contribute').onclick=missingPhotos;celebratePhotos()}
  const dates=$('dates140');
@@ -15269,7 +15304,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.5 · Профиль</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.5 · Справедливый прогресс</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){

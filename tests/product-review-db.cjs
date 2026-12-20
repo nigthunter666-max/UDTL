@@ -149,6 +149,7 @@ module.exports=async({db,sql,as,one,service,a,b,c,hub})=>{
  assert.equal(snapshot.photoCount,5);assert.equal(snapshot.xpBonus,325);
  assert.equal(snapshot.photoGrants.reduce((sum,r)=>sum+r.points,0),325);
  await db.exec('reset role');
+ await require('./fair-progress-db.cjs')({db,sql,as,one,service});
  console.log('PASS product photo credit, dated backfill, rejected and failed saves, duplicate photo, retry and role isolation')
  console.log('PASS single moderated save as author, XP, code, notification, rejection, rollback, replay, ownership and conflicts')
 }

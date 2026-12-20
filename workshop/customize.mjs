@@ -164,7 +164,8 @@ export function customize(api,top,from,startTab='background'){
     (selected?'<span class="style-check">'+(tab==='badges'?draft.badges.indexOf(id)+1:outfitCheck)+'</span>':locked?'<span class="style-locked">'+outfitLock+locked+'</span>':'')+'</button>'
   }
   const grade=item=>['Обычный','Редкий','Эпический','Легендарный','Уникальный'][item.rarity];
-  const access=id=>items.title[id]||{earned:true,rarity:0,hint:'Доступно всем'};
+  const access=id=>items.title[id]||(id==='none'?{earned:true,rarity:0,hint:'Доступно всем'}:
+   {earned:false,rarity:0,hint:'Обнови профиль для проверки',current:0,goal:1});
   function titleOption(id,label){
    const item=access(id),selected=id===draft.title,rank=grade(item);
    const mark=selected?outfitCheck:!item.earned?outfitLock:'';

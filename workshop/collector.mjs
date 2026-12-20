@@ -11,7 +11,7 @@ const tierNames=['Обычная','Необычная','Редкая','Эпич�
 export function rarity(id,status){
  if(id==='founder')return {tier:5,name:tierNames[5],label:'Только до выхода 1.0'};
  const total=status?.total,n=status?.counts?.[id]||0;
- if(!total||!n)return null;
+ if(!Number.isSafeInteger(total)||!Number.isSafeInteger(n)||n<1||n>total)return null;
  const pct=100*n/total,tier=pct>=50?0:pct>=20?1:pct>=5?2:pct>=1?3:4;
  const value=pct<.1?'<0,1':(Math.floor(pct*10)/10).toLocaleString('ru');
  return {tier,name:tierNames[tier],label:value+'% · '+n+' из '+total}

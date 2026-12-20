@@ -11,9 +11,10 @@ const {once}=require('node:events');
  let browser;
  try{
   browser=await engine.launch({executablePath:small?engine.executablePath():process.env.CHROMIUM_PATH});
-  const p=await browser.newPage({viewport:small?{width:320,height:605}:{width:393,height:852},
+  const context=await browser.newContext({viewport:small?{width:320,height:605}:{width:393,height:852},
    deviceScaleFactor:small?1:2,isMobile:true,hasTouch:true,locale:'ru-RU',colorScheme:small?'light':'dark',
    reducedMotion:small?'reduce':'no-preference',serviceWorkers:'block'});
+  const p=await context.newPage();
   const calls=[],errors=[];
   p.setDefaultTimeout(12500);
   p.on('pageerror',e=>errors.push(e.message));
@@ -79,6 +80,32 @@ const {once}=require('node:events');
    assert.equal(await p.locator('.contribution .earned').count(),n)
   }
   await checkPhotos('participant',0);
+  // The participant keeps both screens open while a separate role approves.
+  async function watcher(hash){
+   const tab=await p.context().newPage();
+   tab.setDefaultTimeout(9000);
+   tab.on('pageerror',e=>errors.push(e.message));
+   await tab.route(/^https?:/,r=>new URL(r.request().url()).origin===host?r.continue():r.abort());
+   await tab.addInitScript(()=>{
+    const interval=window.setInterval.bind(window);
+    window.polls=[];
+    window.setInterval=(callback,ms,...args)=>ms===15000?window.polls.push(callback):interval(callback,ms,...args)
+   });
+   await tab.goto(host+'/?demo=review&as=participant#'+hash);
+   await tab.locator('#launch').waitFor({state:'detached'});
+   return tab
+  }
+  const watching=await watcher('awards'),pending=await watcher('requests');
+  await pending.waitForSelector('#requests [data-pending]');
+  await watching.waitForSelector('.contribution .medal-info');
+  assert.equal(await watching.textContent('.contribution .medal-info b'),'+0 XP');
+  const tick=async tab=>{
+   await tab.bringToFront();
+   await tab.evaluate(()=>{
+    const now=Date.now();Date.now=()=>now+16000;
+    for(const run of polls){run();run()}
+   })
+  };
   await go('owner','queue/product');
   await p.waitForSelector('.proposal-review');
   assert.equal(await p.textContent('.proposal-review p'),review);
@@ -91,6 +118,18 @@ const {once}=require('node:events');
   await p.locator('.drink-review .primary').evaluate(el=>{el.click();el.form.requestSubmit()});
   await p.getByText('Все заявки рассмотрены.').waitFor();
   assert.equal(calls.filter(r=>r.op==='approve').length,1);
+  await tick(pending);
+  await pending.getByText('Открыть напиток').waitFor();
+  await pending.waitForLoadState('networkidle');
+  await pending.close();
+  await watching.focus('[data-goal="1"]');
+  await tick(watching);
+  await watching.waitForFunction(()=>document.querySelector('.medal-info b')?.textContent==='+75 XP');
+  assert.equal(await watching.locator('.contribution .earned').count(),1);
+  assert.equal(await watching.evaluate(()=>document.activeElement.dataset.goal),'1');
+  await watching.waitForLoadState('networkidle');
+  await watching.close();
+  await p.bringToFront();
   await go('participant','requests');await p.getByText('Открыть напиток').click();
   await p.waitForSelector('.drink-info');
   assert.equal(await p.textContent('h1'),title);

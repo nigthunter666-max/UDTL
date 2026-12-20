@@ -1,3 +1,4 @@
+import '../../../experience.js';
 // Keep reading pre-1.10.2 IDs, but never expose or store a manually chosen pair.
 // The client derives the actual finish from the profile's own progress.
 export const byLevel=style=>({...style,background:'level',frame:'level'});
@@ -116,7 +117,8 @@ export function awardSet(rows,links,records={},proof={},withBrands=true,scores=n
   const r=catalogueEntry(raw);
   if(!r||typeof r.cat!=='string'||typeof r.name!=='string'||!r.name.trim()||
      typeof r.image!=='string'||!r.image.trim()||!/^[SABCDF]$/.test(r.grade))continue;
-  const drink=links[ref(r)]||r,key=ref(drink);
+  const base={cat:r.cat,name:globalThis.udtlXP.packageName(r.name)};
+  const drink=links[ref(r)]||links[ref(base)]||base,key=ref(drink);
   if(catalogue){
    if(!catalogue.has(key))catalogue.set(key,{cat:drink.cat,name:drink.name,ratings:[]});
    if(r.author==='self')catalogue.get(key).ratings.push(r)

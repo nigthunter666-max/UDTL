@@ -61,6 +61,34 @@ const store={
     return true
   }
 };
+// The private ranking query needs the same approved redirects as the profile.
+// Mirror only catalogue labels, never requests, owner information or review data.
+let mirrored=0;
+async function decisions(){
+  const bucket=storage.from('udtl-drink-duplicates-v1');
+  const latest=await bucket.list('decisions',{sortBy:{column:'name',order:'desc'},limit:1});
+  if(latest.error){if(missing(latest.error))return {};throw Error('decisions')}
+  if(!latest.data.length)return {};
+  const name=latest.data[0].name;
+  const file=await bucket.download('decisions/'+name,{},{cache:'no-store'});
+  if(file.error)throw Error('decisions');
+  const {version,links}=JSON.parse(await file.data.text());
+  if(!links||typeof links!=='object'||Array.isArray(links))throw Error('decisions');
+  if(Number.isSafeInteger(version)&&version>mirrored&&name===String(version).padStart(12,'0')+'.json'){
+    const safe=Object.fromEntries(Object.entries(links as Record<string,{cat:string,name:string}>)
+      .map(([k,v])=>[k,{cat:v.cat,name:v.name}]));
+    // An unavailable mirror must never prevent access to a profile.
+    try{
+      const result=await service.rpc('udtl_catalogue_rules1105',{revision:version,links:safe});
+      if(!result.error)mirrored=Math.max(mirrored,version)
+    }catch{/* retry on next read */}
+  }
+  return links;
+}
+// Prime the private cache once on worker start. No external input is used.
+const runtime=(globalThis as typeof globalThis & {EdgeRuntime?:{waitUntil:(job:Promise<unknown>)=>void}}).EdgeRuntime;
+runtime?.waitUntil(decisions().catch(()=>{}));
+
 Deno.serve(async req=>{
   if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -74,17 +102,6 @@ Deno.serve(async req=>{
     const {data,error}=await client.auth.getUser(token);
     if(error||!data.user)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
-    const decisions=async()=>{
-      const bucket=storage.from('udtl-drink-duplicates-v1');
-      const latest=await bucket.list('decisions',{sortBy:{column:'name',order:'desc'},limit:1});
-      if(latest.error){if(missing(latest.error))return {};throw Error('decisions')}
-      if(!latest.data.length)return {};
-      const file=await bucket.download('decisions/'+latest.data[0].name,{},{cache:'no-store'});
-      if(file.error)throw Error('decisions');
-      const links=JSON.parse(await file.data.text())?.links;
-      if(!links)throw Error('decisions');
-      return links;
-    };
     if(input?.op==='levels'){
       const summaries=await levelSummaries(input.targets,async(targets:string[])=>{
         const result=await service.rpc('udtl_level_inputs186',{actor:data.user.id,targets});
