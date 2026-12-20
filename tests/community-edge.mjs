@@ -24,6 +24,17 @@ globalThis.fetch=async (url,options)=>{
   return reply({id:who==='writer'?friend.id:'222222222',items:who==='writer'?[]:[friend]})
  }
  assert.equal(who,'server');
+ if(path==='/rest/v1/rpc/udtl_level_inputs186'){
+  const {actor,targets}=await req.json();
+  assert.equal(actor,'reader');
+  assert.deepEqual(targets,['123456789']);
+  const at=Date.UTC(2026,11,16,12);
+  return reply(accepted?[{id:targets[0],snapshot:{
+   entries20:[{cat:'Энергетики',name:'Test',grade:'A',image:photo,at,body:'Отзыв',xpMeta:{first:at}}],
+   xpNow:at+1,xpHistory:[],xpBonus:1220,otherGrants:[{at:at-1,points:1220}]
+  }}]:[])
+ }
+ if(path==='/storage/v1/object/list/udtl-drink-duplicates-v1')return reply([]);
  if(path==='/storage/v1/bucket/'+storage)return ready?reply({public:false}):missing();
  if(path==='/storage/v1/bucket'){const b=await req.json();assert.equal(b.public,false);ready=true;return reply({name:storage})}
  if(path==='/storage/v1/object/list/'+storage){
@@ -48,6 +59,7 @@ const moduleUrl=new URL('../supabase/functions/community/index.ts',import.meta.u
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
 const source=readFileSync(moduleUrl,'utf8')
  .replace('../_shared/moderation.mjs',new URL('../_shared/moderation.mjs',moduleUrl).href).replace('npm:@supabase/supabase-js@2.120.0',sdk)
+ .replace('./levels.mjs',new URL('./levels.mjs',moduleUrl).href)
  .replace('./community.mjs',new URL('./community.mjs',moduleUrl).href);
 await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const send=async(op,body={},who='reader')=>{
@@ -63,7 +75,13 @@ assert.equal((await send('author',{photo},'hidden')).error,'unknown');
 ambiguous=true;assert.equal((await send('author',{photo})).error,'unknown');ambiguous=false;
 assert.deepEqual((await send('feed')).friends,[]);
 accepted=true;assert.deepEqual((await send('feed')).friends,[{id:'123456789',name:'Тёзка',photos:[photo]}]);
+const targets=['123456789','123456789'];
+assert.equal((await send('levels',{targets},'invalid')).error,'auth');
+assert.equal((await send('levels',{targets:['reader']})).error,'invalid');
+assert.deepEqual(await send('levels',{targets,actor:'writer'}),{levels:[{id:'123456789',xp:1290,
+ promotions:[{at:Date.UTC(2026,11,16,12),image:photo,level:12}]}]});
 accepted=false;assert.deepEqual((await send('feed')).friends,[]);
+assert.deepEqual(await send('levels',{targets}),{levels:[]});
 console.log('PASS auth, contacts, ambiguous/hidden authors and confirmed friends only');
 const item={list:'favorites',id:'Чай:улун',saved:true,rev:0};
 const sync=(changes=[],stage=1)=>send('sync',{account:'reader',changes,views:[{level:3,stage}]});
