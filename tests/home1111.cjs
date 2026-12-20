@@ -34,6 +34,16 @@ async function run(host){
    assert.deepEqual(spill,[]);
    assert.deepEqual(errors,[])
   }
+  async function checkLayout(){
+   const items=()=>p.locator('.sort100 [data-shift="1"]').evaluateAll(list=>list.map(b=>b.dataset.id));
+   await click('#layout100');await ready('[data-do=reset]');
+   const before=await items();
+   await click('.sort100:first-of-type [data-shift="1"]');
+   assert.notDeepEqual(await items(),before);
+   await click('[data-do=reset]');
+   assert.deepEqual(await items(),before);
+   await click('[data-do=save]');await ready('.h11')
+  }
   await visit(1);
   const xp=await p.textContent('.h11-level span:last-child');
   assert.match(xp,/XP/);
@@ -59,8 +69,10 @@ async function run(host){
   await click('[data-scope="0"]');await ready('.h11');
   await click('[data-rank-view=friends]');await ready('#activity');
   await click('[data-rank-view=categories]');await ready('.h11');
+  await checkLayout();
   console.log('PASS',width,'carousel, return, recommendations, activity, personal rating, feed');
   await visit(2);
+  await checkLayout();
   assert.equal(await p.locator('[data-finalist]').count(),3);
   await click('[data-finalist="0"]');await ready('.drink');await click('#to-picks');
   await p.selectOption('#home-group','Вода');
@@ -77,7 +89,7 @@ async function run(host){
   assert.equal(await p.getAttribute('.cup-dialog .cup-art','data-level'),level);
   await click('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});
   await click('[data-route100=passport]');await ready('#book100');await click('#back100');
-  await click('#layout100');await ready('#book100');await click('#back100');
+  await checkLayout();
   for(const n of [1,3,2,1]){
    await p.selectOption('#home-design',String(n));
    await ready('.h11-v'+n);

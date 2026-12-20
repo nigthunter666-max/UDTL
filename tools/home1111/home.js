@@ -3,6 +3,14 @@ function createHome1111(){
  let version=Number(new URLSearchParams(location.search).get('home'));
  let category='Энергетики',slide=0,offset=0;
  const order=()=>version===3?['card','rail','short']:['rail','card','short'];
+ function blocks(){
+  const titles={
+   card:version===3?'Стаканчик и цель дня':'Серия и цель дня',
+   rail:version===2?'Лидеры и подборки':'Подборки',
+   short:'Рейтинг по категориям'
+  };
+  return Object.fromEntries(order().map(id=>[id,titles[id]]))
+ }
  const layoutKey=()=>'udtl-home1111:'+appData.accountId+':'+version;
  // Fronts already packaged with the catalogue. The bounding rectangles
  // belong to these exact photos, never crop a participant's own uploads.
@@ -234,5 +242,5 @@ function createHome1111(){
    glass.onclick=()=>cupPreview(myProgress(),p.level,glass)
   }
  }
- return {render,bind,order,layoutKey}
+ return {render,bind,order,layoutKey,blocks}
 }

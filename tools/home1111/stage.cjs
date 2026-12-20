@@ -19,8 +19,8 @@ module.exports=function homeSnapshot(source,read){
  insert('bindHomePicks(picks.rows);bindOverview100();',
   "if(main.querySelector('.h11'))home1111.bind(picks.rows);else bindHomePicks(picks.rows);bindOverview100();");
  insert("['categories','Категории'],['drinks','Напитки']", "['categories','Главная'],['drinks','Напитки']");
- insert("const block100={card:'Паспорт и цель дня',short:'Рейтинг по категориям',rail:'Подборки'};",
-  "const block100={card:'Серия и цель дня',rail:'Подборки',short:'Рейтинг по категориям'};");
+ // The existing customizer takes its reset order from the label map.
+ insert('layout100,pref100,block100,confirmPulse','layout100,pref100,block100:home1111.blocks(),confirmPulse');
  insert("const pref100=key=>", "const pref100=key=>key==='blocks'?home1111.layoutKey():");
  insert('const order=Object.keys(block100);','const order=home1111.order();');
  insert('function rank(){',js+'\nconst home1111=createHome1111();\nfunction rank(){');
