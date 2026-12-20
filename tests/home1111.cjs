@@ -32,6 +32,13 @@ async function run(host){
    const spill=await p.evaluate(()=>Array.from(document.querySelectorAll('main,.h11,.h11-header,.h11-title,.h11-daily,.h11-level,.h11-ranking,.h11-podium,.h11-glass-info'))
     .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth]));
    assert.deepEqual(spill,[]);
+   // Keep level and XP readable even when the daily fixture crosses 1,000 XP.
+   const singleLine=await p.locator('.h11-level > span:not(.h11-bar)').evaluateAll(labels=>labels.every(label=>{
+    const text=document.createRange();
+    text.selectNodeContents(label);
+    return text.getClientRects().length===1
+   }));
+   assert.ok(singleLine,'Level and XP should each fit on one line');
    assert.deepEqual(errors,[])
   }
   async function checkLayout(){

@@ -26,7 +26,7 @@
 #shell .h11 h1 bdi{display:block;font-size:1.32rem;line-height:1.15;color:var(--ink)}
 #shell .h11 .h11-intro h1{font-size:.875rem;letter-spacing:0;font-weight:600;color:var(--quiet)}
 .h11-level{gap:8px;color:var(--quiet);font-size:.82rem;font-weight:640;margin-top:5px;font-variant-numeric:tabular-nums}
-.h11-bar{border-radius:8px;width:min(17vw,95px);background:var(--line11);height:5px}
+.h11-bar{border-radius:8px;flex:1 1 0;max-width:min(17vw,95px);background:var(--line11);height:5px}
 .h11-bar i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#238af9,#27cac5)}
 .h11-v3 .h11-level span+span::before{content:"·";margin-right:8px}
 .h11-switch,.h11-choose{position:relative;min-height:44px;cursor:pointer;flex:none;border-radius:14px;margin:0;overflow:hidden}
