@@ -42,5 +42,6 @@ module.exports=async({db,sql,as,one})=>{
  await require("./passport-db.cjs")({db,sql,as,one});
  await require("./archive-db.cjs")({db,sql,as,one});
  await require('./simplicity-db.cjs')({db,sql,as,one});
+ await require('./level-sync-db.cjs')({db,sql,as,one});
  console.log('PASS daily, weekly, freeze, tie, real ratings, awards, archives, revoke friendship and no solitary wins')
 }
