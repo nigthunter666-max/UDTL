@@ -38,6 +38,7 @@ async function challenge(browser,width){
  assert.match(prefix,/^По сравнению с «Ассам»/);
  await p.click('#send');assert.equal(await p.evaluate(()=>window.writes),0);
  await p.fill('#body',prefix+'намного более терпкий, с долгой горчинкой.');
+ assert.match(await p.textContent('#rating-preview'),/\+170 XP/);
  await p.click('#send');await p.waitForSelector('#xp-notice.promoted');
  assert.equal(await p.textContent('#xp-notice strong'),'+170 XP');
  assert.equal(await p.textContent('#xp-notice b'),'Новый уровень 4');

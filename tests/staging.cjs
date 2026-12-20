@@ -216,11 +216,10 @@ async function run(){
   await first.click('[data-pane=collection]');await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).click();
   await require('./scan.cjs').edit(first,{tasteRequired:false});
-  const parts=await first.locator('#mood-face image').evaluateAll(nodes=>Promise.all(nodes.map(async node=>{
-   const img=new Image();img.src=node.href.baseVal;await img.decode();return img.src
-  })));
-  assert.equal(new Set(parts).size,6);
-  assert.deepEqual(new Set(parts),art);
+  assert.equal(art.size,0,'The rating glass needs no remote image files');
+  await first.waitForSelector('#mood-face #cup-fill');
+  assert.equal(await first.locator('#mood-face image').count(),0);
+  assert.equal(await first.locator('#mood-face #glass-inside').count(),1);
   await first.waitForFunction(()=>document.querySelector('.product-card img')?.naturalWidth>0);
   if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/edit.png'});
   assert.equal(await first.locator('#tier-reward span,#review-reward:visible').count(),0);

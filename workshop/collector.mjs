@@ -1,6 +1,6 @@
 import {names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 export {brandIndex,brandNames} from '../supabase/functions/profile-style/brands121.mjs';
-import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.10.9';
+import {collections,complete,gradeFor,ownsDrink} from '../supabase/functions/profile-style/collections.mjs?v=1.10.10';
 
 const star='M12 3l2.9 5.9 6.5 1-4.7 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.7-4.6 6.5-1Z';
 const share='M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2';

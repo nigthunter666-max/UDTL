@@ -81,6 +81,16 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       {seq:1,author:'demo-1',nick:'Алиса',body:'А где ты его нашёл?',created:post.at+60000}
     ]})
   }
+  // The rating test enters its third Moscow day. Both reads and the photo
+  // receipt must share the same history. No synthetic XP totals.
+  if(sandbox?.ratingStreak){
+    const today=Math.floor((Date.now()+10800000)/86400000);
+    let days=0;
+    for(const row of state.entries20)if(row.author==='self'){
+      row.at=(today-(++days))*86400000+32400000;
+      row.xpMeta={first:row.at}
+    }
+  }
   if(sandbox?.queues?.activityDemo){
     for(const row of state.entries20)if(row.author==='self')row.at=Date.now()-1000;
     // Retained personal credits span two months without adding fake public reviews.

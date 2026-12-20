@@ -1,16 +1,16 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.9"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.10"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.10.9" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.10.9" as="script">
+<link rel="preload" href="./media.js?v=1.10.10" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.10.10" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.9">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.10">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -4734,7 +4734,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .p19-pass button{gap:8px}
 }
 #shell h1.p19-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-/* 1.10.9 · The grade scale doubles as a filter for written reviews. */
+/* 1.10.10 · The grade scale doubles as a filter for written reviews. */
 #shell .drink-main{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
 #shell .drink-main .cover .big{height:clamp(228px,65vw,360px)}
 #shell .drink-info{gap:5px}
@@ -4811,20 +4811,169 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  #shell .review-filters button[aria-pressed]{padding-inline:9px}
  #shell #review-stream .review.own-review{padding:9px}
 }
+/* One-handed rating. Keep the product and tier track above optional details. */
+#shell main:has(.editor) h1{margin-block:0 10px;font-size:clamp(23px,6.6vw,29px)}
+#shell main:has(.editor)>.draft-tools{margin-block:-8px 4px;min-height:44px}
+#shell .editor{gap:10px}
+#shell .editor .product-card{
+ background:none;border:0;box-shadow:none;padding:0 4px 4px;
+ grid-template-columns:clamp(94px,29vw,140px) minmax(0,1fr);gap:16px
+}
+#shell .editor .product-card .big{height:clamp(126px,38vw,180px);object-fit:contain}
+#shell .editor .product-card .picture{border-radius:18px}
+#shell .editor .product-card .zoom{min-width:44px;min-height:44px}
+#shell .editor .product-card h2{margin:3px 0;font-size:clamp(18px,5vw,23px);line-height:1.2}
+#shell .editor .product-card #rescan{
+ display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0;background:transparent;
+ color:var(--blue);font-size:.875rem;letter-spacing:0;font-weight:600;max-width:100%;width:fit-content
+}
+#shell #rescan svg{width:18px;height:18px;flex:none}
+#shell .product-card button.label120{justify-content:flex-start;background:none;padding:4px 0;width:fit-content}
+.prior-grade{margin-top:7px;color:var(--dim)}
+.prior-grade strong{color:var(--ink);font-variant-numeric:tabular-nums}
+#shell .editor .grade-panel{padding:10px 12px 4px;grid-column:1/-1}
+#shell .editor .grade-panel .line{min-height:112px;gap:12px;margin:0 3px 8px}
+#shell #mood-face{width:36%;max-width:125px;display:block;flex:none;overflow:visible}
+#shell #meaning{min-width:0;overflow-wrap:anywhere;line-height:1.24}
+#shell #meaning b{display:block;font-size:clamp(18px,5vw,22px)}
+#meaning .grade-number{display:block;margin-top:3px;font-size:1rem;font-weight:730}
+#shell #meaning small{margin-top:4px;text-wrap:pretty;font-size:.875rem}
+#shell .editor #scale{height:64px;box-shadow:inset 0 1px 2px var(--edge),0 3px 10px var(--shade)}
+#shell .editor #scale button,#shell #gradeZoom span{font-size:20px;gap:3px}
+#shell .editor #scale button:after,#shell #gradeZoom span:after{font-size:13px;border-radius:1px}
+#shell .rating-xp{margin-top:4px}
+#shell .rating-xp summary{
+ display:flex;justify-content:center;align-items:center;gap:7px;list-style:none;min-height:44px;
+ font-size:.875rem;font-weight:650;font-variant-numeric:tabular-nums;color:var(--blue);cursor:pointer
+}
+#shell .rating-xp summary::-webkit-details-marker{display:none}
+#shell .rating-xp summary svg,#shell #taste100 svg:last-child{width:14px;height:14px;transform:rotate(90deg)}
+#shell .rating-xp[open] svg,#shell #taste100[aria-expanded=true] svg:last-child{transform:rotate(-90deg)}
+#shell #tier-reward{margin:0 4px 9px;color:var(--dim);font-size:.875rem}
+#shell #tier-reward span{background:none;color:var(--ink);padding:2px 3px;font-size:.875rem;animation:none}
+#shell #tier-reward small{display:block;width:100%;text-align:center;line-height:1.35}
+#shell .rating-xp[hidden]+#tier-reward{margin-top:9px}
+#shell .editor :is(button,summary,a):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#shell .editor .note-panel{padding:13px}
+#shell .editor .note-panel textarea{font-size:1rem;resize:vertical;line-height:1.4;padding:10px}
+#shell:not(.typing) .editor .note-panel textarea:placeholder-shown:not(.started){min-height:46px;height:46px}
+#shell:not(.typing) .editor .note-panel textarea:not(.started):placeholder-shown+#remaining{display:none}
+#shell .editor .note-panel textarea::placeholder{color:var(--dim);opacity:1}
+#shell.typing .editor .note-panel textarea:focus{height:min(148px,var(--limit),35vh)}
+#shell .editor .note-panel:focus-within{scroll-margin-block:14px}
+#shell .editor #compare-tools summary{min-height:44px;line-height:1.4}
+#shell #taste100{display:flex;align-items:center;gap:9px;padding:10px 14px;min-height:50px;
+ font-size:.96rem;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);margin:0}
+#shell #taste100 svg{width:20px;height:20px;flex:none;color:var(--blue)}
+#shell #taste100 small{font-size:.81rem;font-weight:540;margin-left:auto}
+#shell .taste-entry,#shell .rating-extra,#shell .note-panel,#shell #taste-extra100{min-width:0;grid-column:1/-1}
+#shell .editor #taste-extra100:not([hidden]){margin-top:8px}
+#shell .editor .taste-choices span{min-height:46px;font-variant-numeric:tabular-nums}
+#shell .editor .taste-choices .filled span{background:var(--ice);color:var(--blue)}
+#shell .editor .taste-choices input:checked+span{background:var(--blue);color:var(--paper)}
+#shell .editor .taste-ends{font-size:.8125rem}
+#shell .editor .taste-fields{gap:18px}
+#shell .editor .taste-panel{order:0}
+#shell .editor .rating-extra>*{margin-block:0 10px}
+#shell .editor .rating-extra>:empty{display:none}
+#shell .editor [hidden]{display:none!important}
+#shell .editor~#send[aria-busy=true]{cursor:progress;opacity:.85}
+@media(min-width:700px){
+ #shell .editor :is(.product-card,.grade-panel){grid-column:auto}
+ #shell .editor .product-card{grid-template-columns:clamp(88px,15vw,120px) minmax(0,1fr);gap:12px}
+ #shell .editor .grade-panel{gap:0}
+}
+@media(max-height:740px),(max-width:360px){
+ #shell .editor{gap:8px}
+ #shell .editor .product-card{grid-template-columns:clamp(82px,26vw,106px) minmax(0,1fr);gap:12px}
+ #shell .editor .product-card .big{height:116px}
+ #shell .editor .product-card h2{font-size:17px}
+ #shell .editor .grade-panel{padding:6px 8px 2px}
+ #shell .editor .grade-panel .line{min-height:98px;margin-bottom:4px;gap:9px}
+ #shell #mood-face{max-width:94px}
+ #shell .editor #scale{height:58px}
+ #shell #meaning small{font-size:.82rem}
+ #shell .editor #taste100{font-size:.9rem;gap:6px;padding-inline:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #shell .editor .taste-choices span{transition:background-color .14s cubic-bezier(.22,.74,.24,1)}
+ #shell .rating-xp summary svg,#shell #taste100 svg:last-child{transition:transform .16s cubic-bezier(.22,.74,.24,1)}
+}
+#xp-notice .rating-progress{display:block;height:5px;border-radius:4px;overflow:hidden;margin-top:8px;background:#a5dcff45}
+#xp-notice .rating-progress i{display:block;height:100%;background:#83ebff;border-radius:inherit;transform-origin:left}
+#shell #toast.rating-saved:not([hidden]){
+ display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;text-align:left;gap:3px 9px;
+ padding:12px 16px;border-radius:19px;background:#123553;color:white;font-size:1rem;font-weight:690;
+ max-width:min(94%,440px);bottom:calc(var(--dock) + var(--bottom) + 10px)
+}
+#shell .rating-saved svg{width:26px;height:26px;color:#7ce6c2;grid-row:1/3}
+#shell .rating-saved small{grid-column:2;color:#deefff;font-size:.86rem;font-weight:500;line-height:1.35}
 </style>
 <template id="design"><div id="app-actions">
 <button type="button" class="ghost" id="update-app" hidden></button>
 <button type="button" id="transfer-status" aria-haspopup="dialog" hidden></button>
 </div><main></main><svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs><filter id="aquaRefraction" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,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" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="waterField"/><feDisplacementMap in="SourceGraphic" in2="waterField" scale=".055" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><nav aria-label="Меню"><i></i><button data-tab="0"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="rating-arc"><polygon class="rating-star star-0" style="--star-delay:0ms" points="6.00,24.60 7.27,27.26 10.18,27.64 8.05,29.67 8.59,32.56 6.00,31.16 3.41,32.56 3.95,29.67 1.82,27.64 4.73,27.26"/><polygon class="rating-star star-1" style="--star-delay:105ms" points="13.80,12.00 15.30,15.14 18.75,15.59 16.22,17.99 16.86,21.41 13.80,19.75 10.74,21.41 11.38,17.99 8.85,15.59 12.30,15.14"/><polygon class="rating-star star-2" style="--star-delay:210ms" points="24.00,4.60 25.79,8.34 29.90,8.88 26.89,11.74 27.64,15.82 24.00,13.84 20.36,15.82 21.11,11.74 18.10,8.88 22.21,8.34"/><polygon class="rating-star star-3" style="--star-delay:315ms" points="34.20,12.00 35.70,15.14 39.15,15.59 36.62,17.99 37.26,21.41 34.20,19.75 31.14,21.41 31.78,17.99 29.25,15.59 32.70,15.14"/><polygon class="rating-star star-4" style="--star-delay:420ms" points="42.00,24.60 43.27,27.26 46.18,27.64 44.05,29.67 44.59,32.56 42.00,31.16 39.41,32.56 39.95,29.67 37.82,27.64 40.73,27.26"/></g></svg><span>Рейтинг</span></button><button data-tab="1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="depth" x="7" y="6" width="34" height="36" rx="9"/><g class="t1"><rect class="detail" x="13" y="12" width="7" height="7" rx="2.5"/><path d="M25 15.5H34"/></g><g class="t2"><rect class="detail" x="13" y="21" width="7" height="7" rx="2.5"/><path d="M25 24.5H31"/></g><rect class="detail" x="13" y="30" width="7" height="7" rx="2.5"/><path d="M25 33.5H34"/></svg><span>Тир-листы</span></button><button data-tab="2"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="tube"><path d="M24 28L28 7Q29 4 33 5L40 7" stroke-width="4"/><path class="shine" d="M24 28L28 7Q29 4 33 5L40 7"/><ellipse cx="40" cy="7" rx="1.7" ry="2" fill="currentColor" stroke="none"/><ellipse cx="40" cy="7" rx=".7" ry="1" class="detail" stroke="none"/></g><path class="depth" d="M10 15H38L34 36Q33 40 29 40H19Q15 40 14 36Z"/><path class="water" d="M14 27Q19 24 24 27T34 27L32 36Q32 38 29 38H19Q16 38 16 36Z"/><circle class="bubble" cx="21" cy="34" r="1.3" fill="currentColor" stroke="none"/><circle class="bubble" cx="29" cy="36" r="1" fill="currentColor" stroke="none"/><path class="shine" d="M15 20L18 33"/><path d="M8 15H40"/></svg><span>Оценить</span></button><button data-tab="3"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="person"><circle class="depth" cx="24" cy="13" r="8"/><path class="depth" d="M9 35Q9 24 24 24T39 35Q39 40 34 40H14Q9 40 9 35Z"/><path class="shine" d="M20 10Q21 8 24 8M14 33Q16 29 21 28"/></g><circle class="orbit" cx="24" cy="24" r="22" stroke-dasharray="30 109"/></svg><span>Профиль</span></button><div id="indicator" aria-hidden="true"><div id="lensOptics"><div id="lensContent"></div></div></div></nav><div hidden id="toast" role="status"></div>
 </template>
-<template id="mascot-template"><svg id="mood-face" viewBox="-127 -146 254 259" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><image id="cup-palm" x="-18.0" y="-18.0" width="36" height="36" xlink:href="./art/ratings/cup-palm.c0fe41985a.png"/><image id="cup-fist" x="-15.0" y="-15.0" width="30" height="30" xlink:href="./art/ratings/cup-fist.fe484002cb.png"/> <radialGradient id="cup-pink" cx=".33" cy=".28" r=".8"><stop stop-color="#ff9cab"/><stop offset=".45" stop-color="#ff366d"/><stop offset=".9" stop-color="#de074e"/><stop offset="1" stop-color="#a50548"/></radialGradient> <radialGradient id="cup-plump" cx=".35" cy=".25" r=".83"><stop stop-color="#e5ff94"/><stop offset=".58" stop-color="#b7e942"/><stop offset="1" stop-color="#7caa22"/></radialGradient> <linearGradient id="cup-gold"><stop stop-color="#dd7610"/><stop offset=".24" stop-color="#ffd640"/><stop offset=".42" stop-color="#fff094"/><stop offset=".64" stop-color="#ffb416"/><stop offset="1" stop-color="#eb6518"/></linearGradient> <radialGradient id="cup-rose"><stop stop-color="#ff7394" stop-opacity=".99"/><stop offset="1" stop-color="#ff8193" stop-opacity="0"/></radialGradient> <linearGradient id="cup-gum" x2="0" y2="1"><stop stop-color="#210d27"/><stop offset="1" stop-color="#781e3d"/></linearGradient> <linearGradient id="cup-red" x2="0" y2="1"><stop stop-color="#d8beff"/><stop offset=".48" stop-color="#b091dc"/><stop offset="1" stop-color="#8663ba"/></linearGradient> <g id="cup-love"><path d="M0 15 C-4 12 -23 0 -16 -12 Q-9 -21 0 -11 Q9 -21 16 -12 C23 0 4 12 0 15" fill="url(#cup-pink)" stroke="#ae164b" stroke-width="1.5"/><path d="M-13 -6 Q-12 -13 -6 -12" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/></g> <path id="cup-glow" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#ffda54" stroke="#fff0b0" stroke-width="1.4"/> <image id="cup-mitt" x="-14.0" y="-14.0" width="28" height="28" xlink:href="./art/ratings/cup-mitt.8d9155df48.png"/><image id="cup-toe" x="-15.0" y="-15.0" width="30" height="30" xlink:href="./art/ratings/cup-toe.1628b5b40e.png"/><image id="cup-bead" x="-11.0" y="-11.0" width="22" height="22" xlink:href="./art/ratings/cup-bead.b006496d5d.png"/><radialGradient id="cup-ill"><stop stop-color="#b9ec49"/><stop offset=".54" stop-color="#a8de36" stop-opacity=".85"/><stop offset="1" stop-color="#acf14a" stop-opacity="0"/></radialGradient><radialGradient id="cup-socket"><stop stop-color="#161430" stop-opacity=".48"/><stop offset="1" stop-color="#17152d" stop-opacity="0"/></radialGradient> <clipPath id="cup-cut0" clipPathUnits="userSpaceOnUse"><path id="cup-mask0" fill="#fff"/></clipPath> <clipPath id="cup-cut1" clipPathUnits="userSpaceOnUse"><path id="cup-mask1" fill="#fff"/></clipPath><clipPath id="cup-inside"><path id="cup-lips" fill="black"/></clipPath></defs><ellipse id="cup-shadow" fill="#071125" cy="0" rx="54" ry="6"/><path id="cup-leg00" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg01" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg02" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-leg03" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><path id="cup-leg10" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg11" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-leg12" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-leg13" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><use id="cup-foot0" xlink:href="#cup-toe"/><use id="cup-foot1" xlink:href="#cup-toe"/><g id="cup-body"> <g stroke-linecap="round" fill="none">  <path id="cup-straw-base" stroke="#8472aa" stroke-width="13"/>  <path id="cup-straw" stroke="#fffaff" stroke-width="12"/>  <path id="cup-stripes" stroke="url(#cup-red)" stroke-width="12" stroke-dasharray="11 11" stroke-linecap="butt"/>  <path id="cup-straw-shine" stroke="#fff" opacity=".66" transform="translate(-1 -2)" stroke-width="2.4"/> </g> <image id="cup-studio" x="-90.0" y="-90.0" width="180" height="180" xlink:href="./art/ratings/cup-studio.4861644e10.png"/><ellipse id="cup-sick" rx="45" ry="29" cy="-6" fill="url(#cup-ill)" fill-opacity=".29"/><g fill="url(#cup-rose)" id="cup-rosy"><ellipse cx="-30" cy="-6" rx="15" ry="10"/><ellipse cx="30" cy="-6" rx="15" ry="10"/></g> <g id="cup-expression">  <g id="cup-eye0"> <g id="cup-white0"> <ellipse rx="17" ry="15" cy="1" fill="url(#cup-socket)" opacity=".19"/> <g clip-path="url(#cup-cut0)">  <use xlink:href="#cup-bead"/><g id="cup-look0"><circle cx="-1.8" cy="-4" r="2" fill="white"/></g></g></g> <path id="cup-lid0" stroke="#27162a" fill="none" stroke-linecap="round"/> </g><g id="cup-eye1"> <g id="cup-white1"> <ellipse rx="17" ry="15" cy="1" fill="url(#cup-socket)" opacity=".19"/> <g clip-path="url(#cup-cut1)">  <use xlink:href="#cup-bead"/><g id="cup-look1"><circle cx="-1.8" cy="-4" r="2" fill="white"/></g></g></g> <path id="cup-lid1" stroke="#27162a" fill="none" stroke-linecap="round"/> </g><g stroke="#26182a" fill="none" stroke-linecap="round" stroke-width="2.8"><path id="cup-brow0"/><path id="cup-brow1"/></g><g id="cup-hearts"><use xlink:href="#cup-love" id="cup-heart0"/><use xlink:href="#cup-love" id="cup-heart1"/></g>  <path id="cup-mouth" fill="url(#cup-gum)" stroke="#341127" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>  <g id="cup-grin" clip-path="url(#cup-inside)"><ellipse cy="12" rx="9" ry="7" fill="url(#cup-pink)"/></g><g id="cup-cheeks" fill="url(#cup-ill)" fill-opacity=".68"><ellipse cx="-27" cy="-4" rx="17" ry="12"/><ellipse cx="27" cy="-4" rx="17" ry="12"/></g> </g> <g transform="translate(-16 55) skewX(-8) scale(.65 .73)" fill="#326b96" opacity=".65" fill-rule="evenodd">  <use xlink:href="#cup-logo" y="1.4" fill="#c6eaff"/><path id="cup-logo" d="M0 0H4V9Q6 13 8 9V0H12V9Q12 15 6 15Q0 15 0 9Z M14 0H20C29 0 29 15 20 15H14ZM18 4V11H20C24 11 24 4 20 4Z M27 0H39V4H35V15H31V4H27Z M41 0H45V11H52V15H41Z"/> </g> <path id="cup-arm00" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm01" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm02" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-arm03" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><path id="cup-arm10" fill="none" stroke="#6885b3" stroke-width="12" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm11" fill="none" stroke="#92b2dc" stroke-width="10" stroke-linecap="round" stroke-opacity="1"/><path id="cup-arm12" fill="none" stroke="#b5cdee" stroke-width="7" stroke-linecap="round" stroke-opacity="0.92"/><path id="cup-arm13" fill="none" stroke="#e4eeff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.52"/><use id="cup-open0" xlink:href="#cup-palm"/><use id="cup-tight0" xlink:href="#cup-fist"/><use id="cup-hand0" xlink:href="#cup-mitt"/><use id="cup-open1" xlink:href="#cup-palm"/><use id="cup-tight1" xlink:href="#cup-fist"/><use id="cup-hand1" xlink:href="#cup-mitt"/><g id="cup-queasy" fill="none" stroke="#c6f977" stroke-width="4" stroke-linecap="round"><path d="M-91 -15Q-85 -19 -81 -13T-71 -11 M-91 -2Q-85 -6 -81 0T-71 2 M-91 11Q-85 7 -81 13T-71 15"/></g> <g id="cup-flush" fill="url(#cup-rose)"><ellipse cx="-29" cy="-8" rx="16" ry="12"/><ellipse cx="29" cy="-8" rx="16" ry="12"/></g><g id="cup-angry" stroke="#ff5651" stroke-linecap="round" fill="none" stroke-width="4.5"><path d="M-78 -70Q-75 -61 -85 -60M-68 -70Q-70 -61 -60 -61M-60 -51Q-70 -52 -69 -42M-85 -50Q-75 -52 -77 -42"/></g> <g id="cup-crown" stroke="#e89317" stroke-linejoin="round" fill="url(#cup-gold)"><path d="M-19 -6L-8 3 0 -11 9 3 19 -6 15 13Q0 9 -15 13Z"/><circle cx="-19" cy="-6" r="3"/><circle cy="-11" r="3"/><circle cx="19" cy="-6" r="3"/><path d="M-14 9 Q0 5 14 9" stroke="#fff08c" stroke-width="2" fill="none"/></g> <g id="cup-lights"><use id="cup-spark0" xlink:href="#cup-glow"/><use id="cup-spark1" xlink:href="#cup-glow"/><use id="cup-spark2" xlink:href="#cup-glow"/></g> <g id="cup-rays" stroke="#ffc941" stroke-linecap="round" stroke-width="4.5"><path d="M-9 3L-15 -4 M0 0L-1 -11 M9 3L15 -5"/></g></g></svg></template>
-<script src="./media.js?v=1.10.9"></script>
-<script src="./experience.js?v=1.10.9"></script>
+<template id="mascot-template">
+<svg id="mood-face" viewBox="0 0 160 166" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="glass-wall" x2="1" y2="0">
+   <stop stop-color="#49b5e5"/><stop offset=".14" stop-color="#c1f5ff"/><stop offset=".35" stop-color="#74d2fc" stop-opacity=".46"/>
+   <stop offset=".73" stop-color="#299ee1" stop-opacity=".45"/><stop offset=".95" stop-color="#68d5ff"/><stop offset="1" stop-color="#2289ce"/>
+  </linearGradient>
+  <linearGradient id="glass-rim" x1="0" x2=".95" y1="0" y2=".2">
+   <stop stop-color="#73ccff"/><stop offset=".18" stop-color="#fff"/><stop offset=".61" stop-color="#d6faff"/><stop offset="1" stop-color="#72d4ff"/>
+  </linearGradient>
+  <linearGradient id="glass-drink" x1="0" x2=".15" y1="0" y2="1">
+   <stop id="cup-fruit" stop-color="#28ebff"/><stop id="cup-syrup" offset=".56" stop-color="#0d96ff"/><stop offset="1" stop-color="#1245b2"/>
+  </linearGradient>
+  <linearGradient id="glass-ice" x1=".2" y1="0" x2=".6" y2="1">
+   <stop stop-color="#fff"/><stop offset=".32" stop-color="#eaffff" stop-opacity=".84"/><stop offset="1" stop-color="#b6f3ff" stop-opacity=".18"/>
+  </linearGradient>
+  <radialGradient id="glass-pool"><stop stop-color="#229bfa" stop-opacity=".56"/><stop offset="1" stop-color="#2874d6" stop-opacity="0"/></radialGradient>
+  <clipPath id="glass-inside"><path d="M25 42Q80 48 135 42L121 137Q120 146 110 147Q80 152 50 147Q40 146 39 137Z"/></clipPath>
+  <g id="glass-cube" stroke="#f4ffff" fill="url(#glass-ice)" stroke-width="1.5">
+   <rect x="-12" y="-12" width="24" height="24" rx="5"/><path d="M-8 3V-5Q-8 -8 -5 -8H4" fill="none" stroke-width="2.7" stroke-linecap="round"/>
+  </g>
+  <g id="glass-eye"><ellipse rx="7.5" ry="10" fill="#072050" stroke="#ffffff80" stroke-width="1.5"/><circle cx="-2" cy="-4" r="3" fill="white"/><circle cx="2.5" cy="4" r="1.6" fill="#97edff"/></g>
+  <path id="glass-glint" d="M0 -12Q1 -1 9 0Q1 1 0 12Q-1 1 -9 0Q-1 -1 0 -12" fill="#fff" stroke="#7eeaff" stroke-width="1"/>
+ </defs>
+ <ellipse cx="80" cy="153" rx="73" ry="12" fill="url(#glass-pool)"/>
+ <g id="cup-body">
+  <path d="M20 42Q78 29 140 42L125 139Q124 149 113 151Q80 157 47 151Q36 149 35 139Z" fill="url(#glass-wall)" stroke="#379cd4" stroke-width="3"/>
+  <ellipse cx="80" cy="42" rx="60" ry="10" fill="#0b70ab" stroke="url(#glass-rim)" stroke-width="4"/>
+  <path d="M80 89L104 20Q105 16 110 15L135 9" fill="none" stroke="#459bda" stroke-width="13" stroke-linecap="round"/>
+  <path d="M80 89L104 20Q105 16 110 15L135 9" fill="none" stroke="url(#glass-rim)" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="136" cy="9" rx="3.3" ry="5" transform="rotate(-16 136 9)" fill="#289bd8" stroke="#d7faff" stroke-width="2"/>
+  <g clip-path="url(#glass-inside)">
+   <g id="cup-fill" transform="translate(0 76)">
+    <path d="M15 0Q46 -9 80 0T145 0V120H15Z" fill="url(#glass-drink)"/>
+    <path d="M15 0Q46 -9 80 0T145 0" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3.2"/>
+    <g id="cup-ice"><use href="#glass-cube" transform="translate(52 2) rotate(-23)"/><use href="#glass-cube" transform="translate(110 2) rotate(23) scale(.8)"/></g>
+   </g>
+   <g fill="#e1ffff" fill-opacity=".67"><circle cx="49" cy="125" r="3"/><circle cx="113" cy="118" r="2.8"/><circle cx="104" cy="137" r="2"/><circle cx="54" cy="135" r="1.8"/></g>
+   <path d="M31 59L39 108M41 117L42 123M128 60L121 102" stroke="#fff" stroke-opacity=".65" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <path d="M20 42C23 56 137 56 140 42L125 139Q124 149 113 151Q80 157 47 151Q36 149 35 139Z" fill="none" stroke="url(#glass-rim)" stroke-width="4"/>
+  <path d="M48 143Q80 150 112 143" stroke="#defbff" stroke-width="2.5" opacity=".8" fill="none" stroke-linecap="round"/>
+  <g id="cup-expression">
+   <g id="cup-cheeks" fill="#ff86a3"><ellipse cx="54" cy="112" rx="7" ry="3.8"/><ellipse cx="106" cy="112" rx="7" ry="3.8"/></g>
+   <g id="cup-eyes"><use href="#glass-eye" x="59"/><use href="#glass-eye" x="101"/></g>
+   <path id="cup-smile" fill="#092554" stroke="#092554" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+   <path id="cup-tongue" stroke="#ff85a1" stroke-width="3.6" stroke-linecap="round" fill="none" d="M75 119Q80 122 85 119"/>
+   <path id="cup-brows" stroke="#0a3365" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+  </g>
+  <use href="#glass-glint" transform="translate(34 47) scale(.82)"/>
+ </g>
+ <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
+</svg></template>
+<script src="./media.js?v=1.10.10"></script>
+<script src="./experience.js?v=1.10.10"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.10.9"></script>
+<script src="./workshop/badges.js?v=1.10.10"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.9"></script>
+<script defer src="./workshop/studio.js?v=1.10.10"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5006,7 +5155,10 @@ async function publishPhoto({image,request,account,...entry}){
  entry.account=owner;entry.request=request||publicationKey();entry.xp=xpAvailable;
  const form=new FormData();
  form.append('entry',JSON.stringify(entry));
- const blob=data=>new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/jpeg'});
+ const blob=data=>{
+  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+  return new Blob([bytes],{type:'image/jpeg'})
+ };
  form.append('photo',blob(image),'drink.jpg');
  const {data,error,response}=await client.functions.invoke('publish-rating',{body:form,timeout:45000});
  if(error||!data){
@@ -5252,7 +5404,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.9')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.10')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -5418,112 +5570,40 @@ function part(id,key,value){
  if(el.getAttribute(key)!==text)el.setAttribute(key,text);
 }
 const fmt=x=>Math.round(x*100)/100;
+// The glass, liquid, face and reflections share one coordinate system.
+// Interpolate from the last drawn pose, including when a swipe reverses.
+const fruitTones=[
+ [[205,166,255],[149,105,234]],[[110,211,255],[52,149,223]],[[92,244,198],[24,178,164]],
+ [[255,226,113],[255,168,40]],[[255,194,96],[255,112,58]],[[255,148,174],[247,52,109]],
+ [[59,236,255],[18,148,255]]
+];
 function drawCup(weights,t,motion=1){
  const [f,d,c,b,a,s,n]=weights;
- const mix=(...values)=>values.reduce((sum,v,i)=>sum+weights[i]*v,0);
- const sin=(rate,delay=0)=>Math.sin(t*rate+delay)*motion;
- const op=(id,v)=>part(id,'opacity',fmt(bound(v,0,1)));
- const path=(id,v)=>part(id,'d',v);
- const move=(id,x,y,angle=0,sx=1,sy=sx)=>part(id,'transform','translate('+fmt(x)+' '+fmt(y)+') rotate('+fmt(angle)+') scale('+fmt(sx)+' '+fmt(sy)+')');
- const pop=v=>bound((v-.52)*2.09,0,1);
- const pulse=(phase,width)=>motion*Math.exp(-Math.pow(phase/width,2));
- const breath=sin(2.6),wiggle=sin(2.25,-.6);
- const phase=t*3.65,joy=.82*a+s;
- const leap=joy*motion*Math.pow(Math.max(0,Math.sin(phase)),1.45);
- const land=joy*motion*Math.pow(Math.max(0,-Math.cos(phase)),10);
- // A quick flurry of alternating punches in the air, then a pause.
- const burst=pulse((t+.4)%2.1-.68,.49);
- const shake=d*burst*Math.sin(25*t);
- const shrug=c*(.55+.45*sin(2.7,.7));
- const tilt=mix(1,-2,3,-6,-4,4,-5)+wiggle*(1.6+f*2)+shake*1.7-3*shrug+leap*3;
- const rad=tilt*Math.PI/180;
- const tx=tilt*.85+3*sin(2.25),ty=1.2*breath+f*3-19*leap+4*land-3*shrug-2*d*burst;
- const tall=1-.009*breath-.012*f+.01*leap-.022*land;
- move('body',tx,ty,tilt,1+.012*land,tall);
- move('shadow',0,104,0,.91-leap*.22,1-leap*.34);op('shadow',.28-leap*.17);
- function limb(name,x,y,cx,cy,endX,endY){
-  for(let j=0;j<4;j++){
-   const k=[0,.2,1,2.1][j];
-   path(name+j,'M'+fmt(x-k)+' '+fmt(y-k)+' Q'+fmt(cx-k)+' '+fmt(cy-k)+' '+fmt(endX-k)+' '+fmt(endY-k));
-  }
+ const mix=(...v)=>fmt(v.reduce((sum,value,i)=>sum+weights[i]*value,0));
+ const wave=Math.sin(2.4*t)*motion,joy=a+s;
+ const tilt=mix(-4,-2,0,2,3,4,0)+wave*.8;
+ const float=fmt((1.1+joy)*wave);
+ part('body','transform','translate(0 '+float+') rotate('+fmt(tilt)+' 80 128)');
+ part('fill','transform','translate(0 '+fmt(mix(106,92,81,73,65,57,79)-wave*1.6)+') rotate('+fmt(-tilt*.8+wave*1.8)+' 80 0)');
+ for(const [j,id] of ['fruit','syrup'].entries()){
+  const rgb=[0,1,2].map(channel=>Math.round(mix(...fruitTones.map(tone=>tone[j][channel]))));
+  part(id,'stop-color','rgb('+rgb.join(',')+')')
  }
- for(let i=0;i<2;i++){
-  const side=i*2-1;
-  const x=side*20,hip=tx+x*Math.cos(rad)-75*Math.sin(rad);
-  const lift=motion*Math.max(0,-side*wiggle-.58)*7*(1-joy);
-  const footX=side*(21+11*leap),footY=95-leap*(19+side*6)-lift;
-  limb('leg'+i,hip,ty+75*tall+x*Math.sin(rad),hip+side*3,footY-8,footX,footY);
-  move('foot'+i,footX,footY,side*(leap*28+lift*3),1,1);
- }
- const lag=sin(2.25,-1.45)*2.1+sin(3.65,-.95)*joy*3+f*4;
- const straw='M1 -74 L8 -98 Q12 '+fmt(-113+lag)+' 27 '+fmt(-107+lag);
- for(const id of ['straw-base','straw','stripes','straw-shine'])path(id,straw);
- op('sick',f);op('rosy',b+a+s+n+.2*c);
- move('expression',sin(1.7)*.8,1.3*f+breath*.45);
- const puff=f*(1+.07*sin(5.5));move('cheeks',0,0,0,Math.max(.01,puff));op('cheeks',f);
- // Each eyelid is the same curve as the upper edge of its iris mask.
- // First close both eyes, then grow the hearts. Never crossfade eye layers.
- const love=bound((s-.55)/.45,0,1);
- const blink=Math.max(pulse((t+1.3)%3.75-2.1,.089),pulse((t+.2)%5.1-3.1,.078));
- const glance=sin(1.55)*1.15+3.3*c*sin(1.4);
- for(let i=0;i<2;i++){
-  const side=i*2-1;
-  const closed=bound((a+(i?b*pulse(t%3.2-1.6,.18):0))*1.12,0,1);
-  const opening=bound(1-1.08*blink,0,1)*(1-closed)*bound(1-s/.55,0,1);
-  const width=fmt(7.4+.2*opening);
-  const arch=closed*6+3*(1-opening);
-  const up=fmt(-arch-opening*mix(12,7,3,13,13,13,13));
-  const down=fmt(-arch+opening*mix(13,13,12,13,13,13,13));
-  const center=fmt(-18+2*c+2*f+closed*2);
-  const top='M-'+width+' 0 C-'+width+' '+up+' '+width+' '+up+' '+width+' 0';
-  const aperture=top+' C'+width+' '+down+' -'+width+' '+down+' -'+width+' 0Z';
-  move('eye'+i,side*18,center,side*(15*f-24*d)*(1-closed));
-  path('mask'+i,aperture);path('lid'+i,top);
-  part('lid'+i,'stroke-width',fmt(3.4-opening*(3.4-2.2*(c+d))));
-  part('white'+i,'visibility',opening>.025?'visible':'hidden');
-  op('eye'+i,s>.55?0:1);
-  move('look'+i,glance*.4,0);
- }
- const outer=mix(-30,-36,-28,-30,-32,-33,-30),inner=mix(-37,-21,-31,-32,-34,-35,-32);
- for(let i=0;i<2;i++){
-  const side=i*2-1;
-  const dy=side*c*(3+2*shrug);
-  part('brow'+i,'stroke-width',fmt(2.8+2*d));
-  path('brow'+i,'M'+(side*27)+' '+fmt(outer+dy)+' Q'+(side*18)+' '+fmt((outer+inner)/2-5+10*f+breath+i*c*5+dy+5*d)+' '+(side*10)+' '+fmt(inner+dy));
-  op('brow'+i,.93-.42*a);
- }
- op('hearts',s>.55?1:0);
- const heartSize=(.04+.64*love)*(1+.046*sin(6.6));
- for(let i=0;i<2;i++)move('heart'+i,(2*i-1)*19,-17,(2*i-1)*11,heartSize);
- const w=mix(10,13,9,10,12,11,10),y=mix(1,6,0,-3,-5,-4,-3),u=mix(1,-12,0,9,0,0,9),l=mix(1,-12,0,9,34,32,9);
- move('mouth',0,0,-10*c);
- const wave=4*f,mid=fmt(.5*(y+u)),ctrl=fmt(.5*(y+u)),bottom=fmt(l+breath*(a+s)*2);
- const mouth='M'+fmt(-w)+' '+fmt(y)+' Q'+fmt(-.5*w)+' '+fmt(ctrl-wave*1.6)+' 0 '+mid+' Q'+fmt(.5*w)+' '+fmt(ctrl+wave*1.6)+' '+fmt(w)+' '+fmt(y)+' Q0 '+bottom+' '+fmt(-w)+' '+fmt(y)+'Z';
- part('mouth','fill-opacity',fmt(a+s));path('mouth',a+s<.01?mouth.split(' Q0 ')[0]:mouth);path('lips',mouth);op('grin',a+s);
- for(let i=0;i<2;i++){
-  const side=i*2-1;
-  const waving=i*(b+n);
-  const reach=sin(5.3,-.55)*waving;
-  const hx=side*(mix(17,63,82,i?74:58,76,75,i?74:58)+reach*5+shrug*6+shake*3);
-  const hy=mix(34,-5,1,i?-22:38,-25,-14,i?-22:38)+sin(2.6,i*.7)*2+reach*3-leap*6-13*shrug+side*(shake*10+c*3)-d*burst*6;
-  const elbowX=side*mix(43,70,65,i?63:56,63,61,i?63:56);
-  const elbowY=mix(34,40,32,i?5:21,-3,1,i?5:21)+sin(2.6,-.6)*2-14*shrug+side*shake*4;
-  limb('arm'+i,side*42,10-8*shrug,elbowX,elbowY,hx-side*6*c,hy+3*c);
-  const angle=side*mix(271,304,97,i?22:187,34,48,i?22:187)+reach*24+wiggle*6;
-  const grip=bound((d-.30)/.4,0,1),palm=bound((c-.30)/.4,0,1);
-  op('hand'+i,1-grip-palm);op('open'+i,palm);op('tight'+i,grip);
-  move('hand'+i,hx,hy,angle,side,1);
-  move('open'+i,hx,hy,side*(3-shrug*10),side*1.08,1.08);
-  move('tight'+i,hx,hy,side*(-12+shake*11),side*1.16,1.16);
- }
- op('flush',d*(.66+.3*burst));
- op('queasy',pop(f));move('queasy',sin(4.5)*3,sin(5)*3);
- op('angry',pop(d));move('angry',sin(11)*1.8,sin(10)*1.5);
- op('crown',pop(s));move('crown',-24,-103+sin(3.3,-1)*3,-9+sin(2.7)*4,.65+.35*s);
- op('lights',pop(s));
- for(let j=0;j<3;j++)move('spark'+j,[-74,66,92][j],[-64,-88,-53][j]+sin(3,j)*4,0,.75+.33*sin(5,j*2.1));
- op('rays',pop(Math.max(a,b)));move('rays',b>a?84:-45,b>a?-52:-92,b>a?21:-15,.82+.12*sin(5));
+ part('ice','opacity',fmt(.14*f+.12*d+.65*c+b+a+s+.82*n));
+ const blink=motion*Math.exp(-Math.pow(((t+.5)%4.4-2.2)/.085,2));
+ part('eyes','transform','translate(0 99) scale(1 '+fmt((1-.22*d-.18*c)*(1-.9*blink))+')');
+ part('cheeks','opacity',fmt(.45+.5*joy+.2*b));
+ part('sparkles','opacity',fmt((s+.4*a)*(.87+wave*.13)));
+ part('sparkles','transform','translate(0 '+fmt(-wave*2)+')');
+ const brow=mix(-5,5,1,0,0,0,0);
+ part('brows','d','M51 '+(85-brow)+'l13 '+brow+'M109 '+(85-brow)+'l-13 '+brow);
+ part('brows','opacity',fmt(f+d+.65*c));
+ const w=mix(9,7,6,9,10,12,7),y=mix(117,115,113,111,110,109,112);
+ const curve=mix(104,109,113,121,118,116,118),bottom=mix(104,109,113,121,132,137,118);
+ part('smile','d','M'+(80-w)+' '+y+'Q80 '+curve+' '+(80+w)+' '+y+'Q80 '+bottom+' '+(80-w)+' '+y+'Z');
+ part('tongue','opacity',fmt(bound((joy-.8)*5,0,1)))
 }
+
 
 const key=x=>x.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gu,'');
 const categoryGroups=[
@@ -6111,6 +6191,7 @@ function loadImages(root=main){
  root.querySelectorAll('img[data-photo]').forEach(x=>{
   if(x.hasAttribute('src'))return;
   const data=readPhoto(x.dataset.photo);
+  if(x.closest('.product-card .cover'))x.fetchPriority='high';
   if(data)displayPhoto(x,data);
   else if(!x.alt&&x.matches('.drink-main .cover img,.product-card .cover img')){
    x.fetchPriority='high';waitingPhotos.add(x)
@@ -7236,7 +7317,7 @@ function show(i,html,nextDepth=0,fromPhoto=false){
 function toast(t,undo=null){
  if(!shell.isConnected)return;
  const note=$('toast');
- clearTimeout(timer);note.textContent=t;note.hidden=false;
+ clearTimeout(timer);note.classList.remove('rating-saved');note.textContent=t;note.hidden=false;
  // A new message may arrive during the previous message's fade out.
  for(const animation of note.getAnimations?.()||[])animation.currentTime=0;
  note.classList.toggle('reversible',!!undo);
@@ -8744,7 +8825,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.9').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.10').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -8875,7 +8956,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.10.9'),
+   import('./workshop/passport.mjs?v=1.10.10'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -9022,13 +9103,16 @@ function discover(backTo,origin){
 let latestScans=readPrivate(':scans').filter(row=>barcodeValue(row?.code)&&categories.includes(row.cat)&&
  typeof row.name==='string'&&key(row.name)&&row.name.length<=220&&Number.isSafeInteger(row.at)&&row.at>0&&row.at<=Date.now()).slice(0,20);
 let lastPulse=-Infinity;
-function confirmPulse(){
- if(reduced()||keyboardAction||document.hidden||performance.now()-lastPulse<300)return;
+function confirmPulse(tier=false){
+ if(reduced()||keyboardAction||document.hidden||performance.now()-lastPulse<(tier?85:300))return;
  lastPulse=performance.now();
  try{
   const web=window.Telegram?.WebApp;
-  if(web?.HapticFeedback&&web.isVersionAtLeast?.('6.1'))web.HapticFeedback.impactOccurred('light');
-  else if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(9)
+  if(web?.HapticFeedback&&web.isVersionAtLeast?.('6.1')){
+   if(tier&&web.HapticFeedback.selectionChanged)web.HapticFeedback.selectionChanged();
+   else web.HapticFeedback.impactOccurred('light')
+  }
+  else if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(tier?6:9)
  }catch{}
 }
 function rememberScan({cat,name},code){
@@ -9374,7 +9458,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.10.9',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.10.10',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -9487,7 +9571,7 @@ function showPackage(shown,rows,scan){
 }
 
 function browseDrinks(initial='',saved=null){
- openPanel(()=>import('./scanner/browser.mjs?v=1.10.9'),({browseDrinks:open})=>open({
+ openPanel(()=>import('./scanner/browser.mjs?v=1.10.10'),({browseDrinks:open})=>open({
   $,xIcon,searchMark,glyph,marks100,categories,approvedNames,esc,flavourGroups,shell,
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
@@ -10413,7 +10497,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.10.9').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.10.10').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -11402,7 +11486,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.10.9').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.10.10').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -12190,7 +12274,6 @@ function detail(cat,id,origin=null,trigger=null){
  const d=drinkById(all,cat,id);
  if(!d){board(cat);toast('Карточка больше недоступна');return}
  const fromPhoto=photoStart140(trigger,d);
- warmMascot();
  const post=d.post?.body?d.post:null;
  const others=[...d.ratings.filter(r=>r.body&&r!==post),...d.earlier.filter(r=>r.body)];
  const reviews=post?[post,...others]:others;
@@ -12963,7 +13046,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.10.9').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.10.10').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -13304,7 +13387,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.10.9'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.10.10'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -15481,7 +15564,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.9');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.10');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -15641,7 +15724,23 @@ function notifyProgress(before,now){
   };
   pulseControl(button);schedule()
  }
- reveal(note,-24,330)
+ const meter=document.createElement('span');
+ meter.className='rating-progress';meter.setAttribute('role','meter');
+ const limit=now.next||now.start;
+ meter.setAttribute('aria-label','Опыт на уровне '+now.level);
+ meter.setAttribute('aria-valuemin',now.next?now.start:0);meter.setAttribute('aria-valuemax',limit);
+ meter.setAttribute('aria-valuenow',Math.min(now.xp,limit));
+ meter.setAttribute('aria-valuetext',now.next?now.xp+' из '+limit+' XP':'Максимальный уровень');
+ const fill=document.createElement('i');meter.append(fill);
+ note.querySelector('.grow').append(meter);
+ const fraction=value=>now.next?bound((value-now.start)/(now.next-now.start),0,1):1;
+ fill.style.transform='scaleX('+fraction(now.xp)+')';
+ if(!keyboardAction){
+  tween(fill,[{transform:'scaleX('+fraction(before.xp)+')'},{transform:fill.style.transform}],285,easeOut);
+  const number=note.querySelector('strong');
+  tween(number,[{transform:'translateY(4px)',opacity:.45},{transform:'none',opacity:1}],220,easeOut);
+  reveal(note,-12,225)
+ }
 }
 
 const themeNames={system:'Как на устройстве',light:'Светлая',dark:'Тёмная'};
@@ -15848,7 +15947,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.10.9').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.10.10').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -15859,7 +15958,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.10.9';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.10.10';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -16033,7 +16132,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.9 · Живые отзывы</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.10 · Идеальная оценка</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -16518,7 +16617,7 @@ function bindFile(initial,original,send=$('send'),onReady=null){
 async function copyCatalogPhoto(sources){
  for(const source of new Set(sources)){
   try{
-   const raw=source.length===36?(photos.get(source)||await photo(source)):source;
+   const raw=source.length===36?(readPhoto(source)||await photo(source)):source;
    const data=typeof raw==='string'?raw.replace(/\s/g,''):'';
    if(data.startsWith('/9j/')&&data.length<=690000)return data;
   }catch{/* Try another existing photo. Never invent a photo. */}
@@ -16815,6 +16914,8 @@ async function commit(change,done){
  appData.media?.pause(true);
  const entry=change.entry;
  const op=entry?'save':change.hide?'hide':'profile';
+ const submit=entry&&$('send'),submitLabel=submit?.textContent;
+ if(submit){submit.setAttribute('aria-busy','true');submit.textContent='Сохраняем…'}
  // Editing must target the author's stored spelling, even if a different
  // spelling is currently displayed at the top of the shared card.
  const args=entry?{name:change.expected?.name||entry.name,cat:change.expected?.cat||entry.cat,grade:entry.grade,body:entry.body,image:!entry.image||entry.image.length===36?null:entry.image}:change.hide?{id:change.hide}:{name:change.identity.nick,image:change.avatar||null};$('error').textContent='Сохраняем…';
@@ -16828,19 +16929,25 @@ async function commit(change,done){
  let stage='READ';
 
  try{
-  let catalogSources,catalogue;
+  let catalogSources,catalogue,scannedSnapshot;
   if(change.code){
    $('error').textContent='Проверяем штрихкод…';
-   existingLink=await barcodeRequest(change.code);
+   // Both preflight reads must succeed before the single write.
+   // Preserve the barcode error when a disconnected client fails both.
+   const [link,snapshot]=await Promise.allSettled([barcodeRequest(change.code),beforeRating()]);
+   if(link.status==='rejected')throw link.reason;
+   existingLink=link.value;
    if(!shell.isConnected)return;
    if(!existingLink||cat!==existingLink.cat||id!==existingLink.id)throw Error('linked_elsewhere');
+   if(snapshot.status==='rejected')throw snapshot.reason;
+   scannedSnapshot=snapshot.value;
    $('error').textContent='Сохраняем…'
   }
   if(entry){
    // The save RPC replaces an entire rating. One fresh read also catches
    // drinks added while the user was filling out the new-drink form.
    $('error').textContent='Проверяем каталог…';
-   const before=change.expected,fresh=await beforeRating();
+   const before=change.expected,fresh=scannedSnapshot||await beforeRating();
    if(change.removeText&&supportsDeletion(fresh.data))throw Error('removal_changed');
    checkTasteVersion(fresh.data,args.taste);
    // The scan is mandatory on first rating, including a reused catalogue cover.
@@ -16955,6 +17062,7 @@ async function commit(change,done){
   error.scrollIntoView({block:'nearest'});return
  }
  finally{
+  if(submit){submit.textContent=submitLabel;submit.removeAttribute('aria-busy')}
   busy=false;nav.inert=main.inert=false;appData.media?.pause(!!retrying);
   if(queued){sendingDraft='';refreshTransfers()}
  }
@@ -17046,23 +17154,10 @@ function addMarkup(){
   '<div>'+glyph('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7 0h3m4-7h.01')+
    '<p><strong>QR и Data Matrix</strong>Открылся сайт? Используй штрихкод с цифрами.</p></div></section>'
 }
-// The mascot only appears in the rating editor. Warm it on the routes leading there.
-let mascotWarmed=false;
-function warmMascot(){
- if(mascotWarmed||navigator.connection?.saveData)return;
- mascotWarmed=true;
- for(const part of $('mascot-template').content.querySelectorAll('image')){
-  const src=part.href.baseVal;
-  if(src.startsWith('./art/ratings/')){
-   const img=new Image();img.fetchPriority='low';img.src=src
-  }
- }
-}
 let scanPaused=false;
 function addPage(){
  show(2,addMarkup());
  bindScans();
- warmMascot();
  main.querySelector('.scan-start .scan-button').onclick=()=>openScanner();
  const toggle=main.querySelector('.scan-toggle');
  function setMotion(){
@@ -17146,8 +17241,8 @@ function similarDrinks(groups,cat,name){
 }
 function gradeMeaning(g){
  const v=scale.find(x=>x[0]===g);
- return v?'<b>'+v[1]+' <span class="grade-number">'+g+' · '+gradePoints(g)+'/100</span></b><br><small>'+v[2]+'</small>':
-  '<b>Как тебе напиток?</b><br><small>Выбери оценку от F (0) до S (100)</small>';
+ return v?'<b>'+v[1]+'</b><span class="grade-number">'+g+' · '+gradePoints(g)+'/100</span><small>'+v[2]+'</small>':
+  '<b>Как тебе напиток?</b><small>Нажми на букву или проведи по шкале.</small>';
 }
 // A category belongs to the whole card. Only the server-confirmed creator
 // can redirect it. Keep the original rating keys, photo IDs and discussions.
@@ -17239,30 +17334,33 @@ function editorMarkup(product,id){
   isIllustration(image)?'<small class="catalog-credit">Иллюстрация UDTL</small>':code&&!off?'<small class="catalog-credit">Каталог UDTL</small>':
   '<a '+(off?'href="https://world.openfoodfacts.org/product/'+off+'"':'class="catalog-credit" hidden')+' target="_blank" rel="noopener noreferrer">Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a>';
  const html=(d?back('К напитку','id="to-drink"'):'')+'<h1>'+heading+'</h1>'+
-  '<div class="draft-tools"><small id="draft-status"></small><details><summary>Действия '+chevron+'</summary><button class="quiet-action" id="clear-form">'+
+  '<div class="draft-tools"><small id="draft-status" role="status"></small><details><summary>Действия '+chevron+'</summary><button class="quiet-action" id="clear-form">'+
    glyph('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')+'Очистить анкету</button></details></div>'+
   (changedElsewhere?'<p class="hint">После создания черновика оценка изменилась. Проверь данные перед сохранением.</p>':'')+
   '<div class="editor"><section class="surface product-card">'+picture(image,'Увеличить фото напитка',true)+
    '<div><small class="product-cat">'+esc(cat)+'</small><h2>'+esc(name)+'</h2>'+
    (flavour&&!key(name).includes(key(flavour))?'<small>'+esc(flavour)+'</small>':'')+
-   (code?'<small class="product-code">'+barsIcon+esc(code)+'</small>':'')+credit+
-   (code?'<button class="quiet-action" id="rescan" aria-label="Сканировать другой код">'+barsIcon+'Другой код</button>':'')+
+   (code?'<button type="button" class="quiet-action product-code" id="rescan" aria-label="Сканировать другой код. Текущий код '+esc(code)+'">'+barsIcon+esc(code)+
+    glyph('M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 15 3M19 16a8 8 0 0 1-15-3')+'</button>':'')+credit+
+   (own?'<small class="prior-grade">Твоя оценка <strong>'+own.grade+' · '+gradePoints(own.grade)+'/100</strong></small>':'')+
    (own&&d.editable?'<button class="quiet-action" id="change-category" aria-haspopup="dialog">'+
     glyph('M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z')+'Изменить категорию</button>':
     own?'<small class="category-owner">Категорию меняет автор карточки</small>':'')+'</div></section>'+
-   (code?forecast(d||{name,cat}):'')+
    '<section class="grade-panel surface"><div class="line"><div id="mascot"></div><div class="grow" id="meaning" aria-live="polite"></div></div>'+
     '<div id="scale" role="group" aria-label="Твоя оценка" aria-describedby="tier-reward grade-error"><i></i>'+
     [...letters].map((x,i)=>'<button style="--tone:'+tones[i]+'" data-grade="'+x+'" data-points="'+gradePoints(x)+'" aria-label="'+x+', '+gradePoints(x)+' из 100">'+x+'</button>').join('')+
     '<div id="gradeGlass" aria-hidden="true"><div id="gradeOptics"><div id="gradeZoom">'+
     [...letters].map((x,i)=>'<span data-points="'+gradePoints(x)+'" style="--tone:'+tones[i]+'">'+x+'</span>').join('')+'</div></div></div></div>'+
-    '<div id="grade-error" role="alert"></div><div id="tier-reward"></div></section>'+
-   (state.tasteOptional===true?'<button type="button" class="ghost" id="taste100" aria-expanded="false" aria-controls="taste-extra100">Вкус напитка · по желанию</button><div id="taste-extra100" hidden></div>':
+    '<div id="grade-error" role="alert"></div><details class="rating-xp"><summary><span id="rating-preview"></span>'+chevron+'</summary>'+
+    '<div id="tier-reward"></div></details></section>'+
+   (state.tasteOptional===true?'<div class="taste-entry"><button type="button" class="ghost" id="taste100" aria-expanded="false" aria-controls="taste-extra100">'+
+    glyph('M4 8h4m4 0h8M4 16h8m4 0h4M10 5v6M14 13v6')+'<span>Вкус напитка</span><small>По желанию</small>'+chevron+'</button><div id="taste-extra100" hidden></div></div>':
     (state.tasteVersion===1||draft?.taste||own?.taste)?tasteFields(draft?.taste??own?.taste):'')+
    '<div class="note-panel surface"><label for="body">Отзыв <b id="review-reward">+'+xpRates.reviews+' XP</b><small>необязательно</small></label>'+
-   '<textarea id="body" maxlength="1200" aria-describedby="remaining" placeholder="Что понравилось или запомнилось?">'+esc(own?.body)+'</textarea>'+
+   '<textarea id="body" rows="2" name="review" maxlength="1200" aria-describedby="remaining" placeholder="Что запомнилось во вкусе?">'+esc(own?.body)+'</textarea>'+
    '<small id="remaining"></small><details id="compare-tools" hidden><summary>Сравнить напитки · +60 XP</summary>'+
-   '<select aria-label="С чем сравнить" id="compare-with"></select><small id="compare-hint" aria-live="polite"></small></details></div></div>'+
+   '<select aria-label="С чем сравнить" id="compare-with"></select><small id="compare-hint" aria-live="polite"></small></details></div>'+
+   (code?'<div class="rating-extra"><div id="rating-series"></div>'+forecast(d||{name,cat})+'</div>':'')+'</div>'+
   '<button id="send" class="primary">'+(own?'Сохранить изменения':'Сохранить оценку')+'</button>'+
   editorRemoval(own)+'<div id="error" role="alert"></div>';
  return {html,draft,own,original,changedElsewhere}
@@ -17274,9 +17372,9 @@ function form(product,draftId,origin=null){
  const image=d?undefined:product.image;
  show(2,html);
  main.querySelector('.editor').dataset.draft=id;
- if(code)scanInsight110(main.querySelector('.product-card'),product);
+ if(code)useClub110(c=>{if($('rating-series')?.closest('.editor')?.dataset.draft===id)c.scan($('rating-series'),product)});
  if(code&&!d){
-  main.querySelector('.product-card').insertAdjacentHTML('beforeend','<button type="button" class="label120" data-action120="nutrition" aria-haspopup="dialog">Пищевая ценность</button>');
+  $('rescan').parentElement.insertAdjacentHTML('beforeend','<button type="button" class="label120" data-action120="nutrition" aria-haspopup="dialog">Пищевая ценность</button>');
   bindDrink120(null,code);
  }
  queueNote(id);
@@ -17302,57 +17400,109 @@ function form(product,draftId,origin=null){
    removalButton.hidden=removing
   }
  };
+ // Once expanded, retain the review height on blur. A touch on the
+ // remove/compare control must not move its target before pointerup.
+ $('body').onfocus=()=>$('body').classList.add('started');
  $('body').oninput=countText;countText();
  let fields=main.querySelector('.taste-fields');
  // Preserve complete historical answers, never invent values for an unfinished draft.
- const savedTaste=[draft?.taste,own?.taste].find(tasteComplete);
+ let savedTaste=[draft?.taste,own?.taste].find(tasteComplete);
+ let answers=draft?.taste??own?.taste;
+ const tasteButton=$('taste100');
+ function updateTasteButton(){
+  if(!tasteButton)return;
+  const count=tasteAxes.filter(([key])=>tasteValue(answers?.[key])).length;
+  tasteButton.querySelector('span').textContent=fields?(count===tasteAxes.length?'Свернуть':'Отменить ввод'):'Вкус напитка';
+  tasteButton.querySelector('small').textContent=fields?'':count===tasteAxes.length?'Заполнено':count?count+' из '+tasteAxes.length:'По желанию'
+ }
  const readTaste=()=>fields?Object.fromEntries([...fields.querySelectorAll('input:checked')].map(input=>[input.name,Number(input.value)])):savedTaste;
  function bindFields(){
-  const progress=()=>$('taste-count').textContent=Object.keys(readTaste()).length+' из '+tasteAxes.length;
+  const progress=()=>{
+   const taste=readTaste();
+   $('taste-count').textContent=Object.keys(taste).length+' из '+tasteAxes.length;
+   for(const set of fields.querySelectorAll('fieldset')){
+    const selected=taste[set.querySelector('input').name];
+    for(const input of set.querySelectorAll('input'))input.parentElement.classList.toggle('filled',Number(input.value)<selected)
+   }
+  };
   progress();
   fields.onchange=e=>{
-   clearInvalid(e.target.closest('fieldset'));progress();captureDraft()
+   clearInvalid(e.target.closest('fieldset'));progress();
+   answers=readTaste();updateTasteButton();captureDraft()
   }
  }
  if(fields)bindFields();
- if($('taste100'))$('taste100').onclick=()=>{
+ updateTasteButton();
+ if(tasteButton)tasteButton.onclick=()=>{
   const area=$('taste-extra100'),open=area.hidden;
-  area.hidden=!open;$('taste100').setAttribute('aria-expanded',open);
-  $('taste100').textContent=open?'Отменить ввод характеристик':'Вкус напитка · по желанию';
-  area.innerHTML=open?tasteFields(draft?.taste??own?.taste):'';
+  if(!open){
+   if(tasteComplete(answers))savedTaste=answers;
+   else answers=savedTaste
+  }
+  area.hidden=!open;tasteButton.setAttribute('aria-expanded',open);
+  area.innerHTML=open?tasteFields(answers):'';
   fields=area.querySelector('.taste-fields');
-  if(fields){bindFields();area.scrollIntoView({block:'nearest'})}
+  updateTasteButton();
+  if(fields){
+   bindFields();
+   if(!keyboardAction)reveal(area,5,170);
+   $('taste100').scrollIntoView({block:'start'})
+  }
   else captureDraft()
  };
  // Keep the comparison in the published text so it also survives drafts,
  // edits on an older client and reloads on a different device.
  const compare=$('compare-with'),tools=$('compare-tools'),bodyInput=$('body');
- // Only hint at rewards for the rating and text here. The server confirms
- // social and calendar bonuses when the rating is saved.
+ // Use the profile ledger for a preview. Recompute only when a reward
+ // condition changes, never per letter or per pointer move. No predicted
+ // amount or inferred photo credit leaves the editor.
  const tierReward=$('tier-reward'),reviewReward=$('review-reward');
- let oldRating=false,earningFactor=1;
+ const xpBox=tierReward.parentElement,preview=$('rating-preview');
+ let oldRating=false,earningFactor=1,previewKey='';
  function rewardHints(){
   const target=d||canonical(cat,name),prior=myRating(all,target.cat,target.id);
   const credits=retainedXP(),repeat=prior?.xpMeta?.repeat||credits.has(drinkKey(target.cat,target.id));
   oldRating=repeat||!!prior&&!countsForXP(prior);
   const progress=myProgress();
-  earningFactor=prior?progress.dayFactors.get(udtlXP.day(prior.xpMeta?.first))||1:progress.tasks.nextFactor;
+  earningFactor=prior?progress.dayFactors.get(udtlXP.day(xpRatingTime(prior)))||1:progress.tasks.nextFactor;
   const amount=key=>udtlXP.reward(key,earningFactor);
   reviewReward.textContent='+'+amount('reviews')+' XP';
   reviewReward.hidden=oldRating||!!prior?.body?.trim();
   tools.querySelector('summary').textContent=oldRating?'Сравнить напитки':'Сравнить напитки · +'+amount('comparisons')+' XP';
-  const group=all.find(c=>c.name===target.cat);
-  const first=target.cat&&![...credits.values()].some(e=>e.cat===target.cat&&countsForXP(e.r))&&
-   !group?.items.some(item=>item.ratings.some(r=>r.author===me&&countsForXP(r)));
-  const double=xpReady()&&!prior&&target.cat===udtlXP.lucky(udtlXP.day(xpClock()));
-  const markup=repeat?'<small>Повторная публикация · 0 XP</small>':oldRating?'<small>Правки этой оценки не дают XP</small>':prior?'':'<span>'+(double?'Оценка ×2':'За оценку')+' +'+(double?2:1)*amount('drinks')+' XP</span>'+
-   (earningFactor>1?'<span>Серия '+factorLabel(earningFactor)+' учтена</span>':'')+
-   (first?'<span>Новая категория +'+amount('categories')+' XP</span>':'');
-  if(tierReward.innerHTML!==markup)tierReward.innerHTML=markup
+  if(oldRating){
+   xpBox.hidden=true;xpBox.after(tierReward);
+   tierReward.innerHTML=repeat?'<small>Повторная публикация · 0 XP</small>':'<small>Правки этой оценки не дают XP</small>'
+  }
  }
+ function updateReward(ref){
+  if(oldRating)return;
+  const body=bodyInput.value.trim(),now=Math.floor(xpClock());
+  const token=JSON.stringify([udtlXP.day(now),!!body,ref?.length>=20?ref.name:'']);
+  if(token===previewKey)return;
+  previewKey=token;
+  const rows=catalogueRatings(r=>r.author===me);
+  const target=d||canonical(cat,name);
+  const current=rows.find(row=>row.cat===cat&&row.d.id===target.id);
+  const before=playerProgress(rows,true);
+  const friends=d&&activityCache?.until>Date.now()?directory?.items.filter(person=>person.status==='friend')
+   .map(person=>({id:person.id,photos:activityCache.photos.get(person.id)})):[];
+  const shared=!!friends?.length&&friendGrades(friends)(d).length>0;
+  const next=current?{...current.r,body}:{name,cat,body,author:me,at:now,xpMeta:{first:now,added:!d,own:false,shared}};
+  const after=playerProgress(rows.filter(row=>row!==current).concat({cat,d:target,r:next}),true);
+  const gain=after.xp-before.xp;
+  xpBox.hidden=gain<=0;
+  if(gain<=0){tierReward.textContent='';return}
+  const labels={...xpLabels,drinks:'Оценка',categories:'Новая категория',reviews:'Отзыв',added:'Новый напиток',comparisons:'Сравнение'};
+  const changes=Object.keys(xpRates).filter(k=>after.xpTotals[k]>before.xpTotals[k]);
+  preview.textContent='При сохранении +'+gain+' XP'+(earningFactor>1?' · Серия '+factorLabel(earningFactor):'');
+  tierReward.innerHTML=changes.map(k=>'<span>'+labels[k]+' +'+after.lastReward[k]+' XP</span>').join('')+
+   '<small>Расчёт по текущим данным. Итог после сохранения.</small>'
+ }
+
  function compareHint(){
   reviewReward.classList.toggle('ready',!!bodyInput.value.trim());
   const ref=udtlXP.comparison(bodyInput.value.trimStart());
+  updateReward(ref);
   const target=ref&&canonical(cat,ref.name);
   compare.value=target?.id||'';
   const other=target&&myRating(all,target.cat,target.id);
@@ -17399,24 +17549,31 @@ function form(product,draftId,origin=null){
   captureScreen=null;saveDrinkDraft(id,null);addPage();toast('Черновик удалён')
  };
  draftPanel(false,null,Array.from(drafts).filter(([k])=>k!==id));
- let grade,weights=[0,0,0,0,0,0,1],last=0,cupVisible=false;
+ let grade,meaningMotion,weights=[0,0,0,0,0,0,1],last=0,cupVisible=false;
  const bar=$('scale'),base=bar.firstChild,orb=$('gradeGlass'),zoom=$('gradeZoom');
  const face=$('mood-face');
  function updateCup(){
   cancelAnimationFrame(frame);
   if(!cupVisible||document.hidden||!face.isConnected)return;
   const goal=grade?letters.indexOf(grade):6;
-  last=performance.now();
+  const started=performance.now();
+  last=started;
   function tick(t){
    if(!cupVisible||document.hidden||!face.isConnected)return;
-   const calm=reduced(),a=calm?1:1-Math.exp(-clamp(t-last,0,50)*.016);
+   const calm=reduced()||keyboardAction||t-started>4300;
+   if(!calm&&t-started>280&&t-last<30){frame=requestAnimationFrame(tick);return}
+   const a=calm?1:1-Math.exp(-clamp(t-last,0,80)*.022);
    last=t;
-   weights=weights.map((w,i)=>w+(Number(i===goal)-w)*a);
-   drawCup(weights,t/1000,calm?0:1);
+   weights=weights.map((w,i)=>{
+    const target=Number(i===goal);
+    return Math.abs(w-target)<.001?target:w+(target-w)*a
+   });
+   drawCup(weights,t/1000,calm?0:bound((4300-(t-started))/240,0,1));
    if(!calm)frame=requestAnimationFrame(tick)
   }
   frame=requestAnimationFrame(tick)
  }
+ drawCup(weights,0,0);
  const cupObserver=new IntersectionObserver(entries=>{
   if(!face.isConnected)return;
   cupVisible=entries.at(-1).isIntersecting;updateCup()
@@ -17433,7 +17590,12 @@ function form(product,draftId,origin=null){
   base.hidden=!v;
   $('meaning').innerHTML=gradeMeaning(g);
   if(!own)$('send').textContent='Сохранить оценку'+(g?' · '+g:'');
-  if(was!==g&&!drag)reveal($('meaning'),4,145);
+  if(own&&g){
+   const current=main.querySelector('.prior-grade strong');
+   current.textContent=own.grade+(g===own.grade?' · '+gradePoints(g)+'/100':' → '+g)
+  }
+  meaningMotion?.cancel();
+  if(was!==g&&!drag&&!keyboardAction&&g)meaningMotion=tween($('meaning'),[{opacity:.64},{opacity:1}],125,easeOut);
   for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.grade===g));
   updateCup()
  }
@@ -17452,12 +17614,12 @@ function form(product,draftId,origin=null){
   const dest=letters.indexOf(grade),position=springAxis(at??dest),lift=springAxis(level),t0=performance.now();
   // A fast tap may end before the first frame. Lift from the current
   // magnification instead of snapping straight to the fully opened lens.
-  const peak=tapped?72:0;
+  const peak=tapped?60:0;
   let stamp=t0;
   if(reduced()||keyboardAction){renderGrade(dest,0);return}
   function settle(t){
    if(!bar.isConnected)return;
-   const f=bound((t-t0)/265,0,1);
+   const f=bound((t-t0)/245,0,1);
    if(f===1){renderGrade(dest,0);return}
    const dt=clamp(t-stamp,1,48);stamp=t;
    const value=advanceSpring(position,dest,dt,35);
@@ -17494,14 +17656,14 @@ function form(product,draftId,origin=null){
   drag.moved=true;
   const p=ordinal(x),speed=Math.min(1,Math.abs(p-drag.p)*2);drag.p=p;
   const g=letters[Math.round(p)];
-  if(grade!==g)choose(g);
+  if(grade!==g){confirmPulse(true);choose(g)}
   renderGrade(p,Math.max(level,.85),speed);return true
  }
  function cancelGrade(){if(!drag)return;const old=drag.old;drag=null;choose(old);settleGrade()}
  function upGrade(x){
   if(!drag)return false;
   const p=ordinal(x),g=letters[Math.round(p)];
-  if(drag.old!==g)confirmPulse();
+  if(grade!==g)confirmPulse(true);
   drag=null;
   if(grade!==g)choose(g);
   if(at===null)renderGrade(p,0);
@@ -17509,7 +17671,7 @@ function form(product,draftId,origin=null){
  }
  captureScreen=()=>{
   const body=$('body').value,selected=drag?drag.old:grade;
-  const taste=readTaste();
+  const taste=fields?readTaste():answers;
   const changed=body!==(own?.body||'')||selected!==own?.grade||!sameTaste(taste,own?.taste);
   const previous=drafts.get(id);
   const same=previous&&previous.cat===cat&&previous.name===name&&previous.grade===selected&&
@@ -17540,9 +17702,22 @@ function form(product,draftId,origin=null){
   motion.removeEventListener('change',updateCup)
  };
  if(draft)main.scrollTop=draft.top;
+ bar.onkeydown=e=>{
+  if(busy||drag||e.altKey||e.ctrlKey||e.metaKey)return;
+  const i=letters.indexOf(e.target.dataset.grade);
+  if(i<0)return;
+  const to=({ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:letters.length-1})[e.key];
+  if(!Number.isInteger(to))return;
+  e.preventDefault();keyboardAction=true;shell.classList.add('key-input');
+  const g=letters[bound(to,0,letters.length-1)];
+  bar.querySelector('[data-grade="'+g+'"]').focus({preventScroll:true});
+  if(grade!==g){choose(g);settleGrade();captureDraft()}
+ };
  bar.onclick=e=>{
+  if(busy)return;
   const g=e.target.dataset.grade;if(!g||e.detail>0&&Date.now()-released<380)return;
-  if(grade!==g)confirmPulse();
+  if(grade===g)return;
+  confirmPulse(true);
   choose(g);if(at===null)renderGrade(letters.indexOf(g),0);settleGrade(true);captureDraft()
  };
  let released=0;
@@ -17600,19 +17775,29 @@ function form(product,draftId,origin=null){
   const group=all.find(g=>g.name===cat);
   return group&&placedDrinks(group).find(r=>r.drink.id===(d?.id||drinkId(cat,name)))
  };
- const oldRank=d&&rankPosition();
+ const oldRank=rankPosition();
  commit({draftId:id,entry:{name,cat,body,image,grade,taste},expected:own,code,catalogPhoto:!!d&&!own},()=>{
   captureScreen=null;saveDrinkDraft(id,null);
   if(d&&origin&&origin.type!=='board')detail(cat,d.id,origin);
   else board(cat,origin?.rankTop,origin?.top);
   const ref=d&&drinkKey(cat,d.id);
   if(!previous&&ref&&library.wishlist.includes(ref))offerTried(ref);
-  const next=oldRank&&rankPosition();
-  const movement=next&&oldRank.place-next.place;
-  const tierChange=next&&letters.indexOf(oldRank.drink.tier)-letters.indexOf(next.drink.tier);
+  const next=rankPosition();
+  const movement=oldRank&&next?oldRank.place-next.place:0;
+  const tierChange=oldRank&&next?letters.indexOf(oldRank.drink.tier)-letters.indexOf(next.drink.tier):0;
   const position=movement?' · Место в категории '+oldRank.place+' → '+next.place:
    tierChange?' · Общий тир '+oldRank.drink.tier+' → '+next.drink.tier:'';
-  toast((body?'Отзыв сохранён':'Оценка сохранена')+' · '+grade+position);
+  const score=next&&num(next.drink.points),priorScore=oldRank&&num(oldRank.drink.points);
+  const impact=!next?'':!oldRank?'Первая оценка · '+score+'/100':
+   'Средний балл '+(score!==priorScore?priorScore+' → ':'')+score+position;
+  toast((body?'Отзыв сохранён':'Оценка сохранена')+' · '+grade);
+  const receipt=$('toast');
+  receipt.classList.add('rating-saved');
+  receipt.insertAdjacentHTML('afterbegin',glyph('M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9M8 12l3 3 5-6'));
+  if(impact){
+   const line=document.createElement('small');line.textContent=' '+impact;receipt.append(line)
+  }
+  if(!keyboardAction)tween(receipt.firstElementChild,[{opacity:.3,transform:'scale(.9)'},{opacity:1,transform:'none'}],210,easeOut);
   const target=main.querySelector('.personal-result')||[...main.querySelectorAll('.tile')].find(row=>row.dataset.item===(d?.id||drinkId(cat,name)));
   if(target){
    target.classList.add('just-rated');
@@ -17730,7 +17915,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.9 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.10 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

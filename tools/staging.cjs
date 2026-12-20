@@ -174,7 +174,7 @@ async function createStage(options){
  const almost=options?.finishSeries?(await import('../supabase/functions/profile-style/energy121.mjs')).series[3]
   .map(([name])=>name).filter(name=>!['Adrenaline Rush','Adrenaline Rush Zero Sugar'].includes(name)):[];
  const fixture=(queues,role)=>{
-  const target={queues,role,almost,publicProfile,cardPhoto:code=>{
+  const target={queues,role,almost,publicProfile,ratingStreak:options?.ratingStreak,cardPhoto:code=>{
    const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':OFF:'+code);
    return Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,read('art/catalogue/'+code+'.jpg').subarray(2)]).toString('base64')
   }};installDemo(reports,false,false,community,target);

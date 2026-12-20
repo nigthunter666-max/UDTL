@@ -1,4 +1,4 @@
-import {beginStory,storyTime} from './cup-story.mjs?v=1.10.9';
+import {beginStory,storyTime} from './cup-story.mjs?v=1.10.10';
 // Apply the new selection synchronously. The artwork can keep moving after a tap.
 // No screen captures, cloned controls, IDs or interaction delays.
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
