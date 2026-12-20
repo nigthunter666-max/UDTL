@@ -33,7 +33,7 @@ select jsonb_build_object(
       then 'По сравнению с «'||substring(r->>'body' from '^По сравнению с «([^»]{1,100})»')||'» '||repeat('x',20)
       else 'ok' end) order by n)
      from jsonb_array_elements(snap->'entries20') with ordinality as x(r,n)),'[]')),
- 'stored',owned,'board',board,'records',jsonb_build_object('bestRun',board->'run','weeks',weeks,'months',months,'photos',photos,'won',won),
+ 'stored',owned,'board',board,'records',jsonb_build_object('bestRun',udtl_xp.best_run1105(who,(board->>'run')::int),'weeks',weeks,'months',months,'photos',photos,'won',won),
  'proof',jsonb_build_object('owner',owner,'receipts',owned,'serial',case when founder then 1 end,
    'earned',quiz,'league',jsonb_build_object('awards',jsonb_build_array(jsonb_build_object('wins',wins)))),
  'hasLinks',exists(select from storage.objects where bucket_id='udtl-drink-duplicates-v1' and name like 'decisions/%'),

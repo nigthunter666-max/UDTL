@@ -64,5 +64,26 @@ module.exports=async({db,sql,as,one,service})=>{
  await db.exec(migration);
  assert.deepEqual(await total(),[305,3,3]);
  assert.equal(await photos(),1);
+ // Preserve sub-millisecond historical timestamps, never round into a new day.
+ const ticks=sql('20261220163000_udtl_legacy_ticks');
+ await db.exec(ticks);await db.exec(ticks);
+ for(const raw of [String(at)+'.998',String(at/1000)+'.000123',new Date(at).toISOString()])
+  assert.equal(Number(await one('select udtl_xp.origin1105($1) x',[raw])),at);
+ for(const raw of ['12.34.5','2026-02-31T12:00Z','1e20','--'])
+  assert.equal(await one('select udtl_xp.origin1105($1) x',[raw]),null);
+ await add('Дробное время',null,String(at-86400000)+'.125');
+ await insert('insert into udtl_xp.receipts(account,category,drink,credit) values($1,$2,$3,$4)',
+  other,cat,'дробныйархив',{name:'Дробный архив',cat,reviewed:true,at:at-86400000+.625});
+ assert.deepEqual(await total(),[365,3,3]);
+ await insert("insert into udtl_xp.collectors110(account) values ($1) on conflict do nothing",other);
+ await insert("insert into udtl_xp.medals110(account,medal) values ($1,'fire7')",other);
+ assert.equal(await one('select udtl_xp.best_run1105($1,3) x',[other]),7);
+ assert.equal(await one('select udtl_xp.best_run1105($1,8) x',[other]),8);
+ assert.equal(await one('select udtl_xp.best_run1105($1,1) x',[owner]),1);
+ assert.deepEqual(await total(),[365,3,3]);
+ await as(other);
+ assert.equal((await one('select public.udtl_records98() x')).bestRun,7);
+ await assert.rejects(db.exec('select udtl_xp.best_run1105(null,7)'),/permission denied/);
+ await db.exec('reset role');
  console.log('PASS fair progress, verified legacy photos, duplicate packages, ranking, protected redirects and founder receipts')
 }
