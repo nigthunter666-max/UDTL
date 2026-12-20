@@ -173,8 +173,10 @@ async function createStage(options){
  // Only the final-scan test starts one verified flavour short of a full line.
  const almost=options?.finishSeries?(await import('../supabase/functions/profile-style/energy121.mjs')).series[3]
   .map(([name])=>name).filter(name=>!['Adrenaline Rush','Adrenaline Rush Zero Sugar'].includes(name)):[];
+ const samples=new Map(['soda','juice','water','coffee','milk','smoothie'].map(key=>
+  [key,read('tools/home1111/samples/'+key+'.webp').toString('base64')]));
  const fixture=(queues,role)=>{
-  const target={queues,role,almost,publicProfile,ratingStreak:options?.ratingStreak,cardPhoto:code=>{
+  const target={queues,role,almost,publicProfile,samples,ratingStreak:options?.ratingStreak,cardPhoto:code=>{
    const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':OFF:'+code);
    return Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,read('art/catalogue/'+code+'.jpg').subarray(2)]).toString('base64')
   }};installDemo(reports,false,false,community,target);
@@ -189,7 +191,11 @@ async function createStage(options){
  // Only the three explicitly selected designs use the new home. Keep the
  // default and other test scenarios on the current release.
  const homeSource=require('./home1111/stage.cjs')(source,read);
- const homeHTML=stageHTML(homeSource,fixture().drawLabel,revision,true);
+ // These six transparent illustrations are WebP. The normal sandbox and
+ // production continue to accept only the standard JPEG photo transport.
+ const homeHTML=stageHTML(homeSource,fixture().drawLabel,revision,true)
+  .replace("!data.startsWith('/9j/')||data.length>1000000",
+   "(!data.startsWith('/9j/')&&!data.startsWith('UklGR'))||data.length>1000000");
  for(const [,file] of html.matchAll(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g)){
   assets.set('/'+file,read(file))
  }

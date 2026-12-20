@@ -1,7 +1,7 @@
 function createHome1111(){
  const labels=['Витрина','Лидеры','Стаканчик'];
  let version=Number(new URLSearchParams(location.search).get('home'));
- let category='Энергетики',slide=0,offset=0;
+ let category='Энергетики',offset=0;
  const order=()=>version===3?['card','rail','short']:['rail','card','short'];
  function blocks(){
   const titles={
@@ -72,26 +72,14 @@ function createHome1111(){
  function bubbles(){
   return '<span class="h11-fizz" aria-hidden="true">'+[[6,26,6],[9,72,9],[18,82,5],[21,9,10],[30,92,4],[33,43,6],[44,6,4],[50,89,13],[60,16,5],[72,70,6],[83,15,12],[88,90,7],[64,37,8]].map(([y,x,n])=>`<i style="top:${y}%;left:${x}%;width:${n}px"></i>`).join('')+'</span>'
  }
- function showcase(picks){
-  if(!picks.length)return '';
-  const count=picks.length;
-  const tap=glyph('M5 12h14m-6-6 6 6-6 6');
-  return `<div class="h11-showcase"><div class="choice-rail h11-scenes" aria-label="Рекомендации" role="group">
-   ${picks.map(({d,reason},i)=>{
-    const f=front(d);
-    return `<button class="h11-slide" data-product="${i}" style="${colour(d)}">
-      <span class="h11-pack">${bubbles()}${pack(d)}</span>
-      <span class="h11-text"><strong>${esc(f?f[1]:d.name)}</strong>${f?.[2]?`<b>${esc(f[2])}</b>`:''}
-      <small>${esc(reason)}</small><span class="h11-link">О напитке ${tap}</span></span></button>`
-   }).join('')}</div>${count>1?`<div class="h11-pages"><div aria-hidden="true">${picks.map((_,i)=>`<i class="${i===slide?'current':''}"></i>`).join('')}</div><button id="home-next" aria-label="Следующий напиток">${chevron}</button></div>`:''}</div>`
- }
+ const shelf=createShelf1111({front,pack,bubbles,colour});
  function picksSection(rows){
   const title='Для тебя';
   const link=`<button id="open-picks"><b>${title}</b><span>Все подборки ${chevron}</span></button>`;
-  const cards=rows.slice(0,8).map(({d,reason},i)=>`<button data-product="${i}" class="h11-mini" style="${colour(d)}">
+  const cards=version===1?'':rows.slice(0,8).map(({d,reason},i)=>`<button data-product="${i}" class="h11-mini" style="${colour(d)}">
     <span class="h11-photo">${pack(d)}</span><span><b>${esc(d.name)}</b><small>${esc(reason)}</small></span></button>`).join('');
   return `<section id="home-picks">${link}${!rows.length?'<p class="hint">Пока нет новых рекомендаций. Можно изменить любимые вкусы в подборках.</p>':
-   version===1?showcase(rows.slice(0,5)):`<div class="choice-rail h11-more">${cards}</div>`}</section>`
+   version===1?shelf.markup(rows):`<div class="choice-rail h11-more">${cards}</div>`}</section>`
  }
  function podium(){
   const group=all.find(g=>g.name===category)||all[0];
@@ -111,8 +99,8 @@ function createHome1111(){
     <button id="home-top">Весь рейтинг ${chevron}</button></section>`
  }
  function recommendations(rows){
-  // The hero needs a catalogue photo. Preserve the order of the app's
-  // predictions among eligible drinks. Full results remain in «Все подборки».
+  // Photo quality or packaging never affects the showcase order.
+  if(version===1)return rows;
   const covered=rows.filter(({d})=>front(d));
   if(version===2){
    const featured=(all.find(g=>g.name===category)||all[0])?.items.slice(0,3)||[];
@@ -198,18 +186,8 @@ function createHome1111(){
   const rail=root.querySelector('.choice-rail');
   const picks=recommendations(rows);
   if(rail){
-   if(version===1){
-    const pages=root.querySelectorAll('.h11-pages i');
-    const sync=()=>{
-     slide=Math.max(0,Math.min(rail.children.length-1,Math.round(rail.scrollLeft/(rail.clientWidth||1))));
-     pages.forEach((dot,i)=>dot.classList.toggle('current',i===slide))
-    };
-    slide=Math.min(slide,rail.children.length-1);
-    rail.scrollLeft=rail.clientWidth*slide;
-    sync();rail.onscroll=sync;
-    const next=$('home-next');
-    if(next)next.onclick=()=>rail.scrollTo({left:rail.clientWidth*((slide+1)%picks.slice(0,5).length),behavior:activeMotion()?'smooth':'instant'})
-   }else{
+   if(version===1)shelf.bind(rail);
+   else{
     rail.scrollLeft=offset;
     rail.onscroll=()=>{offset=rail.scrollLeft}
    }

@@ -29,6 +29,8 @@ async function run(host){
    assert.equal(await p.inputValue('#home-design'),String(n));
    assert.equal(await p.locator('#home-glass').count(),n===3?1:0);
    assert.equal(await p.locator('nav>button').count(),4);
+   assert.equal(await p.locator('nav [data-tab="0"] .h11-house .h11-drop').count(),1);
+   assert.equal(await p.locator('nav [data-tab="0"] span').textContent(),'Главная');
    const spill=await p.evaluate(()=>Array.from(document.querySelectorAll('main,.h11,.h11-header,.h11-title,.h11-daily,.h11-level,.h11-ranking,.h11-podium,.h11-glass-info'))
     .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth]));
    assert.deepEqual(spill,[]);
@@ -55,6 +57,29 @@ async function run(host){
   const xp=await p.textContent('.h11-level span:last-child');
   assert.match(xp,/XP/);
   const rail='.h11-scenes';
+  const slides=p.locator('.h11-slide');
+  const shapes=await slides.evaluateAll(items=>items.map(x=>x.dataset.kind));
+  assert.deepEqual(shapes,['bottle','pouch','carton','dairy','can','bottle','cup']);
+  const current='.h11-slide.is-current.pictured';
+  await ready(current);
+  const colours=new Set();
+  for(let i=0;i<shapes.length;i++){
+   await p.locator(rail).evaluate((el,n)=>el.scrollTo({left:el.clientWidth*n,behavior:'instant'}),i);
+   await ready(current+'[data-product="'+i+'"]');
+   const card=await slides.nth(i).evaluate(el=>{
+    const img=el.querySelector('img'),asset=el.querySelector('.h11-asset');
+    return {image:img.naturalWidth,fit:getComputedStyle(img).objectFit,
+     colour:el.style.getPropertyValue('--lit'),title:el.querySelector('strong').innerText,
+     motion:getComputedStyle(asset).transitionProperty}
+   });
+   assert.ok(card.image>0&&card.title);
+   if(shapes[i]!=='can')assert.equal(card.fit,'contain');
+   if(small)assert.ok(!card.motion.includes('transform'));
+   colours.add(card.colour)
+  }
+  assert.ok(colours.size>=5);
+  await click('#home-next');await ready(current+'[data-product="0"]');
+  console.log('PASS',width,'seven covers, natural proportions, adaptive colours, wraparound, home icon');
   if(!small){
    const cdp=await p.context().newCDPSession(p);
    const {x,y,width,height}=await p.locator(rail).boundingBox();
@@ -83,7 +108,7 @@ async function run(host){
   assert.equal(await p.locator('[data-finalist]').count(),3);
   await click('[data-finalist="0"]');await ready('.drink');await click('#to-picks');
   await p.selectOption('#home-group','Вода');
-  await ready('.h11-v2');assert.equal(await p.locator('[data-finalist]').count(),2);
+  await ready('.h11-v2');assert.equal(await p.locator('[data-finalist]').count(),3);
   await click('#home-top');await ready('#drink-sort');assert.equal(await p.inputValue('#drink-category'),'Вода');
   await click('[data-rank-view=categories]');
   await ready('.h11-v2');await click('#home-profile');await ready('.p19-card .cup-badge');

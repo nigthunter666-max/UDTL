@@ -48,7 +48,7 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   seed('Газированные напитки','Розовый грейпфрут','B','#cd3456','#ffb9ac','PINK','С лёгкой горчинкой.');
   seed('Газированные напитки','Дикий тархун','C','#007e6b','#c1ef76','WILD');
   seed('Чай','Зелёный чай с манго','A','#627e2b','#ffca46','LEAF','Совсем не приторный.');
-  seed('Чай','Чёрный чай с персиком','S','#923251','#ffa678','TEA');
+  seed('Чай','Чёрный чай с персиком',sandbox?.queues?.home?'B':'S','#923251','#ffa678','TEA');
   seed('Кофе','Колд-брю','A','#442c2e','#ed9e63','COLD','','self');
   seed('Кофе','Ванильный латте','D','#995c36','#ffdfa0','BEAN',sandbox?'За ванилью почти не чувствуется кофе. Для меня слишком сладко.':'');
   seed('Вода','Горная вода','B','#125eb1','#6fedf7','WAVE');
@@ -339,11 +339,30 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
         const own=!!mine&&!i,author=own?'self':i===1?'other':'demo-'+i;
         const image=id(),time=at(own?age++:i+2);
         media.set(image,photo);
-        state.entries20.push({cat:'Энергетики',name,grade,author,image,
+        state.entries20.push({cat:'Энергетики',name,grade,author,image,packaging:'can',catalogueCode:code,
           nick:own?'Саша':['Лена','Мира','Кирилл','Тимур','Юля','Даша','Павел'][i],
           body:own?'Люблю охлаждённым.':i===1?'Хорошо освежает, особенно со льдом.':'',
           taste:{sweetness:3+i%2,acidity:2+i%3,intensity:5,finish:3},at:time,
           xpMeta:{first:time,own,added:own}})
+      }
+    }
+    // Sample packs belong to this isolated account only. Use the same photo
+    // endpoint for the shelf, ranking, detail and all individual reviews.
+    for(const [sampleKey,cat,name,packaging,votes] of [
+      ['soda','Газированные напитки','Zest Апельсин','bottle','SSSAA'],
+      ['juice','Соки','Leto Вишня','carton','SSSSSSA'],
+      ['water','Вода','Alta Горная вода','bottle','SSSSSA'],
+      ['coffee','Кофе','Bean Айс-латте','cup','SSSSS'],
+      ['milk','Молочные коктейли','Mio Клубника','dairy','SSSSA'],
+      ['smoothie','Смузи','Kivi Киви и лайм','pouch','SSSAA']
+    ]){
+      for(const [i,grade] of [...votes].entries()){
+        const image=id(),time=at(i+2);
+        media.set(image,sandbox.samples.get(sampleKey));
+        state.entries20.push({cat,name,grade,image,packaging,sampleKey,
+          author:i?'taster-'+i:'other',nick:['Мира','Лена','Кирилл','Тимур','Юля','Даша','Павел'][i],
+          taste:{sweetness:sampleKey==='water'?1:3,acidity:2+i%2,intensity:4,finish:3},
+          at:time,body:'',xpMeta:{first:time,added:i===0,own:false}})
       }
     }
     const own=state.entries20.filter(r=>r.author==='self'&&r.cat!=='Энергетики');

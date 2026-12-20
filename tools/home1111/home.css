@@ -1,4 +1,6 @@
 /* Styles live only in the three opt-in stage snapshots. */
+#shell nav .h11-house{stroke-width:3}
+#shell nav .selected .h11-drop{fill:currentColor;fill-opacity:.6}
 #shell:has(main>.h11) #stage-mark{display:none}
 #shell #home100.h11{
  gap:14px;--snappy:cubic-bezier(.23,1,.32,1);--quiet:light-dark(#405976,#bdcfe4);
@@ -62,26 +64,50 @@
 #shell .h11 button.h11-slide{
  flex:0 0 100%;min-width:0;display:grid;grid-template-columns:58% 42%;position:relative;isolation:isolate;
  color:#f9fff8;overflow:hidden;align-items:center;text-align:left;border-radius:0;
- background:linear-gradient(105deg,#071422ce,#07142251 49%,transparent 73%),
+ background:linear-gradient(100deg,#071422da,#0714228a 48%,transparent 72%),
  radial-gradient(ellipse at 86% 28%,var(--lit),transparent 54%),
  radial-gradient(ellipse at 75% 90%,color-mix(in srgb,var(--lit),white 16%),transparent 44%),
  linear-gradient(140deg,var(--base),color-mix(in srgb,var(--base) 65%,#0d1620))
 }
 #shell .h11 .h11-slide:active{transform:none}
+#shell .h11 .h11-slide:focus-visible{outline:3px solid white;outline-offset:-5px;border-radius:22px}
 .h11-text{grid-column:1;grid-row:1;position:relative;z-index:1;align-self:stretch;display:flex;align-items:start;flex-flow:column;
- padding:clamp(22px,7cqw,38px) 0 clamp(34px,10cqw,52px) clamp(17px,5.6cqw,36px);min-height:clamp(242px,72cqw,312px)}
+ min-width:0;overflow-wrap:anywhere;padding:clamp(22px,7cqw,38px) 2cqw clamp(34px,10cqw,52px) clamp(17px,5.6cqw,36px);min-height:clamp(242px,72cqw,312px)}
 .h11-text strong{font-size:clamp(1.95rem,10cqw,3rem);line-height:1.04;font-weight:820;letter-spacing:-.04em;overflow-wrap:anywhere}
+.h11-text .long{font-size:clamp(1.24rem,6.6cqw,2rem);text-wrap:balance}
+.h11-text :is(strong,b,small){max-width:100%;display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .h11-text b{font-size:clamp(1.24rem,6.8cqw,2rem);line-height:1.15;letter-spacing:-.03em;color:color-mix(in srgb,var(--lit) 45%,white);font-weight:700}
-#shell .h11-text small{display:block;margin:11px 0 19px;font-size:.92rem;line-height:1.32;font-weight:530;letter-spacing:-.01em;color:white;text-wrap:pretty}
+#shell .h11-text small{margin:11px 0 19px;font-size:.92rem;line-height:1.32;font-weight:530;letter-spacing:-.01em;color:white;text-wrap:pretty;-webkit-line-clamp:3}
 .h11-link{margin-top:auto;gap:8px;font-size:.86rem;background:#fff;color:#102334;border-radius:50px;line-height:1.24;padding:10px 14px;font-weight:730}
 .h11-pack{grid-column:2;grid-row:1;position:relative;display:grid;place-items:center;height:100%;isolation:isolate}
 .h11-pack:before,.h11-pack:after{content:'';position:absolute;pointer-events:none;z-index:-1}
-.h11-pack:before{width:121%;height:14%;bottom:6%;left:-12%;border-radius:50%;background:
+.h11-pack:before{width:97%;height:12%;bottom:9%;left:-4%;border-radius:50%;background:
  radial-gradient(closest-side,#04051591 3%,#08122022 47%,#fff0 70%);box-shadow:0 1.5px 1px #ffffffa8,0 6px 6px #ffffff47,inset 0 2px 3px #fff3;transform:rotate(-5deg)}
 .h11-pack:after{width:150%;height:59%;border:1.5px solid #ffffff73;box-shadow:inset 0 -7px 9px #fff2,0 4px 2px #fff3;
  border-radius:50%;transform:rotate(-34deg) scaleY(.39)}
-.h11-pack .h11-can{position:absolute;top:8%;height:79%;right:26%;transform:rotate(11deg);
- box-shadow:7px 16px 15px #10142a4a,-1px -1px 2px #ffffff79}
+.h11-asset,.h11-empty{position:absolute;inset:8% 12% 13% 0;display:grid;place-items:center;pointer-events:none}
+.h11-asset{opacity:0;filter:drop-shadow(4px 10px 8px #08112255);transform:rotate(var(--angle,0deg))}
+.h11-source{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;max-width:none;pointer-events:none}
+.h11-empty svg{width:53%;height:auto;fill:#fff1;stroke:#ffffffbd;stroke-width:1;stroke-linecap:round}
+.h11-slide.pictured .h11-asset{opacity:1}
+.h11-slide.pictured .h11-empty{opacity:0}
+.h11-slide[data-kind="can"]{--angle:11deg}
+.h11-slide[data-kind="bottle"]{--angle:6deg}
+.h11-slide[data-kind="carton"]{--angle:-4deg}
+.h11-slide[data-kind="cup"]{--angle:3deg}
+.h11-slide[data-kind="pouch"]{--angle:-6deg}
+.h11-slide[data-kind="dairy"]{--angle:4deg}
+.h11-pack .h11-can{height:100%;position:absolute}
+.h11-slide:is([data-kind="carton"],[data-kind="pouch"],[data-kind="cup"],[data-kind="dairy"]) .h11-pack:after{
+ transform:rotate(-18deg) scaleY(.5);opacity:.55}
+.h11-asset,.h11-empty{transition:opacity 140ms var(--snappy)}
+@media(prefers-reduced-motion:no-preference){
+ .h11-slide:not(:focus-visible) .h11-asset{
+  transition:opacity 140ms var(--snappy),transform 230ms var(--snappy)}
+ .h11-slide:not(.is-current) .h11-asset{transform:translateY(3%) scale(.96)}
+ .h11-slide.is-current:active .h11-asset{transform:scale(.97) rotate(var(--angle,0deg));transition-duration:110ms}
+ .h11-slide.is-current:not(:focus-visible) .h11-fizz{transition:transform 245ms var(--snappy);transform:translateY(-3%)}
+}
 .h11-fizz{position:absolute;inset:0;z-index:-1}
 .h11-fizz i{position:absolute;aspect-ratio:1;border-radius:50%;
  box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 2px #effaff59,0 2px 4px #071a3333;
@@ -91,7 +117,7 @@
 .h11-pages i{height:6px;width:6px;border-radius:12px;background:#ffffffa8}
 .h11-pages i.current{width:18px;background:white}
 #shell .h11 #home-next{width:44px;height:44px;display:grid;place-items:center;position:absolute;bottom:1px;right:4px;background:none;color:white;pointer-events:auto}
-#home-next svg{background:#07122770;border-radius:50%;padding:7px;box-sizing:content-box}
+#home-next svg{background:#071227a8;border-radius:50%;padding:7px;box-sizing:content-box}
 
 /* The top three places use the same adjusted score as the category page. */
 .h11-choose{max-width:65%;color:var(--blue);font-size:.92rem;font-weight:690;gap:6px;overflow-wrap:anywhere;line-height:1.2}
