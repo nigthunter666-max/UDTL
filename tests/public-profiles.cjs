@@ -26,7 +26,7 @@ function install({member,photos}){
   if(op==='author'&&photo===photos[0]&&(!reply||reply===7))return {data:{...member}};
   if(op==='profile'&&target===member.id){
    if(window.fail)return {error:'offline'};
-   return {data:{...member,level:12,avatar:'k'.repeat(36),photos,style:{title:'taster',badges:[]}}}
+   return {data:{...member,level:window.publicLevel??12,avatar:'k'.repeat(36),photos,style:{title:'taster',badges:[]}}}
   }
   if(op==='levels'&&targets.includes(member.id))window.privateReads++;
   if(op==='feed')return {data:{friends:[]}};
@@ -66,6 +66,11 @@ async function run(browser,width){
  assert.equal(await p.locator('#peer .mine-row').count(),2);
  assert.equal(await p.locator('#peer #taste-open,#unfriend,#peer .level-line').count(),0);
  assert.doesNotMatch(await p.textContent('#peer'),/Чужая оценка| XP/);
+ const sealed=p.locator('#peer .cup-badge.sealed[data-cup-level="12"]');
+ assert.equal(await sealed.locator('.cup-silhouette').count(),1);
+ assert.equal(await p.locator('#peer :is([data-inspect],.level-cup,.level-material,.cup-chip)').count(),0);
+ await sealed.click();
+ assert.equal(await p.locator('.cup-dialog').count(),0);
  await shot('public');
  await p.click('[data-friend-mode=reviews]');await p.click('[data-peer-grade=S]');
  assert.equal(await p.locator('#peer .mine-row').count(),1);
@@ -82,7 +87,11 @@ async function run(browser,width){
  await action('cancel').click();await action('request').waitFor();
  assert.deepEqual(await p.evaluate(()=>window.changes),[['request',null],['cancel','sent']]);
  await p.click('#friends-back');await p.click('.chat');await p.click('.comment .author-link');
- await jump();await action('request').waitFor();await p.click('#friends-back');
+ await p.evaluate(()=>window.publicLevel=1);
+ await jump();await action('request').waitFor();
+ await p.waitForSelector('#peer button.cup-badge[data-inspect="1"] .cup-chip');
+ assert.equal(await p.locator('#peer .cup-silhouette').count(),0);
+ await p.click('#friends-back');await p.evaluate(()=>delete window.publicLevel);
  await p.waitForSelector('.comment .author-link');
  await tab(0);await p.click('[data-rank-view=friends]');
  await p.locator('.feed-card').filter({hasText:mint.name}).first().locator('.feed-person').click();

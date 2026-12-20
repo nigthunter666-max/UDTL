@@ -4,6 +4,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const {once}=require('node:events');
 const {createStage}=require('../tools/staging.cjs');
+require('../experience.js');
 
 (async()=>{
  const small=process.env.NARROW==='1',stage=await createStage();
@@ -100,14 +101,16 @@ const {createStage}=require('../tools/staging.cjs');
   await p.click('#next');await check(14);await clean();
   // A refresh while viewing a friend must transition to the newly confirmed
   // level, without adding photo XP a second time.
-  let promoted=false;
+  let friendXP=0;
   await p.route(host+'/_stage/fn',async route=>{
    const {name,args}=route.request().postDataJSON();
-   if(!promoted||name!=='community'||args.op!=='levels')return route.continue();
-   return route.fulfill({json:{data:{levels:args.targets.map(id=>({id,xp:50000,promotions:[]}))}}})
+   if(name!=='community'||args.op!=='levels')return route.continue();
+   return route.fulfill({json:{data:{levels:args.targets.map(id=>({id,xp:friendXP,promotions:[]}))}}})
   });
   await p.goto(host+'/?demo=cup&as=participant#profile');
   await p.locator('#launch').waitFor({state:'detached'});
+  const mine=Number(await p.getAttribute('.p19-card button.cup-badge','data-inspect'));
+  assert(mine>1&&mine<19);
   await p.locator('#friends-area [data-friend]').first().click();
   await p.waitForSelector('#peer .title-founder');
   const badge=p.locator('#peer .p19-card button.cup-badge');
@@ -121,20 +124,44 @@ const {createStage}=require('../tools/staging.cjs');
    });
    watcher.observe(document.querySelector('#shell'),{childList:true,subtree:true})
   });
-  promoted=true;
+  friendXP=udtlXP.levelStart(mine);
   await p.locator('#peer').evaluate(peer=>peer.refreshLevel());
   await p.waitForFunction(old=>{
    const level=document.querySelector('#peer .p19-card button.cup-badge')?.dataset.inspect;
    return level&&level!==old
   },before);
   const after=await badge.getAttribute('data-inspect');
-  assert(+after>+before);
+  assert.equal(+before,1);assert.equal(+after,mine);
   assert.equal(await p.getAttribute('#p19-wall','data-cup-finish'),after);
   assert.equal(await p.getAttribute('#peer .p19-card','data-cup-finish'),after);
   assert(await badge.evaluate(node=>document.activeElement===node&&node.getAttribute('aria-label').includes(node.dataset.inspect)));
   assert.deepEqual(await p.evaluate(()=>[...parts].sort()),['flow-cup','flow-rim','flow-sky']);
   await clean();
   await capture('friend');
+  const inspect=async level=>{
+   const views=()=>p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.includes('cup-view'))));
+   const previous=await views();
+   await badge.click();await p.waitForSelector('.cup-dialog.p19-guest .cup-art[data-level="'+level+'"]');
+   assert.equal(await p.locator('.cup-dialog .cup-view button,.cup-dialog .cup-controls').count(),0);
+   await p.click('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});
+   assert.deepEqual(await views(),previous)
+  };
+  await inspect(mine);
+  // A promotion beyond the viewer's level must not reveal the next artwork,
+  // even for a frame. Subsequent refreshes must update a sealed badge too.
+  for(const level of [19,20]){
+   friendXP=udtlXP.levelStart(level);
+   await p.locator('#peer').evaluate(peer=>{parts.clear();return peer.refreshLevel()});
+   await p.waitForSelector('#peer .cup-badge.sealed[data-cup-level="'+level+'"] .cup-silhouette');
+   assert.equal(await p.locator('#peer :is(.cup-chip,[data-inspect],.level-material,.level-cup)').count(),0);
+   assert.equal(await p.getAttribute('#p19-wall','data-cup-finish'),String(level));
+   assert.equal(await p.getAttribute('#peer .p19-card','data-cup-finish'),String(level));
+   await clean();
+   assert.equal(await p.evaluate(()=>parts.has('flow-cup')),false)
+  }
+  friendXP=0;
+  await p.locator('#peer').evaluate(peer=>peer.refreshLevel());
+  await clean();await inspect(1);
   assert.deepEqual(faults,[]);
   console.log('PASS profile transitions '+width+' synchronized layers, interruption, tap, keyboard, reduced motion and cleanup')
  }finally{await browser.close();stage.close()}

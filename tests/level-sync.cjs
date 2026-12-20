@@ -45,9 +45,13 @@ async function peer(browser,modern=false){
  await p.waitForSelector('#peer .level-line');
  assert.equal(await p.textContent('#peer .level-line b'),'Уровень 12');
  assert.equal(await p.textContent('#peer .level-line span'),'1290 XP');
+ const checkLocked=async()=>{
+  assert.equal(await p.getAttribute('#peer .cup-badge.sealed','data-cup-level'),'12');
+  assert.equal(await p.locator('#peer :is([data-inspect],.level-material,.level-cup,.cup-chip)').count(),0)
+ };
+ await checkLocked();
  if(modern){
   assert.equal(await p.textContent('#peer [data-mini-level]'),'Ур. 12');
-  assert.equal(await p.getAttribute('#peer .cup-badge','data-inspect'),'12');
   await p.waitForSelector('#peer .p19-card[data-cup-finish="12"] .frame-level');
   assert.equal(await p.getAttribute('#p19-wall','data-cup-finish'),'12');
  }
@@ -86,7 +90,7 @@ async function peer(browser,modern=false){
  await p.click('[data-retry-level]');
  await p.waitForSelector('#peer .level-line');
  assert.equal(await p.textContent('#peer .level-line span'),'1290 XP');
- if(modern)assert.equal(await p.getAttribute('#peer .cup-badge','data-inspect'),'12');
+ await checkLocked();
  await finish();
  console.log('PASS profile and feed agree at 1290, no speculative friend XP when slow or offline')
 }

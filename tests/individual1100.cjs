@@ -116,7 +116,7 @@ const {createStage}=require('../tools/staging.cjs');
   }
   async function checkCup(shot){
    await ready('.p19-card.scene-level .frame-level');
-   const cup=await p.getAttribute('.p19-card .cup-badge','data-inspect');
+   const cup=await p.locator('.p19-card .cup-badge').evaluate(el=>el.dataset.cupLevel||el.dataset.inspect);
    await ready('#p19-wall[data-cup-finish="'+cup+'"]');
    assert.equal(await p.getAttribute('.p19-card','data-cup-finish'),cup);
    const art=await p.locator('#p19-wall .p19-sky .art1100').evaluate(async el=>{

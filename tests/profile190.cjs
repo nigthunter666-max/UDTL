@@ -60,7 +60,7 @@ const {createStage}=require('../tools/staging.cjs');
   const oldY=(await p.locator('#peer .mine-row').first().boundingBox()).y;
 
   await go(participant);await ready('#friends-area [data-friend]');await fit('after');
-  const cup='.p19-card button.cup-badge';
+  const cup='.p19-card .cup-badge';
   const ownLevel=Number(await p.getAttribute(cup,'data-inspect'));
   const checkCup=async()=>{
    const bounds=await p.locator(cup).boundingBox();
@@ -113,13 +113,15 @@ const {createStage}=require('../tools/staging.cjs');
   const newY=(await p.locator('#peer .mine-row').first().boundingBox()).y;
   assert.ok(newY<oldY&&newY<height-80);
   await checkCup();
-  const guestLevel=Number(await p.getAttribute(cup,'data-inspect'));
+  const guestLevel=Number(await p.getAttribute(cup,'data-cup-level'));
   assert.ok(guestLevel>ownLevel);
   const views=()=>p.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.includes('cup-view'))));
   const before=await views();
-  await click(cup);await ready('.cup-dialog.p19-guest .cup-art[data-level="'+guestLevel+'"]');
-  assert.equal(await items('.cup-dialog .cup-view button,.cup-dialog .cup-controls'),0);
-  await click('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});
+  assert.equal(await items('#peer :is([data-inspect],.level-material,.level-cup,.cup-chip,button.cup-badge)'),0);
+  assert(await p.locator(cup+' .cup-silhouette').evaluate((node,n)=>
+   getComputedStyle(node).maskImage.includes(cupBadges.silhouette(n)),guestLevel));
+  await click(cup);
+  assert.equal(await items('.cup-dialog'),0);
   assert.deepEqual(await views(),before);
   await click('.p19-shared');await ready('[data-taste-filter=favorites][aria-pressed=true]');
   await ready('.taste-row');await click('#friends-back');

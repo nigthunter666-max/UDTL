@@ -474,6 +474,16 @@ const cupBadges=(()=>{
    path('M0 -14L0 1L-10 0Z','#ffffff92');path('M0 1L10 0L0 14Z','#17083198');
    c.restore()
   }
+  // Only cut into the alpha mask. Retain the construction details that
+  // distinguish cups with the same outer shell at profile size.
+  function inset(draw){
+   if(!silhouette)return;
+   c.save();c.globalCompositeOperation='destination-out';c.globalAlpha=.6;
+   draw();c.restore()
+  }
+  const wave='M-93 34Q-44 65 17 42T98 45';
+  const chevrons='M-81 38L-54 57L-27 36L0 57L27 36L54 57L81 38';
+  const leaf='M35 -15Q55 -60 80 -46Q84 -3 50 24Q35 7 35 -15Z';
   const foot=h+7;
   if(base){
    c.save();c.translate(-300*(1-base),foot);
@@ -490,7 +500,12 @@ const cupBadges=(()=>{
     c.beginPath();c.ellipse(0,7,96+9*big,23,0,.15,pi-.15);
     c.strokeStyle=across(-100,200,'#fff2','#fff','#fff5','#fff','#fff3');c.lineWidth=2.8;c.stroke()
    }
-   oval(0,0,81+9*big,15,'#65312066');c.restore()
+   oval(0,0,81+9*big,15,'#65312066');
+   if(facets)inset(()=>{
+    path('M-91 8Q0 32 91 8',null,8);
+    for(let i=-3;i<=3;i++)oval(25*i,26-i*i*.68,7,5,'#000')
+   });
+   c.restore()
   }
   const wall=new Path2D();
   wall.moveTo(-w,y);
@@ -538,7 +553,7 @@ const cupBadges=(()=>{
    c.clip(wash);c.translate(0,-120+237*paint);fill(wall,sky);
    path('M-102 44Q-49 75 4 53T110 58L110 80Q49 50 -2 73T-103 61Z','#46e9fc');
    path('M-98 77Q-44 99 30 77L101 71V100H-98Z','#129de1');
-   path('M-93 34Q-44 65 17 42T98 45',null,3,'#cbfaff');
+   path(wave,null,3,'#cbfaff');
    over(big,()=>{
     for(let i=-6;i<=6;i++){
      const x=14*i;
@@ -548,7 +563,7 @@ const cupBadges=(()=>{
    });
    over(metal,()=>{
     path('M-93 -69Q0 -39 93 -69M-81 67Q0 95 81 67',null,10,chrome);
-    path('M-81 38L-54 57L-27 36L0 57L27 36L54 57L81 38',null,5,chrome)
+    path(chevrons,null,5,chrome)
    });
    c.restore()
   }
@@ -587,7 +602,7 @@ const cupBadges=(()=>{
   over(etched,()=>{
    for(const side of [-1,1]){
     c.save();c.scale(side,1);
-    const petal=path('M35 -15Q55 -60 80 -46Q84 -3 50 24Q35 7 35 -15Z',null,3,'#dcf5ff');
+    const petal=path(leaf,null,3,'#dcf5ff');
     over(sapphire,()=>{
      fill(petal,cobalt);
      path('M37 -16L75 -41L54 21Z','#518dff');path('M38 -15L52 20L70 -19Z','#072eaa')
@@ -608,6 +623,25 @@ const cupBadges=(()=>{
   path('M-76 -96L-58 -86L-42 80L-51 80Z','#fffbe947');
   path('M-62 -40L-57 -12',null,6,'#fffcddc9');
   path('M80 -56L61 90L47 94Q75 12 61 -55Z','#17143326');
+  inset(()=>{
+   if(paint&&!metal)path(wave,null,9);
+   if(big&&!metal)path('M-56 -37L-48 35M-28 -37L-24 37M28 -37L24 26M56 -37L48 20',null,7);
+   if(metal&&!glass)path(chevrons,null,9);
+   if(glass&&!pressed)path('M-60 -43L-48 70M-36 -43L-29 70M36 -43L29 70M60 -43L48 70',null,7);
+   if(belt)path(pressed?'M-79 24Q0 45 79 24M-79 66Q0 89 79 66':'M-79 69Q0 90 79 69',null,8);
+   if(etched){
+    for(const side of [-1,1]){
+     c.save();c.scale(side,1);
+     path(leaf,sapphire?'#000':null,7);
+     if(lace)path('M6 -53Q37 -18 66 -46M19 24Q47 -8 75 13',null,8);
+     c.restore()
+    }
+    if(graphite)for(let i=-1;i<=1;i++){
+     c.save();c.translate(i*29,56-1.8*i*i);
+     path('M-10 0L0 -13L10 0L0 13Z',ruby?'#000':null,6);c.restore()
+    }
+   }
+  });
   c.restore();fill(wall,null,7,paint>.55?dark:ink);
   for(const [i,[x,z,r]] of [[-36,-6,.27],[34,38,-.22]].entries()){
    const stick=phase(2,.23+i*.18,.57+i*.19),peel=phase(3,.14+i*.175,.56+i*.16);
@@ -624,7 +658,8 @@ const cupBadges=(()=>{
     fill(patch,'#bd7339',5,'#703725');
     path('M-18 0L18 0',null,4,'#64311b');
     path('M-14 -6L-11 5M-4 -5L-1 6M7 -6L11 5',null,3,'#fff1c7');
-    const seam=new Path2D();seam.roundRect(-22,-15,44,30,4);c.setLineDash([6,5]);fill(seam,null,3,'#ffe9b6')
+    const seam=new Path2D();seam.roundRect(-22,-15,44,30,4);c.setLineDash([6,5]);fill(seam,null,3,'#ffe9b6');
+    inset(()=>{c.setLineDash([]);fill(patch,null,10)})
    }
    c.restore()
   }
@@ -660,6 +695,12 @@ const cupBadges=(()=>{
    path('M-87 0Q-43 19 86 0',null,4,cream);
    path('M-64 -19Q-54 -26 -24 -26',null,6,'#fff');
    oval(0,-18,19,7,'#263143');
+   if(lidStone)inset(()=>{
+    for(let i=-3;i<=3;i++){
+     c.save();c.translate(25*i,7-1.2*i*i);
+     path('M0 -10L10 0L0 10L-10 0Z','#000');c.restore()
+    }
+   });
    if(tube){
     c.save();c.translate(0,-20);c.rotate(n===5?-.22*hit(.52,.74)+.1*hit(.74,.93):0);
     c.scale(1,tube);c.translate(0,20);
@@ -680,7 +721,12 @@ const cupBadges=(()=>{
      })
     });
     path('M-5 -28V-49Q-5 -80 27 -80H49',null,4,'#ffffffcd');
-    oval(56,-75,6,12,'#183959',4,ink);c.restore()
+    oval(56,-75,6,12,'#183959',4,ink);
+    if(straw)inset(()=>{
+     if(ruby){c.lineCap='butt';c.setLineDash([6,9])}
+     fill(stem,null,ruby?22:7)
+    });
+    c.restore()
    }
    if(crown){
     c.save();c.scale(1,crown);
@@ -732,7 +778,7 @@ const cupBadges=(()=>{
   c.restore()
  }
  // Never put a full badge behind a filter. The profile only receives the
- // cup's opaque outline, with no frame, lettering, glints or colour data.
+ // cup's alpha mask, with no frame, lettering, glints or colour data.
  function silhouette(level){
   if(!silhouettes.has(level)){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;

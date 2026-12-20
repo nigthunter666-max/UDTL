@@ -1,6 +1,6 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
-import {labelInfo} from './labels130.mjs?v=1.10.7';
+import {labelInfo} from './labels130.mjs?v=1.10.8';
 import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 import {series} from '../supabase/functions/profile-style/energy121.mjs';
 
@@ -434,7 +434,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  const pages=new Map();
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.10.7',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.10.8',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
