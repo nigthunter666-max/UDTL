@@ -13,9 +13,9 @@ const types={'.css':'text/css','.svg':'image/svg+xml','.json':'application/json'
  '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel,scenario){
- const rating=scenario==='rating',demo=scenario==='moderation',activityDemo=scenario==='activity',cup=scenario==='cup',individual=scenario==='individual'||cup,passport=scenario==='passport'||individual;
+ const home=scenario==='home',rating=scenario==='rating',demo=scenario==='moderation',activityDemo=scenario==='activity',cup=scenario==='cup',individual=scenario==='individual'||cup,passport=scenario==='passport'||individual;
  const gamesDemo=scenario==='games',discovery=scenario==='discovery',medallist=scenario==='medals';
- const key='udtl-test-session-1000'+(scenario==='review'?'-review':rating?'-rating':cup?'-cup':individual?'-individual':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
+ const key='udtl-test-session-1000'+(home?'-home1111':scenario==='review'?'-review':rating?'-rating':cup?'-cup':individual?'-individual':passport?'-passport':gamesDemo?'-games':activityDemo?'-activity':demo?'-moderation':discovery?'-discovery':medallist?'-medals':'');
  // Some embedded browsers disable persistent storage or lack randomUUID.
  // Keep a private test session in memory if neither storage area works.
  function testSession(){
@@ -53,7 +53,7 @@ function browserClient(drawLabel,scenario){
    timer=setTimeout(abort,timeout)
   }
   try{
-   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':rating?'rating':cup?'cup':individual?'individual':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
+   const res=await fetch('./_stage/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-UDTL-Test':session,'X-UDTL-Test-Role':role,'X-UDTL-Demo':home?'home':rating?'rating':cup?'cup':individual?'individual':passport?'passport':gamesDemo?'games':activityDemo?'activity':demo?'moderation':discovery?'discovery':medallist?'medals':'none'},
     body:JSON.stringify({name,args}),signal:controller?.signal||signal,cache:'no-store'});
    if(!res.ok)throw Error('Стенд временно недоступен');
    return await res.json()
@@ -91,7 +91,7 @@ function browserClient(drawLabel,scenario){
   }
  })};
 }
-function stageHTML(original,drawLabel,revision){
+function stageHTML(original,drawLabel,revision,home=false){
  const version=original.match(/name="udtl-version" content="([\d.]+)"/)?.[1];
  if(!version)throw Error('Missing app version');
  // Keep the splash and the code that closes it in the same response.
@@ -131,7 +131,7 @@ function stageHTML(original,drawLabel,revision){
   .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
   .replace(/<link rel="preload"[^>]+vendor\/supabase-js\/[^>]+>/,'')
   .replace(/<script src="\.\/vendor\/supabase-js\/[^]*?<\/script>/,()=>
-   "<script>const stageScenario=new URLSearchParams(location.search).get('demo')??"+fallback+";("+
+   "<script>const stageScenario="+(home?"'home'":"new URLSearchParams(location.search).get('demo')??"+fallback)+";("+
    browserClient.toString()+')('+drawLabel.toString()+',stageScenario)</script>')
   .replace(/const url='https:[^\n]+?,status=/,"const url='',key='',status=")
   .replace(/window\.onTelegramAuth = async [^]*?function mount\(appData\)\{/,
@@ -186,6 +186,10 @@ async function createStage(options){
  const html=stageHTML(options?.legacyProfile?source.replace("const preview190=me!=='preview';",
   "const preview190=me!=='preview'&&new URLSearchParams(location.search).get('layout')!=='classic';"):source,fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
+ // Only the three explicitly selected designs use the new home. Keep the
+ // default and other test scenarios on the current release.
+ const homeSource=require('./home1111/stage.cjs')(source,read);
+ const homeHTML=stageHTML(homeSource,fixture().drawLabel,revision,true);
  for(const [,file] of html.matchAll(/xlink:href="\.\/(art\/ratings\/cup-[a-z]+\.[a-f0-9]{10}\.png)"/g)){
   assets.set('/'+file,read(file))
  }
@@ -215,7 +219,7 @@ async function createStage(options){
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
   assets.set('/'+name,read(name))
  }
- assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
+ assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,homePreview:'1.10.11',catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
  // Revalidate the shared shell on every visit. No session data or API
  // responses are part of this snapshot. Encodings share a weak validator.
  const launch=new Map();
@@ -228,6 +232,8 @@ async function createStage(options){
   })
  }
  launch.set('/index.html',launch.get('/'));
+ const homeLaunch={etag:'W/"'+createHash('sha256').update(homeHTML).digest('hex')+'"',
+  gzip:gzipSync(homeHTML),br:brotliCompressSync(homeHTML,{params:{[constants.BROTLI_PARAM_QUALITY]:5}})};
  const sessions=new Map();
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
@@ -239,11 +245,12 @@ async function createStage(options){
    res.writeHead(code,{'Content-Type':mime});res.end(req.method==='HEAD'?'':value)
   };
   try{
-   const url=new URL(req.url,'http://staging.invalid').pathname;
+   const target=new URL(req.url,'http://staging.invalid'),url=target.pathname;
    if(req.method==='GET'||req.method==='HEAD'){
     if(!assets.has(url))return end(404);
-    let value=assets.get(url);
-    const asset=launch.get(url);
+    const home=(url==='/'||url==='/index.html')&&['1','2','3'].includes(target.searchParams.get('home'));
+    let value=home?homeHTML:assets.get(url);
+    const asset=home?homeLaunch:launch.get(url);
     if(asset){
      res.setHeader('Vary','Accept-Encoding');
      res.setHeader('Cache-Control','private, no-cache');
@@ -275,7 +282,7 @@ async function createStage(options){
    for(const [key,item] of sessions)if(now-item.last>8*3600000){item.games?.then(game=>game.close());sessions.delete(key)}
    if(!sessions.has(id)){
     if(sessions.size>=30)return end(429);
-    sessions.set(id,{rating:req.headers['x-udtl-demo']==='rating',cup:req.headers['x-udtl-demo']==='cup',individual:['individual','cup'].includes(req.headers['x-udtl-demo']),passport:['cup','individual','passport'].includes(req.headers['x-udtl-demo']),activityDemo:['activity','passport','individual','cup'].includes(req.headers['x-udtl-demo']),discovery:['cup','individual','passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
+    sessions.set(id,{home:req.headers['x-udtl-demo']==='home',rating:req.headers['x-udtl-demo']==='rating',cup:req.headers['x-udtl-demo']==='cup',individual:['individual','cup'].includes(req.headers['x-udtl-demo']),passport:['cup','individual','passport'].includes(req.headers['x-udtl-demo']),activityDemo:['activity','passport','individual','cup'].includes(req.headers['x-udtl-demo']),discovery:['cup','individual','passport','games','discovery'].includes(req.headers['x-udtl-demo']),medallist:['medals','discovery'].includes(req.headers['x-udtl-demo']),covers:new Map(),proposals:new Map(),catalog:new Map(),reports:new Map(),categories:new Map(),notices:[],alerts:[],last:now})
    }
    // Only the two test roles in this browser share queues and published covers.
    const sandbox=sessions.get(id);sandbox.last=now;

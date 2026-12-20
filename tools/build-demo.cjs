@@ -315,6 +315,40 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
       }
     }
   }
+  if(sandbox?.queues?.home){
+    // Shared, fictional activity. All three views run the real XP and
+    // recommendation models, including day boundaries in Moscow.
+    const today=Math.floor((Date.now()+10800000)/86400000);
+    const at=days=>Math.min(Date.now()-1000,(today-days)*86400000+32400000);
+    const sample=[
+      ['5060466510982','Burn Apple Kiwi','SSSSSAA',null],
+      ['4680036912698','Gorilla Mint','SSAAAAB',null],
+      ['9002490250126','Red Bull The Red Edition Арбуз','SSSAAAA',null],
+      ['5060608742707','Burn Тропический Микс','AAABB',null],
+      ['4600494694202','Adrenaline Rush','SSAAAB','S'],
+      ['9002490210397','Red Bull Energy Drink','SAAABB','A'],
+      ['4600682557456','Flash UP Energy','AABBC','B'],
+      ['4600494666612','Adrenaline Rush Zero Sugar','AABBC','A'],
+      ['5060337508636','Monster Energy Lewis Hamilton','AAABB','B'],
+      ['5060639124275','Black Monster','SAAAB','A']
+    ];
+    let age=2;
+    for(const [code,name,votes,mine] of sample){
+      const photo=sandbox.cardPhoto(code);
+      for(const [i,grade] of [...((mine||'')+votes)].entries()){
+        const own=!!mine&&!i,author=own?'self':i===1?'other':'demo-'+i;
+        const image=id(),time=at(own?age++:i+2);
+        media.set(image,photo);
+        state.entries20.push({cat:'Энергетики',name,grade,author,image,
+          nick:own?'Саша':['Лена','Мира','Кирилл','Тимур','Юля','Даша','Павел'][i],
+          body:own?'Люблю охлаждённым.':i===1?'Хорошо освежает, особенно со льдом.':'',
+          taste:{sweetness:3+i%2,acidity:2+i%3,intensity:5,finish:3},at:time,
+          xpMeta:{first:time,own,added:own}})
+      }
+    }
+    const own=state.entries20.filter(r=>r.author==='self'&&r.cat!=='Энергетики');
+    own.forEach((r,i)=>{r.at=at(i);r.xpMeta={first:r.at,added:true,own:true}});
+  }
   if(sandbox?.queues&&!sandbox.queues.gameEntries){
     sandbox.queues.gameEntries=state.entries20.map(({cat,name,image,grade,author})=>({cat,name,image,grade,author,mine:author==='self'}))
   }
