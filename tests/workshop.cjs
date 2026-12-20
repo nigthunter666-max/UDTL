@@ -273,6 +273,19 @@ async function models(browser){
     if(delta(start,sample(1))>.25)errors.push('reverse '+level)
    }
    s.set(2);if(delta(first,sample(0))>.25)errors.push('reverse');
+   // Opening Amethyst directly must produce the same straw and mouthpiece
+   // as returning from Silver, even after interrupting the glass animation.
+   const amethyst=()=>{
+    s.set(14);
+    return sample(1,.54).subarray(96*4*12,96*4*27)
+   };
+   const direct=amethyst();
+   s.set(11);sample(.34);
+   const interrupted=amethyst();
+   s.set(16);sample(1);
+   const returned=amethyst();
+   if(delta(direct,returned)>.1)errors.push('detached straw on direct open');
+   if(delta(interrupted,returned)>.1)errors.push('wrong straw after interrupted glass');
    s.destroy();
    return errors
   });

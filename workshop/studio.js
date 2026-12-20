@@ -1763,7 +1763,7 @@ function crystalFlakes(profile,stage){
 
 // The three fittings share the same timeline and the highball's existing
 // material coordinates. The lid, wall and UDTL lettering remain in place.
-function silverSetting(blown){
+function silverSetting(original,blown){
  const setting={value:v(0,0,0)};
  const elbow={value:new T.Vector2()};
  function bind(m,pass=''){
@@ -1778,9 +1778,6 @@ function silverSetting(blown){
  const mouth=tip.position.clone(),originalAngle=tip.rotation.z;
  straw.bend(.756,true);
  const lifted=sample(tube),end=tip.position.clone(),angle=tip.rotation.z;
- // The shell is restored by glassPass, the mouthpiece has its own pose.
- tip.position.copy(mouth);
- tip.rotation.z=originalAngle;
  const silver=`
   float stripe=.5+.5*cos(r.x*5.7+1.6*r.y);
   vec3 metalTrim=mix(vec3(.217,.238,.348),vec3(1.09,1.14,1.25),stripe);
@@ -1868,8 +1865,10 @@ function silverSetting(blown){
     col=mix(col,plinth,setting.x);
    }`);
  });
- let prior=0,previousBend=0,previousFlex=0;
- return {update(at,pull,turnLight){
+ // Sampling the silver bend moves both meshes. Apply the requested pose
+ // on the first frame, even when opening an already unlocked glass cup.
+ let previousGlass,previousStem,previousBend,previousFlex;
+ return {update(at,glassAmount,pull,turnLight){
   mat.uniforms.turnLight.value=clamp(turnLight);
   const t=at-15,release=1-ramp(t,2,2.19);
   const stem=ramp(t,.19,.68)*release;
@@ -1883,12 +1882,13 @@ function silverSetting(blown){
   const bend=.756+flex*(.183+motion+pull);
   if(flex>0.){
    if(bend!==previousBend||flex!==previousFlex)straw.bend(bend,false,false,flex);
-  }else if(stem!==prior||previousFlex){
-   if(stem||at>=11&&at<=17)restoreShape(tube,blown,lifted,stem);
+  }else if(glassAmount!==previousGlass||stem!==previousStem||previousFlex){
+   if(glassAmount<1)restoreShape(tube,original,blown,glassAmount);
+   else restoreShape(tube,blown,lifted,stem);
    tip.position.lerpVectors(mouth,end,stem);
    tip.rotation.z=mix(originalAngle,angle,stem);
   }
-  previousFlex=flex;previousBend=bend;prior=stem;
+  previousGlass=glassAmount;previousStem=stem;previousFlex=flex;previousBend=bend;
   pipe.scale.multiplyScalar(1+.108*stem);
  }}
 }
@@ -3177,7 +3177,7 @@ function glassPass(){
  // Interpolate neighbouring poses in both directions. The weight of
  // each feature also drives its shader, including on an interrupted seek.
  amethyst.coatLid();
- const setting=silverSetting(blown);
+ const setting=silverSetting(original,blown);
  const furnace=rubyPass();
  const filigree=platinumPass(highball);
  const coronate=crownPass(highball);
@@ -3192,17 +3192,14 @@ function glassPass(){
   const lo=Math.floor(at);
   const fraction=at-lo;
   const smooth=ramp(fraction,.036,.957);
-  const stem=ramp(fraction,.186,.956);
+  const glassAmount=lo===10?ramp(fraction,.186,.956):1;
   // The strokes use elapsed time directly and ease each path separately.
   wallAt.value=lo===12||lo===14?at:Math.min(lo+smooth,16);
   tall.value=clamp(wallAt.value-11)-clamp(wallAt.value-16);
-  stemAt.value=lo===10?lo+stem:11;
-  // The setting takes over the glass tube at level 11. Never overwrite
-  // its flexible geometry with the earlier straw on a stationary frame.
+  stemAt.value=10+glassAmount;
   const shapeAt=Math.min(at,12);
   if(last!==shapeAt){
    restoreShape(wall,cut,highCut,tall.value);
-   if(lo===10)restoreShape(tube,original,blown,stem);
    last=shapeAt
   }
   const rise=.056*ramp(wallAt.value,16,17);
@@ -3216,7 +3213,7 @@ function glassPass(){
   const plateWidth=1-.194*tall.value;
   base.plate.scale.set(plateWidth,1,plateWidth);
   main.position.y=.16;
-  setting.update(fittings,pull,turnLight);
+  setting.update(fittings,glassAmount,pull,turnLight);
   furnace(at);
   filigree(at);
   sapphire.update(at);
