@@ -360,6 +360,41 @@ async function denseDisplay(browser){
  }
  console.log('PASS centered glass, restored viewport and full wave on 2x and 3x displays')
 }
+async function coldHomeWindow(browser){
+ // A 402x874 iPhone can start with the status bar inside the page but a
+ // stale 812px viewport. Model WebKit remeasuring on a fresh cover request.
+ const page=await open(browser,'slow',402,874,'no-preference',874,3);
+ await page.addStyleTag({content:':root{--safe-top:62px;--safe-bottom:34px}'});
+ await page.evaluate(()=>{
+  const meta=document.querySelector('meta[name=viewport]');
+  const hit=document.elementFromPoint.bind(document);
+  window.fits=[];
+  Object.defineProperty(visualViewport,'height',{value:812,configurable:true});
+  document.elementFromPoint=(x,y)=>y>=visualViewport.height?null:hit(x,y);
+  new MutationObserver(()=>{
+   fits.push(meta.content);
+   if(meta.content.includes('viewport-fit=cover')){
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event('resize'))
+   }
+  }).observe(meta,{attributes:true,attributeFilter:['content']});
+  visualViewport.dispatchEvent(new Event('resize'))
+ });
+ await page.clock.runFor(525);
+ assert.equal(await page.evaluate(()=>visualViewport.height),874,'reclaim the missing status inset before the wave');
+ await page.evaluate(()=>window.release());
+ await mounted(page);
+ await page.clock.runFor(1150);
+ const canvas=await page.locator('#launch canvas').boundingBox();
+ assert.equal(canvas.y+canvas.height,874);
+ assert.equal(await coverage(page),1);
+ await page.clock.runFor(900);
+ await done(page);
+ assert.equal(await page.locator('nav').evaluate(el=>el.getBoundingClientRect().bottom),840);
+ assert.equal(await page.evaluate(()=>fits.length),2,'only one viewport reset per launch');
+ await page.close();
+ console.log('PASS iOS cold start recovers the full height before showing the dock')
+}
 async function homeScreen(browser){
  // iOS may report the same 812-point fixed layout with an opaque status
  // bar (top=0) or with the status bar inside the window (top=62).
@@ -372,13 +407,25 @@ async function homeScreen(browser){
   await mounted(page);
   await page.clock.runFor(1350);
   assert.equal(await page.locator('#launch.capped').count(),top?0:1);
-  assert.deepEqual(await edgeColors(page),top?flooded:['rgb(239, 246, 252)','#eff6fc','#eff6fc']);
+  if(top&&height===812){
+   // A persistently clipped window exposes the page background below the
+   // canvas. It should meet the blue water, even while the clock is aqua.
+   const lastRow=await page.locator('#launch canvas').evaluate((el,y)=>{
+    const row=Math.floor((y-el.getBoundingClientRect().top-1)*el.height/el.clientHeight);
+    const rgb=el.getContext('2d').getImageData(el.width/2,row,1,1).data.slice(0,3);
+    return 'rgb('+rgb.join(', ')+')'
+   },height);
+   assert.equal(lastRow,'rgb(25, 90, 232)');
+   assert.deepEqual(await edgeColors(page),[lastRow,...flooded.slice(1)])
+  }else assert.deepEqual(await edgeColors(page),top?flooded:['rgb(239, 246, 252)','#eff6fc','#eff6fc']);
   const canvas=await page.locator('#launch canvas').boundingBox();
   assert.equal(canvas.y+canvas.height,top?874:bottom,'liquid fills the physical screen behind an overlay');
   assert.equal(canvas.y,-top||0);
   assert.equal(await page.locator('#launch').evaluate(el=>el.classList.contains('short-window')),height<874);
   assert.equal(await coverage(page),1);
-  await page.clock.runFor(900);
+  await page.clock.runFor(300);
+  if(top&&height===812)assert.deepEqual(await edgeColors(page),['rgb(25, 90, 232)',...restored.slice(1)]);
+  await page.clock.runFor(600);
   await done(page);
   const rect=selector=>page.locator(selector).evaluate(el=>{
    const {top,bottom}=el.getBoundingClientRect();return {top,bottom}
@@ -412,12 +459,16 @@ async function homeScreen(browser){
    await page.evaluate(()=>{
     document.body.style.maxHeight='812px';
     Object.defineProperty(visualViewport,'height',{value:812,configurable:true});
+    // The home indicator may reject hits even when all four tabs work.
+    const hit=document.elementFromPoint.bind(document);
+    document.elementFromPoint=(x,y)=>y>=840?null:hit(x,y);
     visualViewport.dispatchEvent(new Event('resize'))
    });
    await page.clock.runFor(64);
    assert.equal((await rect('nav')).bottom,height-34);
    assert.equal((await rect('header')).top,top);
    await tapTabs();
+   await page.evaluate(()=>{delete document.elementFromPoint});
    // A real keyboard still uses the smaller viewport.
    await page.evaluate(()=>{
     const input=document.createElement('input');
@@ -562,7 +613,7 @@ async function exits(browser){
 (async()=>{
  if(process.env.NARROW==='1'){
   const browser=await webkit.launch({executablePath:webkit.executablePath()});
-  try{await denseDisplay(browser);assert.deepEqual(errors,[])}finally{await browser.close()}
+  try{await denseDisplay(browser);await coldHomeWindow(browser);assert.deepEqual(errors,[])}finally{await browser.close()}
   return
  }
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -574,6 +625,7 @@ async function exits(browser){
   await repeatLaunch(browser);
   await recovery(browser);
   await safeArea(browser);
+  await coldHomeWindow(browser);
   await homeScreen(browser);
   for(const [w,h] of [[320,568],[390,844],[402,874],[900,480]])await timeline(browser,w,h);
   await exits(browser);
