@@ -109,7 +109,7 @@ const {createStage}=require('../tools/staging.cjs');
    });
    assert.equal(art,cup==='10'?'/workshop/themes/pour.svg':'/workshop/themes/cups/'+cup+'.svg');
    await checkTrim('.p19-card .frame-level');
-   await fit(shot)
+   await fit(shot);return cup
   }
   await visit('profile',false,'cup');await ready('#friends-area [data-friend]');await checkCup('cup');
   await click('[data-pane=collection]');await ready('#p19-collection');await checkCup('cup-collection');
@@ -135,11 +135,11 @@ const {createStage}=require('../tools/staging.cjs');
   assert.deepEqual(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),cacheKey),{...cached,background:'level',frame:'level'});
   cacheOnly=false;
   await visit();await ready('.p19-card .title-taster');await ready('#friends-area [data-friend]');
-  await checkCup('identity');
+  const participantLevel=await checkCup('identity');
   assert.equal(await p.locator('.p19-card [data-pin]').count(),3);
   assert.equal(await motion('.p19-card .look-frame'),!small);
   await click('#friends-area [data-friend]');await ready('#peer .title-founder');
-  await checkCup('friend');await click('#friends-back');
+  const ownerLevel=await checkCup('friend');await click('#friends-back');
   await click('.p19-gear');await click('#settings');await editor();await fit('editor');
   assert.equal(await motion('#style-options'),false);
   for(const patch of [{frame:'royal'},{title:'founder'},{background:'marble'}]){
@@ -153,12 +153,12 @@ const {createStage}=require('../tools/staging.cjs');
   await trial('scout','wear');await click('#style-save');
   await ready('.p19-card.scene-level .title-scout');
   await visit();await ready('.p19-card.scene-level .title-scout');await checkCup('scout');
-  await visit('friend',true);await ready('#peer .scene-level .title-scout');await checkCup('public');
-  await visit('profile',true);await ready('.p19-card .title-founder');await checkCup('owner');
+  await visit('friend',true);await ready('#peer .scene-level .title-scout');assert.equal(await checkCup('public'),participantLevel);
+  await visit('profile',true);await ready('.p19-card .title-founder');assert.equal(await checkCup('owner'),ownerLevel);
   await visit('wardrobe',true);await editor();await trial('founder','current');
   await trial('champion','wear');await click('#style-save');
   await ready('.p19-card.scene-level .frame-level');await ready('.p19-card .title-champion');
-  await visit('friend');await ready('#peer .scene-level .title-champion');await checkCup('night');
+  await visit('friend');await ready('#peer .scene-level .title-champion');assert.equal(await checkCup('night'),ownerLevel);
   await visit('profile',true,'medals');await ready('.p19-card .photo-ribbon');
   assert.equal(await p.locator('.prism-profile,.p19-prismatic').count(),0);
   await checkCup('photo-award');await click('.photo-ribbon');await ready('#medal-dialog[open] #medal-pin');

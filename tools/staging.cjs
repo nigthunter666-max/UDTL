@@ -160,6 +160,7 @@ async function createStage(options){
  const play=require('./staging-play.cjs')();
  const {byLevel,receipts,validStyle,wardrobe,metricsFor,canWear}=await import('../supabase/functions/profile-style/styles.mjs');
  const {community}=await import('../supabase/functions/community/community.mjs');
+ const {levelSummaries}=await import('../supabase/functions/community/levels.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
  // Only the final-scan test starts one verified flavour short of a full line.
@@ -278,6 +279,31 @@ async function createStage(options){
    if(req.headers['x-udtl-demo']==='moderation')
     await (sandbox.ready??=catalogue.seed(account('participant').invoke,sandbox));
    const item=account(role);
+   if(sandbox.individual&&url==='/_stage/fn'&&name==='community'&&args.op==='levels'){
+    // Project the same private records as the owner's XP bar. Only the public
+    // summary can cross the test account boundary, even for direct requests.
+    const read=async targets=>{
+     const {data:directory}=await item.client.rpc('udtl_social35',{op:'list'});
+     const other=account(role==='owner'?'participant':'owner');
+     const {data:peer}=await other.client.rpc('udtl_social35',{op:'list'});
+     const rows=[];
+     for(const id of targets){
+      const self=id==='self';
+      if(!self&&!directory.items.some(p=>p.status==='friend'&&p.id===id))continue;
+      const source=self?item:other;
+      if(!self&&id!==peer.id){
+       const {data:person}=await item.client.rpc('udtl_social35',{op:'view',target:id});
+       const entries20=item.rows().filter(r=>person.photos?.includes(r.image));
+       rows.push({id,snapshot:{entries20,xpHistory:[],otherGrants:[],xpBonus:0,xpNow:now}});
+       continue
+      }
+      const {data}=await source.client.rpc('udtl_tiers21',{op:'get',args:{}});
+      rows.push({id,snapshot:{...data,entries20:data.entries20.filter(r=>r.author==='self')}})
+     }
+     return rows
+    };
+    return end(200,JSON.stringify({data:await levelSummaries(args.targets,read,async()=>({}))}))
+   }
    if(url==='/_stage/fn'&&name==='profile-style'&&['save','wardrobe'].includes(args.op)){
     const fitting=args.op==='wardrobe';
     const reject=error=>end(200,JSON.stringify({data:{error}}));

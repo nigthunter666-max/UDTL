@@ -98,14 +98,13 @@ const {createStage}=require('../tools/staging.cjs');
   await capture('reduced');
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.click('#next');await check(14);await clean();
-  // Hold a friend's contribution XP until the profile is already visible.
-  let release;
-  const medals=new Promise(resolve=>{release=resolve});
-  await p.route(host+'/_stage/rpc',async route=>{
+  // A refresh while viewing a friend must transition to the newly confirmed
+  // level, without adding photo XP a second time.
+  let promoted=false;
+  await p.route(host+'/_stage/fn',async route=>{
    const {name,args}=route.request().postDataJSON();
-   if(name!=='udtl_photo_medals'||args.op!=='friend')return route.continue();
-   await medals;
-   return route.fulfill({json:{data:{photoCount:50,photoPin:0,photoPrism:false}}})
+   if(!promoted||name!=='community'||args.op!=='levels')return route.continue();
+   return route.fulfill({json:{data:{levels:args.targets.map(id=>({id,xp:50000,promotions:[]}))}}})
   });
   await p.goto(host+'/?demo=cup&as=participant#profile');
   await p.locator('#launch').waitFor({state:'detached'});
@@ -122,8 +121,12 @@ const {createStage}=require('../tools/staging.cjs');
    });
    watcher.observe(document.querySelector('#shell'),{childList:true,subtree:true})
   });
-  release();
-  await p.waitForFunction(old=>document.querySelector('#peer .p19-card button.cup-badge')?.dataset.inspect!==old,before);
+  promoted=true;
+  await p.locator('#peer').evaluate(peer=>peer.refreshLevel());
+  await p.waitForFunction(old=>{
+   const level=document.querySelector('#peer .p19-card button.cup-badge')?.dataset.inspect;
+   return level&&level!==old
+  },before);
   const after=await badge.getAttribute('data-inspect');
   assert(+after>+before);
   assert.equal(await p.getAttribute('#p19-wall','data-cup-finish'),after);

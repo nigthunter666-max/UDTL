@@ -445,6 +445,8 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   const codes=new Map([['04006381333931',product(state.entries20[0])],
     ['00000096385074',product(state.entries20.find(row=>row.name==='Ванильный латте'))]]);
   if(sandbox){
+    // The two profile fixtures have separate private XP histories.
+    if(sandbox.queues?.individual){state.otherGrants=[];state.xpBonus=0}
     sandbox.collectorRows=()=>state.entries20;
     if(sandbox.queues){
       const peers=sandbox.queues.reviewPeers??=new Map();
