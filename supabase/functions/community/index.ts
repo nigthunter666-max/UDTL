@@ -1,5 +1,4 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {levelSummaries} from './levels.mjs';
 import {community} from './community.mjs';
 import {notifyOwner,hub} from '../_shared/moderation.mjs';
 
@@ -74,24 +73,6 @@ Deno.serve(async req=>{
     const {data,error}=await client.auth.getUser(token);
     if(error||!data.user)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
-    if(input?.op==='levels'){
-      const summaries=await levelSummaries(input.targets,async(targets:string[])=>{
-        const result=await service.rpc('udtl_level_inputs186',{actor:data.user.id,targets});
-        if(result.error)throw Error('levels');
-        return result.data;
-      },async()=>{
-        const bucket=storage.from('udtl-drink-duplicates-v1');
-        const latest=await bucket.list('decisions',{sortBy:{column:'name',order:'desc'},limit:1});
-        if(latest.error){if(missing(latest.error))return {};throw Error('decisions')}
-        if(!latest.data.length)return {};
-        const file=await bucket.download('decisions/'+latest.data[0].name,{},{cache:'no-store'});
-        if(file.error)throw Error('decisions');
-        const links=JSON.parse(await file.data.text())?.links;
-        if(!links)throw Error('decisions');
-        return links;
-      });
-      return response(200,summaries);
-    }
     const catalog=async()=>{
       const snapshot=await client.rpc('udtl_tiers21',{op:'get',args:{}});
       if(snapshot.error||!Array.isArray(snapshot.data?.entries20))throw Error('catalogue');

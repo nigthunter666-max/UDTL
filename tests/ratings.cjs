@@ -16,7 +16,7 @@ const old = { ...tea, grade:'F', at:'10', body:'Старая запись' };
 const other = { ...tea, grade:'S', author:'other', image:'b'.repeat(36), body:'Лёгкий вкус' };
 
 function mock(entries20) {
-  const state = { get xpBonus(){return window.mockLedger?.xpBonus??window.mockXPBonus},entries20, tasteVersion:1,get tasteOptional(){return window.optionalTaste===true},canDeleteReview:true, xpNow:Date.UTC(2026,11,16)+3600000, identity:{nick:'Ира'}, archive:[] };
+  const state = { get xpBonus(){return window.mockXPBonus},entries20, tasteVersion:1,get tasteOptional(){return window.optionalTaste===true},canDeleteReview:true, xpNow:Date.UTC(2026,11,16)+3600000, identity:{nick:'Ира'}, archive:[] };
   window.publishRating=row=>state.entries20.unshift(row);
   const image=document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
   window.photoCalls=[];window.inFlight=0;window.peak=0;
@@ -78,7 +78,6 @@ function mock(entries20) {
       if(name!=='udtl_tiers21'&&name!=='udtl_xp57')throw Error('Unexpected RPC');
       if(op==='get'){
         if(window.failReads>0){window.failReads--;return {status:0,error:Error('offline')}}
-        if(window.mockLedger){const {xpBonus,...facts}=window.mockLedger;Object.assign(state,facts)}
         if(window.mockXPHistory)state.xpHistory=window.mockXPHistory;
         const data=structuredClone(state);
         if(name==='udtl_tiers21')delete data.xpNow;
@@ -111,10 +110,6 @@ function mock(entries20) {
           state.entries20.unshift({...args,xpMeta,author:'self',at:Date.UTC(2026,11,16)+window.writes,image:args.image?'c'.repeat(36):current?.image||'a'.repeat(36)});
         }
         const data=window.mode==='lag'?before:structuredClone(state);
-        if(window.replyWithZero){data.xpBonus=0;data.otherGrants=[]}
-        if(window.replyWithoutLedger){
-          delete data.xpHistory;delete data.otherGrants;delete data.xpBonus
-        }
         if(window.noTaste){delete data.tasteVersion;delete data.canDeleteReview}
         if(name==='udtl_tiers21')delete data.xpNow;
         return {data};

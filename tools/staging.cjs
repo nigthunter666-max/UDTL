@@ -119,7 +119,7 @@ function stageHTML(original,drawLabel,revision){
   .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(stageScenario||'')+':')")
   .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(stageScenario||'')+':')")
   // Only the activity fixture has a month of simulated history before the live reset.
-  .replace("const resetAt=Date.parse(", "const resetAt=new URLSearchParams(location.search).get('demo')==='activity'?0:Date.parse(")
+  .replace("const xpResetAt=Date.parse(", "const xpResetAt=stageScenario==='activity'?0:Date.parse(")
   .replace('<title>UDTL</title>','<title>Тестовый UDTL</title>')
   .replace(/<meta name="udtl-supabase-key"[^>]+>/,'')
   .replace(/<link rel="preload"[^>]+vendor\/supabase-js\/[^>]+>/,'')
