@@ -476,7 +476,24 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
   if(sandbox)sandbox.drawLabel=label;
   (sandbox||window).supabase={createClient:()=>({
     functions:{async invoke(name,{body}){
+      if(name==='community'&&body.op==='profile'){
+        const card=friends({op:'view',target:body.target});
+        if(card.error||card.status==='friend')return {data:card};
+        const member=contacts.find(p=>p.id===card.id);
+        const entries20=state.entries20.filter(r=>member.author&&r.author===member.author);
+        const style=sandbox?.queues.styles?.get(card.id)||{title:'taster',badges:[]};
+        const snapshot={entries20,xpHistory:[],otherGrants:[],xpBonus:0,xpNow:Date.now()};
+        if(sandbox?.publicProfile)return {data:sandbox.publicProfile(card,{id:card.id,snapshot},{},style)};
+        const rows=entries20.map(r=>({cat:r.cat,d:{id:key(r.name)},r}));
+        const {level}=udtlXP.balance(rows,new Map(),snapshot,snapshot.xpNow,(cat,name)=>({cat,id:key(name)}));
+        return {data:{...card,photos:entries20.map(r=>r.image),level,style}}
+      }
       if(name==='community')return {data:await community(body,{actor,store:communityStore,
+        authorId:async(photo,reply)=>{
+          const row=reply===null?state.entries20.find(r=>r.image===photo):
+            threads.get(photo)?.items.find(c=>c.seq===reply);
+          return row?.author&&contacts.find(p=>p.author===row.author)?.id
+        },
         catalog:async()=>state,social:async(op,target)=>friends({op,target})})};
       if(name==='profile-style'){
         if(sandbox?.queues?.passport){

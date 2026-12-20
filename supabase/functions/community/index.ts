@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {levelSummaries} from './levels.mjs';
+import {levelSummaries,publicProfile} from './levels.mjs';
 import {community} from './community.mjs';
 import {notifyOwner,hub} from '../_shared/moderation.mjs';
 
@@ -74,22 +74,23 @@ Deno.serve(async req=>{
     const {data,error}=await client.auth.getUser(token);
     if(error||!data.user)return response(401,{error:'auth'});
     const input=await req.json().catch(()=>null);
+    const decisions=async()=>{
+      const bucket=storage.from('udtl-drink-duplicates-v1');
+      const latest=await bucket.list('decisions',{sortBy:{column:'name',order:'desc'},limit:1});
+      if(latest.error){if(missing(latest.error))return {};throw Error('decisions')}
+      if(!latest.data.length)return {};
+      const file=await bucket.download('decisions/'+latest.data[0].name,{},{cache:'no-store'});
+      if(file.error)throw Error('decisions');
+      const links=JSON.parse(await file.data.text())?.links;
+      if(!links)throw Error('decisions');
+      return links;
+    };
     if(input?.op==='levels'){
       const summaries=await levelSummaries(input.targets,async(targets:string[])=>{
         const result=await service.rpc('udtl_level_inputs186',{actor:data.user.id,targets});
         if(result.error)throw Error('levels');
         return result.data;
-      },async()=>{
-        const bucket=storage.from('udtl-drink-duplicates-v1');
-        const latest=await bucket.list('decisions',{sortBy:{column:'name',order:'desc'},limit:1});
-        if(latest.error){if(missing(latest.error))return {};throw Error('decisions')}
-        if(!latest.data.length)return {};
-        const file=await bucket.download('decisions/'+latest.data[0].name,{},{cache:'no-store'});
-        if(file.error)throw Error('decisions');
-        const links=JSON.parse(await file.data.text())?.links;
-        if(!links)throw Error('decisions');
-        return links;
-      });
+      },decisions);
       return response(200,summaries);
     }
     const catalog=async()=>{
@@ -103,8 +104,33 @@ Deno.serve(async req=>{
       return result.data;
     };
     const actor=data.user.id;
+    if(input?.op==='profile'){
+      const {target}=input;
+      if(typeof target!=='string'||!/^[1-9][0-9]{8}$/.test(target))return response(200,{error:'bad_id'});
+      // Keep the caller's own directory checks, exact ID lookup and quota.
+      const card=await social('view',target);
+      if(card.error)return response(200,{error:card.error});
+      if(card.id!==target)return response(200,{error:'unknown'});
+      if(card.status==='friend')return response(200,card);
+      if(!['none','incoming','outgoing'].includes(card.status))return response(200,{error:'unknown'});
+      const style=async()=>{
+        const file=await storage.from('udtl-profile-style-v1').download('profiles/'+target+'.json',{},{cache:'no-store'});
+        return file.data?JSON.parse(await file.data.text()):null;
+      };
+      const [result,links,look]=await Promise.all([
+        service.rpc('udtl_profile_inputs1103',{actor,target}),decisions(),style().catch(()=>null)
+      ]);
+      if(result.error)throw Error('profile');
+      return response(200,publicProfile(card,result.data,links,look));
+    }
+    const authorId=async(photo:string,reply:number|null)=>{
+      if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(photo))return null;
+      const result=await service.rpc('udtl_profile_author1103',{actor,photo,reply});
+      if(result.error)throw Error('author');
+      return result.data;
+    };
     if(input?.op==='reopen'&&!(await hub(service,actor,'role')).owner)return response(200,{error:'forbidden'});
-    const result=await community(input,{actor:data.user.id,store,catalog,social});
+    const result=await community(input,{actor,store,catalog,social,authorId});
     if(input?.op==='suggest'&&result.requests?.[0]?.id&&!result.error)
       {
        const ticket=result.requests[0].id;

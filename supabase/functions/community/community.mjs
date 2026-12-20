@@ -16,7 +16,7 @@ async function update(store,path,initial,change){
 }
 const empty={requests:[]};
 const maxCupLevel=20;
-export async function community(body,{actor,store,catalog,social}){
+export async function community(body,{actor,store,catalog,social,authorId}){
  const {op}=body||{};
  if(op==='sync'){
   // Clients identify the local cache, never the destination account.
@@ -88,14 +88,21 @@ export async function community(body,{actor,store,catalog,social}){
   })
  }
  if(op==='author'){
-  const photo=body.photo;
+  const photo=body.photo,reply=body.reply??null;
+  if(reply!==null&&(!authorId||!Number.isSafeInteger(reply)||reply<1))return {error:'unknown'};
   if(!validPhoto(photo))return {error:'unknown'};
-  const index=await store.latest('contacts');
-  const matches=Object.entries(index?.people||{}).filter(([,photos])=>photos.includes(photo));
-  if(matches.length!==1)return {error:'unknown'};
-  const id=matches[0][0];
+  // Read published ownership directly, even before the author's next contact sync.
+  // The offline demo and older fixtures only have a contact index.
+  let id;
+  if(authorId)id=await authorId(photo,reply);
+  else{
+   const index=await store.latest('contacts');
+   const matches=Object.entries(index?.people||{}).filter(([,photos])=>photos.includes(photo));
+   if(matches.length===1)id=matches[0][0]
+  }
+  if(!idPattern.test(id))return {error:'unknown'};
   const authors=new Set((await catalog()).entries20.filter(r=>r.image===photo).map(r=>r.author));
-  if(authors.size!==1||authors.has('self')||authors.has(null)||authors.has(undefined))return {error:'unknown'};
+  if(authors.size!==1||reply===null&&authors.has('self')||authors.has(null)||authors.has(undefined))return {error:'unknown'};
   return social('view',id)
  }
  if(op==='feed'){

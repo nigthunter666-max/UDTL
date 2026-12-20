@@ -160,14 +160,14 @@ async function createStage(options){
  const play=require('./staging-play.cjs')();
  const {byLevel,receipts,validStyle,wardrobe,metricsFor,canWear}=await import('../supabase/functions/profile-style/styles.mjs');
  const {community}=await import('../supabase/functions/community/community.mjs');
- const {levelSummaries}=await import('../supabase/functions/community/levels.mjs');
+ const {levelSummaries,publicProfile}=await import('../supabase/functions/community/levels.mjs');
  const {reports}=await import('../supabase/functions/drink-duplicates/reports.mjs');
  const revision=execFileSync('git',['rev-parse','--short=12','HEAD'],{cwd:root,encoding:'utf8'}).trim();
  // Only the final-scan test starts one verified flavour short of a full line.
  const almost=options?.finishSeries?(await import('../supabase/functions/profile-style/energy121.mjs')).series[3]
   .map(([name])=>name).filter(name=>!['Adrenaline Rush','Adrenaline Rush Zero Sugar'].includes(name)):[];
  const fixture=(queues,role)=>{
-  const target={queues,role,almost,cardPhoto:code=>{
+  const target={queues,role,almost,publicProfile,cardPhoto:code=>{
    const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':OFF:'+code);
    return Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,read('art/catalogue/'+code+'.jpg').subarray(2)]).toString('base64')
   }};installDemo(reports,false,false,community,target);

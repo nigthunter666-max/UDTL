@@ -1,12 +1,17 @@
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 module.exports=async({db,sql,as,one})=>{
- const {levelSummaries}=await import('../supabase/functions/community/levels.mjs');
+ const {levelSummaries,publicProfile}=await import('../supabase/functions/community/levels.mjs');
  const migration=sql('20261220120000_udtl_level_inputs');
  await db.exec(migration);await db.exec(migration);
+ await db.exec('create table udtl_private.comments26(id bigint primary key,entry_id uuid,author uuid,hidden boolean)');
+ const profiles=sql('20261220150000_udtl_public_profiles');
+ await db.exec(profiles);await db.exec(profiles);
  const a=randomUUID(),b=randomUUID(),c=randomUUID(),peer='816947302',pending='916947302';
  const ids=['self',peer,pending],now=Date.parse('2026-12-16T08:00:00Z');
  const read=(actor,targets)=>one('select public.udtl_level_inputs186($1,$2) x',[actor,targets]);
+ const profile=(actor,id)=>one('select public.udtl_profile_inputs1103($1,$2) x',[actor,id]);
+ const author=(actor,photo,reply=null)=>one('select public.udtl_profile_author1103($1,$2,$3) x',[actor,photo,reply]);
  await db.exec(`insert into auth.users values('${a}'),('${b}'),('${c}');
  insert into public.telegram_accounts(user_id) values('${a}'),('${b}'),('${c}');
  insert into udtl_social.members(account,code,nickname) values
@@ -25,8 +30,12 @@ module.exports=async({db,sql,as,one})=>{
   values('11223344556677','/9j/'||repeat('W',156),'${b}','2026-12-15 18:00Z') returning account,award_id
  ) insert into udtl_xp.bonuses(account,award_id,points) select account,award_id,50 from photo;
  set role anon`);
- await assert.rejects(read(a,ids),/permission denied/);
- await as(a);await assert.rejects(read(a,ids),/permission denied/);
+ for(const role of ['anon','authenticated']){
+  if(role==='authenticated')await as(a);
+  await assert.rejects(read(a,ids),/permission denied/);
+  await assert.rejects(profile(a,peer),/permission denied/);
+  await assert.rejects(author(a,randomUUID()),/permission denied/)
+ }
  await db.exec('reset role;set role service_role');
  const view=async(actor,targets)=>levelSummaries(targets,async t=>{
   const data=await read(actor,t);
@@ -48,6 +57,20 @@ module.exports=async({db,sql,as,one})=>{
  assert.deepEqual(await view(a,[b]),{error:'invalid'});
  const removed=summary.promotions.at(-1).image;
  await db.exec(`reset role;
+ insert into udtl_private.comments26 values(1,'${removed}','${c}',false),(2,'${removed}','${c}',true);
+ set role service_role`);
+ assert.equal(await author(b,removed,1),pending);
+ assert.equal(await author(c,removed,1),null);
+ assert.equal(await author(a,removed,2),null);
+ assert.equal(await author(a,randomUUID(),1),null);
+ assert.equal(await author(c,removed),peer);
+ assert.equal(await author(b,removed),null);
+ assert.equal(await author(randomUUID(),removed),null);
+ assert.equal(await profile(randomUUID(),peer),null);
+ assert.equal(await profile(a,'716947302'),null);
+ assert.equal(await profile(a,'123'),null);
+ assert.equal((await profile(a,pending)).snapshot.entries20.length,0);
+ await db.exec(`reset role;
  insert into udtl_xp.receipts(account,category,drink,credit)
  values('${b}','Энергетики','test29','{"cat":"Энергетики","name":"Test 29","reviewed":true,"xpMeta":{"first":${now+29}}}');
  delete from public.mock where image='${removed}';
@@ -58,6 +81,13 @@ module.exports=async({db,sql,as,one})=>{
  assert(!JSON.stringify(retained).includes('Test'));
  await db.exec(`reset role;delete from udtl_social.connections where sender='${b}';set role service_role`);
  assert.deepEqual(await view(a,[peer]),{levels:[]});
+ const row=await profile(a,peer);
+ row.snapshot.xpNow=now+1000;
+ const card=publicProfile({id:peer,name:'Б',status:'none'},row,{},null);
+ assert.equal(card.level,12);assert.equal(card.photos.length,28);
+ assert(!JSON.stringify(card).includes(removed));
+ assert.equal(await author(a,removed),null);
+ assert.equal(await author(a,card.photos[0]),peer);
  await db.exec('reset role');
  console.log('PASS 1090 → 1290, shared level 12, receipt, no private event, ACL and revocation')
 }

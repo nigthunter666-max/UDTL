@@ -42,3 +42,19 @@ export async function levelSummaries(targets,read,decisions){
  const links=await decisions();
  return {levels:rows.filter(r=>ids.has(r.id)).map(({id,snapshot})=>({id,...score(snapshot,links)}))}
 }
+
+// Only published entry IDs, the earned level and the selected showcase are public.
+// Do not forward the service snapshot, account IDs, receipts or XP totals.
+export function publicProfile(card,row,links,look){
+ if(!row?.snapshot||row.id!==card.id)return {error:'unknown'};
+ const {xp:total}=score(row.snapshot,links);
+ const photos=row.snapshot.entries20.map(r=>r.image);
+ const style={
+  title:typeof look?.title==='string'?look.title:'',
+  badges:Array.isArray(look?.badges)?look.badges.filter(b=>typeof b==='string').slice(0,3):[]
+ };
+ if(typeof look?.pick?.month==='string'&&photos.includes(look.pick.image))
+  style.pick={month:look.pick.month,image:look.pick.image};
+ const {id,name,status,ticket}=card;
+ return {id,name,status,ticket,avatar:row.avatar,photos,level:xp.levelAt(total).level,style}
+}

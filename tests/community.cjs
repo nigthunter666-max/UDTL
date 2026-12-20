@@ -57,7 +57,8 @@ async function run(browser){
  const dialog=p.locator('#member-profile'),act=op=>dialog.locator('[data-social="'+op+'"]');
  const open=()=>p.locator('.byline .author-link').click();
  await open();await act('request').waitFor();await shot('author');
- assert.equal(await dialog.locator('.stats,.view-account').count(),0);
+ assert.equal(await dialog.locator('.stats').count(),0);
+ assert.equal(await dialog.locator('.view-account').textContent(),'Перейти в профиль');
  await act('request').click();await act('cancel').click();await act('request').waitFor();
  await p.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
  author.status='incoming';await open();await act('accept').click();await dialog.locator('.view-account').waitFor();

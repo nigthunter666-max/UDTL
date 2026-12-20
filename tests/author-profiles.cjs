@@ -55,6 +55,8 @@ async function check(browser,width){
    {id:'456789124',name:'Ника',status:'friend',ticket:'4'},
    {id:'567891234',name:'Миша',status:'friend',ticket:'5'}
   ];
+  window.communityMock=async({op,target})=>op==='profile'?{data:{id:target,name:'Участник',status:'none',
+   ...window.people.find(p=>p.id===target),photos:[],level:1}}:{error:'offline'};
   window.socialRPC=async(op,id)=>{
    window.calls.push({op,id});
    if(op==='list'||op==='sync')return {id:'876543219',items:window.people};
@@ -202,15 +204,16 @@ async function check(browser,width){
  assert.equal(await dialog.locator('.view-account,.stats').count(),0);await close();
  await tab(3);await p.click('[data-requests="1"]');
  await p.click('[data-person="345678912"] .person-link');
- assert.match(await dialog.innerText(),/Заявка отправлена/);
- assert.equal(await dialog.locator('img,.stats').count(),0);await close();
+ assert.equal(await p.textContent('#peer .request-label'),'Заявка отправлена');
+ await p.click('#friends-back');
  await p.click('[data-person="234567891"] .person-link');
- assert.match(await dialog.innerText(),/Входящая заявка/);await fit();
- await dialog.locator('[data-social=decline]').click();await closed();
+ assert.equal(await p.textContent('#peer .request-label'),'Входящая заявка');
+ await p.click('#peer [data-social=decline]');await p.waitForSelector('#peer [data-social=request]');
+ await p.click('#friends-back');
  await p.locator('[data-person="234567891"]').waitFor({state:'detached'});
  await p.click('#find-friends');await p.fill('#people-query','456789123');await p.click('.id-search button');
- await p.click('.person-link');assert.match(await dialog.innerText(),/456 789 123/);
- await close();assert.equal(await p.inputValue('#people-query'),'456789123');
+ await p.click('.person-link');assert.match(await p.textContent('#peer .user-code'),/456 789 123/);
+ await p.click('#friends-back');assert.equal(await p.inputValue('#people-query'),'456789123');
  assert.deepEqual(await p.evaluate(()=>window.calls.filter(x=>!['view','sync','list'].includes(x.op))),[{op:'decline',id:'234567891'}]);
  assert.equal(await p.evaluate(()=>window.writes),0);
  assert.deepEqual(errors,[]);

@@ -4,8 +4,8 @@ import {stripTypeScriptTypes,createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 const config={SUPABASE_URL:'https://mock.test',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server'};
-const files=new Map(),storage='udtl-community-v1',photo='a'.repeat(36);
-let handler,ready=false,accepted=false,ambiguous=false;
+const files=new Map(),storage='udtl-community-v1',photo='bbbbbbbb-1111-2222-3333-aaaaaaaaaaaa';
+let profileReads=0,handler,ready=false,accepted=false,ambiguous=false;
 globalThis.Deno={env:{get:k=>config[k]},serve:callback=>handler=callback};
 const reply=(data,status=200)=>Response.json(data,{status});
 const missing=()=>reply({message:'Not found',statusCode:'404'},400);
@@ -20,10 +20,29 @@ globalThis.fetch=async (url,options)=>{
  if(path==='/rest/v1/rpc/udtl_social35'&&who!=='server'){
   const {op,target}=await req.json();
   const friend={id:'123456789',name:'Тёзка',status:accepted?'friend':'outgoing',ticket:'1'};
+  if(op==='view'&&who==='limited')return reply({error:'limit'});
+  if(op==='view'&&who==='writer')return reply({error:'self'});
   if(op==='view'&&target===friend.id)return reply(accepted?{...friend,photos:[photo]}:friend);
   return reply({id:who==='writer'?friend.id:'222222222',items:who==='writer'?[]:[friend]})
  }
  assert.equal(who,'server');
+ if(path==='/rest/v1/rpc/udtl_profile_author1103'){
+  const body=await req.json();
+  assert.equal(body.photo,photo);
+  if(body.reply!==null&&body.reply!==7)return reply(null);
+  return reply('123456789')
+ }
+ if(path==='/rest/v1/rpc/udtl_profile_inputs1103'){
+  profileReads++;
+  assert.deepEqual(await req.json(),{actor:'reader',target:'123456789'});
+  const at=Date.UTC(2026,11,16,12);
+  return reply({id:'123456789',avatar:'v'.repeat(36),secret:'private',snapshot:{
+   entries20:[{cat:'Энергетики',name:'Test',grade:'A',image:photo,at,body:'Отзыв',xpMeta:{first:at}}],
+   xpNow:at+1,xpHistory:[],xpBonus:1220,otherGrants:[{at:at-1,points:1220}]
+  }})
+ }
+ if(path.endsWith('/udtl-profile-style-v1/profiles/123456789.json'))
+  return reply({title:'taster',badges:['star'],pick:{month:'2026-12',image:'removed'},privateKey:'private'});
  if(path==='/rest/v1/rpc/udtl_level_inputs186'){
   const {actor,targets}=await req.json();
   assert.equal(actor,'reader');
@@ -67,6 +86,24 @@ const send=async(op,body={},who='reader')=>{
  return (await handler(req)).json()
 };
 assert.equal((await send('feed',{},'invalid')).error,'auth');
+assert.equal((await send('author',{photo})).id,'123456789','new post before contact sync');
+assert.equal((await send('author',{photo,reply:7},'writer')).error,'self');
+assert.equal((await send('author',{photo,reply:7})).id,'123456789');
+assert.equal((await send('author',{photo,reply:8})).error,'unknown');
+assert.equal((await send('author',{photo,reply:'7'})).error,'unknown');
+const target='123456789';
+assert.equal((await send('profile',{target},'invalid')).error,'auth');
+assert.equal((await send('profile',{target},'limited')).error,'limit');
+assert.equal((await send('profile',{target},'writer')).error,'self');
+assert.equal((await send('profile',{target:'self'})).error,'bad_id');
+assert.equal((await send('profile',{target:'666666666'})).error,'unknown');
+assert.equal(profileReads,0);
+assert.deepEqual(await send('profile',{target,actor:'writer',status:'friend',photos:[]}),{
+ id:target,name:'Тёзка',status:'outgoing',ticket:'1',photos:[photo],level:12,
+ avatar:'v'.repeat(36),style:{title:'taster',badges:['star']}
+});
+assert.equal(profileReads,1);
+console.log('PASS member access, author before sync, public level only, protected lists and quota');
 assert.equal((await send('register',{id:'999999999',photos:[]},'writer')).ok,true);
 assert.equal((await send('author',{photo})).id,'123456789');
 assert.equal((await send('author',{photo})).photos,undefined);
