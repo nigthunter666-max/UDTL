@@ -62,7 +62,7 @@ async function visit(host,engine){
   assert.match(await p.textContent('#drink-search .active140'),/Monster Energy · Тропики · Без сахара/);
   await p.waitForFunction(()=>!document.querySelector('#drink-search .picker-list[aria-busy]'));
   await shot('filtered');
-  await go('passport');await tab(3);await click('.level-link');await click('#history-view');
+  await go('passport');await tab(3);await click('[data-pane=awards]');await click('.level-link');await click('#history-view');
   await click('#dates140 summary');await p.waitForSelector('.date140 time[datetime]');
   await shot('history');
   assert.deepEqual(errors,[])

@@ -89,7 +89,7 @@ async function visit(host,small){
   if(!prior){
    await click('[data-taste-filter=favorites]');assert(await p.locator('.taste-rows button').count()>0)
   }
-  await tab(3);await click('.level-link');
+  await tab(3);if(!prior)await click('[data-pane=awards]');await click('.level-link');
   await p.waitForSelector('[data-award=star]');await p.waitForTimeout(480);
   if(await p.locator('#medal-notice').count())await click('#medal-notice .dismiss');
   const balance=await p.textContent('.level-line span');

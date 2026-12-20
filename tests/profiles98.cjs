@@ -26,7 +26,7 @@ const {createStage}=require('../tools/staging.cjs');
   const click=s=>p.locator(s).first().click(),ready=s=>p.waitForSelector(s);
   const pins=()=>p.locator('[data-pin]').evaluateAll(nodes=>nodes.map(el=>el.dataset.pin));
   async function go(demo){
-   await p.goto(host+'/index.html?demo='+demo+'&visit='+(++visit)+'#profile');
+   await p.goto(host+'/index.html?demo='+demo+'&layout=classic&visit='+(++visit)+'#profile');
    await p.locator('#launch').waitFor({state:'detached'});
    if(!await p.locator('#style-open').count())await click('nav [data-tab="3"]');
    await ready('#style-open')

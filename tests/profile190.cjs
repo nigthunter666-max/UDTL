@@ -1,4 +1,4 @@
-// Compare the optional profile with the shipped layout using only local staging accounts.
+// Compare the default profile with the classic layout using only local staging accounts.
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const {once}=require('node:events');
@@ -41,7 +41,7 @@ const {createStage}=require('../tools/staging.cjs');
   const items=s=>p.locator(s).count();
   const participant='passport&as=participant';
   async function go(demo,hash='profile',preview=true){
-   await p.goto(host+'/?demo='+demo+'&visit='+(++visit)+(preview?'&layout=profile':'')+'#'+hash);
+   await p.goto(host+'/?demo='+demo+'&visit='+(++visit)+(preview?'':'&layout=classic')+'#'+hash);
    await p.locator('#launch').waitFor({state:'detached'});
    await ready(hash==='friend'?'#peer .account':'.account')
   }

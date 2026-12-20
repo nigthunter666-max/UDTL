@@ -145,7 +145,9 @@ async function openPage(browser,width,rows) {
     return r.abort();
   });
   const tab=i=>page.locator('nav [data-tab="'+i+'"]').click();
-  await page.goto('https://udtl.test/index.html');
+  // This standalone fixture models the earlier client, without a wardrobe API.
+  // profile190, individual1100 and staging use the default profile with the local server.
+  await page.goto('https://udtl.test/index.html?layout=classic');
   await page.waitForSelector(rows.length?'[data-cat]':'[data-overview]');
   await page.locator('#launch').waitFor({state:'detached'});
   assert.equal(await page.locator('#buildTag').count(),0);

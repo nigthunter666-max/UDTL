@@ -25,8 +25,8 @@ const {createStage}=require('../tools/staging.cjs');
   const tap=(s,page=a)=>page.locator(s).first().click(),ready=(s,page=a)=>page.waitForSelector(s);
   await a.goto(host+'/?demo=passport#games');
   await a.locator('#launch').waitFor({state:'detached'});
-  await ready('#activity-link');
-  const progress=()=>a.locator('.account .stats,.level-row,.level-link').allTextContents();
+  await tap('[data-pane=awards]');await ready('#activity-link');
+  const progress=()=>a.locator('.account .p19-stats,.level-row,.level-link').allTextContents();
   const before=await progress();
   assert.match(before.join(' '),/XP/);
   const old=['season','archive','tasting','duels','duel-result/aaaa0000-0000-0000-0000-000000000003',
@@ -34,7 +34,7 @@ const {createStage}=require('../tools/staging.cjs');
   for(const hash of old){
    await tap('nav [data-tab="1"]');await ready('[data-open160=boards]');
    await a.evaluate(hash=>location.hash=hash,hash);
-   await ready('#activity-link');
+   await tap('[data-pane=awards]');await ready('#activity-link');
    assert.equal(await a.locator('#play99,#club160,.duel-score,#book100').count(),0);
    assert.deepEqual(await progress(),before)
   }

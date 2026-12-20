@@ -73,6 +73,7 @@ async function run(){
   const welcome=await visit(390,null,'/?demo=welcome');
   await welcome.locator('#personal-welcome').click();
   await welcome.locator('nav [data-tab="3"]').click();
+  await welcome.click('.p19-gear');
   const fireworks=welcome.getByRole('switch',{name:/Салют при входе/});
   await fireworks.click();
   assert.equal(await fireworks.getAttribute('aria-checked'),'false');
@@ -171,7 +172,7 @@ async function run(){
   await thread.locator('.chat').click();
   await posted.waitFor();
   console.log('PASS one persistent discussion in both feeds and the drink page, including a draft during refresh');
-  const profile=async p=>{await p.click('nav [data-tab="3"]');await p.waitForSelector('#activity-open');return p.textContent('.identity strong')};
+  const profile=async p=>{await p.click('nav [data-tab="3"]');await p.click('[data-pane=overview]');await p.waitForSelector('#activity-open');return p.textContent('.identity strong')};
   await first.evaluate(async()=>{
    const r=await window.supabase.createClient().rpc('udtl_health141',{op:'report',section:'save',kind:'rejected'});
    if(r.error)throw Error('health signal rejected')
@@ -204,15 +205,15 @@ async function run(){
   await first.keyboard.press('Escape');
   await first.click('#insights-back');
   console.log('PASS current tiers, measured taste axes, friend suggestions, period restore and local PNG with optional name');
-  await first.click('#settings');await first.fill('#name','Тестовый профиль');await first.click('#send');
-  await first.waitForSelector('#settings');await first.reload();await first.locator('#launch').waitFor({state:'detached'});
+  await first.click('.p19-gear');await first.click('#settings');await first.fill('#name','Тестовый профиль');await first.click('#style-save');
+  await first.waitForSelector('.p19-gear');await first.reload();await first.locator('#launch').waitFor({state:'detached'});
   assert.equal(await profile(first),'Тестовый профиль');
   // The account comes with an old review. Use the real staging save,
   // then remove the browser's grade history to verify server-side persistence.
   const balance=()=>first.textContent('#achievements .level-line span');
   assert.equal(await balance(),'0 XP');
   const medals=await first.textContent('#achievements .level-link span');
-  await first.click('[data-library=history]');
+  await first.click('[data-pane=collection]');await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).click();
   await require('./scan.cjs').edit(first,{tasteRequired:false});
   const parts=await first.locator('#mood-face image').evaluateAll(nodes=>Promise.all(nodes.map(async node=>{
@@ -251,7 +252,7 @@ async function run(){
   await first.reload();await first.locator('#launch').waitFor({state:'detached'});
   await profile(first);assert.equal(await balance(),'0 XP');
   assert.equal(await first.textContent('#achievements .level-link span'),medals);
-  await first.click('[data-library=history]');
+  await first.click('[data-pane=collection]');await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Манго и лайм'}).first().click();
   assert.equal(await first.textContent('.drink-info small'),'Соки');
   await require('./scan.cjs').edit(first,{tasteRequired:false});
@@ -293,7 +294,7 @@ async function run(){
   assert.equal(await first.locator('.actions [aria-pressed=true]').count(),0);
   assert.equal(await first.textContent('.line b'),'100 из 100');
   console.log('PASS deleted final rating and thread across reload, kept unrelated discussion, rescanned GTIN, clean re-rating');
-  await profile(first);await first.click('[data-library=history]');
+  await profile(first);await first.click('[data-pane=collection]');await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Колд-брю'}).click();
   assert.equal(await first.textContent('.line b'),'64 из 100');
   const creator=await first.getAttribute('.post-body .votes','data-review');
@@ -337,7 +338,7 @@ async function run(){
   console.log('PASS scanned existing latte to card and rated once, text persists with no taste values');
   await profile(first);const paid=await balance();
   assert.notEqual(paid,'0 XP');
-  await first.click('[data-library=history]');
+  await first.click('[data-pane=collection]');await first.click('[data-library=history]');
   await first.locator('.mine-row').filter({hasText:'Ванильный латте'}).first().click();
   await first.click('#delete-review');await first.click('#confirm-removal');
   await first.locator('#delete-review').waitFor({state:'detached'});
@@ -419,7 +420,7 @@ async function run(){
   await compact.close();
   console.log('PASS desktop comparison, keyboard return and dock at 100%, 125% and 200%');
   const second=await visit(320);assert.equal(await profile(second),'Саша');
-  await second.click('#requests-shortcut');await second.waitForSelector('[data-social=accept]');
+  await second.click('.p19-gear');await second.click('#requests-shortcut');await second.waitForSelector('[data-social=accept]');
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
   console.log('PASS isolated server, no external traffic, photos, feed, two independent sessions and retained test data')
  }finally{await browser?.close();app.closeAllConnections();app.close()}

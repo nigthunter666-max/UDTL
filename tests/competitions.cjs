@@ -56,7 +56,7 @@ const {createStage}=require('../tools/staging.cjs');
   await click('.period button:first-child');await p.waitForSelector('.week-story');
   await tab(1);fail=true;await tab(2);await p.waitForSelector('.daily-log button:has-text("Повторить")');
   fail=false;await click('.daily-log button:has-text("Повторить")');await p.waitForSelector('.race-list');
-  await click('#daily-back');await p.waitForSelector('#activity-link');await click('#activity-link');await p.waitForSelector('.daily-dates');
+  await click('#daily-back');await click('[data-pane=awards]');await p.waitForSelector('#activity-link');await click('#activity-link');await p.waitForSelector('.daily-dates');
   await click('nav [data-tab="0"]');await click('[data-rank-view=friends]');
   await p.waitForSelector('.feed-card .feed-rating');
   assert.equal(await p.locator('#daily-body').count(),0);

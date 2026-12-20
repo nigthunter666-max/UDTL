@@ -30,7 +30,7 @@ async function run(){
   const current=()=>p.getAttribute('nav [aria-current=page]','data-tab');
   const fits=async()=>{
    const clipped=await p.locator('main,nav button,.section-tabs button,.library171 button,.summary171 button').evaluateAll(nodes=>
-    nodes.filter(el=>el.scrollWidth>el.clientWidth+1||el.matches('button')&&el.clientHeight<43).map(el=>el.outerHTML.slice(0,95)));
+    nodes.filter(el=>!el.closest('[hidden]')).filter(el=>el.scrollWidth>el.clientWidth+1||el.matches('button')&&el.clientHeight<43).map(el=>el.outerHTML.slice(0,95)));
    assert.deepEqual(clipped,[])
   };
   await p.goto(host+'/?demo=passport');
@@ -44,29 +44,29 @@ async function run(){
   await fits();
   await click('#picks-entry');await wait('#rails140');await click('#from-picks');
   assert.equal(await p.locator('#picks-entry').evaluate(el=>el===document.activeElement),true);
-  await tab(3);await click('[data-library]');await wait('.journal');
+  await tab(3);await click('[data-pane=collection]');await click('[data-library]');await wait('.journal');
   for(const id of ['favorites','wishlist','history']){
    await click('[data-section-tab='+id+']');
    await wait('[data-section='+id+']');await fits()
   }
-  await click('#library-back');await click('#pass-entry100');await wait('.license100');
+  await click('#library-back');await click('[data-pane=overview]');await click('#pass-entry100');await wait('.license100');
   await click('[data-section-tab=stats]');await wait('#period-card');await fits();
-  await click('#insights-back');await click('.level-link');await wait('#gallery-view');
+  await click('#insights-back');await click('[data-pane=awards]');await click('.level-link');await wait('#gallery-view');
   await click('#history-view');await wait('.award-log');
   await click('#lines-view');await wait('#line-query');await fits();
   await click('#gallery-view');await wait('#award-body');
-  await click('#achievements-back');await click('#activity-link');await wait('.record-grid');
+  await click('#achievements-back');await click('[data-pane=awards]');await click('#activity-link');await wait('.record-grid');
   await click('.daily-tabs button:nth-child(2)');await wait('.xp-totals');
   await fits();await click('#daily-back');
-  await click('#find-friends');await wait('#people-query');await click('#people-back');
+  await click('[data-pane=overview]');await click('#find-friends');await wait('#people-query');await click('#people-back');
   await fits();
-  await tab(3);await wait('#my-cards');await fits();
+  await tab(3);await click('[data-pane=collection]');await wait('#my-cards');await fits();
   await click('#my-cards');await wait('#cards170 .card170');await click('#cards170 .dismiss');
   await p.locator('#cards170').waitFor({state:'detached'});assert.equal(await current(),'3');
-  await p.goto(host+'/?demo=passport#club');await wait('#my-cards');
+  await p.goto(host+'/?demo=passport#club');await click('[data-pane=collection]');await wait('#my-cards');
   await p.locator('#launch').waitFor({state:'detached'});
   await p.evaluate(()=>{for(const t of [3,0,2,0,3])document.querySelector('nav [data-tab="'+t+'"]').click()});
-  await wait('#my-cards');assert.equal(await current(),'3');
+  await click('[data-pane=collection]');await wait('#my-cards');assert.equal(await current(),'3');
   assert.equal(await p.locator('#club-index,nav [data-tab="4"]').count(),0);
   await fits();
   // Switch away before the first import resolves. It must not open over
@@ -76,12 +76,12 @@ async function run(){
    document.querySelector('#browse-drinks').click();
    document.querySelector('nav [data-tab="3"]').click()
   });
-  await wait('#my-cards');
-  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.8.5'));
+  await click('[data-pane=collection]');await wait('#my-cards');
+  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.10.0'));
   assert.equal(await p.locator('#drink-search').count(),0);
   await tab(2);await click('#browse-drinks');await wait('#drink-search');
   assert.equal(requested.filter(path=>path==='/scanner/browser.mjs').length,1);
-  await click('#drink-search .dismiss');await tab(3);await wait('#my-cards');
+  await click('#drink-search .dismiss');await tab(3);await click('[data-pane=collection]');await wait('#my-cards');
   if(!small){
    const cdp=await p.context().newCDPSession(p);
    // WebKit can lose the last event when the touched node disappears.
@@ -113,9 +113,9 @@ async function run(){
    // A previous single-row tap must not swallow a tap in the compact layout.
    await cdp.send('Page.setFontSizes',{fontSizes:{standard:20}});
    await tab(3);
-   assert.equal(await current(),'3');await wait('#my-cards');await fits();
+   assert.equal(await current(),'3');await click('[data-pane=collection]');await wait('#my-cards');await fits();
    await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
-   await tab(3);await wait('#my-cards');await fits();
+   await tab(3);await click('[data-pane=collection]');await wait('#my-cards');await fits();
    console.log('PASS touch during text scaling and 200% sizing')
   }
   assert.deepEqual(errors,[]);

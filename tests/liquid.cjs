@@ -70,6 +70,7 @@ async function run(){
   await page.keyboard.press('Escape');
   await page.locator('#drink-search').waitFor({state:'detached'});
   await page.locator('nav [data-tab="3"]').tap();
+  await page.locator('.p19-gear').tap();
   await page.locator('#theme').tap();
   const auto=page.locator('[data-theme-mode="system"]');
   await auto.waitFor();

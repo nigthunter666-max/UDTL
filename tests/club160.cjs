@@ -55,7 +55,7 @@ async function run(){
   await wait('.berry [data-drop="1"] .tile160');
   await open('awards','[data-frame]');await tap('[data-frame]');
   await wait('[data-frame][aria-pressed=true]');await tap('#achievements-back');
-  await wait('.account.wear160');await tap('.level-link');await wait('[data-frame][aria-pressed=true]');
+  await wait('.account.wear160');await tap('[data-pane=awards]');await tap('.level-link');await wait('[data-frame][aria-pressed=true]');
   await tap('[data-frame]');await wait('[data-frame][aria-pressed=false]');
   assert.deepEqual(errors,[]);
   console.log('Private drafts, export and existing profile frames OK at',width)

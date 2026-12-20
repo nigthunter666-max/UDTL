@@ -1,4 +1,4 @@
-// Opt-in preview only. All saves use the private in-memory accounts.
+// Default profile. All saves use the private in-memory accounts.
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
@@ -58,7 +58,7 @@ const {createStage}=require('../tools/staging.cjs');
      if(response)await response.finished()
     }
    }
-   await p.goto(host+'/?demo='+demo+'&layout=profile'+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
+   await p.goto(host+'/?demo='+demo+''+(owner?'':'&as=participant')+'&view='+(++sequence)+'#'+place);
    await p.locator('#launch').waitFor({state:'detached'})
   }
   async function fit(name){

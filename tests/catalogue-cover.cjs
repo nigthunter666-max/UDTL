@@ -91,9 +91,9 @@ async function run(){
   assert.equal(submissions.length,1);
   assert.deepEqual(Object.keys(submissions[0]).sort(),['code','op','photo']);
   if(process.env.CAPTURE)await owner.screenshot({path:process.env.CAPTURE+'/owner-published.png'});
-  await owner.click('nav [data-tab="3"]');await owner.click('#xp-profile');await owner.click('#xp-ledger summary');
+  await owner.click('nav [data-tab="3"]');await owner.click('[data-pane=awards]');await owner.click('#xp-profile');await owner.click('#xp-ledger summary');
   assert.match(await owner.innerText('#xp-ledger'),/Фото для каталога/);
-  await owner.click('nav [data-tab="3"]');await owner.click('#cover-queue');
+  await owner.click('nav [data-tab="3"]');await owner.click('[data-pane=overview]');await owner.click('#cover-queue');
   await owner.getByText(/Нет фото на проверке/).waitFor();
   await owner.close();
   console.log('PASS immediate owner photo, one request, updated XP and empty moderation queue');
@@ -175,7 +175,7 @@ async function run(){
    if(process.env.CAPTURE)await first.screenshot({path:process.env.CAPTURE+'/pending.png'});
    await first.click('nav [data-tab="3"]');
    assert.equal(await first.locator('#cover-queue').count(),0);
-   await first.click('#xp-profile');await first.click('#xp-ledger summary');
+   await first.click('[data-pane=awards]');await first.click('#xp-profile');await first.click('#xp-ledger summary');
    assert.doesNotMatch(await first.innerText('#xp-ledger'),/Фото для каталога/);
    const review=async action=>{
     await first.goto(url);await first.locator('#launch').waitFor({state:'detached'});
@@ -220,7 +220,7 @@ async function run(){
    await first.click('#photo-notices');
    await first.getByText('Фото одобрено · +50 XP').waitFor();
    assert(await first.locator('.photo-event').first().evaluate(n=>n.querySelector('h2').clientWidth>200));
-   await first.click('#notices-back');await first.click('#xp-profile');await first.click('#xp-ledger summary');
+   await first.click('#notices-back');await first.click('[data-pane=awards]');await first.click('#xp-profile');await first.click('#xp-ledger summary');
    assert.match(await first.innerText('#xp-ledger'),/Фото для каталога/);
    await first.click('nav [data-tab="0"]');await first.locator('[data-cat]').filter({hasText:'Энергетики'}).first().click();
    await first.waitForFunction(src=>[...document.querySelectorAll('.tile img')].some(img=>img.src===src),src);

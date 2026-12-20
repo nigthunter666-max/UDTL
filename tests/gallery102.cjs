@@ -29,7 +29,7 @@ const {once}=require('node:events');
   const click=s=>p.locator(s).first().click(),ready=s=>p.waitForSelector(s);
   const go=async(route,role='',demo='passport')=>{
    if(visit)await p.waitForLoadState('networkidle');
-   await p.goto(host+'/?demo='+demo+'&visit='+(++visit)+role+'#'+route);
+   await p.goto(host+'/?demo='+demo+'&layout=classic&visit='+(++visit)+role+'#'+route);
    await p.locator('#launch').waitFor({state:'detached'})
   };
   const pins=()=>p.locator('[data-pin]').evaluateAll(nodes=>nodes.map(el=>el.dataset.pin));

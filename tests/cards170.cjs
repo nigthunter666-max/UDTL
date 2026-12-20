@@ -99,7 +99,7 @@ const {once}=require('node:events');
   await p.locator('.next170').evaluate(btn=>{for(let i=0;i<10;i++)btn.click()});
   await p.waitForSelector('.loaded170');assert.equal(await p.textContent('.count170'),'1 из 6');
   await p.keyboard.press('Escape');await p.locator('#cards170').waitFor({state:'detached'});
-  await click('[data-open160=cards]');await p.waitForSelector('.loaded170');
+  await click('[data-pane=collection]');await click('[data-open160=cards]');await p.waitForSelector('.loaded170');
   assert.equal(await p.locator('#cards170').count(),1);
   await close();console.log('PASS four finishes, album, credits, fast navigation and close');
 

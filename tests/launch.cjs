@@ -100,6 +100,7 @@ const done=async page=>{
 async function personal(browser){
  const profile=async page=>{
   await page.locator('nav [data-tab="3"]').dispatchEvent('click');
+  await page.locator('.p19-gear').dispatchEvent('click');
   await page.locator('#theme').waitFor({state:'attached'})
  };
  for(const mode of ['namesake','welcome-fail']){

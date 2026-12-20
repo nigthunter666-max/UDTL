@@ -34,7 +34,7 @@ const {createStage}=require('../tools/staging.cjs');
   const overview=async name=>{await p.evaluate(()=>document.querySelector('main').scrollTo(0,0));await check(name)};
   await p.goto(path+'#duels/aaaa0000-0000-0000-0000-000000000001');
   await p.locator('#launch').waitFor({state:'detached'});
-  await ready('#activity-link');assert.equal(await p.locator('#invite97').count(),0);
+  await click('[data-pane=awards]');await ready('#activity-link');assert.equal(await p.locator('#invite97').count(),0);
   await click('#activity-link');await ready('.record-grid');await check('calendar');
   assert.equal(await p.locator('.daily-tabs button').count(),3);
   assert.equal(await p.locator('[data-pref=invite]').count(),0);

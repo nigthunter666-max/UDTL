@@ -107,7 +107,7 @@ const {createStage}=require('../tools/staging.cjs');
    await medals;
    return route.fulfill({json:{data:{photoCount:50,photoPin:0,photoPrism:false}}})
   });
-  await p.goto(host+'/?demo=cup&layout=profile&as=participant#profile');
+  await p.goto(host+'/?demo=cup&as=participant#profile');
   await p.locator('#launch').waitFor({state:'detached'});
   await p.locator('#friends-area [data-friend]').first().click();
   await p.waitForSelector('#peer .title-founder');

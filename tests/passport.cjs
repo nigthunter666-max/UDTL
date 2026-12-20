@@ -61,7 +61,7 @@ const {createStage}=require('../tools/staging.cjs');
   await tap('[data-do=more]');await tap('[data-do=more]');await ready('[data-do=scan]');
   await tap('[data-do=skip]');await tap('[data-id=card][data-shift="1"]');await tap('[data-do=save]');
   await go(a);await ready('#home100>.rank-block171:first-child');
-  await tap('nav [data-tab="3"]');await tap('.level-link');await ready('#lines-view');
+  await tap('nav [data-tab="3"]');await tap('[data-pane=awards]');await tap('.level-link');await ready('#lines-view');
   assert.equal(artRequests,0,'only fetch collection artwork when opening the catalogue');
   await tap('#lines-view');await ready('#peer100');await shot('collections');
   assert.equal(artRequests,1);
@@ -141,7 +141,7 @@ const {createStage}=require('../tools/staging.cjs');
   assert.equal(await input.inputValue(),'adrenaline');
   assert.equal(await a.locator('[data-group]:visible').count(),1);
   await ready('[data-group="3"]');
-  await go(a,'#tasting');await ready('#activity-link');
+  await go(a,'#tasting');await tap('[data-pane=awards]');await ready('#activity-link');
   assert.equal(await a.locator('#play99').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS',small?'WebKit / 320 reduced':'Chromium / 390','1.0 onboarding, layout, passport, award, share, friend collections, retry, optional taste')

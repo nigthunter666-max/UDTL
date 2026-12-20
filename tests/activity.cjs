@@ -8,14 +8,14 @@ async function run(){
  if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
  const host='http://127.0.0.1:'+(app?.address().port||Number(process.env.LOCAL_COMPARE_PORT));
  const narrow=process.env.NARROW==='1',prior=process.env.PRIOR==='1';
- const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.93.0':'1.8.5')+'&demo=moderation';
+ const base=host+(prior?'/before':'')+'/index.html?v='+(prior?'0.93.0':'1.10.0')+'&demo=moderation';
  const b=await (narrow?webkit:chromium).launch({executablePath:narrow?webkit.executablePath():process.env.CHROMIUM_PATH});
  const p=await b.newPage({viewport:narrow?{width:320,height:589}:{width:390,height:844},deviceScaleFactor:narrow?1:2,isMobile:true,hasTouch:true,colorScheme:narrow?'light':'dark',locale:'ru-RU',serviceWorkers:'block'});
  const errors=[];p.setDefaultTimeout(13000);
  p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
  await p.route(/^https?:/,r=>{if(new URL(r.request().url()).origin!==host){errors.push('outbound');return r.abort()}return r.continue()});
  const go=async(role,hash='profile')=>{await p.goto(base+'&as='+role+'#'+hash);await p.locator('#launch').waitFor({state:'detached'});
-  if(hash==='profile')await p.waitForSelector('#xp-profile')};
+  if(hash==='profile')await p.waitForSelector(prior?'#xp-profile':'.p19-gear')};
  const snap=async label=>{
   if(!process.env.CAPTURE)return;
   await p.waitForTimeout(420);
@@ -36,7 +36,7 @@ async function run(){
    await click('[data-reason=wrong]');await click('#reject-confirm');await p.getByText(/Нет фото на проверке/).waitFor();
    await go('participant');await center('#photo-notices');await snap('member');await click('#photo-notices');
    await p.waitForSelector('.photo-event');await snap('inbox');
-   await click('#notices-back');await click('.level-link');await snap('awards');
+   await click('#notices-back');if(!prior)await click('[data-pane=awards]');await click('.level-link');await snap('awards');
    console.log('PASS 0.93 baseline');return
   }
   await click('.telegram-sample [data-reject]');await click('[data-reason=wrong]');await click('#reject-confirm');

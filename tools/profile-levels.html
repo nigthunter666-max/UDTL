@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark"><title>UDTL · Оформление по уровням</title>
-<link rel="stylesheet" href="/workshop/individual.css?v=1.10.0-story">
+<link rel="stylesheet" href="/workshop/individual.css?v=1.10.0">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;color:#f2f8ff;background:linear-gradient(170deg,#152641,#091522 60%);font-family:system-ui,-apple-system,sans-serif}
@@ -39,7 +39,7 @@ nav button[aria-pressed=true]{color:white;background:#295580;box-shadow:inset 0 
 @media(max-height:700px){main{padding-top:4px}#shell{margin-top:5px}.name{margin:10px 0}nav img{width:min(45px,100%)}}
 </style></head>
 <body><main>
-<header><h1>В тон стаканчику</h1><a href="/?demo=cup&amp;layout=profile&amp;as=participant#profile">В профиль</a></header>
+<header><h1>В тон стаканчику</h1><a href="/?demo=cup&amp;as=participant#profile">В профиль</a></header>
 <section id="shell" class="scene-level" aria-label="Пример оформления">
  <div id="p19-wall" class="scene-level" aria-hidden="true"><div class="p19-sky"></div></div>
  <div class="p19-card row">
@@ -54,9 +54,9 @@ nav button[aria-pressed=true]{color:white;background:#295580;box-shadow:inset 0 
 </div>
 <nav aria-label="Стаканчики по уровням"></nav>
 </main>
-<script src="/cup-levels.js"></script><script src="/workshop/badges.js?v=1.10.0-story"></script>
+<script src="/cup-levels.js"></script><script src="/workshop/badges.js?v=1.10.0"></script>
 <script type="module">
-import {changeLook} from '/workshop/profile-flow.mjs?v=1.10.0-story';
+import {changeLook} from '/workshop/profile-flow.mjs?v=1.10.0';
 const root=document.querySelector('#shell'),options=document.querySelector('nav'),prev=document.querySelector('#back'),forward=document.querySelector('#next');
 const scene=document.querySelector('#p19-wall'),frame=document.querySelector('.frame-level'),cup=document.querySelector('#badge');
 let current;
