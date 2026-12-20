@@ -361,39 +361,74 @@ async function denseDisplay(browser){
  console.log('PASS centered glass, restored viewport and full wave on 2x and 3x displays')
 }
 async function coldHomeWindow(browser){
- // A 402x874 iPhone can start with the status bar inside the page but a
- // stale 812px viewport. Model WebKit remeasuring on a fresh cover request.
+ // Start with a genuinely short layout viewport as well. A taller canvas
+ // alone does not increase the document size WebKit uses for its window.
+ const short=await open(browser,'normal',402,812,'reduce',874);
+ await short.addStyleTag({content:':root{--safe-top:62px;--safe-bottom:34px}'});
+ await mounted(short);
+ await short.clock.runFor(80);
+ assert.deepEqual(await short.evaluate(()=>[
+  document.scrollingElement.scrollHeight,document.body.clientHeight,scrollY,
+  document.querySelector('nav').getBoundingClientRect().bottom
+ ]),[874,874,0,802],'request the full document while keeping the dock reachable if the window stays clipped');
+ await short.close();
+
+ // iOS can keep reporting the short height after the splash. Nothing in
+ // this test restores the measurements or simulates a successful resize.
  const page=await open(browser,'slow',402,874,'no-preference',874,3);
  await page.addStyleTag({content:':root{--safe-top:62px;--safe-bottom:34px}'});
  await page.evaluate(()=>{
-  const meta=document.querySelector('meta[name=viewport]');
-  const hit=document.elementFromPoint.bind(document);
-  window.fits=[];
+  document.documentElement.style.height='812px';
+  Object.defineProperty(window,'innerHeight',{value:812,configurable:true});
   Object.defineProperty(visualViewport,'height',{value:812,configurable:true});
-  document.elementFromPoint=(x,y)=>y>=visualViewport.height?null:hit(x,y);
-  new MutationObserver(()=>{
-   fits.push(meta.content);
-   if(meta.content.includes('viewport-fit=cover')){
-    delete visualViewport.height;
-    visualViewport.dispatchEvent(new Event('resize'))
-   }
-  }).observe(meta,{attributes:true,attributeFilter:['content']});
+  const hit=document.elementFromPoint.bind(document);
+  document.elementFromPoint=(x,y)=>y>=812?null:hit(x,y);
   visualViewport.dispatchEvent(new Event('resize'))
  });
  await page.clock.runFor(525);
- assert.equal(await page.evaluate(()=>visualViewport.height),874,'reclaim the missing status inset before the wave');
+ const bottom=selector=>page.locator(selector).evaluate(el=>el.getBoundingClientRect().bottom);
+ assert.equal(await bottom('html'),874,'the document itself reaches the screen edge before the wave');
  await page.evaluate(()=>window.release());
  await mounted(page);
  await page.clock.runFor(1150);
- const canvas=await page.locator('#launch canvas').boundingBox();
- assert.equal(canvas.y+canvas.height,874);
+ assert.equal(await bottom('#launch canvas'),874);
  assert.equal(await coverage(page),1);
  await page.clock.runFor(900);
  await done(page);
- assert.equal(await page.locator('nav').evaluate(el=>el.getBoundingClientRect().bottom),840);
- assert.equal(await page.evaluate(()=>fits.length),2,'only one viewport reset per launch');
+ assert.equal(await bottom('nav'),840,'stale readings must not pull the dock up');
+ await page.evaluate(()=>{
+  window.dispatchEvent(new Event('pageshow'));
+  visualViewport.dispatchEvent(new Event('resize'))
+ });
+ await page.clock.runFor(80);
+ assert.deepEqual(await page.evaluate(()=>[innerHeight,visualViewport.height,scrollY]),[812,812,0]);
+ assert.equal(await bottom('nav'),840);
+ for(const tab of [1,2,3,0]){
+  const label=await page.locator('nav [data-tab="'+tab+'"] span').boundingBox();
+  assert(label.y+label.height/2>812,'tap below the formerly clipped edge');
+  await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
+  await page.clock.runFor(600);
+  assert.equal(await page.getAttribute('nav [aria-current=page]','data-tab'),String(tab))
+ }
+ await page.evaluate(()=>{
+  const field=document.createElement('input');
+  document.querySelector('main').append(field);
+  field.focus();
+  Object.defineProperty(visualViewport,'height',{value:450,configurable:true});
+  visualViewport.dispatchEvent(new Event('resize'))
+ });
+ await page.clock.runFor(80);
+ assert.equal(await bottom('#shell'),450);
+ assert(await page.locator('nav').isHidden());
+ await page.evaluate(()=>{
+  document.activeElement.blur();
+  Object.defineProperty(visualViewport,'height',{value:812,configurable:true});
+  visualViewport.dispatchEvent(new Event('resize'))
+ });
+ await page.clock.runFor(80);
+ assert.equal(await bottom('nav'),840,'closing the keyboard does not reintroduce the gap');
  await page.close();
- console.log('PASS iOS cold start recovers the full height before showing the dock')
+ console.log('PASS iOS dock, all four tabs below the stale viewport edge and resume')
 }
 async function homeScreen(browser){
  // iOS may report the same 812-point fixed layout with an opaque status
@@ -430,7 +465,8 @@ async function homeScreen(browser){
   const rect=selector=>page.locator(selector).evaluate(el=>{
    const {top,bottom}=el.getBoundingClientRect();return {top,bottom}
   });
-  assert.equal((await rect('body')).bottom,bottom,'background fits the window');
+  assert.equal((await rect('html')).bottom,top?874:bottom,'only the overlaid status bar extends the document');
+  assert.equal((await rect('body')).bottom,top?874:bottom,'the body is not capped at the short 100dvh');
   assert.deepEqual(await rect('#shell'),{top:0,bottom});
   assert.equal((await rect('header')).top,top);
   // When the status bar overlays a genuinely clipped window the physical
