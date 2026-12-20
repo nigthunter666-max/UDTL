@@ -16,21 +16,28 @@ const {createStage}=require('../tools/staging.cjs');
    colorScheme:small?'light':'dark',reducedMotion:small?'reduce':'no-preference'});
   const faults=[];
   const pending=new Set();
-  p.on('request',r=>{if(r.url().startsWith(host+'/_stage/'))pending.add(r)});
+  let offline=false,legacy=false,headers,sequence=0;
+  p.on('request',r=>{
+   if(r.url().startsWith(host+'/_stage/'))pending.add(r);
+   if(r.url()===host+'/_stage/fn'){
+    const {name,args}=r.postDataJSON();
+    if(name==='profile-style'&&args.op==='wardrobe')
+     headers=Object.fromEntries(Object.entries(r.headers()).filter(([k])=>k.startsWith('x-udtl-')))
+   }
+  });
   p.on('requestfinished',r=>pending.delete(r));
   p.on('requestfailed',r=>pending.delete(r));
-  let offline=false,legacy=false,headers,sequence=0;
   p.setDefaultTimeout(15500);
-  p.on('pageerror',err=>{faults.push(err.message);console.error(err.message)});
-  await p.route(/^https?:/,async route=>{
+  p.on('pageerror',err=>{faults.push(err.message);console.error('Visit',sequence,p.url(),err.message)});
+  // Observe ordinary saves without intercepting and resuming in-flight feed
+  // requests during navigation. Only the offline and legacy cases use mocks.
+  await p.route(url=>/^https?:$/.test(url.protocol)&&(url.origin!==host||legacy&&url.pathname==='/_stage/fn'),async route=>{
    const request=route.request(),url=new URL(request.url());
    if(url.origin!==host){faults.push(url.origin);return route.abort()}
    if(url.pathname==='/_stage/fn'){
     const {name,args}=request.postDataJSON();
-    if(name==='profile-style'&&args.op==='wardrobe'){
-     headers=Object.fromEntries(Object.entries(request.headers()).filter(([k])=>k.startsWith('x-udtl-')));
-     if(offline)return route.fulfill({status:503,json:{error:'unavailable'}})
-    }
+    if(offline&&name==='profile-style'&&args.op==='wardrobe')
+     return route.fulfill({status:503,json:{error:'unavailable'}})
     if(legacy&&name==='profile-style'&&args.op==='get'&&!args.target)
      return route.fulfill({json:{data:{style:{background:'ocean',frame:'plain',title:'legend',badges:[]}}}})
    }
@@ -38,8 +45,6 @@ const {createStage}=require('../tools/staging.cjs');
   });
   const click=s=>p.locator(s).first().click(),ready=s=>p.waitForSelector(s);
   async function visit(place='profile',owner=false,demo='individual'){
-   // The document may have reached networkidle before a later in-app save.
-   // Let WebKit finish those local responses before replacing the document.
    if(sequence){
     // Saving a look mounts a fresh profile and starts a new event feed.
     // Playwright's earlier networkidle event doesn't cover that request.
