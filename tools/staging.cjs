@@ -187,9 +187,10 @@ async function createStage(options){
  const manifest=JSON.parse(read('manifest.webmanifest'));
  manifest.name='Тестовый UDTL';manifest.short_name='UDTL Тест';manifest.id='./test';
  assets.set('/manifest.webmanifest',JSON.stringify(manifest));
+ assets.set('/_profile/levels.html',read('tools/profile-levels.html'));
  const art=['pour','deep','space','neon','ice','marble','facets','blaze','chrome','arc','royal','laurel','venom'];
  for(let level=1;level<=20;level++)if(level!==10)art.push('cups/'+level);
- for(const name of ['workshop/individual.css',...art.map(name=>'workshop/themes/'+name+'.svg'),
+ for(const name of ['workshop/individual.css','workshop/profile-flow.mjs',...art.map(name=>'workshop/themes/'+name+'.svg'),
    'workshop/profile-ice.svg','media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/club160.mjs','workshop/cards.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',

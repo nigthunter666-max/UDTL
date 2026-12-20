@@ -7,7 +7,7 @@ case "$1" in
   levels)
     node tools/ci/build-three.cjs --check
     node tests/workshop.cjs --renderer
-    tests=(experience.cjs experience-db.cjs xp-bonus.cjs review-install.cjs optional-review.cjs experience-ui.cjs levels.cjs styles.cjs profiles98.cjs profile190.cjs individual1100.cjs cup-finish.cjs games99.cjs passport.cjs gallery102.cjs collector110.cjs drink120.cjs series121.cjs brands130.cjs) ;;
+    tests=(experience.cjs experience-db.cjs xp-bonus.cjs review-install.cjs optional-review.cjs experience-ui.cjs levels.cjs styles.cjs profiles98.cjs profile190.cjs individual1100.cjs cup-finish.cjs profile-flow.cjs games99.cjs passport.cjs gallery102.cjs collector110.cjs drink120.cjs series121.cjs brands130.cjs) ;;
   services)
     node tools/catalogue/series.mjs --check
     tests=(energy-series.mjs release.cjs rivals-worker.cjs community-edge.mjs reports-edge.mjs style-edge.mjs collector-db.cjs club160-db.cjs health141.cjs drink-data.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs proposal-bot.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue.mjs publish-edge.mjs) ;;

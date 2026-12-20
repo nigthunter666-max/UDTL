@@ -9,7 +9,6 @@ const asset=name=>path.join(root,name);
  const browser=await (small?webkit:chromium).launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
  try{
   const page=await browser.newPage({viewport:{width:640,height:512},reducedMotion:'reduce'});
-  const html=fs.readFileSync(asset('index.html'),'utf8');
   await page.setContent('<main id="shell" class="p19-card"></main>');
   await page.addStyleTag({path:asset('workshop/individual.css')});
   await page.addStyleTag({content:`
@@ -22,7 +21,6 @@ const asset=name=>path.join(root,name);
   `});
   await page.addScriptTag({path:asset('cup-levels.js')});
   await page.addScriptTag({path:asset('workshop/badges.js')});
-  await page.addScriptTag({content:html.slice(html.indexOf('function matchCup190('),html.indexOf('function matchProfile190('))});
   const photo='data:image/png;base64,'+fs.readFileSync(asset('icon-192.png')).toString('base64');
   for(const size of [42,63,94]){
    for(const picture of [false,true]){
@@ -35,7 +33,7 @@ const asset=name=>path.join(root,name);
       const face=document.createElement(src?'img':'span');
       if(src){face.src=src;await face.decode()}else face.textContent='М';
       face.className='avatar';face.style.width=face.style.height=size+'px';
-      frame.append(face);box.append(frame);root.append(box);matchCup190(box,i);
+      frame.append(face);box.append(frame);root.append(box);cupBadges.setFinish(box,i);
       const {rim,aperture}=cupBadges.finish(i);
       await Promise.all([load(rim),load(aperture)])
      }

@@ -105,9 +105,23 @@ const {createStage}=require('../tools/staging.cjs');
   await ready('#peer .title-founder');await checkCup('cup-friend');await click('#friends-back');
   await click('.p19-gear');await click('#settings');await ready('[data-choice=level][aria-pressed=true]');
   await fit('cup-editor');
+  await p.evaluate(()=>{
+   window.stylesInMotion=new Set();
+   const observer=new MutationObserver(records=>{
+    for(const record of records)for(const n of record.addedNodes){
+     if(n.classList?.contains('flow190'))stylesInMotion.add(n.classList[1])
+    }
+   });
+   observer.observe(document.querySelector('#p19-editor'),{childList:true,subtree:true})
+  });
   await trial('deep','wear');await tab('frame');await trial('facets','wear');
+  assert.deepEqual(await p.evaluate(()=>[...stylesInMotion].sort()),small?[]:['flow-rim','flow-sky']);
   await click('[data-choice=level]');await ready('#try1100 .pair-cup input');
-  await p.locator('.pair-cup input').evaluate(n=>{n.click();n.click();n.click()});
+  const moving=await p.locator('.pair-cup input').evaluate(n=>{
+   n.click();n.click();n.click();
+   return !!document.querySelector('.sample1100 .flow-sky')
+  });
+  assert.equal(moving,!small);
   await ready('.sample1100.scene-level .frame-level');await fit('cup-pair');
   await click('#try1100 [data-wear]');await ready('[data-choice=level][aria-pressed=true]');
   await ready('#p19-editor.scene-level .frame-level');

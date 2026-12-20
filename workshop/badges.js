@@ -751,5 +751,16 @@ const cupBadges=(()=>{
   }
   return cache.get(level)
  }
- return {image,silhouette,draw,paint,duration,size,finish}
+ function setFinish(host,level,withRim=true){
+  if(!host||!Number.isInteger(level)||level<1||level>cupLevels.max)return;
+  const {light,mid,dark,night,body,shine,rim,aperture}=finish(level);
+  host.dataset.cupFinish=level;
+  for(const [name,value] of Object.entries({light,mid,dark,night,body,shine}))
+   host.style.setProperty('--cup-'+name,value);
+  if(withRim){
+   host.style.setProperty('--cup-rim','url("'+rim+'")');
+   host.style.setProperty('--cup-aperture','url("'+aperture+'")')
+  }
+ }
+ return {image,silhouette,draw,paint,duration,size,finish,setFinish}
 })();

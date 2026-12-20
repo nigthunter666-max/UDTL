@@ -218,12 +218,17 @@ export function customize(api,top,from,startTab='background'){
      view[other]=both.checked?'level':draft[other];
      accept.disabled=active&&!both.checked;
      if(theme){
-      art.querySelector('.look-frame,.avatar').outerHTML=framed(photoMarkup(name,identity.photo()),view.frame);
-      loadImages(art)
+      const frame=art.querySelector('.look-frame,.avatar');
+      api.flow190({frame},()=>{
+       frame.outerHTML=framed(photoMarkup(name,identity.photo()),view.frame);
+       loadImages(art)
+      })
      }else{
-      art.className='sample1100 scene-'+view.background;
-      art.firstElementChild.outerHTML=scenery(view.background);
-      api.parallax1100(art,art.querySelector('.scene-space>.art1100'))
+      api.flow190({scene:art},()=>{
+       art.className='sample1100 scene-'+view.background;
+       art.firstElementChild.outerHTML=scenery(view.background);
+       api.parallax1100(art,art.querySelector('.scene-space>.art1100'))
+      })
      }
     }
    }
