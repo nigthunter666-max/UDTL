@@ -52,6 +52,9 @@ function createShelf1111({front,pack,bubbles,colour}){
   ctx.drawImage(image,0,0,n,n);
   const data=ctx.getImageData(0,0,n,n).data;
   const weights=new Float32Array(24);
+  // On phone photos a hand, table or shop sign often fills the edges.
+  // A cutout already isolates the drink, so retain the entire label there.
+  const opaque=[0,n-1,n*n-n,n*n-1].every(p=>data[p*4+3]===255);
   let left=n,top=n,right=0,bottom=0;
   for(let p=0;p<n*n;p++){
    const k=p*4,x=p%n,y=Math.floor(p/n);
@@ -60,7 +63,8 @@ function createShelf1111({front,pack,bubbles,colour}){
    const r=data[k],g=data[k+1],b=data[k+2],hi=Math.max(r,g,b),delta=hi-Math.min(r,g,b);
    if(delta<22||hi<52)continue;
    const h=hi===r?(g-b)/delta:hi===g?(b-r)/delta+2:(r-g)/delta+4;
-   weights[Math.round(h*4+24)%24]+=delta*data[k+3]
+   const distance=((2*x+1)/n-1)**2+((2*y+1)/n-1)**2;
+   weights[Math.round(h*4+24)%24]+=delta*data[k+3]/(opaque?(1+4*distance)**2:1)
   }
   if(left>right)return null;
   const best=Math.max(...weights);
@@ -68,7 +72,7 @@ function createShelf1111({front,pack,bubbles,colour}){
   // Include a transparent safety margin for highlights along the perimeter.
   const x=Math.max(0,left-1)/n,y=Math.max(0,top-1)/n;
   const w=Math.min(n,right+2)/n-x,h=Math.min(n,bottom+2)/n-y;
-  return {x,y,w,h,hue}
+  return {x,y,w,h,hue,opaque}
  }
  function reveal(image){
   const slide=image.closest('.h11-slide');
@@ -77,10 +81,12 @@ function createShelf1111({front,pack,bubbles,colour}){
    try{
     const box=analyse(image);
     if(!box)return;
-    const {x,y,w,h,hue}=box;
+    const {x,y,w,h,hue,opaque}=box;
+    image.classList.toggle('h11-photo-frame',opaque);
     // Keep contain scaling. Align transparent margins without touching the
     // actual file or changing the aspect ratio, including wide photos.
-    Object.assign(image.style,{left:-100*x/w+'%',top:-100*y/h+'%',width:100/w+'%',height:100/h+'%',
+    if(opaque)image.removeAttribute('style');
+    else Object.assign(image.style,{left:-100*x/w+'%',top:-100*y/h+'%',width:100/w+'%',height:100/h+'%',
      objectPosition:`${100*(x+w/2)}% ${100*(y+h/2)}%`});
     if(hue!==null){
      const milk=slide.dataset.kind==='dairy';

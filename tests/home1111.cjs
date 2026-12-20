@@ -79,6 +79,16 @@ async function run(host){
   }
   assert.ok(colours.size>=5);
   await click('#home-next');await ready(current+'[data-product="0"]');
+  // An opaque phone photo of apple juice has a hand and a brown table at
+  // the edges. Its central green label should set the hue of the shelf.
+  const photo=p.locator(current+' .h11-source');
+  const original=await photo.getAttribute('src');
+  await photo.evaluate(el=>{el.src='./art/catalogue/4607042434877.jpg'});
+  await ready(current+' .h11-photo-frame');
+  const hue=await p.locator(current).evaluate(el=>parseFloat(el.style.getPropertyValue('--lit').slice(4)));
+  assert.ok(hue>=60&&hue<=150,'expected a green accent, got '+hue);
+  await photo.evaluate((el,src)=>{el.src=src},original);
+  await ready(current+' .h11-source:not(.h11-photo-frame)');
   console.log('PASS',width,'seven covers, natural proportions, adaptive colours, wraparound, home icon');
   if(!small){
    const cdp=await p.context().newCDPSession(p);

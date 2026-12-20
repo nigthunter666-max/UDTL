@@ -88,6 +88,8 @@
 .h11-asset,.h11-empty{position:absolute;inset:8% 12% 13% 0;display:grid;place-items:center;pointer-events:none}
 .h11-asset{opacity:0;filter:drop-shadow(4px 10px 8px #08112255);transform:rotate(var(--angle,0deg))}
 .h11-source{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;max-width:none;pointer-events:none}
+.h11-source.h11-photo-frame{margin:auto;width:auto;height:auto;max-height:100%;max-width:100%;
+ border-radius:12px;box-shadow:0 0 0 1px #ffffff42}
 .h11-empty svg{width:53%;height:auto;fill:#fff1;stroke:#ffffffbd;stroke-width:1;stroke-linecap:round}
 .h11-slide.pictured .h11-asset{opacity:1}
 .h11-slide.pictured .h11-empty{opacity:0}
