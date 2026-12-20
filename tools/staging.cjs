@@ -186,6 +186,10 @@ async function createStage(options){
   if(!/^\d{8,14}$/.test(code))throw Error('Invalid catalogue photo');
   const path='art/catalogue/'+code+'.jpg';assets.set('/'+path,read(path))
  }
+ for(const code of Object.keys(JSON.parse(read('tools/catalogue/thumbs1107.json')))){
+  if(!/^\d{8,14}$/.test(code))throw Error('Invalid thumbnail');
+  const path='art/catalogue/thumb/'+code+'.jpg';assets.set('/'+path,read(path))
+ }
  assets.set('/_stage/mango.png',read('tests/fixtures/ean13.png'));
  assets.set('/_stage/latte.png',read('tests/fixtures/ean8.png'));
  const manifest=JSON.parse(read('manifest.webmanifest'));

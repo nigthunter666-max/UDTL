@@ -105,7 +105,13 @@ async function run(){
   assert.equal(await search.locator('.code-heading').count(),1);
   assert.equal(await search.locator('.same-volume [data-code]').count(),2);
   assert.match(await search.locator('.same-volume .volume').textContent(),/^500\sмл$/);
+  const mandarinImage=search.locator('.code-heading .front130 img');
+  await mandarinImage.evaluate(el=>el.decode());
+  assert((await mandarinImage.evaluate(el=>el.currentSrc)).includes('/art/catalogue/thumb/'));
   await search.locator('.peek').click();
+  const fullMandarin=p.locator('#package-peek img.loaded');
+  await fullMandarin.waitFor();
+  assert(!(await fullMandarin.evaluate(el=>el.currentSrc)).includes('/thumb/'));
   assert.equal(await p.locator('#package-peek [data-check-pack]').count(),5);
   assert.equal(await p.locator('#scanner').count(),0);
   await p.keyboard.press('Escape');
@@ -158,7 +164,25 @@ async function run(){
   await search.locator('[data-code="4600494223013"]').click();
   await p.waitForSelector('#scanner');
   assert(!calls.some(r=>r.args?.op==='product'));
-  await p.setInputFiles('#scan-photo','tests/fixtures/4602441021116.png');
+  // Faded ink and moving scratches interrupt every row. The original
+  // decoder alone should fail, while the app must recover the OTHER code.
+  const worn=await p.evaluate(async source=>{
+   const img=new Image();img.src='data:image/png;base64,'+source;await img.decode();
+   const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+   const g=c.getContext('2d');g.drawImage(img,0,0);
+   const pixels=g.getImageData(0,0,c.width,c.height);
+   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+    const i=4*(y*c.width+x);
+    const scratch=Math.abs(x-(50+((y*7)%265)))<=8;
+    const value=124+(scratch?12:Math.round(pixels.data[i]/255*12));
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value
+   }
+   g.putImageData(pixels,0,0);
+   const {read}=await import('/scanner/v2/reader.mjs');
+   return {raw:read(pixels),file:c.toDataURL().split(',')[1]}
+  },require('node:fs').readFileSync('tests/fixtures/4602441021116.png','base64'));
+  assert(!worn.raw);
+  await p.setInputFiles('#scan-photo',{name:'worn.png',mimeType:'image/png',buffer:Buffer.from(worn.file,'base64')});
   await p.getByText(/Это другой код/).waitFor();
   assert.equal(await p.locator('.product-card').count(),0);
   // A vertical, light-on-dark barcode still needs a full checksum match.
@@ -244,7 +268,24 @@ async function run(){
   assert.notEqual(original,corrected);
   assert.equal(calls.filter(r=>r.args?.op==='suggest_review').length,0);
   await shot('review');
-  await p.click('#package-request button');await p.getByText('Заявка отправлена.',{exact:false}).waitFor();
+  const label=p.locator('#package-request [name=suggestion]');
+  await p.click('#package-request summary');
+  await label.fill('Черноголовка Мандарин');
+  await label.fill('Adrenaline Rush');
+  const hint=p.locator('.proposal-check button').first();
+  await hint.waitFor();
+  assert.match(await hint.textContent(),/Adrenaline Rush/i);
+  await hint.scrollIntoViewIfNeeded();await shot('check-name');
+  await hint.click();
+  assert.equal(await label.inputValue(),'Adrenaline Rush');
+  assert.equal(await p.inputValue('#package-request select'),'Энергетики');
+  assert.equal((await p.inputValue('#proposal-review')).trim(),'Лёгкая кислинка <мята>');
+  assert(await p.locator('#package-request input[value=B]').isChecked());
+  assert.equal(await p.getAttribute('#package-request img','src'),original);
+  assert.equal(calls.filter(r=>r.args?.op==='suggest_review').length,0);
+  await label.fill('');await p.selectOption('#package-request select','');
+  await p.click('#package-request summary');
+  await p.click('#package-request button.primary');await p.getByText('Заявка отправлена.',{exact:false}).waitFor();
   const suggestions=calls.filter(r=>r.args?.op==='suggest_review');
   assert.equal(suggestions.length,1);
   assert.equal(suggestions[0].args.body,'Лёгкая кислинка <мята>');
@@ -272,6 +313,8 @@ async function run(){
   const read=await p.inputValue('.drink-review input');
   assert.match(read,/TEST|ЛИМОНАД/i,JSON.stringify({errors,read,notice:await p.innerText('.drink-review [role=status]')}));
   await p.fill('.drink-review input','Адреналин');
+  await p.locator('[data-similar] button').first().waitFor();
+  await p.locator('[data-similar]').scrollIntoViewIfNeeded();await shot('check-owner');
   await p.click('[data-similar] button');
   assert.equal(await p.inputValue('.drink-review input'),'Adrenaline Rush');
   assert.equal(await p.inputValue('.drink-review select'),'Энергетики');

@@ -1,6 +1,6 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
-import {labelInfo} from './labels130.mjs?v=1.10.6';
+import {labelInfo} from './labels130.mjs?v=1.10.7';
 import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 import {series} from '../supabase/functions/profile-style/energy121.mjs';
 
@@ -156,6 +156,21 @@ const labelFixes=new Map([
  ['5056784915660',['Monster Energy Energy Drink Ultra Peachy Keen','Monster Energy Ultra Peachy Keen']],
  ['5060639121700',['Monster Energy Monster Monster Juice Mango','Monster Energy Juice Mango']]
 ]);
+// Presentation only. Keep the unmodified label for scans, votes and moderation.
+export function cleanLabel(name){
+ const plain=name.replace(/[\u200B\uFEFF\u00AD]/g,'').replace(/\s+/gu,' ').trim();
+ const label=plain
+  .replace(/\s+(?:PET|пэт|ст\/б|ж\/б|NRB|BTL)\.?$/iu,'')
+  .replace(/(\d\s*(?:cl|ml|l|мл|л))\s+can$/iu,'$1')
+  .replace(/\s+[\[(](?:EAN|GTIN)(?:-1[234])?:?\s*\d{8,14}[\])]$/i,'')
+  .replace(/\b(energy drink|energy|monster|cola|pepsi|drink)\s+\1\b/ig,'$1')
+  .replace(/\b(\d+(?:[.,]\d+)?)\s*(ml|cl|l)(?=\)?$)/i,(_,n,u)=>n.replace('.',',')+' '+({ml:'мл',cl:'cl',l:'л'})[u.toLowerCase()])
+  .replace(/^coca[ -]?cola(?=\s|$)/i,'Coca-Cola').replace(/^pepsi(?=\s|$)/i,'Pepsi')
+  .replace(/^7[ -]?up(?=\s|$)/i,'7UP').replace(/^red[ -]?bull(?=\s|$)/i,'Red Bull')
+  .replace(/^monster energy(?=\s|$)/i,'Monster Energy').replace(/^flash[ -]?up(?=\s|$)/i,'Flash Up')
+  .trim();
+ return label.length>=2?label:name
+}
 function indexRow([code,index,name,,flags],categories){
  const row={code,cat:categories[index],name,flags:marketFlags(code,name,flags),key:null};
  const fix=labelFixes.get(code);
@@ -179,7 +194,9 @@ function searchShortcuts(term){
  return term.trim().replace(/[а-яёa-z]+/gi,word=>{
   if(!/[a-z]/i.test(word)||!/^[a-zавекмнорстух]+$/i.test(word))return word;
   return word.replace(/[авекмнорстух]/gi,c=>latin[c.toLowerCase()])
- }).replace(/^(рб|rb|кк|cc|мэ|me)(?=\s|$)/i,abbr=>({
+ }).replace(/^(рб|rb|кк|cc|мэ|me|ар|ar|бм|флш|чг|фап|адр|дм|рбулл)(?=\s|$)/i,abbr=>({
+  ар:'adrenaline rush',ar:'adrenaline rush',адр:'adrenaline rush',бм:'black monster',
+  флш:'flash up',фап:'flash up',чг:'черноголовка',дм:'drive me',рбулл:'red bull',
   рб:'red bull',rb:'red bull',кк:'coca-cola',cc:'coca-cola',мэ:'monster energy',me:'monster energy'
  })[abbr.toLowerCase()])
 }
@@ -270,7 +287,7 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
  const translated=fuzzy&&related?related.map(([word,alias])=>alias||word):null;
  const label=labelQuery(term);
  const volt=words[0]==='volt';
- const groups=[[],[],[],[]],limit=20;
+ const groups=Array.from({length:8},()=>[]),limit=20;
  let total=0;
  for(const row of rows){
   if(ru&&!(row.flags&1)||cat&&cat!==row.cat)continue;
@@ -296,19 +313,19 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
      row.key=spelling(extra?row.name+' '+extra:row.name);
      if(row.display)row.key=spelling(row.display)+' '+row.key
     }
-    if(row.key===q)rank=0;
-    else if(requested!==undefined&&(idx===requested||packLines.get(row.code)?.brand===requested))rank=1;
+    if(row.key===q||row.display&&spelling(row.display)===q)rank=0;
+    else if(requested!==undefined&&(idx===requested||packLines.get(row.code)?.brand===requested))rank=row.key.startsWith(q)?1:3;
     // HQD Voltage is a flavour of HQD, unrelated to the Volt brand.
     else if(volt&&row.key.includes('voltage')&&!row.key.startsWith('volt'))continue;
-    else if(row.key.startsWith(q))rank=1;
-    else if(row.key.includes(q))rank=row.flags&1?1:2;
-    else if(words.length>1&&words.every(word=>row.key.includes(word)))rank=3;
+    else if(row.key.startsWith(q))rank=row.flags&1?1:2;
+    else if(row.key.includes(q))rank=row.flags&1?4:5;
+    else if(words.length>1&&words.every(word=>row.key.includes(word)))rank=6;
     else if(label&&row.key.startsWith(label.prefix)&&label.words.every(([word,alias])=>
-     row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
+     row.key.includes(word)||alias&&row.key.includes(alias)))rank=6;
     else if(related&&row.cat==='Энергетики'&&related.every(([word,alias])=>
-     row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
+     row.key.includes(word)||alias&&row.key.includes(alias)))rank=6;
     else if(fuzzy&&(nearLabel(q,row.key)||nearWords(words,row.key)||
-     translated&&row.cat==='Энергетики'&&nearWords(translated,row.key)))rank=3;
+     translated&&row.cat==='Энергетики'&&nearWords(translated,row.key)))rank=7;
     else continue
    }
   }
@@ -413,9 +430,11 @@ export function withAdditions(rows,items){
 }
 if(typeof self!=='undefined'&&typeof document==='undefined'){
  let snapshot,index,latest,merged,version,additions=[];
+ // One worker per browsing session. Cache only the small rendered result pages.
+ const pages=new Map();
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.10.6',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.10.7',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
@@ -424,7 +443,13 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
     return
    }
    latest=data.id;
-   if(Array.isArray(data.additions))additions=data.additions;
+   if(Array.isArray(data.additions)){additions=data.additions;pages.clear()}
+   const cacheKey=JSON.stringify([data.query,data.cat,!!data.ru,data.offset||0,data.brand,data.taste,data.sugar]);
+   const cached=pages.get(cacheKey);
+   if(cached){
+    pages.delete(cacheKey);pages.set(cacheKey,cached);
+    self.postMessage({...cached,id:data.id});return
+   }
    const code=fullCode(data.query||'');
    let rows;
    if(code&&!index){
@@ -449,13 +474,19 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    if(!data.offset)result.brands=brands;
    if(!narrowed&&!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
    for(const item of result.items){
-    if(item.cat==='Энергетики')Object.assign(item,labelInfo(item.code));
+    const display=item.display||cleanLabel(item.name);
+    if(display!==item.name)item.display=display;
+    const label=labelInfo(item.code);
+    if(item.cat==='Энергетики'||label.front)Object.assign(item,label);
     const pack=packLines.get(item.code);
     if(pack)item.pack=pack;
     const ml=packageMl?.[item.code];
     if(Number.isSafeInteger(ml)&&ml>0&&ml<=20000)item.ml=ml
    }
+   if(data.id!==latest)return;
+   pages.set(cacheKey,result);
+   if(pages.size>12)pages.delete(pages.keys().next().value);
    self.postMessage({...result,id:data.id})
-  }catch{snapshot=index=merged=version=null;self.postMessage({id:data.id,error:true})}
+  }catch{pages.clear();snapshot=index=merged=version=null;self.postMessage({id:data.id,error:true})}
  }
 }

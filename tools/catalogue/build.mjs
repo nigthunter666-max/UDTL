@@ -13,6 +13,7 @@ import markets from './markets.json' with {type:'json'};
 
 import {retail,byCategory} from './retail.mjs';
 import {supplement} from './supplement.mjs';
+import {reviewedLabel,extraSize} from './clean1107.mjs';
 import {volumeMl,checkedVolumes} from './volume.mjs';
 import reference from './preparations.json' with {type:'json'};
 
@@ -205,6 +206,7 @@ for(const [code,[cat,label,target,name,ml,url]] of Object.entries(corrections)){
   volumes.set(code,ml)
  }
 }
+for(const row of items.values())row[2]=reviewedLabel(row[0],row[1],row[2]);
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 for(const code of checkedVolumes.keys()){
  if(items.get(gtin(code))?.[0]!==code||!retail.has(gtin(code)))throw Error('Missing retail volume source '+code)
@@ -243,6 +245,10 @@ for(const [id,[code,cat,name,file,ru,inferred,,raw,label]] of entries){
  if(label)stats.alternate++;
  const ml=volumes.get(code);
  if(ml&&(ru||verified.has(code))&&!(flags&32)&&!suspectMl.has(code))packageMl[code]=ml;
+ if(!packageMl[code]&&!(flags&32)&&!suspectMl.has(code)){
+  const stated=extraSize(code,name);
+  if(stated)packageMl[code]=stated
+ }
  if(!blocks.length||blocks.at(-1).length===blockSize)blocks.push([]);
  const row=[code,categories.indexOf(cat),name,fileIndex.get(file)??file,flags];
  if(raw)row.push(raw);

@@ -6,13 +6,14 @@ import {frontURL,photoURL,archiveURL} from '../supabase/functions/drink-barcode/
 import {partition,partitionIndex,seededProduct} from '../supabase/functions/drink-barcode/seed.mjs';
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
+import {pairs,originalLabel} from '../tools/catalogue/clean1107.mjs';
 import verified from '../tools/catalogue/verified1106.json' with {type:'json'};
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
 import {retail,byCategory} from '../tools/catalogue/retail.mjs';
 import {supplement} from '../tools/catalogue/supplement.mjs';
 import {volumeMl} from '../tools/catalogue/volume.mjs';
 import reference from '../tools/catalogue/preparations.json' with {type:'json'};
-import {buildIndex,search,exactCodes,preparationMatches,lineFor} from '../scanner/catalogue.mjs';
+import {cleanLabel,buildIndex,search,exactCodes,preparationMatches,lineFor} from '../scanner/catalogue.mjs';
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
@@ -40,6 +41,24 @@ const packages=[
 const matched=await exactCodes(data,packages.map(([code])=>gtin(code)));
 assert.deepEqual(matched.map(({code,cat,name})=>[code,cat,name]),packages);
 const rows=await buildIndex(data);
+for(const [raw,clean] of [
+ ['Evian 0,5l PET','Evian 0,5 л'],['Diet Pepsi 330ml can','Diet Pepsi 330 мл'],
+ ['7up 1.5L','7UP 1,5 л'],['Monster Monster Energy','Monster Energy'],
+ ['Coca Cola Zero Sugar','Coca-Cola Zero Sugar'],['Pepsi MAX Lime','Pepsi MAX Lime'],
+ ['ПЭТ','ПЭТ'],['Квас 0,0%','Квас 0,0%']
+])assert.equal(cleanLabel(raw),clean);
+for(const [a,b,cat,old,name] of pairs){
+ const hits=await exactCodes(data,[a,b]);
+ assert.deepEqual(hits.map(item=>item.name),[name,name]);
+ for(const code of [a,b]){
+  const item=await seededProduct(gtin(code));
+  assert.deepEqual([item.cat,item.name,item.off],[cat,name,code])
+ }
+ assert.equal(new Set(hits.map(ref)).size,1);
+ assert.deepEqual(search(rows,{query:old,cat}).items.filter(item=>[a,b].includes(item.code)).map(item=>item.code).sort(),[a,b].sort())
+}
+const ranked=['Water Pepsi','Pepsi Lime','Pepsi'].map((name,i)=>({code:''+i,name,cat:'Газированные напитки',flags:i?0:1,key:null}));
+assert.deepEqual(search(ranked,{query:'pepsi'}).items.map(x=>x.code),['2','1','0']);
 const pipeline=rows.filter(x=>x.code==='5060639123582');
 for(const query of ['монстер пайплайн панч','монстр пайплайн puncH','монстер пайплайн pucnh','vjycnth','ьщтыеук']){
  assert.equal(search(pipeline,{query}).items[0]?.code,'5060639123582',query)
@@ -77,7 +96,7 @@ for(const [query,cat,code] of [
 assert.equal(searchResults('черноголовка 1116',{ru:true}).total,1);
 assert(!searchResults('1116').items.some(r=>r.code==='4602441021116'));
 assert.equal(searchResults('8801048181421',{cat:'Саке'}).total,0);
-for(const [q,full] of [['рб','red bull'],['CC','Coca-Cola'],['мэ','Monster Energy']]){
+for(const [q,full] of [['рб','red bull'],['CC','Coca-Cola'],['мэ','Monster Energy'],['чг','Черноголовка'],['адр','Adrenaline Rush'],['фап','Flash Up']]){
  const results=searchResults(q);
  assert(results.total>0);
  assert.deepEqual(results,searchResults(full))
@@ -484,7 +503,7 @@ for(const code of ['4600486000035','4600682483380','4607014241939',
 console.log('PASS Russian-market scans, package grouping, fat content, flavour, sugar and carbonation');
 const codes=new Set(),products=new Set();
 const illustrated=new Map();
-const beforeKeys=new Set(),fixed=new Set();
+const beforeKeys=new Set(),priorKeys=new Set(),fixed=new Set();
 let russia=0,inferred=0,reviewed=0,alternate=0,previous='';
 assert.equal(partitionIndex('00000000000000'),0);
 assert.equal(partitionIndex('99999999999999'),data.blocks.length);
@@ -522,7 +541,9 @@ for(let i=0;i<data.blocks.length;i++){
    alternate++
   }
   const edit=verified[code];
-  beforeKeys.add(ref(edit?{cat:edit[0],name:edit[1]}:{cat,name}));
+  const original=originalLabel(code,name);
+  priorKeys.add(ref({cat,name:original}));
+  beforeKeys.add(ref(edit?{cat:edit[0],name:edit[1]}:{cat,name:original}));
   if(edit){
    fixed.add(code);
    assert.equal(cat,edit[2]);assert.equal(name,edit[3]||edit[1]);
@@ -547,7 +568,7 @@ assert(excluded.codes>=excluded.products&&excluded.products>0);
 assert(products.size+excluded.products>=134075);
 assert(codes.size+excluded.codes>=159511);
 assert.equal(fixed.size,Object.keys(verified).length);
-assert(beforeKeys.size>=105681&&products.size>=105670&&codes.size>=126727&&russia>=14524);
+assert(beforeKeys.size>=105681&&priorKeys.size>=105670&&products.size===priorKeys.size-pairs.length&&codes.size>=126727&&russia>=14524);
 assert.deepEqual(new Set(data.categories),categories);
 // Exercise the real snapshot with a complete provider outage. The registry
 // must preserve every product identity, independent of the category.

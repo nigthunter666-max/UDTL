@@ -85,7 +85,10 @@ assert.deepEqual(energyReferences({query:'4630372408003'}),[]);
 const files=JSON.parse(readFileSync('tools/catalogue/fronts130.json'));
 assert.deepEqual([...fronts].sort(),Object.keys(files).sort());
 for(const c of fronts){
- assert(seen.has(c),c);
+ const item=codes.get(c);
+ assert(item,c);
+ if(item.cat==='Энергетики')assert(seen.has(c),c);
+ else assert(['Газированные напитки','Соки','Вода','Чай'].includes(item.cat)&&item.flags&4,c);
  assert.match(files[c],/^(?:front_[a-z]{2,3}\.)?\d+\.(200|400)$/);
  assert.equal(readFileSync('art/catalogue/'+c+'.jpg').readUInt16BE(),0xffd8);
  assert.equal(labelInfo(c).front,c)

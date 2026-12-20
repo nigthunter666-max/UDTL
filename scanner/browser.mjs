@@ -3,7 +3,7 @@ export function browseDrinks(api,initial='',saved=null){
  const {$,xIcon,searchMark,glyph,marks100,categories,approvedNames,esc,flavourGroups,shell,
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
-  canonical,drinkKey,editionTag,cataloguePhoto,categoryStill,showPackage,packageVolume,
+  canonical,drinkKey,editionTag,cataloguePhoto,categoryStill,showPackage,packageVolume,packageName,
   barsIcon,tween,shift,chevron,keepIndex,takeIndex}=api;
  if($('drink-search'))return;
  const dialog=document.createElement('dialog');
@@ -128,7 +128,9 @@ export function browseDrinks(api,initial='',saved=null){
    if(!groups.has(id)){
     const el=document.createElement('div');el.dataset.drink='';
     // Preserve the canonical key and any explicit moderation decision.
-    const view=row.display&&shown.name===row.name?{...shown,name:row.display}:shown;
+    const same=shown.cat===row.cat&&(shown.name===row.name||shown.name===packageName(row.name));
+    const display=row.ml&&row.display?packageName(row.display):row.display;
+    const view=display&&same?{...shown,name:display}:shown;
     groups.set(id,{el,shown:view,rows:[]});list.append(el)
    }
    const group=groups.get(id);
