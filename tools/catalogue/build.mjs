@@ -8,6 +8,7 @@ import {gtin,identify,frontURL,archiveURL,drinkableYogurt} from '../../supabase/
 import {energyLine} from '../../supabase/functions/drink-barcode/energy.mjs';
 import {catalogueText,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import reviewed from './reviewed.json' with {type:'json'};
+import corrections from './verified1106.json' with {type:'json'};
 import markets from './markets.json' with {type:'json'};
 
 import {retail,byCategory} from './retail.mjs';
@@ -193,6 +194,17 @@ for(const id of frenchOnly){
  items.delete(id);illustrated.delete(id);excludedFrance++
 }
 console.log('France-only automatic imports excluded',excludedFrance);
+// Review only the exact packaging and label the evidence was collected for.
+// A change upstream needs a new review, not a fuzzy match on the brand.
+for(const [code,[cat,label,target,name,ml,url]] of Object.entries(corrections)){
+ const row=items.get(gtin(code));
+ if(!row||row[0]!==code||row[1]!==cat||row[2]!==label||illustrated.has(gtin(code)))throw Error('Stale correction '+code);
+ row[1]=target;
+ if(url){
+  row[2]=name;row[4]=true;row[5]=false;
+  volumes.set(code,ml)
+ }
+}
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 for(const code of checkedVolumes.keys()){
  if(items.get(gtin(code))?.[0]!==code||!retail.has(gtin(code)))throw Error('Missing retail volume source '+code)

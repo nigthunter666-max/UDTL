@@ -1,6 +1,6 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.10.5';
-import {labelInfo} from '../scanner/labels130.mjs?v=1.3.0';
+import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.10.6';
+import {labelInfo} from '../scanner/labels130.mjs?v=1.10.6';
 export {collections};
 
 function passportCard(name,x,axes){
@@ -182,7 +182,7 @@ export function start(api){
   const front=packs.find(r=>r.front),on=wishRefs(row).some(k=>saved.has(k));
   const wish='<button class="wish130" data-wish="'+idx+'" aria-pressed="'+on+'" aria-label="Хочу попробовать · '+name+'">'+bookmark+'</button>';
   const barcode=glyph('M3 4v16M7 4v16M10 4v16M15 4v16M17 4v16M21 4v16');
-  const thumb=api.front(front,categoryStill('Энергетики'));
+  const thumb=api.front(front,categoryStill('Энергетики',rowName(row)));
   let product;
   if(row.unverified){
    product='<div class="row100 waiting121"><span>'+name+'<small>Ждём подтверждения штрихкода</small></span></div>'
@@ -199,7 +199,7 @@ export function start(api){
 
  async function outside(g){
   if(g.optional)return g.optional;
-  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.3.0');
+  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.10.6');
   g.packaging=packaging;
   g.additional=(additional[g.idx]||[]).map(([name,packs])=>({name,packs}));
   const index=new Map(),rows=[];

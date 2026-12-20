@@ -136,9 +136,10 @@ export function browseDrinks(api,initial='',saved=null){
   }
   for(const {el,shown,rows} of changed){
    const label=esc(shown.name)+editionTag(rows.find(r=>r.status)?.status),cat=esc(shown.cat),
-    art=cataloguePhoto(rows.find(r=>r.front),categoryStill(shown.cat));
+    art=cataloguePhoto(rows.find(r=>r.front),categoryStill(shown.cat,shown.name));
    const multi=rows.length>1;
    rows.sort((a,b)=>(a.ml||Infinity)-(b.ml||Infinity)||a.code.localeCompare(b.code));
+   const focus=el.contains(document.activeElement)?document.activeElement:null;
    el.replaceChildren();
    const preview=document.createElement('button');
    preview.className='peek';preview.setAttribute('aria-label','Обзор · '+shown.name);
@@ -172,6 +173,11 @@ export function browseDrinks(api,initial='',saved=null){
      button.innerHTML=number+barsIcon;
      group.append(button)
     }else el.append(button)
+   }
+   if(focus){
+    const code=focus.dataset.code;
+    const target=code?el.querySelector('[data-code="'+CSS.escape(code)+'"]'):preview;
+    target?.focus({preventScroll:true})
    }
   }
  }
@@ -275,7 +281,7 @@ export function browseDrinks(api,initial='',saved=null){
   serial++;clearTimeout(timer);list.setAttribute('aria-busy','true');
   timer=setTimeout(request,130)
  };
- input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();historyUI.save();input.blur();request()}};
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();historyUI.save();input.blur();request()}};
  cat.onchange=()=>request(0,true);
  ru.onclick=()=>{ru.setAttribute('aria-pressed',String(ru.getAttribute('aria-pressed')!=='true'));request(0,true)};
  request();

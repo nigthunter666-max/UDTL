@@ -1,6 +1,6 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
-import {labelInfo} from './labels130.mjs?v=1.3.0';
+import {labelInfo} from './labels130.mjs?v=1.10.6';
 import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 import {series} from '../supabase/functions/profile-style/energy121.mjs';
 
@@ -33,12 +33,14 @@ function spelling(s){
  const base=s.toLowerCase().normalize('NFKD').replace(/и\u0306/g,'й').replace(/\p{M}/gu,'')
  // Skip the Cyrillic aliases for labels already written in Latin script.
  const label=/[а-я]/.test(base)?base
-  .replace(/энерджи|енерджи/g,'energy').replace(/монстр(?=$|[^а-я])/g,'monster')
+  .replace(/энерджи|енерджи/g,'energy').replace(/монст[еэ]?р(?=$|[^а-я])/g,'monster')
   .replace(/(?<![а-яa-z])(?:ашку[дd]и|ашкьюди|нqd)(?![а-яa-z])/gu,'hqd')
   .replace(/(?<![а-яa-z])бай(?=\s+баста)/gu,'by')
   .replace(/фл[еэ]ш(?:[ -]?ап)?/g,m=>m.length>4?'flashup':'flash')
   .replace(/драйв(?:[ -]?ми)?/g,m=>m.length>5?'driveme':'drive')
-  .replace(/(?<![а-я])берн(?=$|[^а-я])/g,'burn').replace(/рокстар/g,'rockstar')
+  .replace(/(?<![а-я])берн(?=$|[^а-я])/g,'burn').replace(/рок[ -]?стар/g,'rockstar')
+  .replace(/(?<![а-я])р[еэ]д[ -]?булл?(?![а-я])/g,'redbull')
+  .replace(/(?<![а-я])горил{1,2}а(?![а-я])/g,'gorilla')
   .replace(/джастер/g,'juster').replace(/грин(?=$|[^а-я])/g,'green').replace(/буст/g,'boost')
   .replace(/джин[ -]?ро/g,'jinro').replace(/чамисуль?/g,'chamisul')
   .replace(/(?<![а-я])леру(?=$|[^а-я])/g,'leroux').replace(/чикоре[ -]?латте/g,'chicoreelatte')
@@ -62,7 +64,7 @@ const litFlavours=new Map([
 const yuzuNames=new Set(['юдзу сушняк','юджу сушняк','юзу сушняк','сушняк'].map(spelling));
 // A label can combine the Latin brand with a Russian flavour, or vice versa.
 // Only expand words in branded energy searches, never in rating or GTIN keys.
-const energyBrands=new Set(['adrenalin','monster','burn','tornado','volt','hqd','basta','flash','flashup']);
+const energyBrands=new Set(['adrenalin','monster','burn','tornado','volt','hqd','basta','flash','flashup','gorilla','redbull','rockstar','drive','driveme']);
 const energyWords=new Map([
  ['шторм','storm'],['сторм','storm'],['айс','ice'],['айсберри','iceberry'],
  ['кофе','coffee'],['актив','active'],['скилл','skill'],['макс','max'],['батл','battle'],
@@ -76,6 +78,9 @@ const energyWords=new Map([
  ['раззберри','razzberry'],['разберри','razzberry'],['нейчер','nature'],
  ['гейм','game'],['мод','mode'],['хр','xp'],['мр','mp'],
  ['нитро','nitro'],['блю','blue'],['рио','rio'],['монарх','monarch'],
+ ['пайплайн','pipeline'],['вайт','white'],['парадайз','paradise'],['гуава','guava'],
+ ['персик','peach'],['маракуйя','passionfruit'],['клубника','strawberry'],['зиро','zero'],
+ ['лайм','lime'],['тропикал','tropical'],['дикий','wild'],['ягоды','berries'],
  ['вайолет','violet'],['pineapple','ananas']
 ].map(([word,alias])=>[spelling(word),alias]));
 // Extra words printed on these specific cans. Never change the stored
@@ -151,16 +156,17 @@ const labelFixes=new Map([
  ['5056784915660',['Monster Energy Energy Drink Ultra Peachy Keen','Monster Energy Ultra Peachy Keen']],
  ['5060639121700',['Monster Energy Monster Monster Juice Mango','Monster Energy Juice Mango']]
 ]);
+function indexRow([code,index,name,,flags],categories){
+ const row={code,cat:categories[index],name,flags:marketFlags(code,name,flags),key:null};
+ const fix=labelFixes.get(code);
+ if(fix&&fix[0]===name)row.display=fix[1];
+ return row
+}
 export async function buildIndex({blocks,categories}){
  const rows=[];
  for(let i=0;i<blocks.length;i+=8){
   for(const part of await Promise.all(blocks.slice(i,i+8).map(unpack))){
-   for(const [code,index,name,,flags] of part){
-    const row={code,cat:categories[index],name,flags:marketFlags(code,name,flags),key:null};
-    const fix=labelFixes.get(code);
-    if(fix&&fix[0]===name)row.display=fix[1];
-    rows.push(row)
-   }
+   for(const row of part)rows.push(indexRow(row,categories))
   }
  }
  // Prefer manually verified labels and products sold in Russia.
@@ -214,6 +220,23 @@ function oneTypo(a,b){
 }
 // A number on its own still means a GTIN or prefix. With a name, try a
 // four-digit ending only after matching the full label (including a vintage).
+// Only a recognisable brand can trigger a keyboard-layout retry.
+function layoutRetry(raw){
+ const q=raw.toLowerCase().trim();
+ const en='qwertyuiop[]asdfghjkl;\'zxcvbnm,.',ru='йцукенгшщзхъфывапролджэячсмитьбю';
+ if(q.length<4||q.length>48||/[^a-zа-я ]/u.test(q))return '';
+ const [from,to]=/[а-я]/.test(q)?[ru,en]:[en,ru];
+ const term=Array.from(q,c=>to[from.indexOf(c)]||c).join('');
+ return energyBrands.has(spelling(term))||term.split(' ').some(w=>energyBrands.has(spelling(w)))?term:''
+}
+function fullCode(term){
+ if(!/^[\d -]+$/.test(term))return '';
+ const code=term.replace(/[ -]/g,'');
+ if(!/^(?:\d{8}|\d{12,14})$/.test(code)||/^0+$/.test(code))return '';
+ let sum=0;
+ for(let i=0;i<code.length;i++)sum+=Number(code[code.length-1-i])*(i%2?3:1);
+ return sum%10?'':code
+}
 export function search(rows,options){
  const original=options.query||'';
  options={...options,query:searchShortcuts(original)};
@@ -221,6 +244,11 @@ export function search(rows,options){
  if(result.total)return result;
  const tail=/^(.+?)\s+(\d{4})$/u.exec(options.query?.trim()||'');
  if(tail&&/[\p{L}]/u.test(tail[1]))return find(rows,{...options,query:tail[1]},tail[2]);
+ const retry=layoutRetry(original);
+ if(retry){
+  const matches=find(rows,{...options,query:retry});
+  if(matches.total)return matches
+ }
  const q=queryKey(original.trim());
  if(!/^[a-z]{5,32}$/.test(q)||/\d/.test(original))return result;
  return find(rows,options,'',true)
@@ -231,7 +259,7 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
  const claim=Object.hasOwn(sugarLabels,sugar)?sugarLabels[sugar]:null;
  const requested=lineFor(query);
  const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
- const code=number?q.padStart(14,'0'):'';
+ const code=number?q.padStart(14,'0'):'',exact=number&&fullCode(term);
  const words=term.split(/\s+/).map(spelling).filter(Boolean).slice(0,6);
  const branded=words.some(word=>energyBrands.has(word));
  const related=branded?term.replace(/без\s+сахара/giu,'zero').split(/[\s-]+/).slice(0,6)
@@ -239,6 +267,7 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
   // spelling() collapses Adrenaline Rush when indexing the full label.
   .filter((word,i,all)=>!(all[i-1]==='adrenalin'&&(word==='rush'||word==='rash')))
   .map(word=>[word,energyWords.get(word)]):null;
+ const translated=fuzzy&&related?related.map(([word,alias])=>alias||word):null;
  const label=labelQuery(term);
  const volt=words[0]==='volt';
  const groups=[[],[],[],[]],limit=20;
@@ -256,7 +285,7 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
    if(!q)continue;
    if(number){
     if(row.code.padStart(14,'0')!==code){
-     if(q.length>=12||!row.code.startsWith(q))continue;
+     if(exact||q.length>=12||!row.code.startsWith(q))continue;
      rank=1
     }
    }else{
@@ -278,7 +307,8 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
     else if(related&&row.cat==='Энергетики'&&related.every(([word,alias])=>
      row.key.includes(word)||alias&&row.key.includes(alias)))rank=3;
-    else if(fuzzy&&(nearLabel(q,row.key)||nearWords(words,row.key)))rank=3;
+    else if(fuzzy&&(nearLabel(q,row.key)||nearWords(words,row.key)||
+     translated&&row.cat==='Энергетики'&&nearWords(translated,row.key)))rank=3;
     else continue
    }
   }
@@ -291,7 +321,7 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
 }
 // Cross-check one failed scan or one moderation page. Only unpack the
 // ranges containing those GTINs. Never perform a prefix or name search.
-export async function exactCodes({blocks,upperBounds,categories},codes){
+export async function exactCodes({blocks,upperBounds,categories},codes,details=false){
  const ranges=new Map();
  return Promise.all(codes.map(async code=>{
   if(typeof code!=='string'||!/^(?:\d{8}|\d{12,14})$/.test(code))return null;
@@ -299,6 +329,7 @@ export async function exactCodes({blocks,upperBounds,categories},codes){
   if(i<0)return null;
   if(!ranges.has(i))ranges.set(i,unpack(blocks[i]));
   const row=(await ranges.get(i)).find(([number])=>number.padStart(14,'0')===id);
+  if(row&&details)return indexRow(row,categories);
   return row?{code:row[0],cat:categories[row[1]],name:row[2]}:null
  }))
 }
@@ -309,6 +340,8 @@ export async function exactCodes({blocks,upperBounds,categories},codes){
 // Product names checked against the sources below. An index entry is not
 // evidence of Russian availability. Do not assign a scannable code here.
 const releases=[
+ // https://gorillaenergy.ru/catalog/ — producer listings without a verified GTIN.
+ ["Gorilla", ["Арбуз-Дыня", "Tropical Punch", "Mojito", "Bananas"]],
  // https://reckful.ru/catalog/energetic
  ["Reckful", ["Вишня без сахара", "Ананасовый экспресс", "Яблочная конфетка без сахара", "Тропическая содовая без сахара"]],
  // https://wolt.com/ru/kaz/almaty/venue/wolt-market-gorniy-gigant/dizzy-extreme-energeticheskij-napitok-st-b-0-33l-itemid-0889ee93b7492df95647179f
@@ -379,10 +412,10 @@ export function withAdditions(rows,items){
  return added.size?[...added.values(),...rows.filter(r=>!added.has(r.code.padStart(14,'0')))]:rows
 }
 if(typeof self!=='undefined'&&typeof document==='undefined'){
- let snapshot,index,latest,merged,version;
+ let snapshot,index,latest,merged,version,additions=[];
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.3.0',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.10.6',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
@@ -391,13 +424,19 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
     return
    }
    latest=data.id;
-   index??=snapshot.then(buildIndex);
-   const base=await index;
-   if(data.additions){
-    const next=JSON.stringify(data.additions);
-    if(next!==version){merged=withAdditions(base,data.additions);version=next}
+   if(Array.isArray(data.additions))additions=data.additions;
+   const code=fullCode(data.query||'');
+   let rows;
+   if(code&&!index){
+    // A cold barcode lookup needs at most one compressed range, not all 62.
+    const hit=await exactCodes(await snapshot,[code],true);
+    rows=withAdditions(hit.filter(Boolean),additions)
+   }else{
+    const base=await (index??=snapshot.then(buildIndex));
+    if(data.id!==latest)return;
+    if(additions!==version){merged=withAdditions(base,additions);version=additions}
+    rows=merged
    }
-   const rows=merged||base;
    if(data.id!==latest)return;
    const result=search(rows,data);
    // Offer one precise way out of an empty market filter. No second

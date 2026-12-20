@@ -151,6 +151,9 @@ async function run(){
   await lime.waitFor();
   assert.match(await lime.innerText(),/Гуанабана-Лайм/);
   assert.equal(await lime.locator('.front130 img').getAttribute('src'),'./art/catalogue/4600494687587.jpg');
+  await lime.locator('.front130 img.loaded').waitFor();
+  await lime.locator('img').evaluate(img=>img.dispatchEvent(new Event('error')));
+  assert.equal(await lime.locator('.category-still').isVisible(),true);
   await search.locator('input').fill('адреналин');
   await search.locator('[data-code="4600494223013"]').click();
   await p.waitForSelector('#scanner');
@@ -158,7 +161,17 @@ async function run(){
   await p.setInputFiles('#scan-photo','tests/fixtures/4602441021116.png');
   await p.getByText(/Это другой код/).waitFor();
   assert.equal(await p.locator('.product-card').count(),0);
-  await p.setInputFiles('#scan-photo','tests/fixtures/4600494223013.png');
+  // A vertical, light-on-dark barcode still needs a full checksum match.
+  const barcode=await p.evaluate(async source=>{
+   const img=new Image();img.src='data:image/png;base64,'+source;
+   await img.decode();
+   const c=document.createElement('canvas');
+   c.width=img.height;c.height=img.width;
+   const g=c.getContext('2d');g.translate(c.width,0);g.rotate(Math.PI/2);
+   g.filter='invert(1)';g.drawImage(img,0,0);
+   return c.toDataURL().split(',')[1]
+  },require('node:fs').readFileSync('tests/fixtures/4600494223013.png','base64'));
+  await p.setInputFiles('#scan-photo',{name:'vertical.png',mimeType:'image/png',buffer:Buffer.from(barcode,'base64')});
   await fullPhoto();
   await p.click('.product-card .zoom');
   assert.equal(await p.getAttribute('.viewer img','src'),await p.getAttribute('.product-card img','src'));

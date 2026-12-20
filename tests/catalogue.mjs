@@ -6,6 +6,7 @@ import {frontURL,photoURL,archiveURL} from '../supabase/functions/drink-barcode/
 import {partition,partitionIndex,seededProduct} from '../supabase/functions/drink-barcode/seed.mjs';
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
+import verified from '../tools/catalogue/verified1106.json' with {type:'json'};
 import samples from '../tools/catalogue/reviewed.json' with {type:'json'};
 import {retail,byCategory} from '../tools/catalogue/retail.mjs';
 import {supplement} from '../tools/catalogue/supplement.mjs';
@@ -39,6 +40,14 @@ const packages=[
 const matched=await exactCodes(data,packages.map(([code])=>gtin(code)));
 assert.deepEqual(matched.map(({code,cat,name})=>[code,cat,name]),packages);
 const rows=await buildIndex(data);
+const pipeline=rows.filter(x=>x.code==='5060639123582');
+for(const query of ['монстер пайплайн панч','монстр пайплайн puncH','монстер пайплайн pucnh','vjycnth','ьщтыеук']){
+ assert.equal(search(pipeline,{query}).items[0]?.code,'5060639123582',query)
+}
+assert.equal(search(pipeline,{query:'монстер пайплайн 3583'}).total,0);
+assert.equal(search([{...pipeline[0],code:'4600774211111'}],{query:'46007742'}).total,0);
+assert.equal(search([{...pipeline[0],code:'4600774211111'}],{query:'460077'}).total,1);
+assert.equal(search(rows,{query:'горила mango coconut'}).items.some(r=>r.code==='4870022003312'),true);
 assert.equal(lineFor('Монстр'),lineFor('Monster Energy'));
 assert.equal(lineFor('Берн'),1);
 assert.equal(lineFor('4676090120254'),undefined);
@@ -475,6 +484,7 @@ for(const code of ['4600486000035','4600682483380','4607014241939',
 console.log('PASS Russian-market scans, package grouping, fat content, flavour, sugar and carbonation');
 const codes=new Set(),products=new Set();
 const illustrated=new Map();
+const beforeKeys=new Set(),fixed=new Set();
 let russia=0,inferred=0,reviewed=0,alternate=0,previous='';
 assert.equal(partitionIndex('00000000000000'),0);
 assert.equal(partitionIndex('99999999999999'),data.blocks.length);
@@ -511,6 +521,13 @@ for(let i=0;i<data.blocks.length;i++){
    assert(gtin(label)!==id&&data.photos[label]&&raw);
    alternate++
   }
+  const edit=verified[code];
+  beforeKeys.add(ref(edit?{cat:edit[0],name:edit[1]}:{cat,name}));
+  if(edit){
+   fixed.add(code);
+   assert.equal(cat,edit[2]);assert.equal(name,edit[3]||edit[1]);
+   if(edit[4])assert.equal(data.packageMl[code],edit[4])
+  }
   codes.add(id);products.add(ref({name,cat}))
  }
 }
@@ -529,7 +546,8 @@ const excluded=data.stats.excludedFrance;
 assert(excluded.codes>=excluded.products&&excluded.products>0);
 assert(products.size+excluded.products>=134075);
 assert(codes.size+excluded.codes>=159511);
-assert(products.size>=105681&&codes.size>=126727&&russia>=14524);
+assert.equal(fixed.size,Object.keys(verified).length);
+assert(beforeKeys.size>=105681&&products.size>=105670&&codes.size>=126727&&russia>=14524);
 assert.deepEqual(new Set(data.categories),categories);
 // Exercise the real snapshot with a complete provider outage. The registry
 // must preserve every product identity, independent of the category.
@@ -559,7 +577,9 @@ assert.equal(illustrated.size,data.stats.illustrated);
 assert(illustrated.size>0);
 for(const [id,item] of retail){
  const product=await seededProduct(id);
- assert.deepEqual([product?.name,product?.cat],[item.name,item.cat],item.code)
+ const edit=verified[item.code];
+ if(edit)assert.deepEqual([item.cat,item.name],edit.slice(0,2));
+ assert.deepEqual([product?.name,product?.cat],[edit?.[3]||item.name,edit?.[2]||item.cat],item.code)
 }
 for(const [code,cat] of [['3067140044971','Цикорий'],['4056489271925','Какао'],['4607160292328','Настойки'],
  ['4640238104956','Безалкогольное пиво'],['4600721018061','Безалкогольное пиво'],
@@ -619,7 +639,8 @@ for(const [code,cat,name,photo,raw,orientation] of samples){
  assert.deepEqual(await call(code,'lookup'),{drink:null});
  assert.deepEqual(await call(code,'link'),{error:'scan_required'});
  const result=await call(code);
- assert.deepEqual(result.drink,{cat,name,off:code,flavour:''});
+ const edit=verified[code];
+ assert.deepEqual(result.drink,{cat:edit?.[2]||cat,name:edit?.[3]||name,off:code,flavour:''});
  const actual=Buffer.from(result.image,'base64');
  if(orientation){
   assert.equal(actual.readUInt16BE(30),orientation);
