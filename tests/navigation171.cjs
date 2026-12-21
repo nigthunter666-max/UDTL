@@ -99,6 +99,8 @@ async function run(){
    };
    await drag('Start',3);
    await p.evaluate(()=>dispatchEvent(new Event('resize')));
+   // Re-render the same profile while the finger is down, as a late sync can do.
+   await p.evaluate(()=>document.querySelector('nav [data-tab="3"]').click());
    await drag('Move',1);
    await p.waitForFunction(()=>{
     const mid=e=>{const r=e.getBoundingClientRect();return r.x+r.width/2};

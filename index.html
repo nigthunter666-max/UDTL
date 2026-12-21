@@ -6733,6 +6733,9 @@ function markTab(tab){
   })
  }
  if(reduced()||keyboardAction||compactDock.matches){hideGlass();moveRest(i);return}
+ // A late profile or catalogue refresh can render this tab again mid-drag.
+ // Keep following the finger until the gesture ends or is cancelled.
+ if(!changed&&gesture&&gliding)return;
  if(changed){
   if(visible<.78){visible=.82;shape=.6}
   endGlass(i)
