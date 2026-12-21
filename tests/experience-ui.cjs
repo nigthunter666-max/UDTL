@@ -7,12 +7,27 @@ async function gainDetails(browser){
  await tab(0);await p.click('[data-cat]');await p.locator('article:has-text("Зелёный чай") .tile').click();
  await require('./scan.cjs').edit(p);await p.click('[data-grade=F]');await p.click('#send');
  await p.waitForSelector('#xp-notice .xp-gain140');
+ // A full-width button used to leave zero space for the level and meter.
+ const checkNotice=async()=>{
+  const layout=await p.locator('#xp-notice').evaluate(note=>{
+   const copy=note.querySelector('.grow'),button=note.querySelector('.xp-gain140');
+   return {copy:copy.offsetWidth,meter:copy.querySelector('.rating-progress').offsetWidth,
+    fits:[note,copy,button].every(el=>el.scrollWidth<=el.clientWidth+1),
+    lines:copy.querySelector('b').getClientRects().length}
+  });
+  assert(layout.fits&&layout.copy>=100&&layout.meter>=100&&layout.lines<=2,JSON.stringify(layout))
+ };
+ await checkNotice();
  assert.equal(await p.textContent('#xp-notice strong'),'+20 XP');
  assert.match(await p.textContent('#toast'),/Место в категории 1 → 2/);
  await p.click('.xp-gain140');
  assert.match(await p.textContent('#gain-detail140'),/за фото/i);
+ await checkNotice();
+ await p.evaluate(()=>document.documentElement.style.fontSize='200%');
+ await checkNotice();
  await p.click('.xp-gain140');
  assert.equal(await p.getAttribute('.xp-gain140','aria-expanded'),'false');
+ await checkNotice();
  assert.equal(await p.evaluate(()=>window.writes),1);
  assert.deepEqual(errors,[]);await p.close();
  console.log('PASS category movement and XP details after one confirmed rating')

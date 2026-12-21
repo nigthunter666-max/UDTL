@@ -2485,7 +2485,14 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 }
 #xp-notice small{display:block;font-size:13px;color:#d6ecff;margin-top:2px}
 #xp-notice strong{color:#ffe28c;white-space:nowrap}
-#xp-notice .xp-gain140{pointer-events:auto;background:#ffffff14;border-radius:13px;flex:none;min-height:44px;padding:5px 9px;color:#d6ecff;font-size:13px}
+/* Keep the XP action at its intrinsic width. With large type, wrap the
+   action as a unit before squeezing the level name or its progress bar. */
+#xp-notice:not(.promoted){flex-wrap:wrap;row-gap:8px}
+#xp-notice>.grow{flex:1 1 min(7em,calc(100% - 60px))}
+#xp-notice .xp-gain140{width:auto;max-width:100%;margin-inline-start:auto;pointer-events:auto;background:#ffffff14;border-radius:13px;flex:none;min-height:44px;padding:5px 9px;color:#d6ecff;font-size:13px}
+@media(max-width:365px){
+ #xp-notice:not(.promoted){padding-inline:10px;column-gap:8px}
+}
 #xp-notice .xp-gain140 strong{display:block;font-size:16px}
 #xp-notice .xp-gain140:focus-visible{outline:2px solid #ffe28c;outline-offset:2px}
 #xp-notice .xp-gain140[aria-expanded=true]{background:#ffffff29}
