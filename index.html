@@ -4562,9 +4562,14 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 2px #effaff59,0 2px 4px #071a3333;
  background:radial-gradient(circle at 30% 29%,white 0%,#ffffffa6 9%,transparent 22%)}
 #shell .h11 .h11-pages{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);pointer-events:none;width:100%;padding:0 7px;justify-content:center}
-.h11-pages>div{display:flex;gap:6px;align-items:center;height:27px}
-.h11-pages i{height:6px;width:6px;border-radius:12px;background:#ffffffa8}
-.h11-pages i.current{width:18px;background:white}
+.h11-pages>div{position:relative;display:flex;gap:6px;align-items:center;height:27px}
+/* The capsule covers two adjacent dots at rest. The row never reflows. */
+.h11-pages>div::after{content:""}
+.h11-pages i,.h11-pages>div::after{height:6px;width:6px;border-radius:50%;background:#ffffffa8}
+.h11-drop-marker{position:absolute;left:0;width:18px;height:6px;border-radius:12px;background:white;box-shadow:0 1px 3px #07122740}
+@media(prefers-reduced-motion:no-preference){
+ .h11-drop-marker.returning{transition:transform 240ms cubic-bezier(.2,.76,.24,1)}
+}
 #shell .h11 #home-next{width:44px;height:44px;display:grid;place-items:center;position:absolute;bottom:1px;right:4px;background:none;color:white;pointer-events:auto}
 #home-next svg{background:#071227a8;border-radius:50%;padding:7px;box-sizing:content-box}
 
@@ -9272,7 +9277,7 @@ function createShelf1111(){
       <small>${count(group)} в подборке</small><span class="h11-link">К подборке ${arrow}</span></span></button>`
   }).join('');
   return `<div class="h11-showcase"><div class="choice-rail h11-scenes" aria-label="Подборки по категориям" role="group">${slides}</div>
-   ${visible.length>1?`<div class="h11-pages"><div aria-hidden="true">${visible.map(()=>'<i></i>').join('')}</div>
+   ${visible.length>1?`<div class="h11-pages"><div aria-hidden="true">${visible.map(()=>'<i></i>').join('')}<span class="h11-drop-marker"></span></div>
     <button type="button" id="home-next" aria-label="Следующая категория">${chevron}</button></div>`:''}</div>`
  }
  function home(top,fromGallery){
@@ -9330,21 +9335,29 @@ function createShelf1111(){
   if(focus)(tiles.find(t=>t.dataset.tile11===focus)||$('taste11')).focus({preventScroll:true})
  }
  function bind(rail){
-  const items=[...rail.children],dots=rail.parentNode.querySelectorAll('.h11-pages i');
+  const items=[...rail.children],drop=rail.parentNode.querySelector('.h11-drop-marker');
   const start=Math.max(0,items.findIndex(el=>el.dataset.categoryId===selected));
   const next=$('home-next'),step=()=>rail.scrollWidth/items.length;
-  let current=-1,target=null;
+  let current=-1,target=null,correction=0;
   function sync(){
    if(!rail.isConnected||!rail.clientWidth)return;
-   const width=step(),index=bound(Math.round(rail.scrollLeft/width),0,items.length-1);
-   if(target!==null&&Math.abs(rail.scrollLeft-target*width)<1)target=null;
+   const width=step(),left=rail.scrollLeft;
+   const position=bound(left/width,0,items.length-1),index=Math.round(position);
+   const settled=Math.abs(left-index*width)<1;
+   if(settled&&target===index)target=null;
+   if(drop){
+    // Follow native scrolling in both directions. The leading edge moves
+    // first, then the trailing edge catches up as the card snaps into place.
+    const p=settled||!activeMotion()?index:position;
+    const pitch=12,restWidth=18,stretch=pitch*Math.abs(p-index);
+    drop.style.transform=shift(pitch*p)+' scaleX('+(1+2*stretch/restWidth)+')'
+   }
    if(index===current)return;
    current=index;selected=items[index].dataset.categoryId;
    items.forEach((el,i)=>{
     el.classList.toggle('is-current',i===index);
     el.tabIndex=i===index?0:-1
-   });
-   dots.forEach((el,i)=>el.classList.toggle('current',i===index))
+   })
   }
   pictures(rail);
   items.forEach(item=>item.onclick=()=>{
@@ -9352,13 +9365,29 @@ function createShelf1111(){
    selected=item.dataset.categoryId;
    collection(item.dataset.categoryName,{label:'На главную',depth:1,restore:()=>home(top,false)})
   });
+  if(drop)drop.ontransitionend=()=>drop.classList.remove('returning');
   rail.scrollLeft=start*step();
   sync();rail.onscroll=sync;
-  rail.onpointerdown=rail.onwheel=()=>{target=null};
+  rail.onpointerdown=rail.onwheel=()=>{
+   cancelAnimationFrame(correction);target=null;drop?.classList.remove('returning')
+  };
   function move(delta,instant){
+   cancelAnimationFrame(correction);
+   const moving=target!==null;
    target=((target??current)+delta+items.length)%items.length;
-   const jump=Math.abs(target-current)>1;
-   rail.scrollTo({left:step()*target,behavior:!instant&&!jump&&activeMotion()?'smooth':'instant'});
+   // Retarget an ongoing native scroll on rapid taps. Only wraparound
+   // skips the intervening cards, so the drop eases back independently.
+   const wrap=delta>0&&target===0,animate=!instant&&activeMotion();
+   if(wrap||!animate)drop?.classList.toggle('returning',animate&&current>0);
+   const smooth=animate&&!wrap,left=step()*target;
+   rail.scrollTo({left,behavior:smooth?'smooth':'instant'});
+   // Chromium can deliver one last compositor delta after a smooth scroll
+   // is interrupted by an instant jump. Discard it unless a new gesture began.
+   if(moving&&!smooth)correction=requestAnimationFrame(()=>{
+    if(rail.isConnected&&Math.abs(rail.scrollLeft-left)>=1){
+     rail.scrollTo({left,behavior:'instant'});sync()
+    }
+   });
    sync()
   }
   if(next)next.onclick=e=>move(1,e.detail===0);

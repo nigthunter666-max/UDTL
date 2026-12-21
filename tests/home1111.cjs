@@ -97,6 +97,36 @@ async function run(host){
   await ready(current);
   assert.equal(await p.textContent(current+' .h11-kicker'),'Твоя любимая категория');
   assert.equal(await p.textContent(current+' small'),'4 напитка в подборке');
+  // Hold a swipe at known fractions, then reverse it. Sample the painted
+  // indicator, not elapsed time or a browser-specific scroll animation.
+  const samples=await p.locator(rail).evaluate(el=>{
+   const drop=el.parentNode.querySelector('.h11-drop-marker'),row=drop.parentNode;
+   const step=el.scrollWidth/el.children.length;
+   el.style.scrollSnapType='none';
+   const result=[0,.25,.5,.75,1,.75,.25,0].map(position=>{
+    el.scrollLeft=position*step;
+    el.dispatchEvent(new Event('scroll'));
+    const r=drop.getBoundingClientRect(),box=row.getBoundingClientRect();
+    return {position,x:r.left+r.width/2-box.left,width:r.width,track:box.width}
+   });
+   el.style.scrollSnapType='';
+   return result
+  });
+  const origin=samples[0],distance=samples[4].x-origin.x;
+  assert.ok(distance>0);
+  for(const sample of samples){
+   assert.equal(sample.track,origin.track);
+   if(small){
+    assert.equal(sample.width,origin.width);
+    assert.ok([origin.x,samples[4].x].includes(sample.x))
+   }else{
+    const progress=sample.position;
+    assert.ok(Math.abs(sample.x-origin.x-distance*progress)<.2);
+    if(progress>0&&progress<1)assert.ok(sample.width>origin.width);
+    else assert.equal(sample.width,origin.width)
+   }
+  }
+  console.log('PASS',width,'liquid marker, reversal, stable track and motion preference');
   for(let i=0;i<ids.length;i++){
    await p.locator(rail).evaluate((el,n)=>el.scrollTo({left:el.clientWidth*n,behavior:'instant'}),i);
    await ready(current+'[data-shelf="'+i+'"]');
@@ -112,6 +142,21 @@ async function run(host){
    if(small)assert.ok(!card.motion.includes('transform'))
   }
   await click('#home-next');await ready(current+'[data-shelf="0"]');
+  if(!small){
+   // Interrupt the penultimate -> last scroll with another tap.
+   await p.locator(rail).evaluate(el=>el.scrollLeft=el.scrollWidth*5/7);
+   await ready(current+'[data-shelf="5"]');
+   await click('#home-next');
+   await p.waitForFunction(()=>{
+    const el=document.querySelector('.h11-scenes');return el.scrollLeft>5.1*el.clientWidth
+   });
+   await click('#home-next');await ready(current+'[data-shelf="0"]');
+   await p.waitForFunction(()=>{
+    const drop=document.querySelector('.h11-drop-marker');
+    return !drop.getAnimations().length&&document.querySelector('.h11-scenes').scrollLeft<1&&
+     Math.abs(drop.getBoundingClientRect().left-drop.parentNode.getBoundingClientRect().left)<.2
+   })
+  }
   await p.locator(current).press('ArrowLeft');await ready(current+'[data-shelf="6"]');
   await p.locator(current).press('ArrowRight');await ready(current+'[data-shelf="0"]');
   console.log('PASS',width,'seven categories, natural proportions, wraparound, arrows, home icon');
