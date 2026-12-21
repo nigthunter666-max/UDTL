@@ -844,12 +844,12 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 }
 #tiers button:first-child[aria-pressed=true]{background:var(--action);color:white;box-shadow:none;border-color:transparent}
 #tiers button:not(:first-child){
- background:color-mix(in srgb,var(--tone) 13%,var(--paper));color:light-dark(#233e59,var(--tone));
- border-color:color-mix(in srgb,var(--tone) 36%,var(--line));font-weight:780
+ background:linear-gradient(145deg,color-mix(in srgb,var(--tier-light) 32%,var(--paper)),color-mix(in srgb,var(--tone) 23%,var(--paper)));
+ color:light-dark(var(--tier-ink),var(--tier-light));border-color:color-mix(in srgb,var(--tone) 62%,var(--line));font-size:18px;font-weight:840
 }
 #tiers button:not(:first-child)[aria-pressed=true]{
- background:linear-gradient(155deg,#ffffff45,transparent 65%),var(--tone);font-weight:850;
- color:#10273f;border-color:transparent;box-shadow:inset 0 0 0 2px #142c4738,0 2px 5px #06173014
+ background:linear-gradient(155deg,var(--tier-light),var(--tone) 68%,var(--tier-edge));font-weight:900;
+ color:var(--tier-ink);border-color:transparent;box-shadow:inset 0 0 0 2px #fff9,0 0 0 2px var(--tier-edge)
 }
 .results-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px;min-height:44px}
 .results-head h2{margin:0;font-size:18px}
@@ -857,7 +857,7 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 #matches .score{font-size:18px}
 #matches .thumb{width:50px;height:54px;flex-shrink:0}
 #matches .thumb[data-photo]:not([src]){background:var(--ice)}
-#matches .rank{color:#172e47;font-weight:850;font-size:16px}
+#matches .rank{font-size:18px}
 #matches .empty{text-align:center;padding:25px 15px}
 #matches .empty b{display:block;margin-bottom:8px}
 .my-score{margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -992,9 +992,17 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 .tier{width:38px;height:38px;padding:0;font-size:18px}
 .tier,.tier-side .letter,.my-tiers span,.own-tier b{
  display:inline-grid;place-items:center;flex:none;text-align:center;line-height:1;letter-spacing:0;
- font-weight:850;color:#10273f;white-space:nowrap;
- background-image:radial-gradient(ellipse at 30% 0%,#ffffff52,transparent 72%),linear-gradient(170deg,#ffffff12 48%,#1123440d);
+ font-weight:880;color:var(--tier-ink);white-space:nowrap;text-shadow:0 1px 0 #ffffff60;
+ background:linear-gradient(155deg,var(--tier-light),var(--tone) 65%,var(--tier-edge));
  box-shadow:inset 0 1px 0 #ffffff8c,inset 0 0 0 1px #ffffff38,inset 0 -2px 2px #10274a18,0 2px 4px #06173014
+}
+:where(.p19-item,.mine-row,.spotlight98,#matches .row,#raw-score)>.tier.rank,.tier-side .letter{
+ position:relative;isolation:isolate;background:none;box-shadow:none;
+ color:var(--tier-ink);font-weight:900;text-shadow:0 1px 0 #ffffff80
+}
+:where(.p19-item,.mine-row,.spotlight98,#matches .row,#raw-score)>.tier::before,.tier-side .letter::before{
+ content:"";position:absolute;inset:-16.667% 0 0;z-index:-1;pointer-events:none;background:var(--tier-art) center/100% 100% no-repeat;
+ filter:drop-shadow(0 2px 2px #09173526) drop-shadow(0 0 6px color-mix(in srgb,var(--tone) 32%,transparent))
 }
 #out{margin-top:16px}
 .drink{padding:clamp(13px,3.8vw,22px)}
@@ -1014,7 +1022,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  .drink-info .line b{flex-direction:column;gap:0;font-size:1.625rem}
  .drink-info .line b span{font-size:.8125rem}
 }
-.drink-info .tier{height:44px;width:44px;font-size:1.375rem;border-radius:14px;box-shadow:inset 0 1px 2px #fff7,inset 0 -2px 3px #142d4612}
+.drink-info .tier{height:44px;width:44px;font-size:1.375rem;border-radius:14px}
 .drink-info .vote-total{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 .vote-total svg{width:17px;height:17px;flex:none}
 .drink-grades{margin-top:16px;padding-bottom:15px;border-bottom:1px solid var(--line)}
@@ -1217,21 +1225,28 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #hide-empty i:after{content:'';display:block;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 4px #0002}
 #hide-empty[aria-pressed=true] i{background:var(--selected)}
 #hide-empty[aria-pressed=true] i:after{transform:translateX(14px)}
-.tier-row{--rail:clamp(48px,14vw,62px);padding:0;gap:0;align-items:stretch;overflow:hidden;overflow:clip;margin:0 0 12px;border-radius:19px}
+.tier-row{--rail:clamp(50px,14.5vw,62px);padding:0;gap:0;align-items:stretch;overflow:hidden;overflow:clip;margin:0 0 12px;border-radius:19px}
+.tier-row.surface{border-color:color-mix(in srgb,var(--tone) 32%,var(--panel-edge))}
 .tier-side{
- display:grid;place-items:center;flex:none;width:var(--rail);padding:8px 0;
- background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 23%,transparent),color-mix(in srgb,var(--tone) 9%,transparent));
- border-right:1px solid color-mix(in srgb,var(--tone) 22%,transparent)
+ display:grid;place-items:center;flex:none;width:var(--rail);padding:10px 0 7px;
+ background:
+  radial-gradient(circle at 21% 16px,#ffffff40 2px,transparent 2.8px),
+  radial-gradient(circle at 77% 36px,transparent 3px,#ffffff38 3.5px 4.5px,transparent 5px),
+  radial-gradient(circle at 19% 103px,#ffffff4a 1.5px,transparent 2px),
+  repeating-linear-gradient(145deg,transparent 0 20px,#fff1 21px 31px,transparent 32px 59px),
+  linear-gradient(165deg,color-mix(in srgb,var(--tone) 82%,var(--paper)),var(--tier-edge));
+ background-size:100% 136px,100% 136px,100% 136px,auto,auto;
+ box-shadow:inset -1px 0 #07162f16
 }
 /* On tall tiers keep the grade and count together inside the visible part of the list. */
-.tier-marker{display:grid;justify-items:center;gap:5px;position:sticky;top:12px;bottom:12px}
+.tier-marker{display:grid;justify-items:center;gap:4px;position:sticky;top:14px;bottom:12px}
 .tier-side .letter{
- width:calc(var(--rail) - 16px);aspect-ratio:1;padding:0;border-radius:32%;background-color:var(--tone);
- font-size:clamp(19px,5.6vw,24px)
+ width:calc(var(--rail) - 8px);aspect-ratio:1;padding:0;
+ font-size:clamp(21px,6.1vw,26px)
 }
 .tier-count{
- min-width:24px;padding:2px 6px;border-radius:12px;text-align:center;font-size:.8125rem;line-height:1.2;font-weight:720;
- font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--paper) 68%,transparent);color:light-dark(#273e56,var(--tone))
+ min-width:26px;padding:2px 6px;border-radius:12px;text-align:center;font-size:.8125rem;line-height:1.2;font-weight:790;
+ font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--tier-ink) 70%,#09183550);color:white
 }
 .tiles{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;column-gap:8px}
 .tile{
@@ -1266,7 +1281,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .vacant .letter{
  display:grid;place-items:center;line-height:1;font-size:1.0625rem;font-weight:760;
  padding:0;width:32px;height:32px;margin-inline:calc((var(--rail) - 32px)/2);border-radius:11px;
- background:color-mix(in srgb,var(--tone) 15%,var(--paper));color:light-dark(#384f67,var(--tone));
+ background:color-mix(in srgb,var(--tone) 15%,var(--paper));color:light-dark(var(--tier-ink),var(--tier-light));
  border:1px solid color-mix(in srgb,var(--tone) 38%,transparent)
 }
 .vacant small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -3190,7 +3205,7 @@ a{text-underline-offset:.18em;text-decoration-thickness:from-font}
 .feed-card .votes{border-color:var(--line)}
 #shell :is(.feed-product,.leader,.tile,.category-row,.level-line,.cup-controls) small{letter-spacing:0}
 #shell :is(.tier,.rank,.letter){font-variant-numeric:tabular-nums}
-#shell .raw-result i,.feed-product .rank,#matches .rank,.byline strong{box-shadow:inset 0 -2px 2px #1f223014,inset 0 1px 2px #ffffff5e}
+#shell .raw-result i,.feed-product .rank,.byline strong{box-shadow:inset 0 -2px 2px #1f223014,inset 0 1px 2px #ffffff5e}
 .leader .grow{line-height:1.35}
 .leader-stats{font-size:var(--text-caption)}
 .leader .medal{box-shadow:inset 0 0 0 1px #ffffff4d}
@@ -4933,7 +4948,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell :is(.p19-pass,.p19-item) :where(.grow) :is(small,strong){display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
 #shell :is(.p19-pass,.p19-item) small{font-size:13px;color:var(--dim);font-weight:490;margin-top:2px}
 #shell .p19-pass .spotlight98 .grow>span{display:none}
-#shell :is(.p19-item,.mine-row)>.tier{font-size:20px;border-radius:13px}
+#shell :is(.p19-item,.mine-row)>.tier{width:44px;height:44px;font-size:22px}
 #shell :is(.p19-pass,.p19-saved) button>svg{width:22px;height:22px;flex:none;color:var(--blue)}
 #shell :is(.p19-pass,.p19-saved) button>svg:last-child{width:18px;height:18px;color:var(--dim)}
 #shell .p19-taste>svg:first-child{margin-inline:10px 11px}
@@ -5842,6 +5857,52 @@ const scale=[
  ['F','Провал','Даже допивать не хочется.']
 ];
 const tones=['#cdb3ff','#98d5f4','#97e3b2','#ffe18e','#ffba89','#ff929c'],letters='FDCBAS';
+// One small vector background per grade. Keep the letter itself live, centered
+// in the 96 × 96 face, with 16 extra units above it for the crown.
+const tierPaint={};
+function tierArt(grade,light,face,edge,ink,shape){
+ const royal=grade==='S';
+ const ramp=(id,colors)=>'<linearGradient id="'+id+'" x1="25%" x2="65%" y2="100%">'+colors.map((c,i)=>
+  '<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+ const glint='M0-12Q1-2 10 0Q1 1 0 12Q-1 1-10 0Q-1-2 0-12';
+ const crown=royal?`
+  <path d="M22 3L37 9L48 -8L59 9L74 3L68 19Q48 12 28 19Z" fill="url(#gold)" stroke="#9e3d0c" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M28 11L37 14L48 0L58 14L68 10L64 15Q48 11 31 16Z" fill="#ffb400"/>
+  <path d="M44 9L48 3L52 9L48 13Z" fill="#ee154b"/>
+  <g fill="#fff49c" stroke="#dc7d08" stroke-width="1.6"><circle cx="22" cy="3" r="3.6"/><circle cx="48" cy="-9" r="4.3"/><circle cx="74" cy="3" r="3.6"/></g>`:'';
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -16 96 112">
+  <defs>
+   ${ramp('metal',['#fff',light,edge,face,light])}
+   ${ramp('glaze',[light,face,face,edge])}
+   ${royal?ramp('gold',['#fffce0','#ffd631','#fff9aa','#ffa20b','#fff169']):''}
+   <path id="cut" d="${shape}"/>
+   <clipPath id="window"><use href="#cut"/></clipPath>
+  </defs>
+  <use href="#cut" fill="${edge}" stroke="${royal?'#98283b':ink}" stroke-opacity=".62" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#cut" fill="url(#${royal?'gold':'metal'})" transform="translate(0 -1)"/>
+  <g transform="translate(48 48) scale(.86) translate(-48 -48)">
+   <use href="#cut" fill="url(#glaze)" stroke="${edge}" stroke-width="2.5"/>
+   <g clip-path="url(#window)">
+    <path d="M0 0H96L74 22L20 30Z M0 50L19 72L43 99H0Z M94 20L76 49L96 86Z" fill="#fff" opacity=".29"/>
+    <path d="M0 57L29 69L48 98L12 87Z M48 98L72 68L96 56V98Z" fill="${edge}" opacity=".5"/>
+    <path d="M15 73L48 83L84 71L48 100Z" fill="${light}" opacity=".67"/>
+    <path d="M-5 60Q40 55 96 10V0H0Z" fill="#fff" opacity=".22"/>
+   </g>
+   <use href="#cut" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5"/>
+  </g>
+  ${crown}
+  <path fill="white" transform="translate(16 22)" d="${glint}"/>
+  <path fill="white" transform="translate(79 68) scale(.72)" d="${glint}"/>
+ </svg>`;
+ shell.style.setProperty('--tier-art-'+grade,'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+ tierPaint[grade]='--tier-art:var(--tier-art-'+grade+');--tier-light:'+light+';--tone:'+face+';--tier-edge:'+edge+';--tier-ink:'+ink
+}
+tierArt('S','#ffb19a','#ff476a','#c30048','#2e0419','M48 6Q69 6 88 17Q92 20 91 26L86 59Q83 77 48 93Q13 77 10 59L5 26Q4 20 8 17Q27 6 48 6Z');
+tierArt('A','#ffea73','#ff9731','#ea4505','#612300','M43 5Q48 2 53 5L86 20Q91 22 91 29V66Q91 72 85 76L53 91Q48 94 43 91L11 76Q5 72 5 66V29Q5 22 10 20Z');
+tierArt('B','#fffca0','#ffda20','#fa8b04','#503000','M26 5H70L91 26V70L70 91H26L5 70V26Z');
+tierArt('C','#abffb4','#39ed98','#039e78','#003d31','M48 4A44 44 0 1 1 47.99 4Z');
+tierArt('D','#9afaff','#37c7ff','#1763eb','#062d62','M23 6H73Q90 6 90 23V73Q90 90 73 90H23Q6 90 6 73V23Q6 6 23 6Z');
+tierArt('F','#f7baff','#c18bff','#792de3','#351454','M27 6H69Q78 6 82 15L92 41Q95 48 92 55L82 81Q78 90 69 90H27Q18 90 14 81L4 55Q1 48 4 41L14 15Q18 6 27 6Z');
 const bound=(n,min,max)=>Math.max(min,Math.min(n,max));
 const cupNodes=new Map();
 function part(id,key,value){
@@ -7831,7 +7892,7 @@ const votes=n=>plural(n,'оценка','оценки','оценок');
 const glyph=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
 const chevron=glyph('M9 5l7 7-7 7');
 const pencil=glyph('M15 5l4 4M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15z');
-const badge=g=>'<strong class="rank tier" aria-label="Тир '+g+'" style="background-color:'+tones[letters.indexOf(g)]+'">'+g+'</strong>';
+const badge=g=>'<strong class="rank tier" aria-label="Тир '+g+'" style="'+tierPaint[g]+'">'+g+'</strong>';
 function countTiers(rows){
  const counts=Object.fromEntries(scale.map(([g])=>[g,0]));
  for(const r of rows)counts[r.grade]++;
@@ -8979,7 +9040,7 @@ function shareTiers(rows){
 
 function ownTier(d){
  const mine=d.ratings.find(r=>r.author===me);
- return mine?'<span class="own-tier">Твоя <b style="background-color:'+tones[letters.indexOf(mine.grade)]+'">'+mine.grade+'</b> '+gradePoints(mine.grade)+'</span>':''
+ return mine?'<span class="own-tier">Твоя <b style="'+tierPaint[mine.grade]+'">'+mine.grade+'</b> '+gradePoints(mine.grade)+'</span>':''
 }
 function categoryStats(c){
  const count=personal?0:c.items.reduce((total,d)=>total+d.ratings.length,0);
@@ -11879,7 +11940,7 @@ function catalogMarkup(){
   '<select id="category" aria-label="Категория"><option value="">Все категории</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div>'+
   '<div class="query-history" id="list-queries" hidden></div>'+
   '<div id="tiers" role="group" aria-label="Фильтр по тиру"><button data-tier="">Все</button>'+
-  scale.map(([g])=>'<button data-tier="'+g+'" style="--tone:'+tones[letters.indexOf(g)]+'">'+g+'</button>').join('')+'</div>'+
+  scale.map(([g])=>'<button data-tier="'+g+'" style="'+tierPaint[g]+'">'+g+'</button>').join('')+'</div>'+
   '<div class="results-head"><h2 aria-live="polite" id="match-count"></h2>'+categoryButton()+'<button id="reset-filters">Сбросить</button></div>'+
   '<div id="matches"></div><div id="catalog-default">'+categoryList()+'</div>'
 }
@@ -12105,8 +12166,8 @@ function board(name,rankTop=null,top=0,refresh=true){
  }
  const rows=scale.map(([g])=>{
   const items=ranked.filter(({drink})=>drink.tier===g);
-  const tone=tones[letters.indexOf(g)];
-  if(!items.length)return '<div class="tier-gap" aria-hidden="'+hideEmpty+'"><article class="tier-row vacant" style="--tone:'+tone+'">'+
+  const paint=tierPaint[g];
+  if(!items.length)return '<div class="tier-gap" aria-hidden="'+hideEmpty+'"><article class="tier-row vacant" style="'+paint+'">'+
    '<div class="letter">'+g+'</div><small>Нет напитков</small></article></div>';
   const tiles=items.map(({drink:d,place})=>{
    const count=mine?'':'<span>'+votes(d.ratings.length)+'</span>';
@@ -12114,7 +12175,7 @@ function board(name,rankTop=null,top=0,refresh=true){
     img(d.cover,'tile-photo')+medal(place)+'<span class="tile-copy"><span class="tile-title">'+tileName(d.name)+'</span>'+
     '<span class="tile-data"><small>'+num(d.points)+'</small>'+count+'</span>'+(mine?'':ownTier(d))+'</span>'+chevron+'</button>'
   }).join('');
-  return '<article class="tier-row surface" style="--tone:'+tone+'">'+
+  return '<article class="tier-row surface" style="'+paint+'">'+
    '<div class="tier-side"><div class="tier-marker"><div class="letter">'+g+'</div>'+
     '<span class="tier-count" aria-label="'+drinks(items.length)+'">'+items.length+'</span></div></div>'+
    '<div class="tiles">'+tiles+'</div></article>'
@@ -12473,7 +12534,7 @@ function libraryPage(list,profileTop,top=0,limit=24,mode='current',tier=''){
    if(!counts[tier])tier='';
    tools+='<div class="my-tiers" role="group" aria-label="Фильтр по моей оценке">'+
     scale.map(([g])=>'<button data-mine="'+g+'" aria-pressed="'+(g===tier)+'" aria-label="Тир '+g+', '+votes(counts[g])+'" '+
-     (counts[g]?'':'disabled')+'><span style="background-color:'+tones[letters.indexOf(g)]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div>';
+     (counts[g]?'':'disabled')+'><span style="'+tierPaint[g]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div>';
    if(tier)rows=rows.filter(x=>x.grade===tier);
    tools+='<div class="score-title"><h2 aria-live="polite">'+(tier?'Тир '+tier:'Все оценки')+' · '+rows.length+'</h2>'+
     (tier?'<button id="all-mine">Сбросить</button>':'')+'</div>'
@@ -14721,8 +14782,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
      '<button data-friend-mode="reviews" aria-pressed="'+reading+'">Отзывы · '+reviews.length+'</button></div>':
      '<div class="score-title"><h2>Оценки · '+ratings.length+'</h2></div>')+
     (rows?'<div class="my-tiers" role="group" aria-label="Фильтр по оценке">'+scale.map(([g])=>
-     '<button data-peer-grade="'+g+'" aria-pressed="'+(tier===g)+'" '+(counts[g]?'':'disabled')+'><span style="background-color:'+
-     tones[letters.indexOf(g)]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div><div class="surface personal-list">'+rows+'</div>':
+     '<button data-peer-grade="'+g+'" aria-pressed="'+(tier===g)+'" '+(counts[g]?'':'disabled')+'><span style="'+tierPaint[g]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div><div class="surface personal-list">'+rows+'</div>':
      '<div class="surface library-empty">'+(guest?'У участника':'У друга')+' пока нет оценок</div>')+
     (selected.length>limit?'<button class="ghost people-more" id="friend-more">Показать ещё</button>':'')+
     (preview190?(pick?'<div class="p19-pass">'+drinkSpotlight(pick)+'</div>':'')+(guest?'':levelPanel(progress,'friend')):'')+

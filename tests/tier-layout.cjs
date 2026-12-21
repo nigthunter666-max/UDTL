@@ -22,6 +22,23 @@ async function centered(page,selector){
  }
 }
 
+// The grade is readable text over a separate, local illustration.
+async function checkArtwork(page,selector){
+ const images=await page.locator(selector).evaluateAll(async nodes=>{
+  const unique=new Set(nodes.map(el=>getComputedStyle(el,'::before').backgroundImage));
+  return Promise.all([...unique].map(async url=>{
+   const img=new Image();
+   const src=url.match(/^url\(["']?(data:image\/svg\+xml,[^"']+)["']?\)$/);
+   if(!src)return false;
+   img.src=src[1];
+   await img.decode();
+   return img.naturalWidth>0
+  }))
+ });
+ assert.equal(images.length,6,selector);
+ assert(images.every(Boolean),selector)
+}
+
 async function check(browser,width){
  const rows=[...'SABCDF'+'C'.repeat(21)].map((grade,i)=>({...tea,grade,name:'Чай «Лесные ягоды» '+i,
   image:String(i).padStart(36,'0'),at:100-i,body:i<6?'Длинный отзыв о напитке. '.repeat(5):''}));
@@ -36,7 +53,8 @@ async function check(browser,width){
   await p.waitForSelector('[data-read190='+mode+'][aria-pressed=true]');
   const grades=await p.locator('.p19-item .tier').allTextContents();
   assert.deepEqual(grades.slice(0,6),[...'SABCDF']);
-  await centered(p,'.p19-item .tier')
+  await centered(p,'.p19-item .tier');
+  await checkArtwork(p,'.p19-item .tier')
  }
  await tab(1);
  await centered(p,'#tiers button:not(:first-child)');
@@ -47,6 +65,7 @@ async function check(browser,width){
  await p.click('.collection');
  await p.waitForSelector('#tier-board .letter');
  await centered(p,'.tier-side .letter');
+ await checkArtwork(p,'.tier-side .letter');
  assert.deepEqual(await p.locator('.tier-count').allTextContents(),['1','1','1','22','1','1']);
  const long=p.locator('.tier-row').filter({has:p.locator('.tier-count',{hasText:'22'})});
  for(const index of [1,19]){
