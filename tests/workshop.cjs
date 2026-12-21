@@ -329,14 +329,19 @@ async function models(browser){
 async function lazyStudio(browser){
  const {page,tab,errors}=await openPage(browser,390,[tea]);
  assert.equal(await page.evaluate(()=>typeof THREE),'undefined');
- let attempts=0,release;
+ let attempts=0,studios=0,release;
+ page.on('request',req=>{if(new URL(req.url()).pathname==='/workshop/studio.js')studios++});
  const gate=new Promise(resolve=>release=resolve);
  await page.route('**/workshop/three.min.js*',async route=>{
-  attempts++;await gate;await route.abort()
+  if(++attempts>2)return route.fallback();
+  await gate;await route.abort()
  });
  await tab(3);
  const open=()=>page.click('#achievements .cup-badge');
- await open();await page.waitForSelector('.cup-art[aria-busy] img');
+ assert.equal(attempts+studios,0);
+ // Both requests must start while Three.js is still held by the network.
+ await Promise.all([page.waitForRequest('**/workshop/studio.js*'),open()]);
+ await page.waitForSelector('.cup-art[aria-busy] img');
  await page.click('.cup-dialog .dismiss');
  await page.locator('.cup-dialog').waitFor({state:'detached'});
  await open();release();
@@ -347,8 +352,28 @@ async function lazyStudio(browser){
  await page.locator('.cup-dialog').waitFor({state:'detached'});
  await open();await page.waitForSelector('.cup-art:not([aria-busy]) img');
  assert.equal(attempts,2);
+ await page.click('.cup-dialog .dismiss');
+ await page.locator('.cup-dialog').waitFor({state:'detached'});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ page.setDefaultTimeout(20000);
+ const ready='.cup-art[data-playback="still"] canvas';
+ await open();await page.waitForSelector(ready);
+ assert.equal(attempts,3);assert.equal(studios,1);
+ await page.evaluate(()=>{
+  window.firstCanvas=document.querySelector('.cup-art canvas');
+  window.firstContext=firstCanvas.getContext('webgl2')
+ });
+ await page.click('.cup-dialog .dismiss');
+ await page.locator('.cup-dialog').waitFor({state:'detached'});
+ assert(await page.evaluate(()=>!firstCanvas.isConnected&&!firstContext.isContextLost()));
+ await open();await page.waitForSelector(ready);
+ assert(await page.evaluate(()=>firstCanvas===document.querySelector('.cup-art canvas')));
+ await page.click('.cup-dialog .dismiss');
+ await page.locator('.cup-dialog').waitFor({state:'detached'});
+ await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+ await page.waitForFunction(()=>firstContext.isContextLost());
  assert.deepEqual(errors,[]);await page.close();
- console.log('PASS deferred 3D, quick close, one download, static fallback and retry')
+ console.log('PASS parallel 3D, quick close, fallback, partial retry, warm reopen and GPU cleanup')
 }
 
 async function lockedRoute(browser){

@@ -1,7 +1,10 @@
 // Real-time cup workshop. World units: the tabletop is y=0, the front is +z.
 const cupStudio=(()=>{
 'use strict';
-const T=globalThis.THREE,pi=Math.PI,tau=2*pi;
+// The two scripts download independently. Resolve the renderer on first use
+// so retrying just the missing dependency also works.
+let T;
+const pi=Math.PI,tau=2*pi;
 const clamp=t=>Math.max(0,Math.min(1,t));
 function ramp(t,a,b){const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const bump=(t,a,b,c)=>ramp(t,a,b)-ramp(t,b,c);
@@ -1585,10 +1588,11 @@ function amethystPass(profile){
    }`);
   }
  }
- const animate=crystalFlakes(profile,stage);
+ let animate;
  return {inlay,coatLid,update(at){
   stage.value.set(clamp(at-13),at>13?1-ramp(at,17,17.53):0,ramp(at,16.43,16.48));
-  animate(stage.value.x)
+  if(at>13&&at<14)animate??=crystalFlakes(profile,stage);
+  animate?.(stage.value.x)
  }}
 }
 
@@ -3178,11 +3182,14 @@ function glassPass(){
  // each feature also drives its shader, including on an interrupted seek.
  amethyst.coatLid();
  const setting=silverSetting(original,blown);
- const furnace=rubyPass();
  const filigree=platinumPass(highball);
- const coronate=crownPass(highball);
+ let furnace,coronate;
  let last=-1;
  return (at,pull,turnLight)=>{
+  // Only install the extra shader passes when their sequence is reached.
+  // Keep them for reverse playback and initialise before the first moving pose.
+  if(at>=16)furnace??=rubyPass();
+  if(at>=19)coronate??=crownPass(highball);
   // The crown sits on the finished stained glass, which in turn
   // keeps the ruby setting. All three clocks can be scrubbed backwards.
   const crownTime=clamp(at-19);
@@ -3214,10 +3221,10 @@ function glassPass(){
   base.plate.scale.set(plateWidth,1,plateWidth);
   main.position.y=.16;
   setting.update(fittings,glassAmount,pull,turnLight);
-  furnace(at);
+  furnace?.(at);
   filigree(at);
   sapphire.update(at);
-  coronate(crownTime)
+  coronate?.(crownTime)
  }
 }
 
@@ -3693,6 +3700,7 @@ function waveStudio(dark){
  return image
 }
 function create(canvas,size=820,thumb=false,ratio=1,environment=null){
+ T=globalThis.THREE;
  // r186 requires WebGL 2. Let the viewer show its 2D badge if it is unavailable.
  const options={antialias:true,alpha:true,preserveDrawingBuffer:thumb,powerPreference:'high-performance'};
  const context=T&&canvas.getContext('webgl2',options);
@@ -3707,10 +3715,10 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
  const backdrop=new T.Texture(environment||background());
  backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true;
  if(!thumb)scene.background=backdrop;
- let current,rig,root,spin,lastAngle=0,lastTime,lastFill=-1,lastSlosh=0;
+ let current,rig,root,spin,lastAngle=0,lastTime,lastFill=-1,lastSlosh=0,primed=false;
  function updateTheme(){
   backdrop.image=background();backdrop.needsUpdate=true;
-  if(current)render(lastTime,lastAngle,false,lastFill,lastSlosh)
+  if(current&&canvas.isConnected)render(lastTime,lastAngle,false,lastFill,lastSlosh)
  }
  if(!thumb&&!environment)palette.addEventListener('change',updateTheme);
  function set(level){
@@ -3776,10 +3784,18 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   }
   const dist=view/(2*Math.tan(13*pi/180));
   camera.position.set(0,target+dist*Math.sin(tilt),dist*Math.cos(tilt));
-  camera.lookAt(0,target,0);renderer.render(scene,camera)
+  camera.lookAt(0,target,0);
+  if(!thumb&&!primed){
+   // Submit the first visible shaders together before any draw waits for
+   // linking. Use references only: reparenting would change world transforms.
+   const batch=new T.Group();
+   scene.traverseVisible(object=>{if(object.isMesh)batch.children.push(object)});
+   renderer.compile(batch,camera,scene);primed=true
+  }
+  renderer.render(scene,camera)
  }
  function destroy(){palette.removeEventListener('change',updateTheme);dispose(scene);backdrop.dispose();renderer.dispose();renderer.forceContextLoss()}
- return {set,render,destroy}
+ return {set,render,destroy,lost:()=>context.isContextLost()}
 }
 let audio,noise,muted=false;
 try{muted=localStorage.getItem('udtl-cup-muted')==='1'}catch{}
@@ -4038,9 +4054,18 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
  }
  return silence
 }
-function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={}){
+function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool=null}={}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const scene=create(canvas,size||Math.min(1080,Math.max(640,Math.ceil(canvas.clientWidth*Math.max(1.48,devicePixelRatio)))),false,ratio);
+ const pixels=size||Math.min(1080,Math.max(640,Math.ceil(canvas.clientWidth*Math.max(1.48,devicePixelRatio))));
+ const saved=pool?.take();
+ let scene;
+ if(saved&&saved.pixels===pixels&&saved.ratio===ratio&&!saved.scene.lost()){
+  canvas.replaceWith(saved.canvas);
+  canvas=saved.canvas;scene=saved.scene
+ }else{
+  saved?.scene.destroy();
+  scene=create(canvas,pixels,false,ratio)
+ }
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
  // Display only. The XP ledger and the thresholds stay in the application.
  let displayed=-1,previewFill=-1,turn=null,touchFrame=0,pull=0;
@@ -4238,10 +4263,18 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false}={})
   if(!muted)unlock()
   return !muted
  }
- function destroy(){if(dead)return;dead=true;stop();listeners.abort();scene.destroy()}
+ function destroy(){
+  if(dead)return;
+  dead=true;stop();listeners.abort();
+  // Keep only GPU resources for a quick reopen. Interaction, sounds, XP
+  // and playback callbacks belong to the session that just ended.
+  if(pool&&!scene.lost()){
+   canvas.remove();pool.put({canvas,scene,pixels,ratio})
+  }else scene.destroy()
+ }
  return {play,update,preview,destroy,toggle,get audible(){return !muted},get playing(){return !!raf}}
 }
-// The badge plays after the WebGL scene has been disposed.
+// The badge plays after the interactive session has ended.
 function badgeSound(n,duration){
  if(audio&&!muted)return score(audio,noise,n,false,duration)
 }

@@ -2364,6 +2364,9 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .cup-info{flex:1;min-width:0}
 .cup-art{position:relative;display:grid;place-items:center;aspect-ratio:1;background:linear-gradient(155deg,var(--ice),var(--paper));margin:0 auto;width:min(100%,46dvh);border-radius:19px;overflow:hidden}
 .cup-art .level-cup{width:93%}
+.cup-art[aria-busy]~.cup-controls{visibility:hidden}
+.cup-art[aria-busy]::after{content:"Загрузка 3D…";position:absolute;bottom:10px;padding:5px 11px;
+ color:white;background:#09172cdc;border-radius:20px;font-size:13px;font-weight:650;pointer-events:none}
 .cup-art>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 .cup-art>canvas:active{cursor:grabbing}
 .level-cup.upgrading::after,.level-cup.upgrading img{opacity:0}
@@ -5126,7 +5129,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 <script src="./workshop/badges.js?v=1.10.11"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.11"></script>
+<script defer src="./workshop/studio.js?v=1.10.11&rev=2"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -15683,23 +15686,44 @@ function levelGallery(p,label,restore,depth){
  resumeCupBadges(grid);
  reveal(grid)
 }
-// Share downloads across rapid opens. Never run the studio before its renderer.
-let studioJob;
-function loadStudio(){
- if(typeof cupStudio!=='undefined')return Promise.resolve(true);
- if(!studioJob)studioJob=(async()=>{
-  for(const tag of $('cup-dependencies').content.querySelectorAll('script')){
-   if(globalThis.THREE&&tag.getAttribute('src').includes('/three.min.js'))continue;
-   await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src=tag.getAttribute('src');
-    script.onload=resolve;script.onerror=reject;document.head.append(script)
-   })
-  }
-  return typeof cupStudio!=='undefined'
- })().catch(()=>{studioJob=null;return false});
- return studioJob
+// Share each request across dialogs. An offline retry only needs the missing file.
+async function loadStudio(){
+ const ready=()=>globalThis.THREE&&typeof cupStudio!=='undefined';
+ if(ready())return true;
+ const tags=$('cup-dependencies').content.querySelectorAll('script');
+ await Promise.all(Array.from(tags,tag=>{
+  const src=tag.getAttribute('src');
+  if(src.includes('/three.min.js')?globalThis.THREE:typeof cupStudio!=='undefined')return;
+  return tag.pending??=new Promise(resolve=>{
+   const script=document.createElement('script');
+   script.src=src;script.async=false;
+   script.onload=()=>resolve();
+   script.onerror=()=>{tag.pending=null;script.remove();resolve()};
+   document.head.append(script)
+  })
+ }));
+ return ready()
 }
+// At most one idle scene per signed-in session. Never keep GPU memory
+// allocated in the background, on sign-out or after a short revisit window.
+let idleCup,idleCupTimer;
+function releaseIdleCup(){
+ clearTimeout(idleCupTimer);idleCup?.scene.destroy();idleCup=null
+}
+const cupPool={
+ take(){
+  clearTimeout(idleCupTimer);
+  const saved=idleCup;idleCup=null;return saved
+ },
+ put(entry){
+  releaseIdleCup();
+  if(document.hidden||lifetime.signal.aborted){entry.scene.destroy();return}
+  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,20000)
+ }
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseIdleCup()},listen);
+window.addEventListener('pagehide',releaseIdleCup,listen);
+lifetime.signal.addEventListener('abort',releaseIdleCup,{once:true});
 async function cupPreview(p,level,origin=null,mode='open'){
  const guest=mode==='friend';
  if(guest&&level!==p.level)return;
@@ -15791,26 +15815,28 @@ async function cupPreview(p,level,origin=null,mode='open'){
  }
  dialog.onclose=cleanup;lifetime.signal.addEventListener('abort',cleanup);
  const canvas=art.querySelector('canvas');
- render(false,false);
- controls.hidden=true;
- shell.append(dialog);const opening=present(dialog,origin);
- if(typeof cupStudio==='undefined'){
-  art.setAttribute('aria-busy','true');
-  const ready=await loadStudio();
-  if(!dialog.isConnected||!dialog.open||dialog.classList.contains('closing'))return;
-  art.removeAttribute('aria-busy');
-  if(!ready){controls.remove();return}
+ if(!guest&&limit>1){
+  auto=document.createElement('button');auto.className='cup-auto';controls.append(auto);stopSeries();
+  auto.onclick=()=>continuous?pause():startSeries();
  }
+ render(false,false);
+ art.setAttribute('aria-busy','true');
+ sound.textContent='Звук вкл.';
+ shell.append(dialog);const opening=present(dialog,origin);
+ // Give the browser a paint before synchronous WebGL setup, even when
+ // both scripts are already cached. Download during that same interval.
+ if(!idleCup){
+  const [ready]=await Promise.all([loadStudio(),new Promise(resolve=>
+   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))]);
+  if(!dialog.isConnected||!dialog.open||dialog.classList.contains('closing'))return;
+  if(!ready){art.removeAttribute('aria-busy');controls.remove();return}
+ }
+ art.removeAttribute('aria-busy');
  try{
   art.replaceChildren(canvas);
-  controls.hidden=false;
-  studio=cupStudio.attach(art.querySelector('canvas'),{onEnd:advance,progress:p});syncSound();
+  studio=cupStudio.attach(canvas,{pool:cupPool,onEnd:advance,progress:p});syncSound();
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
-  if(!guest&&limit>1){
-   auto=document.createElement('button');auto.className='cup-auto';controls.append(auto);stopSeries();
-   auto.onclick=()=>continuous?pause():startSeries();
-  }
- }catch{controls.remove()}
+ }catch{controls.remove();render(false,false);return}
  if(document.hidden){render(false,false);return}
  function startSeries(entry,first=1){
   continuous=true;level=first;
