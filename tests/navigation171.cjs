@@ -14,20 +14,35 @@ async function run(){
  try{
   browser=await engine.launch({executablePath:small?webkit.executablePath():process.env.CHROMIUM_PATH});
   const p=await browser.newPage({viewport:small?{width:320,height:640}:{width:390,height:844},hasTouch:true,isMobile:true,
+   ...(!small&&{userAgent:'Mozilla/5.0 (Linux; Android 13; Mobile; wv) AppleWebKit/537.36 Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36'}),
    colorScheme:small?'light':'dark',locale:'ru-RU',reducedMotion:small?'reduce':'no-preference'});
   const errors=[],requested=[];
   p.on('request',req=>requested.push(new URL(req.url()).pathname));
   p.on('pageerror',e=>errors.push(e.message));
   p.setDefaultTimeout(13000);
-  await p.route(/^https?:/,r=>{
+  await p.route(/^https?:/,async r=>{
    const url=new URL(r.request().url());
    if(url.origin!==host){errors.push(url.origin);return r.abort()}
+   // Older WebViews accept light-dark() in variables, then discard the
+   // entire fill or shadow when trying to use it. Emulate just the dock.
+   if(!small&&r.request().resourceType()==='document'){
+    const res=await r.fetch();
+    const body=(await res.text()).replace(/#shell nav(>i)?\s*\{[^}]*\}/g,
+     rule=>rule.replaceAll('light-dark(','unsupported-palette('));
+    return r.fulfill({response:res,body})
+   }
    return r.continue()
   });
   const click=s=>p.locator(s).first().tap();
   const wait=s=>p.locator(s).first().waitFor();
   const tab=i=>click('nav [data-tab="'+i+'"]');
   const current=()=>p.getAttribute('nav [aria-current=page]','data-tab');
+  const glass=async()=>p.waitForFunction(()=>{
+   const pill=document.querySelector('nav > i'),css=getComputedStyle(pill);
+   const a=pill.getBoundingClientRect(),b=document.querySelector('nav [aria-current=page]').getBoundingClientRect();
+   return a.width>44&&a.height>40&&css.backgroundImage!=='none'&&css.boxShadow!=='none'&&+css.opacity>.95&&
+    Math.abs(a.x+a.width/2-b.x-b.width/2)<1.5&&Math.abs(a.y+a.height/2-b.y-b.height/2)<1.5
+  });
   const fits=async()=>{
    const clipped=await p.locator('main,nav button,.section-tabs button,.library171 button,.h11-header button,.h11-daily,.h11-title button').evaluateAll(nodes=>
     nodes.filter(el=>!el.closest('[hidden]')).filter(el=>el.scrollWidth>el.clientWidth+1||el.matches('button')&&el.clientHeight<43).map(el=>el.outerHTML.slice(0,95)));
@@ -36,6 +51,7 @@ async function run(){
   await p.goto(host+'/?demo=passport');
   await p.locator('#launch').waitFor({state:'detached'});
   await wait('.category-row');
+  await glass();
   for(const path of ['/scanner/browser.mjs','/workshop/customize.mjs','/workshop/medals.js'])
    assert(!requested.includes(path),'loaded secondary panel at startup: '+path);
   assert(await p.locator('.category-row').first().evaluate(row=>row.getBoundingClientRect().bottom<=row.closest('main').getBoundingClientRect().bottom));
@@ -79,7 +95,7 @@ async function run(){
    document.querySelector('nav [data-tab="3"]').click()
   });
   await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
-  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.10.12'));
+  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.10.13'));
   assert.equal(await p.locator('#drink-search').count(),0);
   await tab(2);await click('#browse-drinks');await wait('#drink-search');
   assert.equal(requested.filter(path=>path==='/scanner/browser.mjs').length,1);
@@ -107,7 +123,8 @@ async function run(){
     const lens=document.querySelector('#indicator');
     return +lens.style.opacity>.95&&Math.abs(mid(lens)-mid(document.querySelector('nav [data-tab="1"]')))<1
    });
-   await drag('End');assert.equal(await current(),'1');
+   assert.equal(await p.locator('#lensContent svg').first().evaluate(el=>getComputedStyle(el).filter),'none');
+   await drag('End');assert.equal(await current(),'1');await glass();
    await drag('Start',1);await drag('Move',3);await drag('Cancel');
    await p.waitForFunction(()=>+document.querySelector('#indicator').style.opacity===0);
    assert.equal(await current(),'1');
@@ -117,8 +134,10 @@ async function run(){
    // A previous single-row tap must not swallow a tap in the compact layout.
    await cdp.send('Page.setFontSizes',{fontSizes:{standard:20}});
    await tab(3);
+   await glass();
    assert.equal(await current(),'3');await click('[data-pane=collection]');await wait('.library171 [data-library=history]');await fits();
    await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
+   await glass();
    await tab(3);await click('[data-pane=collection]');await wait('.library171 [data-library=history]');await fits();
    console.log('PASS touch during text scaling and 200% sizing')
   }

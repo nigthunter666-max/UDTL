@@ -158,7 +158,7 @@ async function personal(browser){
  await page.close();
  console.log('PASS personal greeting, account isolation, missing module, motion, dismissal, switch, persistence and sign-out')
 }
-// Sample the same phases at the 1.10.12 tempo, including the solid frame.
+// Sample the same phases at the 1.10.13 tempo, including the solid frame.
 // Sample the actual drawing to distinguish a moving front from a hard cut.
 const coverage=page=>page.locator('#launch canvas').evaluate(canvas=>{
  const {width:w,height:h}=canvas;

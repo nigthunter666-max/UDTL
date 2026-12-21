@@ -15,20 +15,38 @@ const compact=process.env.WEBKIT==='1';
   page.setDefaultTimeout(9000);
   const errors=[],scripts=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/*',route=>{
+  let release;
+  const gate=new Promise(resolve=>release=resolve);
+  await page.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==origin)return route.abort();
-   if(/\/(studio|three\.min)\.js$/.test(url.pathname))scripts.push(url.pathname);
+   if(/\/(studio|three\.min)\.js$/.test(url.pathname)){
+    scripts.push(url.pathname);
+    await gate
+   }
    return route.continue()
+  });
+  await page.addInitScript(()=>{
+   window.warmed=[];
+   new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes)
+     if(node.tagName==='SCRIPT'&&/\/(studio|three\.min)\.js\?/.test(node.src)&&document.querySelector('#launch'))
+      window.warmed.push(new URL(node.src).pathname)
+   }).observe(document,{childList:true,subtree:true})
   });
   const click=sel=>page.locator(sel).first().evaluate(b=>b.click());
   const tab=i=>click('nav [data-tab="'+i+'"]');
   const settled=()=>page.waitForFunction(()=>!document.querySelector('.drink-flight,.motion-layer:not([hidden])'));
-  await page.goto(origin+'/?demo=passport&as=participant');
+  await page.goto(origin+'/?demo=passport&as=participant',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#home100');
   await page.locator('#launch').waitFor({state:'detached'});
   await tab(1);
   await page.locator('#query').focus();
+  // The tabs work even if both files are still in flight.
+  assert.deepEqual(await page.evaluate(()=>window.warmed.sort()),['/workshop/studio.js','/workshop/three.min.js']);
+  assert.equal(await page.evaluate(()=>typeof THREE),'undefined');
+  release();
+  await page.waitForFunction(()=>typeof THREE!=='undefined'&&typeof cupStudio!=='undefined');
   await page.setViewportSize({...viewport,height:viewport.height-200});
   await page.waitForSelector('#shell.typing');
   await page.locator('#query').blur();
@@ -69,7 +87,7 @@ const compact=process.env.WEBKIT==='1';
   assert.equal(quiet.forward+quiet.back,0);
   assert(quiet.focus);
   await tab(3);
-  assert.deepEqual(scripts,[]);
+  assert.equal(scripts.length,2);
   await page.locator('.p19-card button.cup-badge').first().dispatchEvent('pointerdown',
    {pointerType:'touch',pointerId:6,button:0,isPrimary:true});
   await page.waitForFunction(()=>[...document.scripts].filter(s=>/\/(studio|three\.min)\.js\?/.test(s.src)).length===2);
@@ -78,6 +96,6 @@ const compact=process.env.WEBKIT==='1';
   assert.equal(scripts.length,2);
   assert.equal(await page.locator('.cup-dialog').count(),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS keyboard, scroll, interrupted card return, focus, reduced motion and first touch 3D');
+  console.log('PASS keyboard, scroll, interrupted card return, focus, reduced motion and nonblocking splash 3D preload');
  }finally{await browser.close();server.close()}
 })().catch(err=>{console.error(err);process.exit(1)})

@@ -327,7 +327,8 @@ async function models(browser){
 }
 
 async function lazyStudio(browser){
- const {page,tab,errors}=await openPage(browser,390,[tea]);
+ // Data Saver keeps 3D on demand, including single-file retries after an outage.
+ const {page,tab,errors}=await openPage(browser,390,[tea],{saveData:true});
  assert.equal(await page.evaluate(()=>typeof THREE),'undefined');
  let attempts=0,studios=0,release;
  page.on('request',req=>{if(new URL(req.url()).pathname==='/workshop/studio.js')studios++});

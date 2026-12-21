@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.12"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.13"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.10.12" as="script">
-<link rel="preload" href="./experience.js?v=1.10.12" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.10.12" as="script">
+<link rel="preload" href="./media.js?v=1.10.13" as="script">
+<link rel="preload" href="./experience.js?v=1.10.13" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.10.13" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.12">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.13">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -765,6 +765,7 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 .comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}
 .comment button{margin-left:auto}
 @media(max-width:355px){nav button,nav .copy{font-size:clamp(10px,3.3vw,12px)}.byline{gap:7px}.byline .avatar{width:34px;height:34px}.actions{column-gap:4px}}
+@supports not (height:1dvh){#shell{--dock:clamp(56px,8.5vh,68px)}}
 @media(max-height:500px){#shell{--dock:56px;--bottom:max(5px,env(safe-area-inset-bottom,0px))}#shell main{margin-bottom:calc(var(--dock) + var(--bottom) + 7px)}}
 @media(min-width:850px) and (min-height:550px){#shell main,#shell #app-actions{width:min(88%,900px)}#shell main:has(.review),#shell main:has(.upload){max-width:720px}}
 #shell.typing nav,#shell.typing #app-actions,#shell.typing::before{display:none}
@@ -3176,14 +3177,26 @@ a{text-underline-offset:.18em;text-decoration-thickness:from-font}
 #shell :is(.rank-head,.look-heading,.scan-heading){margin-bottom:10px}
 #shell .rank-head .scope{background:light-dark(#d5e5f6ad,#08192b99);padding:3px}
 #shell .rank-head .scope button{min-height:37px}
+/* A WebView without light-dark() still accepts it inside a custom property.
+   The entire glass background would then become invalid at paint time. */
 #shell nav{
- --wash:light-dark(#9acbff65,#338cef47);--track:light-dark(#ffffffde,#122941e6);
- --shade:light-dark(#214b8226,#050e1b78);--edge:light-dark(#fff,#afd8ff3b);
- --accent-glass:light-dark(#045bc6,#95d7ff)
+ --wash:#9acbff65;--pool:#a7dcff78;--track:#ffffffe0;--shade:#214b8226;
+ --edge:#fff;--accent-glass:#045bc6;--glint-color:#fff;--rim-light:#ffffffad
+}
+[data-theme=dark] #shell nav{
+ --wash:#338cef47;--pool:#245990ad;--track:#122941e6;--shade:#050e1b78;
+ --edge:#afd8ff54;--accent-glass:#95d7ff;--glint-color:#8edbff4d;--rim-light:#d3f0ff52
 }
 nav button,nav .copy{font-size:clamp(.75rem,3.35vw,.875rem);letter-spacing:-.012em;font-weight:650;line-height:1.24;gap:1px}
 nav svg{width:30px;height:30px;stroke-width:2.7}
-#shell nav>i{background:linear-gradient(155deg,var(--wash),light-dark(#a7dcff78,#245990ad));box-shadow:inset 0 1px 2px var(--edge),0 1px 4px #19579113}
+#shell nav>i{
+ background:radial-gradient(ellipse 66% 25% at 45% 0%,var(--rim-light),transparent),
+ radial-gradient(ellipse 63% 26% at 55% 111%,var(--reflection),transparent),
+ linear-gradient(155deg,var(--wash),var(--pool))
+}
+/* A transform still magnifies the live label when Android's compositor
+   cannot combine SVG displacement, clipping and backdrop blur. */
+#shell nav.flat-optics #lensContent svg{filter:none}
 /* A category has no place or score. Its illustration is part of the button. */
 .category-index{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .category-index .category-row{
@@ -3420,9 +3433,12 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 @media(max-width:19em){
  #shell{--dock:128px}
  #shell nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr;border-radius:24px;padding:3px;touch-action:manipulation}
- #shell nav>i,#shell #indicator{display:none}
+ #shell #indicator{display:none}
+ #shell nav>i{inset:4px auto auto 4px;width:calc(50% - 5px);height:calc(50% - 5px);border-radius:18px}
+ @media(prefers-reduced-motion:no-preference){
+  #shell:not(.key-input) nav>i{transition:transform 195ms cubic-bezier(.23,1,.32,1)}
+ }
  #shell nav button{border-radius:18px;font-size:min(.75rem,6.6vw);white-space:normal;line-height:1.12;touch-action:manipulation}
- #shell nav button[aria-current=page]{background:var(--ice)}
  #shell nav button svg{height:24px}
  #shell .category-index .category-still{display:none}
  #shell .collections{grid-template-columns:minmax(0,1fr)}
@@ -4419,7 +4435,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #indicator,#gradeGlass{transform-origin:0 0}
 #indicator::before,#gradeGlass::before{
  content:"";position:absolute;inset:0;pointer-events:none;
- background:radial-gradient(ellipse 48% 92% at 50% 0%,light-dark(#fff,#8edbff4d),transparent);
+ background:radial-gradient(ellipse 48% 92% at 50% 0%,var(--glint-color,light-dark(#fff,#8edbff4d)),transparent);
  transform:translateX(var(--glint,0%))
 }
 #shell nav>i,#scale>i{
@@ -4479,7 +4495,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 
 /* Four destinations, in dock and swipe order. */
 
-/* 1.10.12 · Keep taps, focus and loading inside the existing controls. */
+/* 1.10.13 · Keep taps, focus and loading inside the existing controls. */
 #shell dialog[open]{overscroll-behavior:contain}
 #shell button.back{min-height:44px;min-width:44px}
 #shell button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
@@ -5173,13 +5189,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.10.12"></script>
-<script src="./experience.js?v=1.10.12"></script>
+<script src="./media.js?v=1.10.13"></script>
+<script src="./experience.js?v=1.10.13"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.10.12"></script>
+<script src="./workshop/badges.js?v=1.10.13"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.12"></script>
+<script defer src="./workshop/studio.js?v=1.10.13"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5497,6 +5513,25 @@ async function welcomeFor(account){
  }catch{return}
  finally{clearTimeout(timer)}
 }
+// Share each request across dialogs. An offline retry only needs the missing file.
+async function loadStudio(background=false){
+ const ready=()=>globalThis.THREE&&typeof cupStudio!=='undefined';
+ if(ready())return true;
+ const tags=document.getElementById('cup-dependencies').content.querySelectorAll('script');
+ await Promise.all(Array.from(tags,tag=>{
+  const src=tag.getAttribute('src');
+  if(src.includes('/three.min.js')?globalThis.THREE:typeof cupStudio!=='undefined')return;
+  return tag.pending??=new Promise(resolve=>{
+   const script=document.createElement('script');
+   script.fetchPriority=background?'low':'auto';
+   script.src=src;script.async=false;
+   script.onload=()=>resolve();
+   script.onerror=()=>{tag.pending=null;script.remove();resolve()};
+   document.head.append(script)
+  })
+ }));
+ return ready()
+}
 // The list shows category art at startup. Fetch just the first few
 // covers speculatively. Every visible photo still has priority.
 const warmCovers=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2?2:4;
@@ -5525,6 +5560,9 @@ async function showSession(session){
  currentMedia=media;
  // Start warming the cache now. Visible images share the same requests during the wave.
  media?.update(state,warmCovers).catch(()=>{});
+ // Fetch the shared code behind all cups during the wave. Never wait for
+ // these files at sign-in or allocate a WebGL context before the first open.
+ if(!document.hidden&&navigator.onLine!==false&&!navigator.connection?.saveData)void loadStudio(true);
  const avatar=state.avatar?null:result(readRequest(client.rpc('udtl_avatars',{handles:null}))).catch(()=>null);
  const [decisions,cloud,draftStore,welcome]=await Promise.all([Promise.race([decisionsJob,deadline]),Promise.race([cloudJob,deadline]),draftsJob,welcomeJob]);
  if(version!==sessionVersion){draftStore?.db.close();return}
@@ -5610,7 +5648,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.12')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.13')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -6601,7 +6639,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Enter'||e.key===' '||e.key==='Escape'||e.key==='Tab'){keyboardAction=true;shell.classList.add('key-input')}
 },{...listen,capture:true});
 window.addEventListener('pointerdown',()=>{keyboardAction=false;shell.classList.remove('key-input')},{...listen,capture:true});
-const clamp=bound,rest=nav.firstChild,indicator=$('indicator'),lens=$('lensContent'),reduced=()=>reducedMotion;
+const clamp=bound,rest=nav.querySelector(':scope > i'),indicator=$('indicator'),lens=$('lensContent'),reduced=()=>reducedMotion;
 // One damped spring for touch feedback and both lenses. Advance by elapsed
 // time, preserving velocity when a second tap catches the return movement.
 function springAxis(value=0){return {value,velocity:0}}
@@ -6698,6 +6736,7 @@ const controls=[...nav.querySelectorAll('button')];
 const dockTabs=controls.map(b=>Number(b.dataset.tab)),lastSlot=dockTabs.length-1;
 const slotOf=tab=>dockTabs.indexOf(tab);
 const compactDock=matchMedia('(max-width:19em)');
+nav.classList.toggle('flat-optics',/Android/i.test(navigator.userAgent));
 lens.innerHTML=controls.map(b=>'<span class="copy">'+b.innerHTML+'</span>').join('');
 const mirrors=[...lens.children];
 let active=0,gesture=null,ignoreUntil=0;
@@ -6713,6 +6752,11 @@ function measureTrack(el,count){
 let dock=measureTrack(nav,controls.length);
 function moveRest(p){
  if(dock.cell<=0)return;
+ if(compactDock.matches){
+  const i=Math.round(p);
+  rest.style.transform='translate3d('+(i%2?(dock.width-6)/2:0)+'px,'+(i>1?(dock.height-6)/2:0)+'px,0)';
+  dock.restX=null;return
+ }
  const x=p*dock.cell;
  if(dock.restX===x)return;
  dock.restX=x;rest.style.transform='translate3d('+x+'px,0,0)'
@@ -6798,6 +6842,7 @@ function fitDock(){
  dock=measureTrack(nav,controls.length);
  if(dock.cell>0)drawGlass()
 }
+compactDock.addEventListener('change',()=>{cancelGestures();fitDock()},listen);
 const dockSize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fitDock);
 dockSize?.observe(nav);
 window.addEventListener('resize',fitDock,listen);
@@ -9086,7 +9131,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.12').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.13').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9238,7 +9283,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.10.12'),
+   import('./workshop/passport.mjs?v=1.10.13'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -9966,7 +10011,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.10.12',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.10.13',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10079,7 +10124,7 @@ function showPackage(shown,rows,scan){
 }
 
 function browseDrinks(initial='',saved=null){
- openPanel(()=>import('./scanner/browser.mjs?v=1.10.12'),({browseDrinks:open})=>open({
+ openPanel(()=>import('./scanner/browser.mjs?v=1.10.13'),({browseDrinks:open})=>open({
   $,xIcon,searchMark,glyph,marks100,categories,approvedNames,esc,flavourGroups,shell,
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
@@ -11005,7 +11050,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.10.12').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.10.13').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -11994,7 +12039,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.10.12').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.10.13').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13645,7 +13690,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.10.12').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.10.13').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -13986,7 +14031,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.10.12'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.10.13'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -15056,23 +15101,25 @@ function resumeCupBadges(root){
   if(root.isConnected&&!endCupReturn&&!shell.querySelector('.cup-dialog'))returnCups(pending)
  })
 }
-// Rasterising a 512px illustration synchronously on the first profile tap
-// is costly. Warm only the earned badge, on idle after the splash is gone.
+// Prepare the profile first. On faster devices, use spare frames during
+// the splash to cache earlier earned cups for the gallery, one at a time.
 let preparedLevel=0;
 function prepareProfileBadge(level){
- if(limitedHardware||!level||level===preparedLevel||me==='preview')return;
+ if(!level||level===preparedLevel||me==='preview')return;
  preparedLevel=level;
- function prepare(){
+ let next=level;
+ function prepare(idle){
   if(lifetime.signal.aborted||document.hidden||level!==preparedLevel||page!==0)return;
-  if(shell.inert){setTimeout(prepare,220);return}
-  const badge=main.querySelector('.h11-header');
-  if(+badge?.dataset.level===level&&cupView(level)!=='new')cupBadges.image(level)
+  if(+main.querySelector('.h11-header')?.dataset.level!==level)return;
+  if(next!==level&&(!$('launch')||idle.timeRemaining()<12))return;
+  if(cupView(next)!=='new')cupBadges.image(next);
+  if(--next>0&&!limitedHardware&&idle&&$('launch'))requestIdleCallback(prepare)
  }
  setTimeout(()=>{
   if(lifetime.signal.aborted)return;
   if(window.requestIdleCallback)requestIdleCallback(prepare);
-  else prepare()
- },180)
+  else if(!limitedHardware)prepare()
+ },120)
 }
 function levelCup(level,limit,preview=true,group=false){
  if(!Number.isInteger(level)||level<1||level>Math.min(limit,cupLevels.max))return cupLock;
@@ -15926,26 +15973,7 @@ function levelGallery(p,label,restore,depth){
  resumeCupBadges(grid);
  reveal(grid)
 }
-// Share each request across dialogs. An offline retry only needs the missing file.
-async function loadStudio(){
- const ready=()=>globalThis.THREE&&typeof cupStudio!=='undefined';
- if(ready())return true;
- const tags=$('cup-dependencies').content.querySelectorAll('script');
- await Promise.all(Array.from(tags,tag=>{
-  const src=tag.getAttribute('src');
-  if(src.includes('/three.min.js')?globalThis.THREE:typeof cupStudio!=='undefined')return;
-  return tag.pending??=new Promise(resolve=>{
-   const script=document.createElement('script');
-   script.src=src;script.async=false;
-   script.onload=()=>resolve();
-   script.onerror=()=>{tag.pending=null;script.remove();resolve()};
-   document.head.append(script)
-  })
- }));
- return ready()
-}
-// Start both files on the actual touch, overlapping finger-down time.
-// Merely visiting a profile or seeing a locked silhouette costs no 3D bytes.
+// Touch can reuse an unfinished prefetch or retry a missing file.
 shell.addEventListener('pointerdown',event=>{
  if(event.isPrimary&&event.button===0&&event.pointerType==='touch'&&!navigator.connection?.saveData&&
     event.target.closest('button.cup-badge[data-inspect]')&&!event.target.closest('[inert]'))loadStudio()
@@ -16240,7 +16268,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.12');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.13');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -16623,7 +16651,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.10.12').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.10.13').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -16634,7 +16662,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.10.12';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.10.13';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -16808,7 +16836,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.12 · Мгновенный отклик</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.13 · Мгновенный отклик</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -18592,7 +18620,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.12 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.13 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

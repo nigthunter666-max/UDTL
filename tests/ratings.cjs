@@ -126,13 +126,14 @@ function mock(entries20) {
   }) };
 }
 
-async function openPage(browser,width,rows) {
+async function openPage(browser,width,rows,{saveData=false}={}) {
   const page=await browser.newPage({viewport:{width,height:760},hasTouch:true,
     colorScheme:width===390?'dark':'light',reducedMotion:width===390?'no-preference':'reduce'});
   page.setDefaultTimeout(4500);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(mock,rows);
+  if(saveData)await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true}));
   // WebKit also intercepts local blob: URLs used to decode a selected photo.
   await page.route(/^https?:/,r=>{
     const url=new URL(r.request().url());
