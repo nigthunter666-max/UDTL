@@ -327,5 +327,5 @@ module.exports=async function stageCatalogue({photoOutage=()=>false}={}){
   await invoke('community',{op:'suggest',name:'Комбуча',section:1});
   await invoke('drink-barcode',{op:'suggest_review',code:'04690363226269',grade:'A',body:'Яркий цитрус и лёгкая кислинка. Лучше пить охлаждённым.',consent:true,image:samples.get(gtin('4600494223013')).image})
  }
- return {session,catalogueStats,seed}
+ return {session,catalogueStats,seed,samplePhoto:code=>samples.get(gtin(code))?.image}
 }

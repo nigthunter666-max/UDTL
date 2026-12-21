@@ -1,129 +1,142 @@
-// The same shelf handles catalogue covers, transparent artwork and photos.
-// Packaging is optional. It can change the light and tilt, never the crop.
-function createShelf1111({front,pack,bubbles,colour}){
- const limit=7;
- let selected=new URLSearchParams(location.search).get('drink');
- const key=d=>d.post?.sampleKey||d.post?.catalogueCode||drinkKey(d.cat,d.id);
- const kinds=['bottle','carton','cup','dairy','pouch','can'];
- function kindOf(d){
-  const hint=d.post?.packaging||d.packaging;
-  if(kinds.includes(hint))return hint;
-  const name=d.name.toLowerCase();
-  if(/дой.?пак|пауч|пакетик/.test(name))return 'pouch';
-  if(/картон|тетрапак|пачк/.test(name))return 'carton';
-  if(/стакан/.test(name))return 'cup';
-  if(/бутыл|пэт/.test(name))return 'bottle';
-  if(/банка|ж\/б/.test(name))return 'can';
-  if(['Молочные коктейли','Молоко','Кисломолочные напитки'].includes(d.cat))return 'dairy';
-  return 'auto'
+function createShelf1111({bubbles}){
+ const params=new URLSearchParams(location.search);
+ const art=name=>art1111.get(name)||art1111.get('*');
+ const slug=name=>art1111.has(name)?art(name)[0]:name;
+ const palette=name=>{
+  const [,lit,base,angle]=art(name);
+  return `--lit:${lit};--base:${base};--angle:${angle}deg`
+ };
+ const picks=rows=>categoryPicks1111(rows,myRatings100(),gradePoints);
+ const count=group=>plural(group.rows.length,'напиток','напитка','напитков');
+ let selected=params.get('category'),visible=[];
+ function illustration(name,priority=false){
+  const [id]=art(name);
+  const placeholder=glyph('M12 2C10 6 4.5 11 4.5 15A7.5 7.5 0 0 0 19.5 15C19.5 11 14 6 12 2ZM8 15q0 3 3 3');
+  return `<span class="h11-pack" aria-hidden="true">
+   ${['energy','soda','water','sparkling','mocktail','zero','beer','cider','kvass'].includes(id)?bubbles():''}
+   <span class="h11-empty">${placeholder}</span>
+   <span class="h11-asset"><img class="h11-source" draggable="false" alt="" decoding="async"
+    ${priority?'fetchpriority="high"':'loading="lazy"'} src="./_stage/categories/${id}.webp"></span></span>`
+ }
+ function pictures(root){
+  for(const image of root.querySelectorAll('.h11-source')){
+   const reveal=()=>image.closest('.h11-pack').classList.toggle('pictured',image.naturalWidth>0);
+   image.onload=image.onerror=reveal;
+   if(image.complete)reveal()
+  }
  }
  function markup(rows){
-  const items=rows.slice(0,limit);
-  const title=glyph('M5 12h14m-6-6 6 6-6 6');
-  const placeholder=glyph('M12 2C10 6 4.5 11 4.5 15A7.5 7.5 0 0 0 19.5 15C19.5 11 14 6 12 2ZM8 15q0 3 3 3');
-  const slides=items.map(({d,reason},i)=>{
-   const f=front(d),kind=kindOf(d);
-   // Only the original OFF file may use its prepared can artwork.
-   const prepared=f&&d.post?.catalogueCode===f[0]&&kind==='can';
-   const image=prepared?pack(d):d.cover?img(d.cover,'h11-source'):'';
-   const parts=d.name.match(/^([A-Za-z][A-Za-z0-9.-]{1,11})\s+(.+)$/u);
-   const name=f?f[1]:parts?parts[1]:d.name;
-   const variant=f?f[2]:parts?.[2];
-   const fizzy=kind==='can'||d.cat==='Газированные напитки'||d.cat==='Вода';
-   return `<button type="button" class="h11-slide" data-product="${i}" data-drink="${esc(key(d))}" data-kind="${kind}"
-       style="${colour(d)}" aria-label="${i+1} из ${items.length}. ${esc(d.name)}. ${esc(reason)}. О напитке">
-     <span class="h11-pack" aria-hidden="true">${fizzy?bubbles():''}
-      <span class="h11-empty">${placeholder}</span>
-      <span class="h11-asset">${image}</span></span>
-     <span class="h11-text"><strong class="${name.length>10?'long':''}">${esc(name)}</strong>${variant?`<b>${esc(variant)}</b>`:''}
-      <small>${esc(reason)}</small><span class="h11-link">О напитке ${title}</span></span></button>`
+  const groups=picks(rows);
+  // Preserve old staging links by locating their drink's category.
+  if(!selected&&params.has('drink')){
+   const old=params.get('drink');
+   const group=groups.find(g=>g.rows.some(({d})=>(d.post?.sampleKey||d.post?.catalogueCode)===old));
+   if(group)selected=slug(group.name)
+  }
+  visible=groups.slice(0,7);
+  const requested=groups.find(g=>slug(g.name)===selected);
+  if(requested&&!visible.includes(requested))visible[visible.length-1]=requested;
+  const arrow=glyph('M5 12h14m-6-6 6 6-6 6');
+  const slides=visible.map((group,i)=>{
+   const {name,favorite}=group;
+   const label=favorite?'Твоя любимая категория':group.count?'По твоим оценкам':'Попробуй новое';
+   const longest=Math.max(...name.split(' ').map(w=>w.length));
+   const size=longest>=13?'long':longest>=11?'wide':longest>=10?'medium':'';
+   return `<button type="button" class="h11-slide" data-shelf="${i}" data-category-id="${esc(slug(name))}"
+      style="${palette(name)}" aria-label="${i+1} из ${visible.length}. ${label}. ${esc(name)}. ${count(group)}. К подборке">
+     ${illustration(name,requested?group===requested:i===0)}
+     <span class="h11-text"><span class="h11-kicker">${label}</span>
+      <strong class="${size}">${esc(name)}</strong>
+      <small>${count(group)} в подборке</small><span class="h11-link">К подборке ${arrow}</span></span></button>`
   }).join('');
-  return `<div class="h11-showcase"><div class="choice-rail h11-scenes" aria-label="Рекомендации" role="group">${slides}</div>
-   ${items.length>1?`<div class="h11-pages"><div aria-hidden="true">${items.map(()=>'<i></i>').join('')}</div>
-    <button type="button" id="home-next" aria-label="Следующий напиток">${chevron}</button></div>`:''}</div>`
+  return `<div class="h11-showcase"><div class="choice-rail h11-scenes" aria-label="Подборки по категориям" role="group">${slides}</div>
+   ${visible.length>1?`<div class="h11-pages"><div aria-hidden="true">${visible.map(()=>'<i></i>').join('')}</div>
+    <button type="button" id="home-next" aria-label="Следующая категория">${chevron}</button></div>`:''}</div>`
  }
-
- // Read only a tiny, local thumbnail. Ignore neutral pixels and weight
- // saturated label colours above white lettering, reflections and shadows.
- function analyse(image){
-  const n=48,canvas=document.createElement('canvas');
-  canvas.width=canvas.height=n;
-  const ctx=canvas.getContext('2d');
-  ctx.drawImage(image,0,0,n,n);
-  const data=ctx.getImageData(0,0,n,n).data;
-  const weights=new Float32Array(24);
-  // On phone photos a hand, table or shop sign often fills the edges.
-  // A cutout already isolates the drink, so retain the entire label there.
-  const opaque=[0,n-1,n*n-n,n*n-1].every(p=>data[p*4+3]===255);
-  let left=n,top=n,right=0,bottom=0;
-  for(let p=0;p<n*n;p++){
-   const k=p*4,x=p%n,y=Math.floor(p/n);
-   if(data[k+3]<28)continue;
-   left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
-   const r=data[k],g=data[k+1],b=data[k+2],hi=Math.max(r,g,b),delta=hi-Math.min(r,g,b);
-   if(delta<22||hi<52)continue;
-   const h=hi===r?(g-b)/delta:hi===g?(b-r)/delta+2:(r-g)/delta+4;
-   const distance=((2*x+1)/n-1)**2+((2*y+1)/n-1)**2;
-   weights[Math.round(h*4+24)%24]+=delta*data[k+3]/(opaque?(1+4*distance)**2:1)
-  }
-  if(left>right)return null;
-  const best=Math.max(...weights);
-  const hue=best?weights.indexOf(best)*15:null;
-  // Include a transparent safety margin for highlights along the perimeter.
-  const x=Math.max(0,left-1)/n,y=Math.max(0,top-1)/n;
-  const w=Math.min(n,right+2)/n-x,h=Math.min(n,bottom+2)/n-y;
-  return {x,y,w,h,hue,opaque}
+ function home(top,fromGallery){
+  rank();main.scrollTop=top;
+  const el=fromGallery?$('open-picks'):main.querySelector('.h11-slide.is-current');
+  el?.focus({preventScroll:true})
  }
- function reveal(image){
-  const slide=image.closest('.h11-slide');
-  if(!slide?.isConnected||!image.naturalWidth)return;
-  if(image.classList.contains('h11-source')){
-   try{
-    const box=analyse(image);
-    if(!box)return;
-    const {x,y,w,h,hue,opaque}=box;
-    image.classList.toggle('h11-photo-frame',opaque);
-    // Keep contain scaling. Align transparent margins without touching the
-    // actual file or changing the aspect ratio, including wide photos.
-    if(opaque)image.removeAttribute('style');
-    else Object.assign(image.style,{left:-100*x/w+'%',top:-100*y/h+'%',width:100/w+'%',height:100/h+'%',
-     objectPosition:`${100*(x+w/2)}% ${100*(y+h/2)}%`});
-    if(hue!==null){
-     const milk=slide.dataset.kind==='dairy';
-     slide.style.setProperty('--lit',`hsl(${hue} 85% ${milk?'79%':'60%'})`);
-     slide.style.setProperty('--base',`hsl(${hue} 72% 25%)`)
-    }
-   }catch{/* A restricted canvas still gets the intact photo and default palette. */}
-  }
-  slide.classList.add('pictured')
+ function collection(name,backTo,top=0,focus=null){
+  // Re-evaluate after a rating or hide, including the last drink in a group.
+  const group=picks(selection(tasteModel())).find(g=>g.name===name);
+  const rows=group?.rows||[];
+  const items=rows.map(({d,reason},i)=>`<button type="button" data-pick11="${i}">${img(d.cover,'thumb')}
+   <span><b>${esc(d.name)}</b><small>${esc(reason)}</small></span>${chevron}</button>`).join('');
+  show(0,back(backTo.label,'id="back-shelf"')+
+   `<div class="h11-collection"><div class="h11-banner" style="${palette(name)}">
+     <div><h1>${esc(name)}</h1><p>${group?count(group)+' в подборке':'Всё просмотрено'}</p></div>${illustration(name,true)}</div>
+     <div class="h11-products">${items||'<p class="hint">Пока нет новых напитков в этой категории.</p>'}</div></div>`,backTo.depth);
+  pictures(main);
+  $('back-shelf').onclick=backTo.restore;
+  const buttons=main.querySelectorAll('[data-pick11]');
+  buttons.forEach((button,i)=>button.onclick=()=>{
+   const {d}=rows[i],scroll=main.scrollTop;
+   detail(d.cat,d.id,{type:'discovery',restore:()=>collection(name,backTo,scroll,i)},button)
+  });
+  main.scrollTop=top;
+  if(focus!==null)(buttons[Math.min(focus,buttons.length-1)]||$('back-shelf')).focus({preventScroll:true})
+ }
+ function gallery(homeTop=0,top=0,focus=null){
+  const groups=picks(selection(tasteModel()));
+  const byName=new Map(groups.map(g=>[g.name,g]));
+  const sections=[...categoryGroups,['Другие категории',null,groups.filter(g=>!categories.includes(g.name)).map(g=>g.name)]];
+  const content=sections.map(([title,,names])=>{
+   const tiles=names.filter(name=>byName.has(name)).map(name=>{
+    const group=byName.get(name);
+    return `<button type="button" data-tile11="${esc(name)}" style="${palette(name)}">${illustration(name)}
+     <b>${esc(name)}</b><small>${count(group)}</small></button>`
+   }).join('');
+   return tiles?`<section><h2>${esc(title)}</h2><div class="h11-tiles">${tiles}</div></section>`:''
+  }).join('');
+  show(0,back('На главную','id="from-gallery"')+`<div class="h11-gallery">
+    <div><h1>Подборки</h1><button id="taste11">По вкусу ${chevron}</button></div>
+    ${content||'<p class="hint">Пока нет новых рекомендаций. Проверь настройки вкуса и скрытые напитки.</p>'}</div>`,1);
+  pictures(main);
+  $('from-gallery').onclick=()=>home(homeTop,true);
+  $('taste11').onclick=()=>{
+   const scroll=main.scrollTop;
+   discover(null,{gallery:()=>gallery(homeTop,scroll,'taste')})
+  };
+  const tiles=[...main.querySelectorAll('[data-tile11]')];
+  for(const tile of tiles)tile.onclick=()=>{
+   const scroll=main.scrollTop,name=tile.dataset.tile11;
+   collection(name,{label:'К подборкам',depth:2,restore:()=>gallery(homeTop,scroll,name)})
+  };
+  main.scrollTop=top;
+  if(focus)(tiles.find(t=>t.dataset.tile11===focus)||$('taste11')).focus({preventScroll:true})
  }
  function bind(rail){
   const items=[...rail.children],dots=rail.parentNode.querySelectorAll('.h11-pages i');
-  const start=Math.max(0,items.findIndex(el=>el.dataset.drink===selected));
-  const next=$('home-next');
+  const start=Math.max(0,items.findIndex(el=>el.dataset.categoryId===selected));
+  const next=$('home-next'),step=()=>rail.scrollWidth/items.length;
   let current=-1,target=null;
   function sync(){
    if(!rail.isConnected||!rail.clientWidth)return;
-   const index=bound(Math.round(rail.scrollLeft/rail.clientWidth),0,items.length-1);
-   if(target!==null&&Math.abs(rail.scrollLeft-target*rail.clientWidth)<1)target=null;
+   const width=step(),index=bound(Math.round(rail.scrollLeft/width),0,items.length-1);
+   if(target!==null&&Math.abs(rail.scrollLeft-target*width)<1)target=null;
    if(index===current)return;
-   current=index;selected=items[index].dataset.drink;
-   items.forEach((el,i)=>el.classList.toggle('is-current',i===index));
+   current=index;selected=items[index].dataset.categoryId;
+   items.forEach((el,i)=>{
+    el.classList.toggle('is-current',i===index);
+    el.tabIndex=i===index?0:-1
+   });
    dots.forEach((el,i)=>el.classList.toggle('current',i===index))
   }
-  rail.querySelectorAll('img').forEach(image=>{
-   image.draggable=false;
-   image.addEventListener('load',()=>reveal(image));
-   image.addEventListener('error',()=>image.closest('.h11-slide').classList.remove('pictured'));
-   if(image.complete&&image.naturalWidth)reveal(image)
+  pictures(rail);
+  items.forEach((item,i)=>item.onclick=()=>{
+   const top=main.scrollTop;
+   selected=item.dataset.categoryId;
+   collection(visible[i].name,{label:'На главную',depth:1,restore:()=>home(top,false)})
   });
-  rail.scrollLeft=start*rail.clientWidth;
+  rail.scrollLeft=start*step();
   sync();rail.onscroll=sync;
   rail.onpointerdown=rail.onwheel=()=>{target=null};
   function move(delta,instant){
    target=((target??current)+delta+items.length)%items.length;
    const jump=Math.abs(target-current)>1;
-   rail.scrollTo({left:rail.clientWidth*target,behavior:!instant&&!jump&&activeMotion()?'smooth':'instant'});
+   rail.scrollTo({left:step()*target,behavior:!instant&&!jump&&activeMotion()?'smooth':'instant'});
    sync()
   }
   if(next)next.onclick=e=>move(1,e.detail===0);
@@ -133,5 +146,5 @@ function createShelf1111({front,pack,bubbles,colour}){
    items[current].focus({preventScroll:true})
   }
  }
- return {markup,bind}
+ return {markup,bind,gallery}
 }

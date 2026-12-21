@@ -10,7 +10,7 @@ const installDemo=require('./build-demo.cjs');
 const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name));
 const types={'.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
- '.jpg':'image/jpeg','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
+ '.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 
 function browserClient(drawLabel,scenario){
  const home=scenario==='home',rating=scenario==='rating',demo=scenario==='moderation',activityDemo=scenario==='activity',cup=scenario==='cup',individual=scenario==='individual'||cup,passport=scenario==='passport'||individual;
@@ -175,8 +175,28 @@ async function createStage(options){
   .map(([name])=>name).filter(name=>!['Adrenaline Rush','Adrenaline Rush Zero Sugar'].includes(name)):[];
  const samples=new Map(['soda','juice','water','coffee','milk','smoothie'].map(key=>
   [key,read('tools/home1111/samples/'+key+'.webp').toString('base64')]));
+ // A small local selection in every category, preferring credited OFF photos.
+ // For products without a photo use the scanner's own generic packaging.
+ const {seededProduct,illustrationJPEG}=await import('../supabase/functions/drink-barcode/seed.mjs');
+ const examples=[],seen=new Map();
+ for(const source of ['reviewed','retail']){
+  for(const [code,cat,name] of require('./catalogue/'+source+'.json')){
+   if(cat==='Энергетики')continue;
+   if(!seen.has(cat))seen.set(cat,new Set());
+   const names=seen.get(cat);
+   if(names.size>=3||names.has(name))continue;
+   let photo=catalogue.samplePhoto(code);
+   if(!photo){
+    const product=await seededProduct(code.padStart(14,'0'));
+    if(!product?.art||product.cat!==cat)continue;
+    photo=Buffer.from(illustrationJPEG(product)).toString('base64')
+   }
+   names.add(name);
+   examples.push({cat,name,photo})
+  }
+ }
  const fixture=(queues,role)=>{
-  const target={queues,role,almost,publicProfile,samples,ratingStreak:options?.ratingStreak,cardPhoto:code=>{
+  const target={queues,role,almost,publicProfile,samples,examples,ratingStreak:options?.ratingStreak,cardPhoto:code=>{
    const tag=Buffer.from('UDTL59:'+'0'.repeat(64)+':OFF:'+code);
    return Buffer.concat([Buffer.from([255,216,255,254,0,tag.length+2]),tag,read('art/catalogue/'+code+'.jpg').subarray(2)]).toString('base64')
   }};installDemo(reports,false,false,community,target);
@@ -188,6 +208,9 @@ async function createStage(options){
  const html=stageHTML(options?.legacyProfile?source.replace("const preview190=me!=='preview';",
   "const preview190=me!=='preview'&&new URLSearchParams(location.search).get('layout')!=='classic';"):source,fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
+ for(const [key] of Object.values(require('./home1111/categories.json'))){
+  assets.set('/_stage/categories/'+key+'.webp',read('tools/home1111/art/'+key+'.webp'))
+ }
  // Only the three explicitly selected designs use the new home. Keep the
  // default and other test scenarios on the current release.
  const homeSource=require('./home1111/stage.cjs')(source,read);

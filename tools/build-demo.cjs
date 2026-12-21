@@ -365,6 +365,13 @@ function installDemo(reports,xpExample,postExample,community,sandbox) {
           at:time,body:'',xpMeta:{first:time,added:i===0,own:false}})
       }
     }
+    for(const {cat,name,photo} of sandbox.examples){
+      if(state.entries20.some(r=>r.cat===cat&&r.name===name))continue;
+      const image=id(),time=at(8);
+      media.set(image,photo);
+      state.entries20.push({cat,name,grade:'B',author:'demo-2',nick:'Кирилл',image,
+        body:'',at:time,xpMeta:{first:time,own:false,added:true}})
+    }
     const own=state.entries20.filter(r=>r.author==='self'&&r.cat!=='Энергетики');
     own.forEach((r,i)=>{r.at=at(i);r.xpMeta={first:r.at,added:true,own:true}});
   }

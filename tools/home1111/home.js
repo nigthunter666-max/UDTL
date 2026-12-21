@@ -72,7 +72,7 @@ function createHome1111(){
  function bubbles(){
   return '<span class="h11-fizz" aria-hidden="true">'+[[6,26,6],[9,72,9],[18,82,5],[21,9,10],[30,92,4],[33,43,6],[44,6,4],[50,89,13],[60,16,5],[72,70,6],[83,15,12],[88,90,7],[64,37,8]].map(([y,x,n])=>`<i style="top:${y}%;left:${x}%;width:${n}px"></i>`).join('')+'</span>'
  }
- const shelf=createShelf1111({front,pack,bubbles,colour});
+ const shelf=createShelf1111({bubbles});
  function picksSection(rows){
   const title='Для тебя';
   const link=`<button id="open-picks"><b>${title}</b><span>Все подборки ${chevron}</span></button>`;
@@ -182,7 +182,7 @@ function createHome1111(){
   };
   $('home-profile').onclick=()=>visit(3);
   const browse=$('open-picks');
-  browse.onclick=()=>discover(null,{id:browse.id,top:main.scrollTop});
+  browse.onclick=()=>version===1?shelf.gallery(main.scrollTop):discover(null,{id:browse.id,top:main.scrollTop});
   const rail=root.querySelector('.choice-rail');
   const picks=recommendations(rows);
   if(rail){
@@ -220,5 +220,5 @@ function createHome1111(){
    glass.onclick=()=>cupPreview(myProgress(),p.level,glass)
   }
  }
- return {render,bind,order,layoutKey,blocks}
+ return {render,bind,order,layoutKey,blocks,gallery:shelf.gallery}
 }

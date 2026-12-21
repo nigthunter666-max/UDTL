@@ -3,7 +3,8 @@
 // its URL and its data sources stay untouched. stageHTML checks the finished
 // snapshot for external connections, just like the normal sandbox.
 module.exports=function homeSnapshot(source,read){
- const js=read('tools/home1111/shelf.js').toString()+'\n'+read('tools/home1111/home.js').toString();
+ const js=['const art1111=new Map(Object.entries('+read('tools/home1111/categories.json')+'));',
+  require('./categories.cjs').toString(),read('tools/home1111/shelf.js'),read('tools/home1111/home.js')].join('\n');
  const css=read('tools/home1111/home.css').toString();
  function insert(key,value){
   if(source.split(key).length!==2)throw Error('Home preview hook changed: '+key.slice(0,40));
@@ -29,6 +30,9 @@ module.exports=function homeSnapshot(source,read){
  insert('layout100,pref100,block100,confirmPulse','layout100,pref100,block100:home1111.blocks(),confirmPulse');
  insert("const pref100=key=>", "const pref100=key=>key==='blocks'?home1111.layoutKey():");
  insert('const order=Object.keys(block100);','const order=home1111.order();');
+ insert('function openLink(){',"function openLink(){if(location.hash==='#categories'&&me!=='preview')return home1111.gallery();");
+ insert("$('from-picks').onclick=()=>{","$('from-picks').onclick=()=>{if(origin?.gallery)return origin.gallery();");
+ insert("back('К рейтингу','id=\"from-picks\"')","back(origin?.gallery?'К подборкам':'К рейтингу','id=\"from-picks\"')");
  insert('function rank(){',js+'\nconst home1111=createHome1111();\nfunction rank(){');
  return source
 }

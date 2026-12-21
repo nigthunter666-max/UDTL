@@ -4,6 +4,30 @@ const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {createStage}=require('../tools/staging.cjs');
 
+const categoryPicks=require('../tools/home1111/categories.cjs');
+const artwork=require('../tools/home1111/categories.json');
+
+function checkCategories(){
+ const names=require('../supabase/functions/drink-barcode/catalogue.json').categories;
+ assert.equal(names.length,37);
+ assert.deepEqual(Object.keys(artwork).filter(n=>n!=='*').sort(),names.slice().sort());
+ assert.equal(new Set(Object.values(artwork).map(([id])=>id)).size,38);
+ const rows=['А','Б','А','В','Г'].map((cat,id)=>({d:{cat,id}}));
+ const ratings=(cat,...points)=>points.map((grade,id)=>({cat,d:{id},r:{grade}}));
+ const rank=own=>categoryPicks(rows,own,x=>x);
+ assert.deepEqual(rank([]).map(g=>g.name),['А','Б','В','Г']);
+ assert.deepEqual(rank([])[0].rows,[rows[0],rows[2]]);
+ assert.ok(!rank([...ratings('А',100),...ratings('А',100),...ratings('Б',0,20)])[0].favorite);
+ const groups=rank([...ratings('А',100),...ratings('Б',80,80,80),...ratings('В',80,80),
+   ...ratings('Г',40,20,20,40,40,60,40),...ratings('Д',100,100,100)]);
+ assert.equal(groups[0].name,'Б');
+ assert.equal(groups.filter(g=>g.favorite).length,1);
+ assert.equal(groups.length,4);
+ assert.equal(rank([...ratings('А',60,80),...ratings('Б',100,100)])[0].name,'Б');
+ assert.deepEqual(categoryPicks([],ratings('Г',100,100),x=>x),[])
+}
+checkCategories();
+
 async function run(host){
  const small=process.env.WEBKIT==='1',engine=small?webkit:chromium;
  const browser=await engine.launch(small?{}:{executablePath:process.env.CHROMIUM_PATH});
@@ -58,38 +82,31 @@ async function run(host){
   assert.match(xp,/XP/);
   const rail='.h11-scenes';
   const slides=p.locator('.h11-slide');
-  const shapes=await slides.evaluateAll(items=>items.map(x=>x.dataset.kind));
-  assert.deepEqual(shapes,['bottle','pouch','carton','dairy','can','bottle','cup']);
-  const current='.h11-slide.is-current.pictured';
+  const ids=await slides.evaluateAll(items=>items.map(x=>x.dataset.categoryId));
+  assert.equal(new Set(ids).size,7);
+  assert.equal(ids[0],'energy');
+  const current='.h11-slide.is-current:has(.pictured)';
   await ready(current);
-  const colours=new Set();
-  for(let i=0;i<shapes.length;i++){
+  assert.equal(await p.textContent(current+' .h11-kicker'),'Твоя любимая категория');
+  assert.equal(await p.textContent(current+' small'),'4 напитка в подборке');
+  for(let i=0;i<ids.length;i++){
    await p.locator(rail).evaluate((el,n)=>el.scrollTo({left:el.clientWidth*n,behavior:'instant'}),i);
-   await ready(current+'[data-product="'+i+'"]');
+   await ready(current+'[data-shelf="'+i+'"]');
    const card=await slides.nth(i).evaluate(el=>{
     const img=el.querySelector('img'),asset=el.querySelector('.h11-asset');
     return {image:img.naturalWidth,fit:getComputedStyle(img).objectFit,
-     colour:el.style.getPropertyValue('--lit'),title:el.querySelector('strong').innerText,
+     title:el.querySelector('strong').innerText,url:img.getAttribute('src'),
      motion:getComputedStyle(asset).transitionProperty}
    });
    assert.ok(card.image>0&&card.title);
-   if(shapes[i]!=='can')assert.equal(card.fit,'contain');
-   if(small)assert.ok(!card.motion.includes('transform'));
-   colours.add(card.colour)
+   assert.equal(card.url,'./_stage/categories/'+artwork[card.title][0]+'.webp');
+   assert.equal(card.fit,'contain');
+   if(small)assert.ok(!card.motion.includes('transform'))
   }
-  assert.ok(colours.size>=5);
-  await click('#home-next');await ready(current+'[data-product="0"]');
-  // An opaque phone photo of apple juice has a hand and a brown table at
-  // the edges. Its central green label should set the hue of the shelf.
-  const photo=p.locator(current+' .h11-source');
-  const original=await photo.getAttribute('src');
-  await photo.evaluate(el=>{el.src='./art/catalogue/4607042434877.jpg'});
-  await ready(current+' .h11-photo-frame');
-  const hue=await p.locator(current).evaluate(el=>parseFloat(el.style.getPropertyValue('--lit').slice(4)));
-  assert.ok(hue>=60&&hue<=150,'expected a green accent, got '+hue);
-  await photo.evaluate((el,src)=>{el.src=src},original);
-  await ready(current+' .h11-source:not(.h11-photo-frame)');
-  console.log('PASS',width,'seven covers, natural proportions, adaptive colours, wraparound, home icon');
+  await click('#home-next');await ready(current+'[data-shelf="0"]');
+  await p.locator(current).press('ArrowLeft');await ready(current+'[data-shelf="6"]');
+  await p.locator(current).press('ArrowRight');await ready(current+'[data-shelf="0"]');
+  console.log('PASS',width,'seven categories, natural proportions, wraparound, arrows, home icon');
   if(!small){
    const cdp=await p.context().newCDPSession(p);
    const {x,y,width,height}=await p.locator(rail).boundingBox();
@@ -102,10 +119,31 @@ async function run(host){
   await p.waitForFunction(()=>document.querySelector('.h11-scenes')?.scrollLeft>90);
   await p.waitForFunction(()=>{const el=document.querySelector('.h11-scenes');return el&&Math.abs(el.scrollLeft/el.clientWidth-Math.round(el.scrollLeft/el.clientWidth))<.01});
   const index=await p.locator(rail).evaluate(el=>Math.round(el.scrollLeft/el.clientWidth));
-  await click('[data-product="'+index+'"]');await ready('.drink');await click('#to-picks');
-  await ready(rail);
+  const title=await p.innerText(current+' strong');
+  await click('[data-shelf="'+index+'"]');await ready('.h11-products');
+  assert.equal(await p.innerText('.h11-banner h1'),title);
+  const drink=await p.locator('[data-pick11] b').first().innerText();
+  await click('[data-pick11]');await ready('.drink');
+  assert.ok((await p.innerText('main')).includes(drink));
+  await click('#to-picks');await ready('.h11-products');
+  await click('#back-shelf');await ready(rail);
   assert.equal(await p.locator(rail).evaluate(el=>Math.round(el.scrollLeft/el.clientWidth)),index);
-  await click('#open-picks');await click('#from-picks');await ready(rail);
+  await click('#open-picks');await ready('.h11-gallery');
+  const tiles=p.locator('[data-tile11]');
+  assert.equal(await tiles.count(),37);
+  await tiles.evaluateAll(list=>Promise.all(list.map(async tile=>{
+   const el=tile.querySelector('img');el.loading='eager';await el.decode()
+  })));
+  const art=await tiles.evaluateAll(list=>list.map(tile=>[tile.dataset.tile11,tile.querySelector('img').getAttribute('src')]));
+  for(const [name,url] of art)assert.equal(url,'./_stage/categories/'+artwork[name][0]+'.webp');
+  await click('[data-tile11="Саке"]');await ready('.h11-products');
+  assert.equal(await p.innerText('.h11-banner h1'),'Саке');
+  await click('#back-shelf');await ready('.h11-gallery');
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.tile11),'Саке');
+  await click('#taste11');await click('#from-picks');await ready('.h11-gallery');
+  await click('#from-gallery');await ready(rail);
+  assert.equal(await p.innerText(current+' strong'),title);
+  console.log('PASS',width,'all 37 illustrations, product, gallery, taste filters, return');
   await click('.h11-daily');await ready('#daily-body');await click('#daily-back');
   await click('[data-scope="1"]');await ready('[data-scope="1"][aria-pressed=true]');
   await click('[data-scope="0"]');await ready('.h11');
@@ -140,6 +178,16 @@ async function run(host){
    assert.equal(await p.textContent('.h11-level span:last-child'),xp)
   }
   await p.reload();await ready('.h11-v1');
+  await p.goto(host+'/?home=1&category=mocktail');
+  await p.locator('#launch').waitFor({state:'detached'});
+  await ready(current+'[data-category-id="mocktail"]');
+  await p.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('#home-next').click()});
+  await ready(current+'[data-shelf="2"]');
+  await p.goto(host+'/?home=1#categories');
+  await p.locator('#launch').waitFor({state:'detached'});
+  await ready('.h11-gallery');
+  assert.equal(await tiles.count(),37);
+  await click('#from-gallery');await ready(rail);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'cup, passport, layout, rapid changes, reload, local requests');
  }finally{await browser.close()}
