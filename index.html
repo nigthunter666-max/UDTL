@@ -7757,6 +7757,9 @@ function restoreTabScroll(i,pane){
 }
 function visit(i,byHand=false){
  const switching=i!==page;
+ // A preloaded catalogue can already be modal when navigation wins the
+ // same gesture. Let its native close handler release the query and worker.
+ if(switching)$('drink-search')?.close();
  if(switching&&byHand)confirmPulse(true);
  if(switching&&!depth&&page!==2&&main.querySelector('[data-overview],.p19-wrap')){
   tabScroll.set(page,{key:scrollKey(page),top:main.scrollTop})
