@@ -3650,7 +3650,11 @@ function dispose(root){
  root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)materials.add(o.material)});
  for(const m of materials){
   if(m.map)textures.add(m.map);
-  for(const name of ['label','kraft','emblem'])if(m.uniforms?.[name]?.value)textures.add(m.uniforms[name].value);
+  // The backdrop belongs to the viewer. Masks and decals belong to each
+  // model and must be released even when they are custom shader uniforms.
+  for(const [key,uniform] of Object.entries(m.uniforms||{})){
+   if(key!=='backdrop'&&uniform.value?.isTexture)textures.add(uniform.value)
+  }
   m.dispose()
  }
  textures.forEach(t=>t.dispose());root.removeFromParent()
@@ -3692,21 +3696,29 @@ function darkStudio(){
 }
 // One job per idle slice. Preparing the painted surfaces needs no GL context,
 // sound, level data, or interaction state. The first viewer takes ownership.
-function prepare(surfaces){
+function prepare(surfaces,level){
  T=globalThis.THREE;
  if(!T)return false;
  if(!surfaces.mark){surfaces.mark=stampMark();return true}
  if(!surfaces.sky){
   surfaces.dark=darkStudio();surfaces.sky=waveStudio(surfaces.dark);return true
  }
- surfaces.stock=kraftStock();return false
+ if(!surfaces.stock){surfaces.stock=kraftStock();return level>0&&level<=introBeats.length}
+ // Build only the current family, without a renderer or a GPU context.
+ // The viewer either consumes this kit once or drops it on navigation.
+ if(!surfaces.rig&&level>0&&level<=introBeats.length&&surfaces.dark===darkStudio()){
+  const root=new T.Group(),sky=new T.Texture(surfaces.sky);
+  const rig=paperCup(root,false,sky,level>10,surfaces);
+  Object.assign(surfaces,{root,rig,texture:sky,glass:level>10})
+ }
+ return false
 }
-function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=null,dense=false,initialSize=size){
+function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=null,dense=false,initialSize=size,retain=false){
  T=globalThis.THREE;
  // r186 requires WebGL 2. Let the viewer show its 2D badge if it is unavailable.
  // A dense phone canvas already downsamples to CSS pixels. Avoid a second
  // multisample buffer there. Keep MSAA for thumbnails and lower densities.
- const options={antialias:!dense,alpha:true,preserveDrawingBuffer:thumb,powerPreference:'default'};
+ const options={antialias:!dense,alpha:true,preserveDrawingBuffer:thumb||retain,powerPreference:'default'};
  const context=T&&canvas.getContext('webgl2',options);
  if(!context)throw Error('WebGL 2 unavailable');
  const renderer=new T.WebGLRenderer({canvas,context,...options});
@@ -3716,12 +3728,16 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
  // The standalone workshop has no app preference and follows the device.
  const palette=typeof udtlTheme==='undefined'?matchMedia('(prefers-color-scheme: dark)'):udtlTheme;
  const background=()=>waveStudio(palette.dark??palette.matches);
- const backdrop=new T.Texture(environment||(prepared?.dark===darkStudio()&&prepared?.sky)||background());
+ if(prepared&&prepared.dark!==darkStudio())prepared=null;
+ const backdrop=prepared?.texture||new T.Texture(environment||prepared?.sky||background());
  if(prepared)prepared.sky=null;
  backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true;
  if(!thumb)scene.background=backdrop;
  let current,rig,root,spin,lastAngle=0,lastTime,lastFill=-1,lastSlosh=0,primed=false;
+ let resting=null;
+ const reusable=retain&&context.getContextAttributes()?.preserveDrawingBuffer;
  function updateTheme(){
+  resting=null;
   backdrop.image=background();backdrop.needsUpdate=true;
   if(current&&canvas.isConnected)render(lastTime,lastAngle,false,lastFill,lastSlosh)
  }
@@ -3733,7 +3749,11 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
   // Never reuse those materials for the paper and chrome sequence.
   if(current<=introBeats.length&&level<=introBeats.length&&(current>10)===(level>10)){current=level;return}
   if(root)dispose(root);
-  current=level;root=group(scene);
+  current=level;
+  if(prepared?.rig&&prepared.glass===(level>10)&&level<=introBeats.length){
+   root=prepared.root;scene.add(root);rig=prepared.rig;spin=null;prepared=null;return
+  }
+  root=group(scene);
   if(level<=introBeats.length){
    spin=null;rig=paperCup(root,thumb,backdrop,level>10,prepared);prepared=null;return
   }
@@ -3743,6 +3763,11 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
   stand(root).paint(1,1)
  }
  function render(t=1,angle=0,quick=false,fill=-1,slosh=0,pull=0,turnLight=0){
+  // A reattached canvas can keep its exact final pose. Never reuse a
+  // smaller buffer, a moving pose or a different user's fill amount.
+  const still=reusable&&!quick&&t===1&&!angle&&!slosh&&!pull&&!turnLight;
+  if(still&&resting?.level===current&&resting.fill===fill&&canvas.width===size&&!context.isContextLost())return;
+  resting=null;
   lastFill=Number.isFinite(fill)&&fill>=0?clamp(fill):-1;
   lastSlosh=Number.isFinite(slosh)?Math.min(.13,Math.max(-.13,slosh)):0;
   lastAngle=angle;lastTime=t;
@@ -3800,6 +3825,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
    renderer.compile(batch,camera,scene);primed=true
   }
   renderer.render(scene,camera)
+  if(still)resting={level:current,fill}
  }
  function destroy(){palette.removeEventListener('change',updateTheme);dispose(scene);backdrop.dispose();renderer.dispose();renderer.forceContextLoss()}
  return {set,render,destroy,lost:()=>context.isContextLost()}
@@ -4078,7 +4104,8 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   if(pool&&width>0&&!size&&pixels>=width*1.65&&!reduced.matches)firstSize=Math.ceil(Math.max(320,width));
   // Allocate the first buffer at its actual draw size. Creating the full
   // buffer and immediately resizing it stalls some software GL drivers.
-  scene=create(canvas,pixels,false,ratio,null,pool?.materials?.(),!!pool&&width>0&&pixels>=width*1.8,firstSize||pixels)
+  const retain=!!pool&&pixels<=820&&!(navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2)&&!navigator.connection?.saveData;
+  scene=create(canvas,pixels,false,ratio,null,pool?.materials?.(),!!pool&&width>0&&pixels>=width*1.8,firstSize||pixels,retain)
  }
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
  // Display only. The XP ledger and the thresholds stay in the application.
@@ -4146,7 +4173,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
       detailTimer=0;
       if(dead||document.hidden||!canvas.isConnected||canvas.closest('dialog.closing')||grip?.moved||turn||touchFrame)return;
       paint(1,spin,false,amount(level))
-     },180)
+     },95)
     }
     detailFrame=requestAnimationFrame(()=>{detailFrame=requestAnimationFrame(refine)})
    }
@@ -4165,7 +4192,9 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    const current=initialFill===null?fill:mix(initialFill,fill,ramp(at,level-1,level-.82));
    scene.set(key);paint(at-key+1,angle,quick,current)
   }
-  draw(from,startAngle,first);
+  // A fast second level tap starts at the last submitted pose. Rebuilding
+  // it at full resolution would block input before the first moving frame.
+  if(!seek)draw(from,startAngle,first||movingSize(performance.now()));
   // Keep the first frame in place until the dialog has finished opening.
   // Start the soundtrack only after the first pose has reached the screen.
   // Shader compilation or a slow GPU must not skip the short flight of
@@ -4293,10 +4322,16 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  canvas.addEventListener('lostpointercapture',up,opt);
  reduced.addEventListener('change',settle,opt);
  let suspended=false;
- document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){suspended=!!(raf||grip||touchFrame||detailFrame||detailTimer);stop()}
-  else if(suspended&&!dead&&value){suspended=false;play(value,false)}
- },opt);
+ function suspend(){
+  suspended=!!value;stop()
+ }
+ function resume(){
+  if(!suspended||document.hidden||dead||!value||!canvas.isConnected||scene.lost())return;
+  suspended=false;play(value,false)
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume(),opt);
+ window.addEventListener('pagehide',suspend,opt);
+ window.addEventListener('pageshow',resume,opt);
  function toggle(){
   muted=!muted;
   try{localStorage.setItem('udtl-cup-muted',muted?'1':'0')}catch{}

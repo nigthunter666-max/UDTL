@@ -10,7 +10,7 @@ export function browseDrinks(api,initial='',saved=null){
  dialog.id='drink-search';dialog.setAttribute('aria-labelledby','search-title');
  dialog.innerHTML='<div class="picker-head"><h2 id="search-title">Каталог напитков</h2>'+
   '<button class="dismiss" aria-label="Закрыть" autofocus>'+xIcon+'</button></div>'+
-  '<div class="filter-row140"><label class="picker-search">'+searchMark+'<input type="search" enterkeyhint="search" maxlength="90" placeholder="Название или код" aria-label="Поиск напитка"></label>'+
+  '<div class="filter-row140"><label class="picker-search">'+searchMark+'<input type="search" name="drink-search" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="90" placeholder="Название или код…" aria-label="Поиск напитка"></label>'+
   '<button data-tune disabled aria-label="Фильтры каталога">'+glyph(marks100.layout)+'</button></div>'+
   '<div class="catalogue-filters"><select aria-label="Категория"><option value="">Все категории</option>'+
   categories.filter(c=>!approvedNames.has(c)).sort((a,b)=>a.localeCompare(b,'ru')).map(c=>'<option>'+esc(c)+'</option>').join('')+
@@ -95,7 +95,11 @@ export function browseDrinks(api,initial='',saved=null){
  }
  dialog.onclose=cleanup;
  lifetime.signal.addEventListener('abort',cleanup,{once:true});
+ if(!initial&&!saved&&page===2){
+  dialog.querySelector('.dismiss').removeAttribute('autofocus');input.autofocus=true
+ }
  shell.append(dialog);present(dialog);
+ if(input.autofocus&&document.activeElement!==input)input.focus({preventScroll:true});
  function scan(row){
   historyUI.save();
   // Keep the original result list, filters and worker alive under the scanner.
@@ -284,7 +288,8 @@ export function browseDrinks(api,initial='',saved=null){
  input.oninput=()=>{
   historyUI.render();
   serial++;clearTimeout(timer);list.setAttribute('aria-busy','true');
-  timer=setTimeout(request,130)
+  status.textContent='Ищем напитки…';
+  timer=setTimeout(request,input.value.trim()?85:0)
  };
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();historyUI.save();input.blur();request()}};
  cat.onchange=()=>request(0,true);

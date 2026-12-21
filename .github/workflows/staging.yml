@@ -42,6 +42,12 @@ jobs:
         run: node tests/stability.cjs
       - name: Run isolated tests
         run: bash tools/ci/check.sh "${{ matrix.suite }}"
+      - name: Check WebKit response times and recovery on mobile
+        if: matrix.suite == 'services'
+        run: |
+          node tests/session-load.cjs
+          tools/ci/node_modules/.bin/playwright install --with-deps webkit
+          node tests/refinement.cjs
 
   gate:
     name: UDTL release gate

@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.17"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.10.17" as="script">
-<link rel="preload" href="./experience.js?v=1.10.17" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.10.17" as="script">
+<link rel="preload" href="./media.js?v=1.11.0" as="script">
+<link rel="preload" href="./experience.js?v=1.11.0" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.0" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.17">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.0">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -5212,6 +5212,60 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 }
 #shell .rating-saved svg{width:26px;height:26px;color:#7ce6c2;grid-row:1/3}
 #shell .rating-saved small{grid-column:2;color:#deefff;font-size:.86rem;font-weight:500;line-height:1.35}
+/* Refinement. Keep the display covers vivid and group controls by task. */
+#shell .scan-start.ocean{
+ background:radial-gradient(ellipse 66% 73% at 50% 20%,#2b9cf7a8,transparent),
+ linear-gradient(147deg,#084789,#092759 62%,#134f9a);
+ padding-block:clamp(14px,2.1vh,24px);gap:10px
+}
+#shell .scan-start .scan-art{width:min(77%,240px,30vh);margin:0 auto 2px}
+#shell .scan-start .scan-button{min-height:50px}
+#shell .scan-start p{margin:0;color:#e4f3ff;font-size:.89rem;max-width:34ch}
+#shell #browse-drinks{
+ min-height:56px;padding:8px 14px;gap:12px;background:var(--paper);color:var(--ink);
+ border:1px solid var(--panel-edge);border-radius:18px;text-align:left;font-size:1rem
+}
+#shell #browse-drinks>svg:first-child{width:24px;height:24px;padding:0;background:none;color:var(--blue)}
+#shell #browse-drinks .grow{overflow-wrap:anywhere;line-height:1.32}
+#shell #browse-drinks small{font-size:.875rem;line-height:1.3}
+#shell .scan-help{padding:0 6px;margin-block:6px 12px;color:var(--dim)}
+#shell .scan-help summary{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;min-height:46px;
+ font-size:.9375rem;font-weight:650;cursor:pointer;touch-action:manipulation;color:var(--blue)
+}
+.scan-help summary::-webkit-details-marker{display:none}
+#shell .scan-help summary svg{width:18px;height:18px;padding:0;background:none;color:inherit;transform:rotate(90deg)}
+#shell .scan-help[open] summary svg{transform:rotate(-90deg)}
+#shell .drink>.rate-action{border:0;margin:13px 0 0;padding:0}
+#shell .drink>.rate-action #edit{min-height:46px;flex:1 1 124px;min-width:0;white-space:normal}
+#shell .drink .score-label,#shell .drink .vote-total{color:var(--dim)}
+#shell .drink .personal-result,#shell .line,#shell .rating-preview{font-variant-numeric:tabular-nums}
+#shell .h11-ranking .rank-views button{overflow-wrap:anywhere;white-space:normal;line-height:1.23}
+#shell :is(.scan-help summary,#browse-drinks,.picker-list button,.rate-action button):focus-visible{
+ outline:3px solid var(--blue);outline-offset:2px
+}
+#shell .picker-search input:focus{outline:2px solid var(--blue);outline-offset:1px}
+#shell .picker-search input::placeholder{color:var(--dim);opacity:1}
+#shell #drink-search .picker-list[aria-busy=true]{cursor:progress}
+#shell #drink-search .picker-list button{touch-action:manipulation}
+#shell #drink-search [role=status]{font-variant-numeric:tabular-nums}
+#shell nav{--glint-color:#fff;--rim-light:#fff9}
+[data-theme=light] #shell nav{
+ --wash:#cdeaff;--pool:#a3d4ffad;--track:#f5fbffee;--accent-glass:#034f9e;--edge:#fff;
+ border-color:#a6c7e9;box-shadow:inset 0 1px 1px white,0 5px 17px #12477621
+}
+[data-theme=light] #shell :is(.category-row,.collection,#browse-drinks){border-color:#cddfed}
+[data-theme=light] #shell :is(.h11-ranking,.drink,.scan-help,#drink-search,.scan-start){--dim:#405a76}
+[data-theme=light] #shell .h11-ranking .scope{background:#dcebf9}
+[data-theme=light] #shell .h11-ranking .scope button[aria-pressed=false]{color:#355575}
+[data-theme=dark] #shell nav{--glint-color:#8edbff4d;--rim-light:#d3f0ff52}
+@media(max-width:355px){
+ #shell .h11-ranking .rank-views button{font-size:.8rem;padding-inline:1px}
+ #shell .scan-start .scan-art{width:min(74%,164px)}
+}
+@media(forced-colors:active){
+ #shell :is(.scan-help summary,#browse-drinks,.picker-list button,.rate-action button):focus-visible{outline-color:Highlight}
+}
 </style>
 <template id="design"><div id="app-actions">
 <button type="button" class="ghost" id="update-app" hidden></button>
@@ -5274,13 +5328,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.10.17"></script>
-<script src="./experience.js?v=1.10.17"></script>
+<script src="./media.js?v=1.11.0"></script>
+<script src="./experience.js?v=1.11.0"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.10.17"></script>
+<script src="./workshop/badges.js?v=1.11.0"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.17"></script>
+<script defer src="./workshop/studio.js?v=1.11.0"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5734,7 +5788,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.17')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.11.0')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -6958,7 +7012,11 @@ function opticalFrame(track,glass,content,p,q,stretch=0){
   content.style.width=W+'px';content.style.height=H+'px'
  }
  a.transform='translate3d('+x+'px,'+y+'px,0) scale('+sx+','+sy+')';
- a.setProperty('--glint',Math.round(64*p/(count-1)-32-12*stretch)+'%');
+ // The reflection trails the leading edge and changes direction with the finger.
+ const dx=clamp((p-(track.lastLens??p))*4,-1,1);
+ track.lastLens=p;
+ track.flow=.58*(track.flow||0)+.42*dx;
+ a.setProperty('--glint',Math.round(52*p/(count-1)-26-19*track.flow*stretch)+'%');
  content.style.transform='scale('+(1/sx)+','+(1/sy)+') translate3d('+((1-z)*mid-x)+'px,'+((1-z)*H/2-y)+'px,0) scale('+z+')'
 }
 function drawGlass(){
@@ -6982,9 +7040,10 @@ function animateGlass(now){
   visible=Math.min(1,visible+dt/105)
  }else{
   const time=Math.max(0,now-snapTime);
-  const pos=advanceSpring(dockAxis,target,dt,35);
+  // A backgrounded WebView can skip the entire settling phase.
+  const pos=time>=265?target:advanceSpring(dockAxis,target,Math.min(dt,time),34);
   glassPos=clamp(pos,0,lastSlot);
-  if(glassPos!==pos){dockAxis.value=glassPos;dockAxis.velocity=0}
+  if(time>=265||glassPos!==pos){dockAxis.value=glassPos;dockAxis.velocity=0}
   shape=Math.max(shape,Math.min(.92,Math.abs(dockAxis.velocity)/32));
   const settle=clamp((time-42)/208,0,1);
   visible=snapLift*(1-settle*settle*(3-2*settle))
@@ -7083,7 +7142,7 @@ nav.addEventListener('pointerup',e=>{
  if(drag){
   ignoreUntil=performance.now()+320;
   if(outsideDock(e.clientX,e.clientY)){endGlass(active);return}
-  visit(dockTabs[Math.round(position(e.clientX))])
+  visit(dockTabs[Math.round(position(e.clientX))],true)
  }else if(gliding)endGlass(active)
 });
 nav.addEventListener('click',e=>{if(e.detail&&performance.now()<ignoreUntil){e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -7334,10 +7393,10 @@ function turnPage(direction,tabChange,copy,interruptedPage){
  }else{
   // A discarded snapshot must not leave a blank frame on slower phones.
   const short=!copy&&(leanMotion||interruptedPage);
-  const travel=direction*(short?9:tabChange?22:18);
+  const travel=direction*(interruptedPage?5+4*interruptedPage:short?9:tabChange?22:18);
   sendAway(copy,[{transform:shift(from),opacity:alpha},{transform:shift(from-travel*.55),opacity:0}],110);
-  pageAnimation=tween(main,[{transform:shift(travel),opacity:short ? .84 : .58},
-   {transform:'none',opacity:1}],short?130:180,'cubic-bezier(.23,1,.32,1)')
+  pageAnimation=tween(main,[{transform:shift(travel),opacity:interruptedPage ? .95 : short ? .86 : .68},
+   {transform:'none',opacity:1}],short?125:190,'cubic-bezier(.22,.72,.24,1)')
  }
 }
 function changeSection(button,selector,render){
@@ -7400,7 +7459,7 @@ function present(dialog,thumbnail){
  const bottom=dialog.matches('#category-picker,#score-guide,.detail-sheet,#scanner,#drink-search,#report-dialog')&&
   !matchMedia('(min-width:620px) and (min-height:620px)').matches;
  const open=shift()+' scale(1)';
- let origin=bottom?shift(0,40)+' scale(.985)':shift(0,10)+' scale(.95)';
+ let origin=bottom?shift(0,30):shift(0,9)+' scale(.964)';
  if(thumbnail){
   const small=thumbnail.getBoundingClientRect(),large=dialog.getBoundingClientRect();
   const dx=small.left+small.width/2-large.left-large.width/2;
@@ -7410,7 +7469,7 @@ function present(dialog,thumbnail){
  }
  const curve=getComputedStyle(dialog).getPropertyValue('--liquid-spring').trim();
  const entry=canNavigateWithMotion()?tween(dialog,[{transform:origin,opacity:.12},{transform:open,opacity:1}],
-  thumbnail?245:bottom?250:205,curve||easeOut):null;
+  thumbnail?245:bottom?225:205,curve||easeOut):null;
  // Dialog-specific commit handlers can also close the native dialog.
  dialog.addEventListener('close',()=>{
   entry?.cancel();if(shell.isConnected){fitWindow();syncUnderlay?.()}
@@ -7420,7 +7479,7 @@ function present(dialog,thumbnail){
   if(!canNavigateWithMotion()){entry?.cancel();dialog.close();return}
   const style=getComputedStyle(dialog),current={transform:style.transform,opacity:style.opacity};
   entry?.cancel();dialog.classList.add('closing');
-  tween(dialog,[current,{transform:origin,opacity:0}],160,'cubic-bezier(.23,1,.32,1)',()=>{
+  tween(dialog,[current,{transform:origin,opacity:0}],bottom?165:145,'cubic-bezier(.35,0,.65,.55)',()=>{
    if(dialog.open)dialog.close()
   })
  }
@@ -7571,7 +7630,7 @@ function finishPage(e,cancel=false){
  }
  stopTransition();
  release=s;
- try{visit(i)}finally{release=null}
+ try{visit(i,true)}finally{release=null}
 }
 main.addEventListener('pointerdown',e=>{
  if(e.isPrimary)blockClick=0;
@@ -7696,8 +7755,9 @@ function restoreTabScroll(i,pane){
  const saved=tabScroll.get(i);
  if(saved&&saved.key===scrollKey(i)&&saved.top)pane.scrollTop=saved.top
 }
-function visit(i){
+function visit(i,byHand=false){
  const switching=i!==page;
+ if(switching&&byHand)confirmPulse(true);
  if(switching&&!depth&&page!==2&&main.querySelector('[data-overview],.p19-wrap')){
   tabScroll.set(page,{key:scrollKey(page),top:main.scrollTop})
  }
@@ -7786,7 +7846,8 @@ main.addEventListener('focusin',event=>{
 function show(i,html,nextDepth=0,fromPhoto=false){
  stopFlight();
  const tabChange=i!==page,direction=tabChange?Math.sign(slotOf(i)-slotOf(page)):Math.sign(nextDepth-depth);
- const interruptedPage=!!direction&&pageAnimation?.playState==='running';
+ const interruptedPage=direction&&pageAnimation?.playState==='running'
+  ?Math.max(.01,pageAnimation.effect.getComputedTiming().progress||0):0;
  if(direction)stopTransition();
  // A confirmed removal already covers the route change with its own reveal.
  const slidePage=!fromPhoto&&!returningDrink&&direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
@@ -7893,7 +7954,6 @@ async function refreshProfile141(){
   if(collectorPromise110)collectorPromise110.then(c=>c.sync(true)).catch(()=>{})
  }catch(e){if(!blocked())reportFault141('sync',e)}
 }
-window.addEventListener('pageshow',e=>{if(e.persisted)refreshVisibleData()},listen);
 // Match visible rows by category and stable ID. A refresh can insert a row
 // above the viewport or remove the anchor itself. Keep the next survivor.
 function rememberRanking(){
@@ -8037,7 +8097,7 @@ function rankHeader(control=''){
  return '<div class="rank-head"><h1 data-overview>Рейтинг</h1>'+control+'</div>'+rankViews()
 }
 function rankViews(){
- const modes=[['categories',me==='preview'?'Категории':'Главная'],['drinks','Напитки']];
+ const modes=[['categories','Категории'],['drinks','Напитки']];
  if(me!=='preview')modes.push(['friends','Лента']);
  return '<div class="scope rank-views" role="group" aria-label="Раздел рейтинга">'+modes.map(([id,label])=>
    '<button data-rank-view="'+id+'" aria-pressed="'+(rankView===id)+'">'+label+'</button>').join('')+'</div>'
@@ -9326,7 +9386,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.17').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.0').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9478,7 +9538,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.10.17'),
+   import('./workshop/passport.mjs?v=1.11.0'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -9852,13 +9912,14 @@ function discover(backTo,origin){
 let latestScans=readPrivate(':scans').filter(row=>barcodeValue(row?.code)&&categories.includes(row.cat)&&
  typeof row.name==='string'&&key(row.name)&&row.name.length<=220&&Number.isSafeInteger(row.at)&&row.at>0&&row.at<=Date.now()).slice(0,20);
 let lastPulse=-Infinity;
-function confirmPulse(tier=false){
+function confirmPulse(tier=false,success=false){
  if(reduced()||keyboardAction||document.hidden||performance.now()-lastPulse<(tier?85:300))return;
  lastPulse=performance.now();
  try{
   const web=window.Telegram?.WebApp;
   if(web?.HapticFeedback&&web.isVersionAtLeast?.('6.1')){
-   if(tier&&web.HapticFeedback.selectionChanged)web.HapticFeedback.selectionChanged();
+   if(success&&web.HapticFeedback.notificationOccurred)web.HapticFeedback.notificationOccurred('success');
+   else if(tier&&web.HapticFeedback.selectionChanged)web.HapticFeedback.selectionChanged();
    else web.HapticFeedback.impactOccurred('light')
   }
   else if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(tier?6:9)
@@ -10211,7 +10272,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.10.17',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.0',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10323,15 +10384,24 @@ function showPackage(shown,rows,scan){
  }
 }
 
+let searchModule,searchLoading;
+function loadSearchPanel(){
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.0').then(m=>searchModule=m)
+  .catch(e=>{searchLoading=null;throw e})
+}
 function browseDrinks(initial='',saved=null){
- openPanel(()=>import('./scanner/browser.mjs?v=1.10.17'),({browseDrinks:open})=>open({
+ const render=({browseDrinks:open})=>open({
   $,xIcon,searchMark,glyph,marks100,categories,approvedNames,esc,flavourGroups,shell,
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
   canonical,drinkKey,editionTag,cataloguePhoto,categoryStill,showPackage,packageVolume,packageName,
   barsIcon,tween,shift,chevron,keepIndex,takeIndex,catalogueAction,
   get keyboardAction(){return keyboardAction}
- },initial,saved))
+ },initial,saved);
+ // iOS only raises the keyboard synchronously in a user gesture. Warm
+ // just the view, never the index or a private query, on the scan tab.
+ if(searchModule&&!busy&&shell.isConnected){panelIntent++;main.removeAttribute('aria-busy');render(searchModule)}
+ else openPanel(loadSearchPanel,render)
 }
 
 // Keep a local fallback of codes only. The signed-in account supplies the
@@ -11250,7 +11320,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.10.17').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.0').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12239,7 +12309,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.10.17').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.0').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13128,6 +13198,8 @@ function detail(cat,id,origin=null,trigger=null){
     (own.body?'<button id="my-review">Мой отзыв'+chevron+'</button>':'<span>Твоя оценка</span>')+
     badge(own.grade)+'<b>'+gradePoints(own.grade)+'<small>/100</small></b></div>':'')+
    '<a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a></div></div>'+
+   '<div class="my-score rate-action">'+edit+
+   (own&&!own.body?deleteReviewButton(false,true):'')+'</div>'+
    grades+drinkTaste(d.ratings,own)+forecast(d)+'<div class="friend-marks" id="friend-marks" role="status"></div>'+
    tools120();
  const group=origin?.type==='board'&&(fromRank?ranking():all).find(group=>group.name===cat);
@@ -13141,8 +13213,6 @@ function detail(cat,id,origin=null,trigger=null){
   '</aside>';
  show(tab,link+(compare?'<div class="compare-detail">':'')+'<h1>'+printName(d.name)+'</h1>'+
   '<section class="surface drink">'+header+listButtons(cat,id)+
-  '<div class="my-score">'+edit+
-  (own&&!own.body?deleteReviewButton(false,true):'')+'</div>'+
   '<div id="card-tools">'+(state.coverOwner===true?'<button class="quiet-action" id="edit-card" aria-haspopup="dialog">'+pencil+'Изменить карточку</button>':'')+
   '<button class="quiet-action" id="report-issue" aria-haspopup="dialog">'+issueIcon+'Сообщить об ошибке</button>'+
   '<button class="quiet-action" id="report-duplicate" aria-haspopup="dialog">'+duplicateIcon+'Сообщить о дубле</button></div>'+
@@ -13912,7 +13982,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.10.17').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.0').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -14255,7 +14325,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.10.17'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.0'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -16255,32 +16325,39 @@ function takeSurfaces(){
  surfaceIdle=0;
  const ready=surfaces;surfaces=null;return ready
 }
-function prepareSurfaces(){
+function prepareSurfaces(level){
  if(surfaces||idleCup||limitedHardware||document.hidden||navigator.connection?.saveData)return;
  const kit=surfaces={};
  // Prepare only reusable surfaces. No GL, sound or continuous rendering
  // until the user actually opens the cup. Never compete with a tab switch.
  const live=()=>surfaces===kit&&!document.hidden&&!lifetime.signal.aborted&&page===3&&
   main.querySelector('.p19-card button.cup-badge[data-inspect]')&&!shell.querySelector('dialog[open]');
- function step(){
+ function step(idle){
   surfaceIdle=0;
   if(!live()){if(surfaces===kit)takeSurfaces();return}
+  // Don't race a drag, scroll or an outgoing panel. Safari versions
+  // without requestIdleCallback still get a pause between preparation steps.
+  if(gesture||slide||performance.now()-lastProfileInput<240||
+     idle&&idle.timeRemaining()<12){schedule();return}
   try{
-   if(cupStudio.prepare(kit))schedule()
+   if(cupStudio.prepare(kit,level))schedule()
   }catch{takeSurfaces()}
  }
  function schedule(){
   surfaceTimer=setTimeout(()=>{
    if(window.requestIdleCallback)surfaceIdle=requestIdleCallback(step);
    else step()
-  },80)
+  },kit.stock?230:65)
  }
  surfaceTimer=setTimeout(()=>{
   if(!live()||!globalThis.THREE||typeof cupStudio==='undefined'){takeSurfaces();return}
   schedule()
- },280);
- surfaceExpiry=setTimeout(takeSurfaces,15000)
+ },240);
+ surfaceExpiry=setTimeout(takeSurfaces,12000)
 }
+let lastProfileInput=-Infinity;
+const noteProfileInput=()=>{if(page===3)lastProfileInput=performance.now()};
+for(const name of ['scroll','pointerdown'])main.addEventListener(name,noteProfileInput,{...listen,passive:true});
 function releaseIdleCup(){
  takeSurfaces();
  clearTimeout(idleCupTimer);idleCup?.scene.destroy();idleCup=null
@@ -16294,7 +16371,7 @@ const cupPool={
  put(entry){
   releaseIdleCup();
   if(document.hidden||lifetime.signal.aborted){entry.scene.destroy();return}
-  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,limitedHardware?8000:20000)
+  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,limitedHardware?4000:12000)
  }
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseIdleCup()},listen);
@@ -16382,13 +16459,14 @@ async function cupPreview(p,level,origin=null,mode='open'){
   stopSeries();render(false,false)
  }
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const visibility=()=>{
-  if(document.hidden){stopSeries();art.dataset.playback='still'}
+ const visibility=e=>{
+  if(document.hidden||e.type==='pagehide'){stopSeries();art.dataset.playback='still'}
  };
  function cleanup(){
   resumeLoad?.();
   dialog.onclose=null;stopSeries();studio?.destroy();dialog.remove();
   lifetime.signal.removeEventListener('abort',cleanup);
+  window.removeEventListener('pagehide',visibility);
   document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',pause);
   returnCups([...completed])
  }
@@ -16426,6 +16504,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  try{
   art.append(canvas);
   studio=cupStudio.attach(canvas,{pool:cupPool,onEnd:advance,progress:p});syncSound();
+  window.addEventListener('pagehide',visibility);
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
  }catch{controls.remove();render(false,false);return}
  // Keep the 2D layer until GL has submitted a frame. A reused canvas may
@@ -16597,7 +16676,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.17');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.0');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -16980,7 +17059,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.10.17').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.0').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -16991,7 +17070,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.10.17';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.0';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -17167,7 +17246,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.17 · Стабильность</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.0 · Refinement</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -17394,7 +17473,7 @@ function profile(top=0,from=null){
  if(!ownerStyle.confirmed)loadStyle().then(look=>{
   if(panel.isConnected&&JSON.stringify(look)!==JSON.stringify(shown))profile(main.scrollTop,from)
  }).catch(()=>{/* The profile and friend list work even when customization is offline. */});
- if(preview190){bind190(rows,from,drink,progress);prepareSurfaces()}
+ if(preview190){bind190(rows,from,drink,progress);prepareSurfaces(progress.level)}
  bindFriendsPanel(top);bindModeration()
 }
 function bindFriendsPanel(top){
@@ -17932,12 +18011,35 @@ async function resumeUpload(target){
   retrying='';appData.media?.pause(busy);queueNote(id);scheduleUploads()
  }
 }
+// Telegram can deliver pageshow, visibilitychange and online for one return.
+// Coalesce those reads. Only the existing account-bound queue may retry a write.
+let reconnectTimer=0,needsRefresh=false,needsImages=false;
+function reconnectAfterPause(){
+ clearTimeout(reconnectTimer);
+ if(document.hidden||lifetime.signal.aborted)return;
+ reconnectTimer=setTimeout(()=>{
+  if(document.hidden||!shell.isConnected||lifetime.signal.aborted)return;
+  if(needsImages)retryImages();
+  scheduleUploads(needsImages);
+  if(needsRefresh)refreshVisibleData();
+  needsRefresh=needsImages=false
+ },180)
+}
 window.addEventListener('online',()=>{
- transferOffline=false;retryImages();scheduleUploads(true);
- refreshVisibleData()
+ transferOffline=false;needsRefresh=needsImages=true;reconnectAfterPause()
 },listen);
-window.addEventListener('offline',()=>{transferOffline=true;scheduleUploads()},listen);
-document.addEventListener('visibilitychange',()=>scheduleUploads(),listen);
+window.addEventListener('pageshow',e=>{
+ if(e.persisted){needsRefresh=true;reconnectAfterPause()}
+},listen);
+window.addEventListener('offline',()=>{
+ clearTimeout(reconnectTimer);needsRefresh=needsImages=false;
+ transferOffline=true;scheduleUploads()
+},listen);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){clearTimeout(reconnectTimer);clearTimeout(retryTimer)}
+ else reconnectAfterPause()
+},listen);
+lifetime.signal.addEventListener('abort',()=>clearTimeout(reconnectTimer),{once:true});
 function clearTextError(e){
  if(e.message==='before_save')return 'Не удалось проверить отзыв. Текст не удалён.';
  if(e.code==='P0001')return 'Сервер отклонил удаление текста. Отзыв и оценка остались на месте.';
@@ -17962,6 +18064,10 @@ async function commit(change,done){
  const draftId=change.draftId,queued=drafts.get(draftId)?.pending;
  if(queued){args.request=queued.key;args.account=queued.account;sendingDraft=draftId;refreshTransfers()}
  let stage='READ';
+ const waiting=submit&&setTimeout(()=>{
+  if(submit.isConnected&&submit.hasAttribute('aria-busy'))
+   submit.textContent=stage==='READ'?'Проверяем данные…':'Ждём подтверждения…'
+ },2500);
 
  try{
   let catalogSources,catalogue,scannedSnapshot;
@@ -18097,11 +18203,13 @@ async function commit(change,done){
   error.scrollIntoView({block:'nearest'});return
  }
  finally{
+  clearTimeout(waiting);
   if(submit){submit.textContent=submitLabel;submit.removeAttribute('aria-busy')}
   busy=false;nav.inert=main.inert=false;appData.media?.pause(!!retrying);
   if(queued){sendingDraft='';refreshTransfers()}
  }
  done();
+ if(entry&&!change.removeText&&shell.isConnected)confirmPulse(false,true);
  if(entry&&!change.removeText&&shell.isConnected)celebrateProgress(cat,id,previous,priorLevel)
 }
 function draftPanel(restored,discard,others=[]){
@@ -18178,16 +18286,16 @@ function addMarkup(){
     <path d="M51 75H189" stroke="#e1fff9" stroke-width="1.5"/>
    </g>
   </svg>`+
-  '<h2>Что пробуешь сегодня?</h2><p>Выбери тир'+(requiresTaste(state)?' и оцени вкус':'')+'. Отзыв по желанию.</p>'+
-  scanButton('Сканировать код')+'<button type="button" class="scan-toggle"></button></section>'+
+  scanButton('Сканировать код')+'<button type="button" class="scan-toggle"></button>'+
+  '<p>Наведи камеру или выбери фото штрихкода</p></section>'+
   (me==='preview'||location.protocol==='file:'?'':'<div class="catalogue-actions"><button id="browse-drinks" aria-label="Найти в каталоге">'+searchMark+
-   '<span class="grow">Найти в каталоге<small>По названию или коду</small></span>'+categoryStill('Газированные напитки')+categoryStill('Какао')+chevron+'</button>'+
+   '<span class="grow">Найти в каталоге<small>По названию или штрихкоду</small></span>'+chevron+'</button>'+
    '<button id="my-requests"'+(submitted.length||proposalDrafts.size?'':' hidden')+'>Мои заявки</button></div>')+
   recentScans()+
-  '<section class="scan-help" aria-label="Какой код подойдёт?">'+
+  '<details class="scan-help"><summary>Какой код подойдёт?'+chevron+'</summary>'+
   '<div>'+barsIcon+'<p><strong>Штрихкод</strong>Покажи код целиком или выбери фото.</p></div>'+
   '<div>'+glyph('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7 0h3m4-7h.01')+
-   '<p><strong>QR и Data Matrix</strong>Открылся сайт? Используй штрихкод с цифрами.</p></div></section>'
+   '<p><strong>QR и Data Matrix</strong>Открылся сайт? Используй штрихкод с цифрами.</p></div></details>'
 }
 let scanPaused=false;
 function addPage(){
@@ -18208,7 +18316,10 @@ function addPage(){
  visibility.observe(scannerCard);
  const cleanup=cleanupScreen;
  cleanupScreen=()=>{visibility.disconnect();cleanup?.()};
- if($('browse-drinks'))$('browse-drinks').onclick=()=>browseDrinks();
+ if($('browse-drinks')){
+  if(!navigator.connection?.saveData&&!document.hidden)loadSearchPanel().catch(()=>{});
+  $('browse-drinks').onclick=()=>browseDrinks()
+ }
  if($('my-requests')){
   $('my-requests').onclick=()=>myRequests();
   accountProposals().catch(()=>{if($('my-requests'))$('my-requests').hidden=false})
@@ -18857,7 +18968,7 @@ function form(product,draftId,origin=null){
 shell.addEventListener('click',e=>{
  if(busy)return;const b=e.target.closest('button');if(!b)return;
  const {tab,add,cat,group,item}=b.dataset;
- if(tab!=null){visit(+tab)}
+ if(tab!=null){visit(+tab,e.detail>0)}
  else if(b.classList.contains('zoom'))openPicture(b);
  else if(b.classList.contains('suggest-category')){
   const dialog=b.closest('#category-picker'),initial=dialog?.querySelector('input').value||'';
@@ -18959,7 +19070,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.17 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.0 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

@@ -305,7 +305,7 @@
   const limited=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2;
   let width=0,slow=0,fast=0,lightweight=limited;
   function wake(){if(!frame&&!document.hidden&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
-  function resize(){width=0;wake()}
+  function resize(){width=0;last=performance.now();wake()}
   function face(angle){
    turn=null;theta=angle%tau;phi=0;
    const front=cos(theta)>0;
@@ -323,7 +323,7 @@
    }
    let pending=false;
    if(grip?.moved){
-    const f=media.matches?1:1-Math.exp(-dt/22);
+    const f=media.matches?1:1-Math.exp(-dt/18);
     theta+=(grip.yaw-theta)*f;phi+=(grip.pitch-phi)*f;
     pending=abs(grip.yaw-theta)+abs(grip.pitch-phi)>.0005
    }else if(turn){
@@ -354,7 +354,7 @@
    // Always repaint the final front or back at the original resolution.
    width||=canvas.clientWidth||220;
    const moving=!media.matches&&(turn||grip?.moved||light);
-   const density=moving?(lightweight?1.25:1.75):2.5;
+   const density=moving?(lightweight?1.15:1.6):2.5;
    const res=Math.min(600,Math.round(width*Math.min(density,devicePixelRatio||1)));
    if(canvas.width!==res)canvas.width=canvas.height=res;
    draw(canvas,goal,theta,phi,lx,ly);
@@ -386,7 +386,7 @@
    // One half-turn per ~252 CSS pixels, even on a short phone.
    grip={id:e.pointerId,x:e.clientX,y:e.clientY,a:theta,b:phi,yaw:theta,pitch:phi,
     start:e.timeStamp,time:e.timeStamp,v:0,interrupted:!!turn};
-   turn=null;
+   turn=null;last=performance.now();
    if(e.pointerType!=='mouse'){
     grip.bounds=canvas.getBoundingClientRect();
     reflect(e)
@@ -406,7 +406,13 @@
    wake()
   }
   on(canvas,'pointermove',e=>{
-   if(grip?.id===e.pointerId)drag(e);
+   if(grip?.id===e.pointerId){
+    // Sample the release velocity from the hardware events, including
+    // those combined by a busy WebView. Still paint only once per frame.
+    const points=e.getCoalescedEvents?.();
+    if(points?.length)for(const sample of points)drag(sample);
+    else drag(e)
+   }
    else if(!grip&&!origin&&e.pointerType==='mouse'&&!media.matches){
     const r=canvas.getBoundingClientRect();
     sx=clamp(((e.clientX-r.left)/r.width-.5)*1.8,-1,1);
@@ -463,7 +469,7 @@
     catch{return}
     finally{instructions()}
    }
-   if(events.signal.aborted||media.matches)return;
+   if(events.signal.aborted||media.matches||document.hidden)return;
    enabled=true;window.addEventListener('deviceorientation',orientation);instructions()
   }
   function stopSensor(){

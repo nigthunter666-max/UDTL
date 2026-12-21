@@ -51,7 +51,7 @@ async function run(host){
    await p.goto(host+path);
    await p.locator('#launch').waitFor({state:'detached'});
    await ready('#home100');
-   assert.equal(await p.getAttribute('meta[name=udtl-version]','content'),'1.10.17');
+   assert.equal(await p.getAttribute('meta[name=udtl-version]','content'),'1.11.0');
    assert.equal(await p.locator('#home-design,#home-glass,[data-finalist]').count(),0);
    assert.equal(await p.locator('nav>button').count(),4);
    assert.equal(await p.locator('nav [data-tab="0"] .h11-house .h11-drop').count(),1);

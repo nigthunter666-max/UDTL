@@ -130,7 +130,7 @@ async function run(){
   lookups.length=0;
   assert(await first.locator('#scan-action').isHidden());
   await first.click('#scanner .dismiss');await first.click('nav [data-tab="0"]');
-  assert.deepEqual(await first.locator('[data-rank-view]').allTextContents(),['Главная','Напитки','Лента']);
+  assert.deepEqual(await first.locator('[data-rank-view]').allTextContents(),['Категории','Напитки','Лента']);
   await first.click('[data-rank-view=friends]');
   await first.waitForSelector('.feed-card .feed-rating');
   await first.waitForFunction(()=>document.querySelector('.feed-rating img')?.naturalWidth>0);
