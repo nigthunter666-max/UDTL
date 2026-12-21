@@ -7551,9 +7551,9 @@ function show(i,html,nextDepth=0,fromPhoto=false){
  if(direction)stopTransition();
  // A confirmed removal already covers the route change with its own reveal.
  const slidePage=!fromPhoto&&!returningDrink&&direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
- // On a direct tab tap, avoid cloning the whole page and parsing a second
- // stylesheet. Swipes still keep their two touching edges until release.
- const outgoing=slidePage&&(!tabChange||release)&&freeze(main);
+ // Only a live swipe needs both edges. Cloning the whole catalogue and
+ // parsing a second stylesheet on tap delayed the first interactive frame.
+ const outgoing=slidePage&&release&&freeze(main);
  leaveScreen();
  page=i;depth=nextDepth;markTab(i);
  if(typeof html==='string')main.innerHTML=html;
@@ -12891,7 +12891,6 @@ function detail(cat,id,origin=null,trigger=null){
   reviewPanel(reviews,post)+'</section>'+
   '<div role="status" id="error"></div>'+(compare?'</div>':''),origin?.comparison?3:2,!!fromPhoto);
  $('raw-score').onclick=main.querySelector('.place-explain').onclick=()=>openScoreGuide(d);
- if(fromPhoto)travelDrink(fromPhoto,drinkBounds(main.querySelector('.drink-main'),d));
  bindDrink120(d,origin?.scan?.code||origin?.labelCode);
  if(origin?.offline){
   const note=document.createElement('p');note.className='stale120';note.setAttribute('role','status');
@@ -12915,6 +12914,9 @@ function detail(cat,id,origin=null,trigger=null){
  bindLists(cat,id);
  bindTaste();
  bindReviews(d,reviews,post,own,origin);
+ // Read the destination once, after inserting reviews and applying any
+ // deep link scroll. Never fly to a cover that ended up off screen.
+ if(fromPhoto)travelDrink(fromPhoto,drinkBounds(main.querySelector('.drink-main'),d));
  $('report-duplicate').onclick=()=>reportDuplicate(d);
  $('report-issue').onclick=()=>cardForm(d,false);
  if($('edit-card'))$('edit-card').onclick=()=>cardForm(d,true,next=>detail(next.cat,next.id,origin));
