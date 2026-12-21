@@ -18,7 +18,10 @@ function mock(mode){
   return {
    auth:{
     onAuthStateChange:fn=>window.authEvent=fn,
-    getSession:async()=>({data:{session:mode==='login'?null:session}}),
+    getSession:async()=>{
+     if(mode==='slow-both')await new Promise(resolve=>{window.continueLogin=resolve});
+     return {data:{session:mode==='login'?null:session}}
+    },
     setSession:async()=>({data:{session}})
    },
    async rpc(name,{op}){
@@ -38,7 +41,7 @@ function mock(mode){
      window.reads=(window.reads||0)+1;
      if(mode==='recover'&&window.reads===1)return {error:{message:'unavailable'}};
      if(mode==='timeout'&&window.reads===1)await new Promise(resolve=>window.release=resolve);
-     if(mode==='slow')await new Promise(resolve=>window.release=resolve);
+     if(mode==='slow'||mode==='slow-both')await new Promise(resolve=>window.release=resolve);
      if(mode==='error')return {error:{message:'unavailable'}};
      const entries20=mode==='blocked-photo'?[{cat:'Чай',name:'Зелёный чай',grade:'A',author:'self',image:'1'.repeat(36),at:20}]:[];
      return {data:{entries20,identity:{nick:'Ира'},archive:[]}}
@@ -48,7 +51,7 @@ function mock(mode){
   }
  }}
 }
-async function open(browser,mode,width=390,height=844,reducedMotion='no-preference',screenHeight,deviceScaleFactor=1){
+async function open(browser,mode,width=390,height=844,reducedMotion='no-preference',screenHeight,deviceScaleFactor=1,holdScript){
  const screen={width,height:screenHeight||height};
  const page=await browser.newPage({viewport:{width,height},screen,hasTouch:true,reducedMotion,deviceScaleFactor});
  if(screenHeight)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
@@ -56,7 +59,7 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
  page.setDefaultTimeout(5000);
  await page.addInitScript(mock,mode);
  let tries=0;
- await page.route('**/*',route=>{
+ await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(mode==='sdk'&&url.origin==='https://udtl.test'&&url.pathname==='/vendor/supabase-js/2.120.0/supabase.js')
    return route.fulfill({path:path.join(__dirname,'..',url.pathname),contentType:'text/javascript'});
@@ -64,7 +67,10 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
     return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
   if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return route.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
   if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return route.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
-  if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return route.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});
+  if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js'){
+   if(holdScript)await holdScript;
+   return route.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'})
+  }
   if(url.origin==='https://udtl.test'&&url.pathname==='/personal-welcome.mjs'){
    if(mode==='welcome-fail')return route.abort();
    return route.fulfill({path:path.join(__dirname,'..','personal-welcome.mjs'),contentType:'text/javascript'})
@@ -83,7 +89,7 @@ async function open(browser,mode,width=390,height=844,reducedMotion='no-preferen
  });
  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
  await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
- await page.goto('https://udtl.test/index.html');
+ await page.goto('https://udtl.test/index.html',{waitUntil:holdScript?'commit':'load'});
  return page
 }
 const mounted=page=>page.locator('#shell [data-overview]').waitFor({state:'attached'});
@@ -265,6 +271,48 @@ async function backgroundLaunch(browser){
  await hide(true);await hide(false);await done(page);
  await page.close();
  console.log('PASS hidden cold start, paused wave, visible resume and input restoration')
+}
+async function stalledLaunch(browser){
+ // A parser-blocking script can stall before the login and request timers exist.
+ let release;
+ const held=new Promise(resolve=>{release=resolve});
+ const page=await open(browser,'normal',390,844,'no-preference',undefined,1,held);
+ await page.locator('#launch').waitFor({state:'attached'});
+ await page.clock.fastForward(12500);
+ assert.equal(await page.locator('#launch').count(),0);
+ assert(await page.locator('#retry-start').isVisible());
+ assert.equal(await page.locator('#box').evaluate(el=>el.inert),false);
+ assert.equal(await page.evaluate(()=>window.reads||0),0);
+ release();
+ await mounted(page);await done(page);
+ assert.equal(await page.evaluate(()=>window.reads),1);
+ await page.close();
+
+ // Each read is within its own deadline, but together they exceed the
+ // startup budget. Reconnect must not start a second request in parallel.
+ const slow=await open(browser,'slow-both');
+ await slow.clock.fastForward(11000);
+ await slow.evaluate(()=>window.continueLogin());
+ await slow.waitForFunction(()=>!!window.release);
+ await slow.clock.fastForward(14500);
+ assert.equal(await slow.locator('#launch').count(),0);
+ assert(await slow.locator('#retry-start').isVisible());
+ await slow.evaluate(()=>{window.dispatchEvent(new Event('online'));window.release()});
+ await mounted(slow);await done(slow);
+ assert.equal(await slow.evaluate(()=>window.reads),1);
+ await slow.close();
+
+ // Restore with pageshow alone after the initial guard expired in the background.
+ const back=await open(browser,'background');
+ await mounted(back);await back.clock.fastForward(30000);
+ assert(await back.locator('#shell').evaluate(el=>el.inert));
+ await back.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{value:false,configurable:true});
+  window.dispatchEvent(new Event('pageshow'))
+ });
+ await back.clock.runFor(2100);await done(back);
+ await back.close();
+ console.log('PASS stalled script, late recovery and visible resume without visibilitychange')
 }
 async function repeatLaunch(browser){
  const page=await open(browser,'normal');
@@ -651,11 +699,12 @@ async function exits(browser){
 (async()=>{
  if(process.env.NARROW==='1'){
   const browser=await webkit.launch({executablePath:webkit.executablePath()});
-  try{await denseDisplay(browser);await coldHomeWindow(browser);assert.deepEqual(errors,[])}finally{await browser.close()}
+  try{await stalledLaunch(browser);await denseDisplay(browser);await coldHomeWindow(browser);assert.deepEqual(errors,[])}finally{await browser.close()}
   return
  }
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
+  await stalledLaunch(browser);
   await denseDisplay(browser);
   await personal(browser);
   await blockedPhoto(browser);
