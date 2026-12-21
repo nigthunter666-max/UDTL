@@ -208,14 +208,12 @@ async function createStage(options){
  const html=stageHTML(options?.legacyProfile?source.replace("const preview190=me!=='preview';",
   "const preview190=me!=='preview'&&new URLSearchParams(location.search).get('layout')!=='classic';"):source,fixture().drawLabel,revision);
  const assets=new Map([['/',html],['/index.html',html]]);
- for(const [key] of Object.values(require('./home1111/categories.json'))){
-  assets.set('/_stage/categories/'+key+'.webp',read('tools/home1111/art/'+key+'.webp'))
+ for(const file of fs.readdirSync(path.join(root,'art/categories'))){
+  if(/^[a-z]+\.webp$/.test(file))assets.set('/art/categories/'+file,read('art/categories/'+file))
  }
- // Only the three explicitly selected designs use the new home. Keep the
- // default and other test scenarios on the current release.
- const homeSource=require('./home1111/stage.cjs')(source,read);
- // These six transparent illustrations are WebP. The normal sandbox and
- // production continue to accept only the standard JPEG photo transport.
+ // Only the isolated fixture contains the six fictional WebP product photos.
+ const homeSource=source.replace("el.src='data:image/jpeg;base64,'+data;",
+  "el.src=(data.startsWith('UklGR')?'data:image/webp;base64,':'data:image/jpeg;base64,')+data;");
  const homeHTML=stageHTML(homeSource,fixture().drawLabel,revision,true)
   .replace("!data.startsWith('/9j/')||data.length>1000000",
    "(!data.startsWith('/9j/')&&!data.startsWith('UklGR'))||data.length>1000000");
@@ -248,7 +246,7 @@ async function createStage(options){
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){
   assets.set('/'+name,read(name))
  }
- assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,homePreview:'1.10.11',catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
+ assets.set('/_stage/health',JSON.stringify({environment:'staging',revision,catalogue:catalogue.catalogueStats,version:manifest.start_url.split('v=').pop()}));
  // Revalidate the shared shell on every visit. No session data or API
  // responses are part of this snapshot. Encodings share a weak validator.
  const launch=new Map();
@@ -277,7 +275,7 @@ async function createStage(options){
    const target=new URL(req.url,'http://staging.invalid'),url=target.pathname;
    if(req.method==='GET'||req.method==='HEAD'){
     if(!assets.has(url))return end(404);
-    const home=(url==='/'||url==='/index.html')&&['1','2','3'].includes(target.searchParams.get('home'));
+    const home=(url==='/'||url==='/index.html')&&target.searchParams.get('home')==='1';
     let value=home?homeHTML:assets.get(url);
     const asset=home?homeLaunch:launch.get(url);
     if(asset){

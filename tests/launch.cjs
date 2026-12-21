@@ -230,7 +230,7 @@ async function blockedPhoto(browser){
  // Time stays frozen. Neither a photo nor a fallback timer can release the splash.
  await mounted(page);
  await page.waitForFunction(()=>window.photoStarted,null,{polling:50});
- assert.equal(await page.locator('#launch [role=status]').textContent(),'Рейтинг готов');
+ assert.equal(await page.locator('#launch [role=status]').textContent(),'Главная готова');
  await page.clock.runFor(2100);
  await done(page);
  await page.close();
@@ -476,7 +476,7 @@ async function homeScreen(browser){
   assert.equal((await rect('nav')).bottom,dockBottom);
   const labels=page.locator('nav button[data-tab] span');
   assert.equal(await labels.count(),4);
-  assert.deepEqual(await labels.allTextContents(),['Рейтинг','Тир-листы','Оценить','Профиль']);
+  assert.deepEqual(await labels.allTextContents(),['Главная','Тир-листы','Оценить','Профиль']);
   async function tapTabs(){
    assert((await rect('main')).bottom<(await rect('nav')).top);
    for(const tab of [1,2,3,0]){

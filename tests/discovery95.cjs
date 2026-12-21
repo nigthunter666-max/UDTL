@@ -51,7 +51,7 @@ async function visit(host,small){
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await p.waitForFunction(()=>document.querySelector('#home-picks .choice-rail')?.scrollLeft>25);
    }
-   await click('#open-picks');await p.waitForSelector('#choice-peers .choice');
+   await click('#open-picks');await click('#taste11');await p.waitForSelector('#choice-peers .choice');
    assert.equal(await p.locator('.choice-group').count(),6);
    const titles=await p.locator('.choice-group .choice b').allTextContents();
    assert.equal(new Set(titles).size,titles.length);

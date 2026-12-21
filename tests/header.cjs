@@ -77,9 +77,9 @@ async function check(browser,width){
   assert((await title.boundingBox()).y>=59+50);
   assert(await main.evaluate(m=>[m,m.firstElementChild.nextElementSibling].every(el=>el.scrollWidth<=el.clientWidth+1)))
  };
- await expanded('Рейтинг');
+ await expanded('Ира');
  await checkMotion(main,width===320);
- await expanded('Рейтинг');
+ await expanded('Ира');
  const dock=await p.locator('nav').boundingBox();
  const before=await main.evaluate(m=>m.scrollHeight);
  await scroll(120);await settled(true);
@@ -90,10 +90,10 @@ async function check(browser,width){
  assert.deepEqual(await p.locator('nav').boundingBox(),dock);
  assert.equal(await bar.evaluate(b=>getComputedStyle(b).position),'sticky');
  await scroll(30);await settled(true);
- await scroll(0);await expanded('Рейтинг');
+ await scroll(0);await expanded('Ира');
  await scroll(30);await settled(false);
  await scroll(150);await settled(true);
- await p.focus('[data-scope="1"]');await expanded('Рейтинг');
+ await p.focus('#layout100');await expanded('Ира');
  await p.click('[data-cat="Чай"]');
  assert.equal(await bar.count(),0,'nested pages keep their back button');
  await tab(1);await expanded('Тир-листы');
@@ -106,9 +106,9 @@ async function check(browser,width){
  assert.deepEqual(await p.locator('.library171 button').evaluateAll(items=>items.map(b=>b.dataset.library||b.dataset.open160)),
   ['history']);
  assert(await p.locator('.library171 button').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1)));
- assert.equal(await p.textContent('#buildTag'),'Версия '+await p.getAttribute('meta[name=udtl-version]','content')+' · Идеальная оценка');
+ assert.equal(await p.textContent('#buildTag'),'Версия '+await p.getAttribute('meta[name=udtl-version]','content')+' · Витрина');
  await scroll(1000);await settled(true);
- await tab(0);await expanded('Рейтинг');
+ await tab(0);await expanded('Ира');
  if(width===320){
   await p.route('**/manifest.webmanifest?check=*',r=>r.fulfill({json:{start_url:'./index.html?v=9.9.9'}}));
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});

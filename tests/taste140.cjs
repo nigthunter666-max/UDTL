@@ -30,14 +30,14 @@ async function visit(host,engine){
    if(process.env.CAPTURE)await p.screenshot({path:process.env.CAPTURE+'/'+engine.name()+'-'+id+'.png'});
    assert.deepEqual(spill,[],id);console.log('PASS',engine.name(),id)
   }
-  await go('discovery');await click('#open-picks');await p.waitForSelector('#choice-peers .choice');
+  await go('discovery');await click('#open-picks');await click('#taste11');await p.waitForSelector('#choice-peers .choice');
   await click('.preferences140 summary');await click('[data-prefer="Тропики"]');
   await p.waitForSelector('[data-prefer="Тропики"][aria-pressed=true]');
   await p.waitForSelector('#choice-peers .choice');
   await shot('taste');
   const first=await p.locator('#choice-top .choice b').first().textContent();
   await click('#choice-top [data-ignore]');await p.waitForSelector('#undo140');
-  await go('discovery');await click('#open-picks');await p.waitForSelector('#choice-peers .choice');
+  await go('discovery');await click('#open-picks');await click('#taste11');await p.waitForSelector('#choice-peers .choice');
   assert(!(await p.locator('.choice b').allTextContents()).includes(first));
   assert.equal(await p.getAttribute('[data-prefer="Тропики"]','aria-pressed'),'true');
   await click('#undo140');await p.waitForSelector('#choice-peers .choice');

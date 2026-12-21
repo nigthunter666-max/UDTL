@@ -4,8 +4,10 @@ const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {createStage}=require('../tools/staging.cjs');
 
-const categoryPicks=require('../tools/home1111/categories.cjs');
-const artwork=require('../tools/home1111/categories.json');
+// Exercise the exact inline ranking code and artwork table delivered by Pages.
+const html=require('node:fs').readFileSync(require.resolve('../index.html'),'utf8');
+const artwork=JSON.parse(html.match(/const art1111=new Map\(Object.entries\((\{[^]*?\})\)\);/)[1]);
+const categoryPicks=Function('return '+html.match(/function categoryPicks1111\([^]*?\n\}/)[0])();
 
 function checkCategories(){
  const names=require('../supabase/functions/drink-barcode/catalogue.json').categories;
@@ -45,17 +47,16 @@ async function run(host){
   });
   const click=s=>p.locator(s).first().tap();
   const ready=s=>p.waitForSelector(s);
-  async function visit(n){
-   await p.goto(host+'/?home='+n);
+  async function visit(path){
+   await p.goto(host+path);
    await p.locator('#launch').waitFor({state:'detached'});
-   await ready('.h11-v'+n);
+   await ready('#home100');
    assert.equal(await p.getAttribute('meta[name=udtl-version]','content'),'1.10.11');
-   assert.equal(await p.inputValue('#home-design'),String(n));
-   assert.equal(await p.locator('#home-glass').count(),n===3?1:0);
+   assert.equal(await p.locator('#home-design,#home-glass,[data-finalist]').count(),0);
    assert.equal(await p.locator('nav>button').count(),4);
    assert.equal(await p.locator('nav [data-tab="0"] .h11-house .h11-drop').count(),1);
    assert.equal(await p.locator('nav [data-tab="0"] span').textContent(),'Главная');
-   const spill=await p.evaluate(()=>Array.from(document.querySelectorAll('main,.h11,.h11-header,.h11-title,.h11-daily,.h11-level,.h11-ranking,.h11-podium,.h11-glass-info'))
+   const spill=await p.evaluate(()=>Array.from(document.querySelectorAll('main,.h11,.h11-header,.h11-title,.h11-daily,.h11-level,.h11-ranking'))
     .filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.scrollWidth,x.clientWidth]));
    assert.deepEqual(spill,[]);
    // Keep level and XP readable even when the daily fixture crosses 1,000 XP.
@@ -77,7 +78,14 @@ async function run(host){
    assert.deepEqual(await items(),before);
    await click('[data-do=save]');await ready('.h11')
   }
-  await visit(1);
+  await visit('/');
+  await ready('.h11-slide.is-current .pictured');
+  assert.equal(await p.locator('.h11-slide').count(),4);
+  assert.equal(await p.locator('.h11-kicker').filter({hasText:'любимая'}).count(),0);
+  await click('#open-picks');await ready('.h11-gallery');
+  assert.equal(await p.locator('[data-tile11]').count(),4);
+  await click('#from-gallery');await ready('#home100');
+  await visit('/?home=1');
   const xp=await p.textContent('.h11-level span:last-child');
   assert.match(xp,/XP/);
   const rail='.h11-scenes';
@@ -99,7 +107,7 @@ async function run(host){
      motion:getComputedStyle(asset).transitionProperty}
    });
    assert.ok(card.image>0&&card.title);
-   assert.equal(card.url,'./_stage/categories/'+artwork[card.title][0]+'.webp');
+   assert.equal(card.url,'./art/categories/'+artwork[card.title][0]+'.webp');
    assert.equal(card.fit,'contain');
    if(small)assert.ok(!card.motion.includes('transform'))
   }
@@ -135,7 +143,7 @@ async function run(host){
    const el=tile.querySelector('img');el.loading='eager';await el.decode()
   })));
   const art=await tiles.evaluateAll(list=>list.map(tile=>[tile.dataset.tile11,tile.querySelector('img').getAttribute('src')]));
-  for(const [name,url] of art)assert.equal(url,'./_stage/categories/'+artwork[name][0]+'.webp');
+  for(const [name,url] of art)assert.equal(url,'./art/categories/'+artwork[name][0]+'.webp');
   await click('[data-tile11="Саке"]');await ready('.h11-products');
   assert.equal(await p.innerText('.h11-banner h1'),'Саке');
   await click('#back-shelf');await ready('.h11-gallery');
@@ -151,33 +159,11 @@ async function run(host){
   await click('[data-rank-view=categories]');await ready('.h11');
   await checkLayout();
   console.log('PASS',width,'carousel, return, recommendations, activity, personal rating, feed');
-  await visit(2);
-  await checkLayout();
-  assert.equal(await p.locator('[data-finalist]').count(),3);
-  await click('[data-finalist="0"]');await ready('.drink');await click('#to-picks');
-  await p.selectOption('#home-group','Вода');
-  await ready('.h11-v2');assert.equal(await p.locator('[data-finalist]').count(),3);
-  await click('#home-top');await ready('#drink-sort');assert.equal(await p.inputValue('#drink-category'),'Вода');
-  await click('[data-rank-view=categories]');
-  await ready('.h11-v2');await click('#home-profile');await ready('.p19-card .cup-badge');
-  await click('nav [data-tab="0"]');await ready('.h11-v2');
-  console.log('PASS',width,'podium, category, full ranking, profile cup');
-  await visit(3);
-  const level=await p.getAttribute('.h11','data-cup-finish');
-  assert.equal(await p.textContent('.h11-level span:last-child'),xp);
-  await click('#home-glass');await ready('.cup-dialog[open] .cup-art');
-  assert.equal(await p.getAttribute('.cup-dialog .cup-art','data-level'),level);
-  await click('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});
+  await click('#home-profile');await ready('.p19-card .cup-badge');
+  await click('nav [data-tab="0"]');await ready('#home100');
   await click('[data-route100=passport]');await ready('#book100');await click('#back100');
-  await checkLayout();
-  for(const n of [1,3,2,1]){
-   await p.selectOption('#home-design',String(n));
-   await ready('.h11-v'+n);
-   assert.equal(new URL(p.url()).searchParams.get('home'),String(n));
-   assert.equal(await p.locator('#home-glass').count(),n===3?1:0);
-   assert.equal(await p.textContent('.h11-level span:last-child'),xp)
-  }
-  await p.reload();await ready('.h11-v1');
+  await p.reload();await ready('#home100');
+  assert.equal(await p.textContent('.h11-level span:last-child'),xp);
   await p.goto(host+'/?home=1&category=mocktail');
   await p.locator('#launch').waitFor({state:'detached'});
   await ready(current+'[data-category-id="mocktail"]');
@@ -189,7 +175,7 @@ async function run(host){
   assert.equal(await tiles.count(),37);
   await click('#from-gallery');await ready(rail);
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'cup, passport, layout, rapid changes, reload, local requests');
+  console.log('PASS',width,'profile, passport, layout, deep links, rapid changes, reload, local requests');
  }finally{await browser.close()}
 }
 (async()=>{

@@ -29,7 +29,7 @@ async function run(){
   const tab=i=>click('nav [data-tab="'+i+'"]');
   const current=()=>p.getAttribute('nav [aria-current=page]','data-tab');
   const fits=async()=>{
-   const clipped=await p.locator('main,nav button,.section-tabs button,.library171 button,.summary171 button').evaluateAll(nodes=>
+   const clipped=await p.locator('main,nav button,.section-tabs button,.library171 button,.h11-header button,.h11-daily,.h11-title button').evaluateAll(nodes=>
     nodes.filter(el=>!el.closest('[hidden]')).filter(el=>el.scrollWidth>el.clientWidth+1||el.matches('button')&&el.clientHeight<43).map(el=>el.outerHTML.slice(0,95)));
    assert.deepEqual(clipped,[])
   };
@@ -42,8 +42,10 @@ async function run(){
   assert.equal(await p.locator('main [data-club],main [data-open160],main [data-track110]').count(),0);
   assert.deepEqual(await p.locator('nav button').evaluateAll(btns=>btns.map(b=>b.dataset.tab)),['0','1','2','3']);
   await fits();
-  await click('#picks-entry');await wait('#rails140');await click('#from-picks');
-  assert.equal(await p.locator('#picks-entry').evaluate(el=>el===document.activeElement),true);
+  await click('#open-picks');await click('#taste11');await wait('#rails140');await click('#from-picks');
+  assert.equal(await p.locator('#taste11').evaluate(el=>el===document.activeElement),true);
+  await click('#from-gallery');
+  assert.equal(await p.locator('#open-picks').evaluate(el=>el===document.activeElement),true);
   await tab(3);await click('[data-pane=collection]');await click('[data-library]');await wait('.journal');
   for(const id of ['favorites','wishlist','history']){
    await click('[data-section-tab='+id+']');
@@ -77,7 +79,7 @@ async function run(){
    document.querySelector('nav [data-tab="3"]').click()
   });
   await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
-  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.10.10'));
+  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.10.11'));
   assert.equal(await p.locator('#drink-search').count(),0);
   await tab(2);await click('#browse-drinks');await wait('#drink-search');
   assert.equal(requested.filter(path=>path==='/scanner/browser.mjs').length,1);
