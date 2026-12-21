@@ -249,6 +249,14 @@ async function test(browser,width,rows) {
 
 async function testCatalogReview(browser,width){
   const {page,errors}=await openPage(browser,width,[other]);
+  // Capture the same turn as the tap, before a deferred frame could hide
+  // a mismatch between the new score and the visible review list.
+  await page.evaluate(()=>window.addEventListener('click',event=>{
+    if(event.target.closest('.tile'))window.reviewSnapshot=[
+      document.querySelector('.line b')?.textContent,
+      document.querySelectorAll('#review-stream>.review').length
+    ]
+  }));
   await page.click('[data-cat]');await page.click('.tile');await require('./scan.cjs').edit(page);
   assert.equal(await page.locator('#file,#camera').count(),0);
   assert.equal(await page.textContent('h1'),'Оценить напиток');
@@ -263,6 +271,7 @@ async function testCatalogReview(browser,width){
   await page.locator('.tile').waitFor();
   await page.click('.tile');
   assert.equal(await page.textContent('.line b'),'70 из 100');
+  assert.deepEqual(await page.evaluate(()=>window.reviewSnapshot),['70 из 100',2]);
   assert.equal(await page.locator('.review').count(),2);
   assert.deepEqual((await page.locator('.votes').evaluateAll(rows=>rows.map(r=>r.dataset.review))).sort(),[other.image,'c'.repeat(36)].sort());
   assert.equal(await page.locator('.drink .post-body>p').textContent(),other.body);
@@ -272,6 +281,7 @@ async function testCatalogReview(browser,width){
   await require('./scan.cjs').edit(page);await page.click('[data-grade=A]');await page.click('#send');
   await page.locator('.tile').waitFor();await page.click('.tile');
   assert.equal(await page.textContent('.line b'),'90 из 100');
+  assert.deepEqual(await page.evaluate(()=>window.reviewSnapshot),['90 из 100',2]);
   assert.equal(await page.locator('.review').count(),2);
   assert.equal(await page.evaluate(()=>window.lastPhoto),null);
   assert.equal(await page.evaluate(()=>window.writes),2);

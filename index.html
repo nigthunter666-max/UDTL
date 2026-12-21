@@ -13082,14 +13082,9 @@ function bindReviews(d,reviews,post,own,origin){
   if(origin.type==='friend')button.textContent='‹ К отзывам';
   bar.className='review-context';bar.append(button,main.querySelector('h1'));main.prepend(bar)
  }
- // The cover and primary actions are the first frame of a mobile card.
- // Build the thread just after that paint. A deep link, keyboard visit or
- // any immediate filter/review tap gets the required rows synchronously.
- if(!target&&origin?.type==='board'&&innerWidth<760&&canNavigateWithMotion()){
-  const first=()=>{if(!generation&&panel.isConnected)void paint()};
-  stream.setAttribute('aria-busy','true');
-  requestAnimationFrame(()=>setTimeout(first,0))
- }else void paint()
+ // Keep the score, review count and first page together, including the
+ // first frame after an edit. Reactions and avatars load independently.
+ void paint()
 }
 
 function detail(cat,id,origin=null,trigger=null){

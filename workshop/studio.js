@@ -3701,7 +3701,7 @@ function prepare(surfaces){
  }
  surfaces.stock=kraftStock();return false
 }
-function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=null,dense=false){
+function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=null,dense=false,initialSize=size){
  T=globalThis.THREE;
  // r186 requires WebGL 2. Let the viewer show its 2D badge if it is unavailable.
  // A dense phone canvas already downsamples to CSS pixels. Avoid a second
@@ -3710,7 +3710,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
  const context=T&&canvas.getContext('webgl2',options);
  if(!context)throw Error('WebGL 2 unavailable');
  const renderer=new T.WebGLRenderer({canvas,context,...options});
- renderer.setSize(size,Math.round(size*ratio),false);
+ renderer.setSize(initialSize,Math.round(initialSize*ratio),false);
  const camera=new T.PerspectiveCamera(Math.atan(Math.tan(13*pi/180)*ratio)*360/pi,1/ratio,.1,80);
  const scene=new T.Scene();
  // The standalone workshop has no app preference and follows the device.
@@ -4073,10 +4073,12 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   canvas=saved.canvas;scene=saved.scene
  }else{
   saved?.scene.destroy();
-  scene=create(canvas,pixels,false,ratio,null,pool?.materials?.(),!!pool&&width>0&&pixels>=width*1.8)
   // Only for the first visible frame of a cold interactive viewer. Keep
   // thumbnails, the level editor and warm reopens at their requested size.
-  if(pool&&width>0&&!size&&pixels>=width*1.65)firstSize=Math.ceil(Math.max(320,width))
+  if(pool&&width>0&&!size&&pixels>=width*1.65&&!reduced.matches)firstSize=Math.ceil(Math.max(320,width));
+  // Allocate the first buffer at its actual draw size. Creating the full
+  // buffer and immediately resizing it stalls some software GL drivers.
+  scene=create(canvas,pixels,false,ratio,null,pool?.materials?.(),!!pool&&width>0&&pixels>=width*1.8,firstSize||pixels)
  }
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
  // Display only. The XP ledger and the thresholds stay in the application.
@@ -4138,14 +4140,15 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    if(first){
     // Let the first pose reach the compositor before requesting extra
     // samples. A drag, a new level or backgrounding owns the next draw.
-    detailFrame=requestAnimationFrame(()=>{
+    function refine(){
      detailFrame=0;
      detailTimer=setTimeout(()=>{
       detailTimer=0;
       if(dead||document.hidden||!canvas.isConnected||canvas.closest('dialog.closing')||grip?.moved||turn||touchFrame)return;
       paint(1,spin,false,amount(level))
      },180)
-    })
+    }
+    detailFrame=requestAnimationFrame(()=>{detailFrame=requestAnimationFrame(refine)})
    }
    return
   }
