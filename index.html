@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.13"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.14"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.10.13" as="script">
-<link rel="preload" href="./experience.js?v=1.10.13" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.10.13" as="script">
+<link rel="preload" href="./media.js?v=1.10.14" as="script">
+<link rel="preload" href="./experience.js?v=1.10.14" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.10.14" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.13">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.14">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -838,10 +838,19 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 .catalog-search input{padding-left:43px}
 .catalog-search :focus-visible,#tiers button:focus-visible,#matches button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #tiers{display:grid;grid-template-columns:1.55fr repeat(6,1fr);gap:clamp(3px,1vw,8px);margin:12px 0}
-#tiers button{min-height:44px;padding:4px 0;position:relative;border-radius:14px;border:1px solid var(--line);font-size:16px}
-#tiers button:not(:first-child)::after{content:'';position:absolute;left:32%;right:32%;bottom:4px;height:4px;border-radius:4px;background:var(--tone)}
-#tiers button[aria-pressed=true]{color:#172e47;background:var(--tone);border-color:transparent;box-shadow:inset 0 0 0 2px #142c4740}
-#tiers button:first-child[aria-pressed=true]{background:#086cc6;color:white}
+#tiers button{
+ display:grid;place-items:center;min-height:44px;padding:4px 0;border-radius:13px;border:1px solid var(--panel-edge);
+ font-size:16px;line-height:1;font-weight:690;letter-spacing:0
+}
+#tiers button:first-child[aria-pressed=true]{background:var(--action);color:white;box-shadow:none;border-color:transparent}
+#tiers button:not(:first-child){
+ background:color-mix(in srgb,var(--tone) 13%,var(--paper));color:light-dark(#233e59,var(--tone));
+ border-color:color-mix(in srgb,var(--tone) 36%,var(--line));font-weight:780
+}
+#tiers button:not(:first-child)[aria-pressed=true]{
+ background:linear-gradient(155deg,#ffffff45,transparent 65%),var(--tone);font-weight:850;
+ color:#10273f;border-color:transparent;box-shadow:inset 0 0 0 2px #142c4738,0 2px 5px #06173014
+}
 .results-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px;min-height:44px}
 .results-head h2{margin:0;font-size:18px}
 .results-head button{width:auto;padding:10px 0 10px 12px;color:var(--blue);background:transparent}
@@ -861,7 +870,6 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 #matches .row{gap:clamp(7px,2.4vw,14px)}
 #matches .row .grow{line-height:1.28}
 #matches .empty small{display:block}
-#tiers button[aria-pressed=true]:not(:first-child){font-weight:850}
 .my-score .mine{display:flex;align-items:center;gap:8px}
 .my-score .rank{font-size:15px;color:#172e47;font-weight:800}
 #delete-review{width:auto;display:inline-flex;gap:7px;align-items:center;padding:11px 15px;font-size:15px}
@@ -977,10 +985,17 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
 .my-tiers button{display:grid;justify-items:center;gap:5px;padding:8px 1px 6px;font-size:14px;border:1px solid var(--panel-edge);box-shadow:var(--panel-shadow);border-radius:16px}
 .my-tiers button[aria-pressed=true]{background:var(--ice);box-shadow:inset 0 0 0 2px var(--blue)}
 .my-tiers button:disabled{opacity:.63;box-shadow:none}
-.my-tiers span{width:30px;height:30px;display:grid;place-items:center;border-radius:11px;font-size:16px;color:#162d44;font-weight:800}
+.my-tiers span{width:30px;height:30px;border-radius:10px;font-size:16px}
 .mine-row small{margin-top:4px}
 .mine-row .thumb{height:54px;width:50px;flex:none;background:var(--sky)}
-.tier{display:grid;place-items:center;width:38px;height:38px;padding:0;color:#142d46;font-size:18px;font-weight:800}
+/* Keep the grade independent of the title's line height and wrapping. */
+.tier{width:38px;height:38px;padding:0;font-size:18px}
+.tier,.tier-side .letter,.my-tiers span,.own-tier b{
+ display:inline-grid;place-items:center;flex:none;text-align:center;line-height:1;letter-spacing:0;
+ font-weight:850;color:#10273f;white-space:nowrap;
+ background-image:radial-gradient(ellipse at 30% 0%,#ffffff52,transparent 72%),linear-gradient(170deg,#ffffff12 48%,#1123440d);
+ box-shadow:inset 0 1px 0 #ffffff8c,inset 0 0 0 1px #ffffff38,inset 0 -2px 2px #10274a18,0 2px 4px #06173014
+}
 #out{margin-top:16px}
 .drink{padding:clamp(13px,3.8vw,22px)}
 .drink-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:clamp(12px,4vw,25px)}
@@ -1202,13 +1217,22 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #hide-empty i:after{content:'';display:block;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 4px #0002}
 #hide-empty[aria-pressed=true] i{background:var(--selected)}
 #hide-empty[aria-pressed=true] i:after{transform:translateX(14px)}
-.tier-row{--rail:clamp(42px,12vw,56px);padding:0;gap:0;align-items:stretch;overflow:hidden;margin:0 0 12px;border-radius:19px}
+.tier-row{--rail:clamp(48px,14vw,62px);padding:0;gap:0;align-items:stretch;overflow:hidden;overflow:clip;margin:0 0 12px;border-radius:19px}
 .tier-side{
- display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;padding:17px 0 12px;width:var(--rail);
- background:linear-gradient(165deg,#fff3,transparent 65%),var(--tone);color:#142d46
+ display:grid;place-items:center;flex:none;width:var(--rail);padding:8px 0;
+ background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 23%,transparent),color-mix(in srgb,var(--tone) 9%,transparent));
+ border-right:1px solid color-mix(in srgb,var(--tone) 22%,transparent)
 }
-.tier-side .letter{background:none;color:inherit;padding:0;width:auto;font-size:1.5rem;line-height:1.2;font-weight:820}
-.tier-side span{font-size:.8125rem;line-height:1.25;font-weight:680;min-width:23px;text-align:center;padding:2px 4px;background:#ffffff72;border-radius:16px;font-variant-numeric:tabular-nums}
+/* On tall tiers keep the grade and count together inside the visible part of the list. */
+.tier-marker{display:grid;justify-items:center;gap:5px;position:sticky;top:12px;bottom:12px}
+.tier-side .letter{
+ width:calc(var(--rail) - 16px);aspect-ratio:1;padding:0;border-radius:32%;background-color:var(--tone);
+ font-size:clamp(19px,5.6vw,24px)
+}
+.tier-count{
+ min-width:24px;padding:2px 6px;border-radius:12px;text-align:center;font-size:.8125rem;line-height:1.2;font-weight:720;
+ font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--paper) 68%,transparent);color:light-dark(#273e56,var(--tone))
+}
 .tiles{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;column-gap:8px}
 .tile{
  position:relative;display:grid;grid-template-columns:clamp(54px,16vw,72px) minmax(0,1fr) 12px;
@@ -1239,9 +1263,14 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .tile>svg{width:15px;height:15px;color:var(--dim)}
 .tier-gap{display:grid;grid-template-rows:1fr;overflow:hidden;margin-bottom:8px}
 .tier-row.vacant{align-self:start;align-items:center;gap:14px;margin:0;min-height:0;background:none;color:var(--dim)}
-.vacant .letter{line-height:1;background:color-mix(in srgb,var(--tone) 28%,var(--paper));color:var(--ink);font-size:1.125rem;padding:7px 0;width:var(--rail);border-radius:12px}
+.vacant .letter{
+ display:grid;place-items:center;line-height:1;font-size:1.0625rem;font-weight:760;
+ padding:0;width:32px;height:32px;margin-inline:calc((var(--rail) - 32px)/2);border-radius:11px;
+ background:color-mix(in srgb,var(--tone) 15%,var(--paper));color:light-dark(#384f67,var(--tone));
+ border:1px solid color-mix(in srgb,var(--tone) 38%,transparent)
+}
 .vacant small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.vacant:after{content:"";flex:1;margin-right:8px;border-top:1px dashed color-mix(in srgb,var(--dim) 32%,transparent)}
+.vacant:after{content:"";flex:1;margin-right:8px;border-top:1px dashed color-mix(in srgb,var(--tone) 36%,var(--line))}
 .filled-only .tier-gap{grid-template-rows:0fr;margin:0;visibility:hidden;opacity:0}
 @media(prefers-reduced-motion:no-preference){
  .board-actions,.board{--fold:220ms cubic-bezier(.2,.76,.24,1)}
@@ -3228,9 +3257,6 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
 }
 
 /* Search, scanning, reviews and community */
-#tiers button{font-weight:690;border-radius:13px}
-#tiers button:first-child[aria-pressed=true]{background:var(--action);box-shadow:none}
-#tiers button:not([aria-pressed=true]){border-color:var(--panel-edge)}
 .collection .mini{border-radius:11px;border-color:light-dark(#fff,#cbdfef);box-shadow:0 6px 12px #0e34592e}
 .album{position:relative}
 .album::before,.album::after{
@@ -3475,7 +3501,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .own-tier{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.875rem;line-height:1.35;font-weight:650;color:var(--ink);margin-top:7px}
 #shell .leader .own-tier{font-size:.8125rem;margin-top:4px;color:var(--dim);font-weight:500;gap:4px}
 #shell .leader .own-tier b{min-width:20px;min-height:20px;font-size:.8125rem;border-radius:6px}
-#shell .own-tier b{display:grid;place-items:center;font-size:.875rem;min-width:24px;min-height:24px;color:#162636;border-radius:8px}
+#shell .own-tier b{font-size:.875rem;min-width:24px;min-height:24px;border-radius:8px}
 #shell .just-rated{outline:2px solid var(--blue);outline-offset:-2px}
 #shell #toast.reversible:not([hidden]){
  display:flex;align-items:center;gap:8px;animation:none;pointer-events:auto;
@@ -4319,8 +4345,6 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  main .profile-rows>button>svg:last-child{transition:transform 155ms ease-out}
  main .profile-rows>button:active>svg:last-child{transform:translateX(3px)}
  main .catalog-search select{transition:border-color 150ms ease-out}
- main #tiers button:after{transition:transform 160ms ease-out}
- main #tiers button[aria-pressed=true]:after{transform:scaleY(0)}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  main .category-row:hover:not(:active) .podium{transform:translateY(-2px)}
@@ -4890,11 +4914,11 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .p19-index,#shell .p19-shot .tier{position:absolute;top:6px;z-index:1;display:grid;place-items:center;font-size:13px;line-height:1;width:24px;height:24px;border-radius:8px;font-weight:800}
 #shell .p19-index{left:6px;color:white;background:#07213ca6;backdrop-filter:blur(10px)}
 #shell .p19-shot .tier{right:6px;min-width:0;min-height:0;padding:0;margin:0}
-#shell .p19-tile strong,#shell .p19-tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.22}
-#shell .p19-tile strong{font-size:clamp(14px,3.95vw,18px);font-weight:680;letter-spacing:-.26px;margin-top:8px;color:var(--ink)}
+#shell .p19-tile>strong,#shell .p19-tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.22}
+#shell .p19-tile>strong{font-size:clamp(14px,3.95vw,18px);font-weight:680;letter-spacing:-.26px;margin-top:8px;color:var(--ink)}
 #shell .p19-tile small{font-size:13px;color:var(--dim);margin-top:4px;font-weight:480}
 #shell .p19-tile .p19-month{font-weight:620;color:var(--blue)}
-#shell .p19-tile strong{min-height:2.44em}
+#shell .p19-tile>strong{min-height:2.44em}
 #shell .p19-filters{scroll-margin-top:74px}
 #shell .p19-earned{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;padding:0 0 16px}
 #shell .p19-earned p{grid-column:1/-1}
@@ -4906,10 +4930,10 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell :is(.p19-pass,.p19-saved) button+button,#shell .p19-item+.p19-item{border-top:1px solid var(--line)}
 #shell :is(.p19-pass,.p19-item) .thumb{width:43px;height:50px;border-radius:10px;flex:none;object-fit:cover}
 #shell :is(.p19-pass,.p19-item) .grow{min-width:0;display:block}
-#shell :is(.p19-pass,.p19-item) :is(small,strong){display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+#shell :is(.p19-pass,.p19-item) :where(.grow) :is(small,strong){display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
 #shell :is(.p19-pass,.p19-item) small{font-size:13px;color:var(--dim);font-weight:490;margin-top:2px}
 #shell .p19-pass .spotlight98 .grow>span{display:none}
-#shell .p19-pass .tier{flex:none;place-items:center;display:grid}
+#shell :is(.p19-item,.mine-row)>.tier{font-size:20px;border-radius:13px}
 #shell :is(.p19-pass,.p19-saved) button>svg{width:22px;height:22px;flex:none;color:var(--blue)}
 #shell :is(.p19-pass,.p19-saved) button>svg:last-child{width:18px;height:18px;color:var(--dim)}
 #shell .p19-taste>svg:first-child{margin-inline:10px 11px}
@@ -5189,13 +5213,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.10.13"></script>
-<script src="./experience.js?v=1.10.13"></script>
+<script src="./media.js?v=1.10.14"></script>
+<script src="./experience.js?v=1.10.14"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.10.13"></script>
+<script src="./workshop/badges.js?v=1.10.14"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.13"></script>
+<script defer src="./workshop/studio.js?v=1.10.14"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5648,7 +5672,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.13')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.14')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -7807,7 +7831,7 @@ const votes=n=>plural(n,'оценка','оценки','оценок');
 const glyph=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
 const chevron=glyph('M9 5l7 7-7 7');
 const pencil=glyph('M15 5l4 4M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15z');
-const badge=g=>'<strong class="rank tier" aria-label="Тир '+g+'" style="background:'+tones[letters.indexOf(g)]+'">'+g+'</strong>';
+const badge=g=>'<strong class="rank tier" aria-label="Тир '+g+'" style="background-color:'+tones[letters.indexOf(g)]+'">'+g+'</strong>';
 function countTiers(rows){
  const counts=Object.fromEntries(scale.map(([g])=>[g,0]));
  for(const r of rows)counts[r.grade]++;
@@ -8955,7 +8979,7 @@ function shareTiers(rows){
 
 function ownTier(d){
  const mine=d.ratings.find(r=>r.author===me);
- return mine?'<span class="own-tier">Твоя <b style="background:'+tones[letters.indexOf(mine.grade)]+'">'+mine.grade+'</b> '+gradePoints(mine.grade)+'</span>':''
+ return mine?'<span class="own-tier">Твоя <b style="background-color:'+tones[letters.indexOf(mine.grade)]+'">'+mine.grade+'</b> '+gradePoints(mine.grade)+'</span>':''
 }
 function categoryStats(c){
  const count=personal?0:c.items.reduce((total,d)=>total+d.ratings.length,0);
@@ -9131,7 +9155,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.13').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.14').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9283,7 +9307,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.10.13'),
+   import('./workshop/passport.mjs?v=1.10.14'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -9825,7 +9849,7 @@ function renderMatches(animate=true,find=$){
  find('matches').innerHTML=!active?'':matched.length?matched.map(d=>
   '<button class="row" data-item="'+esc(d.id)+'" data-group="'+esc(d.cat)+'" data-match>'+
   img(d.cover,'thumb')+'<span class="grow">'+printName(d.name)+'<br><small>'+esc(d.cat)+'</small></span>'+
-  '<span class="score">'+num(d.points)+'</span><span class="rank" aria-label="Тир '+d.tier+'" style="background:'+tones[letters.indexOf(d.tier)]+'">'+d.tier+'</span></button>'
+  '<span class="score">'+num(d.points)+'</span>'+badge(d.tier)+'</button>'
  ).join(''):'<div class="surface empty search-empty" role="status">'+searchMark+'<b>Ничего не найдено</b><small>'+
   (filters.category||filters.tier?'Сбрось фильтры, чтобы увидеть больше напитков.':
    'Попробуй часть названия или другое написание.')+'</small></div>';
@@ -10011,7 +10035,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.10.13',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.10.14',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10124,7 +10148,7 @@ function showPackage(shown,rows,scan){
 }
 
 function browseDrinks(initial='',saved=null){
- openPanel(()=>import('./scanner/browser.mjs?v=1.10.13'),({browseDrinks:open})=>open({
+ openPanel(()=>import('./scanner/browser.mjs?v=1.10.14'),({browseDrinks:open})=>open({
   $,xIcon,searchMark,glyph,marks100,categories,approvedNames,esc,flavourGroups,shell,
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
@@ -11050,7 +11074,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.10.13').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.10.14').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12039,7 +12063,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.10.13').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.10.14').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -12091,7 +12115,8 @@ function board(name,rankTop=null,top=0,refresh=true){
     '<span class="tile-data"><small>'+num(d.points)+'</small>'+count+'</span>'+(mine?'':ownTier(d))+'</span>'+chevron+'</button>'
   }).join('');
   return '<article class="tier-row surface" style="--tone:'+tone+'">'+
-   '<div class="tier-side"><div class="letter">'+g+'</div><span aria-label="'+drinks(items.length)+'">'+items.length+'</span></div>'+
+   '<div class="tier-side"><div class="tier-marker"><div class="letter">'+g+'</div>'+
+    '<span class="tier-count" aria-label="'+drinks(items.length)+'">'+items.length+'</span></div></div>'+
    '<div class="tiles">'+tiles+'</div></article>'
  }).join('');
  const toggle=new Set(c.items.map(d=>d.tier)).size<scale.length;
@@ -12448,7 +12473,7 @@ function libraryPage(list,profileTop,top=0,limit=24,mode='current',tier=''){
    if(!counts[tier])tier='';
    tools+='<div class="my-tiers" role="group" aria-label="Фильтр по моей оценке">'+
     scale.map(([g])=>'<button data-mine="'+g+'" aria-pressed="'+(g===tier)+'" aria-label="Тир '+g+', '+votes(counts[g])+'" '+
-     (counts[g]?'':'disabled')+'><span style="background:'+tones[letters.indexOf(g)]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div>';
+     (counts[g]?'':'disabled')+'><span style="background-color:'+tones[letters.indexOf(g)]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div>';
    if(tier)rows=rows.filter(x=>x.grade===tier);
    tools+='<div class="score-title"><h2 aria-live="polite">'+(tier?'Тир '+tier:'Все оценки')+' · '+rows.length+'</h2>'+
     (tier?'<button id="all-mine">Сбросить</button>':'')+'</div>'
@@ -13690,7 +13715,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.10.13').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.10.14').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -14031,7 +14056,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.10.13'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.10.14'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -14696,7 +14721,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
      '<button data-friend-mode="reviews" aria-pressed="'+reading+'">Отзывы · '+reviews.length+'</button></div>':
      '<div class="score-title"><h2>Оценки · '+ratings.length+'</h2></div>')+
     (rows?'<div class="my-tiers" role="group" aria-label="Фильтр по оценке">'+scale.map(([g])=>
-     '<button data-peer-grade="'+g+'" aria-pressed="'+(tier===g)+'" '+(counts[g]?'':'disabled')+'><span style="background:'+
+     '<button data-peer-grade="'+g+'" aria-pressed="'+(tier===g)+'" '+(counts[g]?'':'disabled')+'><span style="background-color:'+
      tones[letters.indexOf(g)]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div><div class="surface personal-list">'+rows+'</div>':
      '<div class="surface library-empty">'+(guest?'У участника':'У друга')+' пока нет оценок</div>')+
     (selected.length>limit?'<button class="ghost people-more" id="friend-more">Показать ещё</button>':'')+
@@ -16268,7 +16293,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.13');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.14');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -16651,7 +16676,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.10.13').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.10.14').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -16662,7 +16687,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.10.13';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.10.14';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -16836,7 +16861,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.13 · Мгновенный отклик</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.14 · Тир-листы</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -18620,7 +18645,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.13 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.14 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();
