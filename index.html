@@ -15823,11 +15823,11 @@ async function cupPreview(p,level,origin=null,mode='open'){
  art.setAttribute('aria-busy','true');
  sound.textContent='Звук вкл.';
  shell.append(dialog);const opening=present(dialog,origin);
- // Give the browser a paint before synchronous WebGL setup, even when
- // both scripts are already cached. Download during that same interval.
+ // Yield through the first paint before synchronous WebGL setup. Start
+ // downloads immediately and avoid waiting for a second frame on slow GPUs.
  if(!idleCup){
   const [ready]=await Promise.all([loadStudio(),new Promise(resolve=>
-   requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))]);
+   requestAnimationFrame(()=>setTimeout(resolve,0)))]);
   if(!dialog.isConnected||!dialog.open||dialog.classList.contains('closing'))return;
   if(!ready){art.removeAttribute('aria-busy');controls.remove();return}
  }
