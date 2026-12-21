@@ -816,5 +816,9 @@ const cupBadges=(()=>{
  function drawPose(c,pose){
   illustrate(c,1,1,false,pose)
  }
- return {image,silhouette,draw,paint,duration,size,finish,setFinish,drawPose,material}
+ function trim(){
+  // Only derived illustrations. Do not change XP, level or reveal history.
+  rims.clear();silhouettes.clear();finishes.clear();cache.clear()
+ }
+ return {image,silhouette,draw,paint,duration,size,finish,setFinish,drawPose,material,trim}
 })();

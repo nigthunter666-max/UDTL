@@ -1295,7 +1295,7 @@ function stand(parent){
 }
 // The mesh is sampled with matching rings at each key shape. The same
 // vertices carry the holes, patch centres, paint and engraving throughout.
-function paperCup(root,thumb,backdrop,glassOnly){
+function paperCup(root,thumb,backdrop,glassOnly,prepared){
  // One shared wall, lip and lid. No spare printed body behind the glass.
  const parts={...cupLevels.info(11),form:'cone',cap:'milk',pipe:'hook'};
  const main=group(root),lip=group(main),ref=profileFor(parts);
@@ -1308,8 +1308,8 @@ function paperCup(root,thumb,backdrop,glassOnly){
  add(root,new T.HemisphereLight(0xffefd9,0xc0ad9a,1.71));
  add(root,new T.DirectionalLight(0xffedd7,1.91),-4,5,4);
  const patches=glassOnly?null:[makePatch(main,-.56,.632,.586,.418,-.24),makePatch(main,.59,.318,.54,.394,.22)];
- const stock=kraftStock();
- const mark=stampMark();
+ const stock=prepared?.stock||kraftStock();
+ const mark=prepared?.mark||stampMark();
  const relief={value:0},flash={value:0};
  mat.side=T.DoubleSide;
  const uniforms=mat.uniforms;
@@ -3687,10 +3687,26 @@ function waveStudio(dark){
  c.globalAlpha=1;
  return image
 }
-function create(canvas,size=820,thumb=false,ratio=1,environment=null){
+function darkStudio(){
+ return typeof udtlTheme==='undefined'?matchMedia('(prefers-color-scheme: dark)').matches:udtlTheme.dark
+}
+// One job per idle slice. Preparing the painted surfaces needs no GL context,
+// sound, level data, or interaction state. The first viewer takes ownership.
+function prepare(surfaces){
+ T=globalThis.THREE;
+ if(!T)return false;
+ if(!surfaces.mark){surfaces.mark=stampMark();return true}
+ if(!surfaces.sky){
+  surfaces.dark=darkStudio();surfaces.sky=waveStudio(surfaces.dark);return true
+ }
+ surfaces.stock=kraftStock();return false
+}
+function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=null,dense=false){
  T=globalThis.THREE;
  // r186 requires WebGL 2. Let the viewer show its 2D badge if it is unavailable.
- const options={antialias:true,alpha:true,preserveDrawingBuffer:thumb,powerPreference:'high-performance'};
+ // A dense phone canvas already downsamples to CSS pixels. Avoid a second
+ // multisample buffer there. Keep MSAA for thumbnails and lower densities.
+ const options={antialias:!dense,alpha:true,preserveDrawingBuffer:thumb,powerPreference:'default'};
  const context=T&&canvas.getContext('webgl2',options);
  if(!context)throw Error('WebGL 2 unavailable');
  const renderer=new T.WebGLRenderer({canvas,context,...options});
@@ -3700,7 +3716,8 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
  // The standalone workshop has no app preference and follows the device.
  const palette=typeof udtlTheme==='undefined'?matchMedia('(prefers-color-scheme: dark)'):udtlTheme;
  const background=()=>waveStudio(palette.dark??palette.matches);
- const backdrop=new T.Texture(environment||background());
+ const backdrop=new T.Texture(environment||(prepared?.dark===darkStudio()&&prepared?.sky)||background());
+ if(prepared)prepared.sky=null;
  backdrop.colorSpace=T.SRGBColorSpace;backdrop.needsUpdate=true;
  if(!thumb)scene.background=backdrop;
  let current,rig,root,spin,lastAngle=0,lastTime,lastFill=-1,lastSlosh=0,primed=false;
@@ -3717,7 +3734,9 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   if(current<=introBeats.length&&level<=introBeats.length&&(current>10)===(level>10)){current=level;return}
   if(root)dispose(root);
   current=level;root=group(scene);
-  if(level<=introBeats.length){spin=null;rig=paperCup(root,thumb,backdrop,level>10);return}
+  if(level<=introBeats.length){
+   spin=null;rig=paperCup(root,thumb,backdrop,level>10,prepared);prepared=null;return
+  }
   const cup=model(root,level,thumb);
   spin=cup.main;
   if(!thumb)rig=workshopShot(root,cup,level);
@@ -4044,7 +4063,8 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
 }
 function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool=null}={}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const pixels=size||Math.min(1080,Math.max(640,Math.ceil(canvas.clientWidth*Math.max(1.48,devicePixelRatio))));
+ const width=canvas.clientWidth;
+ const pixels=size||Math.min(1080,Math.max(640,Math.ceil(width*Math.max(1.48,devicePixelRatio))));
  const saved=pool?.take();
  let scene;
  if(saved&&saved.pixels===pixels&&saved.ratio===ratio&&!saved.scene.lost()){
@@ -4052,7 +4072,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   canvas=saved.canvas;scene=saved.scene
  }else{
   saved?.scene.destroy();
-  scene=create(canvas,pixels,false,ratio)
+  scene=create(canvas,pixels,false,ratio,null,pool?.materials?.(),!!pool&&width>0&&pixels>=width*1.8)
  }
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
  // Display only. The XP ledger and the thresholds stay in the application.
@@ -4076,9 +4096,9 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   const elapsed=now-lastPaint;
   lastPaint=now;
   if(!document.hidden&&elapsed>0&&elapsed<1000){
-   slow=elapsed>48?slow+1:0;
-   fast=elapsed<24?fast+1:0;
-   if(slow>=3&&quality>0){quality--;slow=0}
+   slow=elapsed>34?slow+1:0;
+   fast=elapsed<21?fast+1:0;
+   if((slow>=3||elapsed>100)&&quality>0){quality--;slow=fast=0}
    if(fast>=48&&quality<(limited?2:budgets.length-1)){quality++;fast=0}
   }else{fast=slow=0}
   return budgets[quality]
@@ -4204,18 +4224,18 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;
   const bend=value>=17&&y<.24&&Math.abs(x-.5)<.225;
   cancelAnimationFrame(touchFrame);touchFrame=0;
-  grip={x:e.clientX,y:e.clientY,angle:spin,bend};canvas.setPointerCapture(e.pointerId);
+  grip={x:e.clientX,y:e.clientY,angle:spin,bend,width:box.width};canvas.setPointerCapture(e.pointerId);
   pull=bend?-.29:0;
-  touch(performance.now())
+  if(bend||turn)touchFrame=requestAnimationFrame(touch)
  }
  function move(e){
   if(!grip||!e.isPrimary)return;
   const dx=e.clientX-grip.x;
   if(grip.bend){
    const displacement=e.clientY-grip.y+.42*dx*Math.cos(spin-.546);
-   pull=Math.min(.38,Math.max(-.85,-.29+4.8*displacement/canvas.clientWidth))
+   pull=Math.min(.38,Math.max(-.85,-.29+4.8*displacement/grip.width))
   }else{
-   const angle=grip.angle+dx*tau/canvas.clientWidth;
+   const angle=grip.angle+dx*tau/grip.width;
    if(angle===spin)return;
    spin=angle;
    if(value>=16&&!reduced.matches){
@@ -4224,11 +4244,14 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
     turn.last=now
    }
   }
+  grip.moved=true;
   if(!touchFrame)touchFrame=requestAnimationFrame(touch)
  }
  function up(){
   if(!grip)return;
+  const changed=grip.moved||grip.bend||turn;
   grip=null;cancelAnimationFrame(touchFrame);touchFrame=0;
+  if(!changed||document.hidden)return;
   if(!pull||reduced.matches){pull=0;touch(performance.now());return}
   const start=performance.now(),from=pull;
   function spring(now){
@@ -4243,7 +4266,11 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  canvas.addEventListener('pointerdown',down,opt);canvas.addEventListener('pointermove',move,opt);
  canvas.addEventListener('lostpointercapture',up,opt);
  reduced.addEventListener('change',settle,opt);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()},opt);
+ let suspended=false;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){suspended=!!(raf||grip||touchFrame);stop()}
+  else if(suspended&&!dead&&value){suspended=false;play(value,false)}
+ },opt);
  function toggle(){
   muted=!muted;
   try{localStorage.setItem('udtl-cup-muted',muted?'1':'0')}catch{}
@@ -4266,5 +4293,5 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
 function badgeSound(n,duration){
  if(audio&&!muted)return score(audio,noise,n,false,duration)
 }
-return {create,attach,seconds,score,badgeSound,unlock}
+return {create,attach,prepare,seconds,score,badgeSound,unlock}
 })();

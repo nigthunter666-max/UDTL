@@ -46,6 +46,7 @@ async function run(){
    assert.equal(await dialog.locator('[data-choose]').count(),5);
    assert.equal(await p.textContent('#medal-name'),'Мастер каталога');
    await snap('viewer');
+   const fullWidth=await model.evaluate(c=>c.width);
    const aligned=async side=>p.waitForSelector('#medal-model[data-side="'+side+'"]');
    await aligned('front');
    assert.equal(await dialog.locator('#medal-tilt,#medal-flip,.mint-tools').count(),0);
@@ -78,10 +79,15 @@ async function run(){
     await p.mouse.move(from,y);await p.mouse.down();
     await p.mouse.move(from+dx,y+dy,{steps:7});await wait(180);
     assert.equal(await model.getAttribute('data-side'),'moving');
-    if(first){assert(front!==await pixelKey(),'manual rotation');await snap('edge')}
+    if(first){
+     assert(front!==await pixelKey(),'manual rotation');
+     if(!narrow)assert((await model.evaluate(c=>c.width))<fullWidth,'Use fewer pixels while moving');
+     await snap('edge')
+    }
     await p.mouse.up();await p.mouse.move(1,1);
     await aligned(side);
     assert((side==='front'?front:back)===await pixelKey(),'must level both axes on '+side)
+    assert.equal(await model.evaluate(c=>c.width),fullWidth,'Restore full detail at rest')
    }
    await drag(65,-32,'front',true);
    await drag(156,15,'back');

@@ -4,7 +4,7 @@
   crossorigin="anonymous">
 <link rel="preload" href="./media.js?v=1.10.14" as="script">
 <link rel="preload" href="./experience.js?v=1.10.14" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.10.14" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.10.14-smooth.1" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -664,7 +664,7 @@ nav,#scale{
  isolation:isolate;padding:0 3px;border-radius:999px;border:1px solid var(--edge);
  background:var(--surface),var(--track);
  box-shadow:inset 0 1px 2px var(--edge),inset 0 -1px 2px #628ab926,0 6px 20px var(--shade),0 1px 3px #15395412;
- -webkit-backdrop-filter:blur(19px) saturate(170%);backdrop-filter:blur(19px) saturate(170%);
+ -webkit-backdrop-filter:blur(var(--glass-radius,14px)) saturate(170%);backdrop-filter:blur(var(--glass-radius,14px)) saturate(170%);
  overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
 }
 nav{position:absolute;left:0;right:0;margin-inline:auto;gap:0;z-index:3;touch-action:none}
@@ -806,7 +806,7 @@ nav.lensing>button,#scale.lensing>button{color:var(--dim)}
   .section-bar::before{
    /* Keep the title legible even when the compositor skips blur. */
    background:color-mix(in srgb,var(--sky) 94%,transparent);
-   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)
+   -webkit-backdrop-filter:blur(var(--header-radius,8px));backdrop-filter:blur(var(--header-radius,8px))
   }
  }
  @media(prefers-reduced-motion:no-preference){
@@ -1254,12 +1254,20 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  align-items:center;gap:12px;text-align:start;padding:12px;border-radius:0;background:none
 }
 .tile+.tile{box-shadow:inset 0 1px var(--line)}
+/* Preserve exact heights even off screen. Estimating wrapped Russian titles
+   shifts deep links and scroll restoration, especially with larger text. */
+.tiles.long-list>.tile{contain:layout style}
+.tiles.long-list .tile-title{text-wrap:wrap}
+@media(max-width:849px){
+ .tiles.long-list{display:block}
+ .tiles.long-list>.tile{width:100%}
+}
 @media(min-width:850px) and (min-height:550px){
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tile:only-child{grid-column:1/-1}
  .tile:nth-child(2){box-shadow:none}
 }
-.tile img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:var(--sky);border-radius:13px}
+.tile img{display:block;width:100%;height:auto;min-width:0;aspect-ratio:1;object-fit:contain;background:var(--sky);border-radius:13px}
 .tile .medal{
  position:absolute;top:calc(50% - clamp(27px,8vw,36px) - 5px);left:7px;height:23px;width:auto;min-width:23px;padding-inline:4px;
  border:2px solid var(--paper);border-radius:10px;font-size:.75rem;box-shadow:0 2px 6px #03193126
@@ -3240,7 +3248,13 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
 }
 /* A transform still magnifies the live label when Android's compositor
    cannot combine SVG displacement, clipping and backdrop blur. */
-#shell nav.flat-optics #lensContent svg{filter:none}
+#shell nav.flat-optics #lensContent svg,#shell.lean-motion #lensContent svg{filter:none}
+#shell.lean-motion{--glass-radius:8px;--header-radius:5px}
+#shell.lean-motion .p19-index,#shell.lean-motion .p19-actions button{
+ -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)
+}
+#shell.is-background *,#shell.is-background *::before,#shell.is-background *::after,
+#shell .scan-start.outside .scan-art *{animation-play-state:paused!important}
 /* A category has no place or score. Its illustration is part of the button. */
 .category-index{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .category-index .category-row{
@@ -5231,10 +5245,10 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 <script src="./media.js?v=1.10.14"></script>
 <script src="./experience.js?v=1.10.14"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.10.14"></script>
+<script src="./workshop/badges.js?v=1.10.14-smooth.1"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.14"></script>
+<script defer src="./workshop/studio.js?v=1.10.14-smooth.1"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5701,6 +5715,19 @@ const $=id=>document.getElementById(id),main=document.querySelector('main'),nav=
 const shell=$('shell'),viewport=window.visualViewport;
 const lifetime=new AbortController(),listen={signal:lifetime.signal};
 const limitedHardware=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2;
+let leanMotion=limitedHardware,lateFrames=0,quickFrames=0;
+shell.classList.toggle('lean-motion',leanMotion);
+// Sample an existing animation, never run a permanent frame-rate monitor.
+// Sustained misses lower the cost of glass. Recovery requires several gestures.
+function sampleMotion(dt){
+ if(limitedHardware||document.hidden||dt<1||dt>200)return;
+ lateFrames=dt>32?lateFrames+1:0;
+ quickFrames=dt<21?quickFrames+1:0;
+ if(leanMotion?quickFrames>=48:lateFrames>=3){
+  leanMotion=!leanMotion;lateFrames=quickFrames=0;
+  shell.classList.toggle('lean-motion',leanMotion)
+ }
+}
 const motion=matchMedia('(prefers-reduced-motion:reduce)');
 // Use the same motion preference for the whole gesture until its change event.
 let reducedMotion=motion.matches;
@@ -5720,7 +5747,10 @@ function fitWindow(){
   if(!editing||restingWidth!==innerWidth){
    restingHeight=innerHeight;restingWidth=innerWidth
   }
-  const keyboard=editing&&viewport&&Math.abs(viewport.scale-1)<.01&&Math.max(restingHeight,innerHeight)-viewport.height>110;
+  const wasTyping=shell.classList.contains('typing');
+  // The keyboard may settle over several resize events. A separate closing
+  // threshold avoids repeatedly hiding/showing the dock as the toolbar moves.
+  const keyboard=editing&&viewport&&Math.abs(viewport.scale-1)<.01&&Math.max(restingHeight,innerHeight)-viewport.height>(wasTyping?76:110);
   const review=keyboard&&focused.id==='body';
   const offset=keyboard?Math.max(0,Math.min(viewport.offsetTop,innerHeight-viewport.height)):0;
   shell.classList.toggle('typing',!!keyboard);
@@ -5729,9 +5759,12 @@ function fitWindow(){
   else if(document.documentElement.classList.contains('ios-standalone'))fitHomeDock();
   if(shell.style.getPropertyValue('--visible')!==height)shell.style.setProperty('--visible',height);
   if(shell.style.getPropertyValue('--offset')!==offset+'px')shell.style.setProperty('--offset',offset+'px');
+  if(wasTyping&&!keyboard)fitDock();
   if(editing&&keyboard&&focused.closest('dialog[open]')){
    const r=focused.getBoundingClientRect();
-   if(r.top<offset+8||r.bottom>offset+viewport.height-8)focused.scrollIntoView({block:'nearest',behavior:'instant'})
+   const pane=focused.closest('dialog[open]').getBoundingClientRect();
+   if(r.top<Math.max(offset,pane.top)+8||r.bottom>Math.min(offset+viewport.height,pane.bottom)-8)
+    focused.scrollIntoView({block:'nearest',behavior:'instant'})
   }else if(editing&&main.contains(focused)){
    const r=focused.getBoundingClientRect(),m=main.getBoundingClientRect();
    if(review){
@@ -5763,10 +5796,12 @@ shell.addEventListener('focusin',e=>{
  if(!e.target.matches('input,textarea'))return;
  fitWindow();
  // WebKit can finish its native focus scroll after the last viewport event.
- if(e.target.id==='body')reviewTimer=setTimeout(fitWindow,400)
+ clearTimeout(reviewTimer);reviewTimer=setTimeout(fitWindow,400)
 },listen);
 shell.addEventListener('focusout',e=>{
- if(e.target.matches('input,textarea')){clearTimeout(reviewTimer);fitWindow()}
+ if(e.target.matches('input,textarea')){
+  clearTimeout(reviewTimer);fitWindow();reviewTimer=setTimeout(fitWindow,350)
+ }
 },listen);
 main.addEventListener('input',e=>{if(e.target.id==='body')fitWindow()},listen);
 const {seed,save,logout,photo}=appData;
@@ -6190,7 +6225,7 @@ function boards(entries,community=false){
 
 const decimalFormat=new Intl.NumberFormat('ru',{maximumFractionDigits:1});
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=n=>decimalFormat.format(n);
-const img=(src,cls='big')=>'<img alt="" decoding="async" class="'+cls+'" '+(src.length===36?'data-photo="'+esc(src)+'"':'src="data:image/jpeg;base64,'+esc(src)+'"')+'>';
+const img=(src,cls='big')=>'<img alt="" decoding="async" class="'+cls+'" '+(cls==='tile-photo'?'width="72" height="72" ':'')+(src.length===36?'data-photo="'+esc(src)+'"':'src="data:image/jpeg;base64,'+esc(src)+'"')+'>';
 const photos=appData.media?.memory||new Map(),pendingPhotos=new Map(),waitingPhotos=new Set();
 const readPhoto=id=>appData.media?.peek?appData.media.peek(id):photos.get(id);
 let cacheChars=0,photoEpoch=0,activePhotos=0;
@@ -6524,7 +6559,7 @@ function drainPhotos(){
 const loader=new IntersectionObserver(rows=>{
  for(const r of rows){
   const el=r.target;
-  if(!r.isIntersecting){waitingPhotos.delete(el);continue}
+  if(!r.isIntersecting||!el.isConnected){waitingPhotos.delete(el);continue}
   if(!el.hasAttribute('src')&&!el.alt)waitingPhotos.add(el)
  }
  drainPhotos()
@@ -6536,8 +6571,11 @@ function loadImages(root=main){
   for(const targets of pendingPhotos.values())for(const el of targets)if(!el.isConnected)targets.delete(el)
  }
  else for(const el of waitingPhotos)if(!el.isConnected)waitingPhotos.delete(el);
- root.querySelectorAll('img[data-photo]').forEach(x=>{
+ root.querySelectorAll('img[data-photo]').forEach((x,index)=>{
   if(x.hasAttribute('src'))return;
+  // On a long board even a cache hit can queue a large decode and retain
+  // a base64 string. Defer those reads until the row is near the viewport.
+  if(index>=8&&x.classList.contains('tile-photo')&&!x.alt){loader.observe(x);return}
   const data=readPhoto(x.dataset.photo);
   const hero=x.matches('.drink-main .cover img,.product-card .cover img');
   if(hero)x.fetchPriority='high';
@@ -6669,8 +6707,12 @@ function setSaved(list,id,adding){
 }
 function libraryRows(){
  const index=new Map(),rows=emptyLibrary(),previous=new Map();
+ const saved=new Set(savedLists.flatMap(list=>library[list]));
  for(const c of all)for(const d of c.items){
-  index.set(drinkKey(c.name,d.id),{d,cat:c.name,mine:d.ratings.find(r=>r.author===me)})
+  const mine=d.ratings.find(r=>r.author===me);
+  if(!mine&&!saved.size)continue;
+  const id=drinkKey(c.name,d.id);
+  if(mine||saved.has(id))index.set(id,{d,cat:c.name,mine})
  }
  rows.current=[...index.values()].filter(x=>x.mine).map(item=>({...item,grade:item.mine.grade,at:ratingTime(item.mine)})).sort((a,b)=>b.at-a.at);
  for(const list of savedLists)rows[list]=library[list].map(id=>index.get(id)).filter(Boolean);
@@ -6879,6 +6921,7 @@ function drawGlass(){
 }
 function animateGlass(now){
  glassFrame=0;
+ sampleMotion(now-lastTime);
  const dt=clamp(now-lastTime,0,64);lastTime=now;
  shape*=Math.exp(-dt/69);
  if(gliding){
@@ -7226,7 +7269,7 @@ function animatePage(offset,opacity,duration){
  if(!offset)return;
  pageAnimation=tween(main,[{transform:shift(offset),opacity},{transform:'none',opacity:1}],duration,glide)
 }
-function turnPage(direction,tabChange,copy){
+function turnPage(direction,tabChange,copy,interruptedPage){
  const progress=release?.progress||0,from=release?.offset||0,alpha=release?.opacity??1;
  const wide=copy&&main.offsetWidth<shell.clientWidth*.94;
  if(copy&&(!wide||release)){
@@ -7237,11 +7280,11 @@ function turnPage(direction,tabChange,copy){
   animatePage(distance+from,release ? .64+.36*progress : .78,ms)
  }else{
   // A discarded snapshot must not leave a blank frame on slower phones.
-  const short=!copy&&limitedHardware;
+  const short=!copy&&(leanMotion||interruptedPage);
   const travel=direction*(short?9:tabChange?22:18);
   sendAway(copy,[{transform:shift(from),opacity:alpha},{transform:shift(from-travel*.55),opacity:0}],110);
-  pageAnimation=tween(main,[{transform:shift(travel),opacity:short ? .76 : .52},
-   {transform:'none',opacity:1}],short?130:185,easeOut)
+  pageAnimation=tween(main,[{transform:shift(travel),opacity:short ? .84 : .58},
+   {transform:'none',opacity:1}],short?130:180,'cubic-bezier(.23,1,.32,1)')
  }
 }
 function changeSection(button,selector,render){
@@ -7297,8 +7340,10 @@ function changeSection(button,selector,render){
 }
 // The dialog stays modal until the close motion ends. Closing with Escape,
 // tapping the backdrop and using the close button all follow the same path.
+let syncUnderlay;
 function present(dialog,thumbnail){
  dialog.showModal();
+ syncUnderlay?.();
  const bottom=dialog.matches('#category-picker,#score-guide,.detail-sheet,#scanner,#drink-search,#report-dialog')&&
   !matchMedia('(min-width:620px) and (min-height:620px)').matches;
  const open=shift()+' scale(1)';
@@ -7314,7 +7359,9 @@ function present(dialog,thumbnail){
  const entry=canNavigateWithMotion()?tween(dialog,[{transform:origin,opacity:.12},{transform:open,opacity:1}],
   thumbnail?245:bottom?250:205,curve||easeOut):null;
  // Dialog-specific commit handlers can also close the native dialog.
- dialog.addEventListener('close',()=>{entry?.cancel();if(shell.isConnected)fitWindow()},{once:true});
+ dialog.addEventListener('close',()=>{
+  entry?.cancel();if(shell.isConnected){fitWindow();syncUnderlay?.()}
+ },{once:true});
  function dismiss(){
   if(!dialog.open||dialog.classList.contains('closing'))return;
   if(!canNavigateWithMotion()){entry?.cancel();dialog.close();return}
@@ -7625,6 +7672,7 @@ async function openPanel(load,render){
  }
 }
 function leaveScreen(){
+ syncUnderlay=null;
  $('p19-wall')?.remove();
  panelIntent++;main.removeAttribute('aria-busy');
  sectionMotion?.cancel();sectionMotion=null;
@@ -7685,23 +7733,29 @@ main.addEventListener('focusin',event=>{
 function show(i,html,nextDepth=0,fromPhoto=false){
  stopFlight();
  const tabChange=i!==page,direction=tabChange?Math.sign(slotOf(i)-slotOf(page)):Math.sign(nextDepth-depth);
+ const interruptedPage=!!direction&&pageAnimation?.playState==='running';
  if(direction)stopTransition();
  // A confirmed removal already covers the route change with its own reveal.
  const slidePage=!fromPhoto&&!returningDrink&&direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
  // Only a live swipe needs both edges. Cloning the whole catalogue and
  // parsing a second stylesheet on tap delayed the first interactive frame.
  const outgoing=slidePage&&release&&freeze(main);
+ // Reset the old scrolling surface before rebuilding it. Avoid forcing
+ // layout of a half-bound page just to set its initial position.
+ const scrolled=main.scrollTop;
  leaveScreen();
+ if(scrolled)main.scrollTop=0;
+ if(i!==3&&surfaces)takeSurfaces();
  page=i;depth=nextDepth;markTab(i);
  if(typeof html==='string')main.innerHTML=html;
  else main.replaceChildren(...html);
  attachSectionBar(main);
- loadImages();main.scrollTop=0;
+ loadImages();
  if(keyboardAction&&direction){
   const title=main.querySelector('h1');
   if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
  }
- if(slidePage)turnPage(direction,tabChange,outgoing)
+ if(slidePage)turnPage(direction,tabChange,outgoing,interruptedPage)
 }
 function toast(t,undo=null){
  if(!shell.isConnected)return;
@@ -7862,7 +7916,10 @@ async function refresh21(i){
  catch(e){if(shell.isConnected&&n===fetching){reportFault141('sync',e);toast('Не удалось обновить рейтинг. Проверь подключение.')}}
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){cancelGestures();return}
+ shell.classList.toggle('is-background',document.hidden);
+ if(document.hidden){
+  cancelGestures();cupBadges.trim?.();window.UDTLMedals?.clearIcons?.();return
+ }
  fitDock();
  refreshVisibleData()
 },listen);
@@ -9907,6 +9964,11 @@ function renderMatches(animate=true,find=$){
  const corrected=hasQuery&&!matched.length&&/^[a-z]{5,32}$/.test(latin);
  if(corrected)matched=matches(true);
  find('match-count').textContent=active?(corrected&&matched.length?'Похожие · ':'Найдено · ')+matched.length:'Категории · '+all.length;
+ // Filter edits replace this subtree without unloading the whole page.
+ if(find===$)for(const el of find('matches').querySelectorAll('img[data-photo]')){
+  loader.unobserve(el);waitingPhotos.delete(el);
+  pendingPhotos.get(el.dataset.photo)?.delete(el)
+ }
  find('matches').innerHTML=!active?'':matched.length?matched.map(d=>
   '<button class="row" data-item="'+esc(d.id)+'" data-group="'+esc(d.cat)+'" data-match>'+
   img(d.cover,'thumb')+'<span class="grow">'+printName(d.name)+'<br><small>'+esc(d.cat)+'</small></span>'+
@@ -11135,7 +11197,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.10.14').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.10.14-smooth.1').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12178,7 +12240,7 @@ function board(name,rankTop=null,top=0,refresh=true){
   return '<article class="tier-row surface" style="'+paint+'">'+
    '<div class="tier-side"><div class="tier-marker"><div class="letter">'+g+'</div>'+
     '<span class="tier-count" aria-label="'+drinks(items.length)+'">'+items.length+'</span></div></div>'+
-   '<div class="tiles">'+tiles+'</div></article>'
+   '<div class="tiles'+(items.length>40?' long-list':'')+'">'+tiles+'</div></article>'
  }).join('');
  const toggle=new Set(c.items.map(d=>d.tier)).size<scale.length;
  show(rankTop===null?1:0,link+'<div class="board-heading"><div class="grow"><h1>'+esc(name)+'</h1>'+
@@ -12207,7 +12269,7 @@ function board(name,rankTop=null,top=0,refresh=true){
   $('tier-board').classList.toggle('filled-only',hideEmpty);
   for(const gap of $('tier-board').querySelectorAll('.tier-gap'))gap.setAttribute('aria-hidden',String(hideEmpty))
  };
- main.scrollTop=top
+ if(top)main.scrollTop=top
 }
 const displayName=value=>typeof value==='string'&&value.trim()||'Участник';
 const nick=()=>displayName(state.identity?.nick);
@@ -13942,8 +14004,10 @@ function bindShowcase(card,progress,look,openDrink,own,from,code110){
  scene.dataset.scene=style
 }
 function bindPins(card,progress,look,own,code110){
+ const pins=card.querySelectorAll('[data-pin]');
+ if(!pins.length)return;
  const awards=shelfAwards(progress,null,Array.isArray(look.badges)?look.badges:[]);
- for(const node of card.querySelectorAll('[data-pin]')){
+ for(const node of pins){
   const a=awards.find(row=>row.icon===node.dataset.pin);
   node.onclick=()=>{
    if(!a||shell.querySelector('dialog[open]'))return;
@@ -15366,7 +15430,7 @@ function playXpLesson(resume,xpExample){
  }
  function sync(){
   cancelAnimationFrame(raf);previous=null;
-  const running=visible&&!document.hidden&&!paused&&!finished;
+  const running=visible&&!document.hidden&&!paused&&!finished&&!shell.querySelector('dialog[open]');
   card.classList.toggle('running',running&&!$('launch'));
   if(flight&&flight.playState!=='finished'){
    if(running&&!$('launch'))flight.play();else flight.pause()
@@ -15436,6 +15500,7 @@ function playXpLesson(resume,xpExample){
   if(reduced())for(const effect of card.getAnimations({subtree:true}))effect.cancel()
  };
  observer.observe(card);
+ syncUnderlay=sync;
  document.addEventListener('visibilitychange',sync);
  motion.addEventListener('change',changeMotion);
  select(resume||reduced()?last:0,resume||reduced());
@@ -16065,11 +16130,45 @@ shell.addEventListener('pointerdown',event=>{
 },{...listen,passive:true});
 // At most one idle scene per signed-in session. Never keep GPU memory
 // allocated in the background, on sign-out or after a short revisit window.
-let idleCup,idleCupTimer;
+let idleCup,idleCupTimer,surfaces,surfaceTimer,surfaceIdle,surfaceExpiry;
+function takeSurfaces(){
+ clearTimeout(surfaceTimer);clearTimeout(surfaceExpiry);
+ if(surfaceIdle)window.cancelIdleCallback?.(surfaceIdle);
+ surfaceIdle=0;
+ const ready=surfaces;surfaces=null;return ready
+}
+function prepareSurfaces(){
+ if(surfaces||idleCup||limitedHardware||document.hidden||navigator.connection?.saveData)return;
+ const kit=surfaces={};
+ // Prepare only reusable surfaces. No GL, sound or continuous rendering
+ // until the user actually opens the cup. Never compete with a tab switch.
+ const live=()=>surfaces===kit&&!document.hidden&&!lifetime.signal.aborted&&page===3&&
+  main.querySelector('.p19-card button.cup-badge[data-inspect]')&&!shell.querySelector('dialog[open]');
+ function step(){
+  surfaceIdle=0;
+  if(!live()){if(surfaces===kit)takeSurfaces();return}
+  try{
+   if(cupStudio.prepare(kit))schedule()
+  }catch{takeSurfaces()}
+ }
+ function schedule(){
+  surfaceTimer=setTimeout(()=>{
+   if(window.requestIdleCallback)surfaceIdle=requestIdleCallback(step);
+   else step()
+  },80)
+ }
+ surfaceTimer=setTimeout(()=>{
+  if(!live()||!globalThis.THREE||typeof cupStudio==='undefined'){takeSurfaces();return}
+  schedule()
+ },280);
+ surfaceExpiry=setTimeout(takeSurfaces,15000)
+}
 function releaseIdleCup(){
+ takeSurfaces();
  clearTimeout(idleCupTimer);idleCup?.scene.destroy();idleCup=null
 }
 const cupPool={
+ materials:takeSurfaces,
  take(){
   clearTimeout(idleCupTimer);
   const saved=idleCup;idleCup=null;return saved
@@ -16106,7 +16205,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
    <button class="ghost cup-audio" aria-pressed="true"></button></div>`;
  const [prev,next]=dialog.querySelectorAll('.cup-view button'),art=dialog.querySelector('.cup-art');
  const replay=dialog.querySelector('.cup-replay'),sound=dialog.querySelector('.cup-audio');
- let studio,timer,auto,track,continuous=false;
+ let studio,timer,auto,track,resumeLoad,continuous=false;
  const controls=dialog.querySelector('.cup-controls');
  if(guest){
   dialog.classList.add('p19-guest');
@@ -16165,8 +16264,11 @@ async function cupPreview(p,level,origin=null,mode='open'){
   stopSeries();render(false,false)
  }
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const visibility=()=>{if(document.hidden)pause()};
+ const visibility=()=>{
+  if(document.hidden){stopSeries();art.dataset.playback='still'}
+ };
  function cleanup(){
+  resumeLoad?.();
   dialog.onclose=null;stopSeries();studio?.destroy();dialog.remove();
   lifetime.signal.removeEventListener('abort',cleanup);
   document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',pause);
@@ -16190,12 +16292,36 @@ async function cupPreview(p,level,origin=null,mode='open'){
   if(!dialog.isConnected||!dialog.open||dialog.classList.contains('closing'))return;
   if(!ready){art.removeAttribute('aria-busy');controls.remove();return}
  }
+ // The network may finish after Telegram has minimised the web view.
+ // Defer allocating a context until it is visible or the dialog closes.
+ if(document.hidden){
+  await new Promise(resolve=>{
+   resumeLoad=()=>{
+    document.removeEventListener('visibilitychange',resumeLoad);
+    resumeLoad=null;resolve()
+   };
+   document.addEventListener('visibilitychange',resumeLoad)
+  });
+  if(document.hidden||!dialog.open||!dialog.isConnected||dialog.classList.contains('closing'))return
+ }
  art.removeAttribute('aria-busy');
  try{
-  art.replaceChildren(canvas);
+  art.append(canvas);
   studio=cupStudio.attach(canvas,{pool:cupPool,onEnd:advance,progress:p});syncSound();
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
  }catch{controls.remove();render(false,false);return}
+ // Keep the 2D layer until GL has submitted a frame. A reused canvas may
+ // replace the new node above, so animate the live surface, never a copy.
+ const badge=art.querySelector('.level-cup');
+ const surface=art.querySelector('canvas');
+ if(badge&&canNavigateWithMotion()&&!document.hidden){
+  surface.style.opacity='0';
+  requestAnimationFrame(()=>{
+   surface.style.opacity='';
+   if(!dialog.open||dialog.classList.contains('closing')||!canNavigateWithMotion()){badge.remove();return}
+   tween(surface,[{opacity:0},{opacity:1}],160,'cubic-bezier(.23,1,.32,1)',()=>badge.remove())
+  })
+ }else badge?.remove();
  if(document.hidden){render(false,false);return}
  function startSeries(entry,first=1){
   continuous=true;level=first;
@@ -16772,7 +16898,9 @@ function taste190(rows){
 // Dim the bright part of the cover as content scrolls into it.
 function syncWall190(){
  const sky=$('p19-wall')?.firstElementChild;
- if(sky)sky.style.opacity=Math.max(.08,1-Math.max(0,main.scrollTop)/138)
+ if(!sky)return;
+ const opacity=String(Math.max(.08,1-Math.max(0,main.scrollTop)/138));
+ if(sky.style.opacity!==opacity)sky.style.opacity=opacity
 }
 if(preview190)main.addEventListener('scroll',syncWall190,{...listen,passive:true});
 const rimLight190='<span class="rim-light" aria-hidden="true"></span>';
@@ -16921,7 +17049,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.14 · Тир-листы</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.14 · Плавность</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -17148,7 +17276,7 @@ function profile(top=0,from=null){
  if(!ownerStyle.confirmed)loadStyle().then(look=>{
   if(panel.isConnected&&JSON.stringify(look)!==JSON.stringify(shown))profile(main.scrollTop,from)
  }).catch(()=>{/* The profile and friend list work even when customization is offline. */});
- if(preview190)bind190(rows,from,drink,progress);
+ if(preview190){bind190(rows,from,drink,progress);prepareSurfaces()}
  bindFriendsPanel(top);bindModeration()
 }
 function bindFriendsPanel(top){
@@ -17955,6 +18083,13 @@ function addPage(){
   toggle.innerHTML=glyph(scanPaused?'M7 4L19 12L7 20Z':'M8 6V18M16 6V18')
  }
  toggle.onclick=()=>{scanPaused=!scanPaused;setMotion()};setMotion();
+ const scannerCard=toggle.closest('.scan-start');
+ const visibility=new IntersectionObserver(entries=>{
+  if(scannerCard.isConnected)scannerCard.classList.toggle('outside',!entries.at(-1).isIntersecting)
+ },{root:main});
+ visibility.observe(scannerCard);
+ const cleanup=cleanupScreen;
+ cleanupScreen=()=>{visibility.disconnect();cleanup?.()};
  if($('browse-drinks'))$('browse-drinks').onclick=()=>browseDrinks();
  if($('my-requests')){
   $('my-requests').onclick=()=>myRequests();
@@ -18343,14 +18478,14 @@ function form(product,draftId,origin=null){
  const face=$('mood-face');
  function updateCup(){
   cancelAnimationFrame(frame);
-  if(!cupVisible||document.hidden||!face.isConnected)return;
+  if(!cupVisible||document.hidden||!face.isConnected||shell.querySelector('dialog[open]'))return;
   const goal=grade?letters.indexOf(grade):6;
   const started=performance.now();
   last=started;
   function tick(t){
    if(!cupVisible||document.hidden||!face.isConnected)return;
    const calm=reduced()||keyboardAction||t-started>4300;
-   if(!calm&&t-started>280&&t-last<30){frame=requestAnimationFrame(tick);return}
+   if(!calm&&t-started>280&&t-last<(leanMotion?46:30)){frame=requestAnimationFrame(tick);return}
    const a=calm?1:1-Math.exp(-clamp(t-last,0,80)*.022);
    last=t;
    weights=weights.map((w,i)=>{
@@ -18368,6 +18503,7 @@ function form(product,draftId,origin=null){
   cupVisible=entries.at(-1).isIntersecting;updateCup()
  },{root:main});
  cupObserver.observe(face);
+ syncUnderlay=updateCup;
  document.addEventListener('visibilitychange',updateCup);
  motion.addEventListener('change',updateCup);
  function choose(g){

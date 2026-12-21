@@ -285,6 +285,9 @@
   })
  }
  const atlas=new Map();
+ // URLs already in the document remain usable. Drop the retained originals
+ // on backgrounding, especially after browsing many brand collections.
+ function clearIcons(){atlas.clear()}
  function icon(goal){
   if(!atlas.has(goal)){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=170;
@@ -299,7 +302,10 @@
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
   let goal,frame,turn,grip,theta=0,phi=0,lx=0,ly=0,sx=0,sy=0,last=0;
   const nearest=angle=>Math.round(angle/pi)*pi;
-  function wake(){if(!frame&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
+  const limited=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2;
+  let width=0,slow=0,fast=0,lightweight=limited;
+  function wake(){if(!frame&&!document.hidden&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
+  function resize(){width=0;wake()}
   function face(angle){
    turn=null;theta=angle%tau;phi=0;
    const front=cos(theta)>0;
@@ -309,7 +315,12 @@
   function paint(now){
    frame=0;
    if(!canvas.isConnected||document.hidden||events.signal.aborted)return;
-   const dt=clamp(now-last,1,40);last=now;
+   const elapsed=now-last,dt=clamp(elapsed,1,64);last=now;
+   if((turn||grip?.moved)&&elapsed>0&&elapsed<200){
+    slow=elapsed>32?slow+1:0;fast=elapsed<21?fast+1:0;
+    if(slow>=3)lightweight=true;
+    if(!limited&&fast>=36)lightweight=false
+   }
    let pending=false;
    if(grip?.moved){
     const f=media.matches?1:1-Math.exp(-dt/22);
@@ -339,7 +350,12 @@
    lx+=(tx-lx)*f;ly+=(ty-ly)*f;
    const light=abs(lx-tx)+abs(ly-ty)>.006;
    if(!light){lx=tx;ly=ty}
-   const res=Math.min(600,Math.round((canvas.clientWidth||220)*Math.min(2.5,devicePixelRatio||1)));
+   // Keep the 3D silhouette and glints, reducing only moving pixels.
+   // Always repaint the final front or back at the original resolution.
+   width||=canvas.clientWidth||220;
+   const moving=!media.matches&&(turn||grip?.moved||light);
+   const density=moving?(lightweight?1.25:1.75):2.5;
+   const res=Math.min(600,Math.round(width*Math.min(density,devicePixelRatio||1)));
    if(canvas.width!==res)canvas.width=canvas.height=res;
    draw(canvas,goal,theta,phi,lx,ly);
    if(turn||pending||light)wake()
@@ -461,13 +477,21 @@
   });
   on(window,'blur',()=>drop());
   on(document,'visibilitychange',()=>{
-   if(document.hidden){drop();origin=null;sx=sy=0}
-   else{last=performance.now();wake()}
+   if(document.hidden){
+    drop();face(nearest(theta));origin=null;sx=sy=lx=ly=0;
+    cancelAnimationFrame(frame);frame=0;
+    window.removeEventListener('deviceorientation',orientation)
+   }else{
+    if(enabled)window.addEventListener('deviceorientation',orientation);
+    last=performance.now();resize()
+   }
   });
-  on(window,'resize',wake);
+  on(window,'resize',resize);
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+  observer?.observe(canvas);
   instructions();if(!needsPermission())enableTilt();
-  return {select,dispose(){events.abort();stopSensor();cancelAnimationFrame(frame)}}
+  return {select,dispose(){events.abort();observer?.disconnect();stopSensor();cancelAnimationFrame(frame)}}
  }
- window.UDTLMedals={draw,icon,viewer};
+ window.UDTLMedals={draw,icon,viewer,clearIcons};
  window.dispatchEvent(new Event('udtlmedalsready'))
 })();

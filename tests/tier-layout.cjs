@@ -40,7 +40,7 @@ async function checkArtwork(page,selector){
 }
 
 async function check(browser,width){
- const rows=[...'SABCDF'+'C'.repeat(21)].map((grade,i)=>({...tea,grade,name:'Чай «Лесные ягоды» '+i,
+ const rows=[...'SABCDF'+'C'.repeat(65)].map((grade,i)=>({...tea,grade,name:'Чай «Лесные ягоды» '+i,
   image:String(i).padStart(36,'0'),at:100-i,body:i<6?'Длинный отзыв о напитке. '.repeat(5):''}));
  const {page:p,tab,errors}=await openPage(browser,width,rows);
  await p.goto('https://udtl.test/index.html');
@@ -66,10 +66,20 @@ async function check(browser,width){
  await p.waitForSelector('#tier-board .letter');
  await centered(p,'.tier-side .letter');
  await checkArtwork(p,'.tier-side .letter');
- assert.deepEqual(await p.locator('.tier-count').allTextContents(),['1','1','1','22','1','1']);
- const long=p.locator('.tier-row').filter({has:p.locator('.tier-count',{hasText:'22'})});
- for(const index of [1,19]){
+ assert.deepEqual(await p.locator('.tier-count').allTextContents(),['1','1','1','66','1','1']);
+ const long=p.locator('.tier-row').filter({has:p.locator('.tier-count',{hasText:'66'})});
+ const last=long.locator('.tile').nth(64);
+ const start=await last.evaluate(tile=>[tile.offsetTop,tile.offsetHeight]);
+ assert.equal(await last.locator('img').getAttribute('width'),'72');
+ for(const index of [1,19,64]){
   await long.locator('.tile').nth(index).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(index===64){
+   await p.waitForFunction(tile=>tile.querySelector('img').naturalWidth>0,await last.elementHandle());
+   const photo=await last.locator('img').boundingBox();
+   assert(Math.abs(photo.width-photo.height)<1,'Decoded photos retain their square')
+   assert.deepEqual(await last.evaluate(tile=>[tile.offsetTop,tile.offsetHeight]),start,'No jumps on deep scroll')
+   assert(photo.y>0&&photo.y+photo.height<(await p.locator('nav').boundingBox()).y)
+  }
   const box=await long.locator('.tier-marker').boundingBox();
   assert(box.y>=0&&box.y+box.height<=(await p.locator('nav').boundingBox()).y,'Grade and count stay on screen')
  }
