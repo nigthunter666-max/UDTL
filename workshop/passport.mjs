@@ -1,6 +1,6 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.10.11';
-import {labelInfo} from '../scanner/labels130.mjs?v=1.10.11';
+import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.10.12';
+import {labelInfo} from '../scanner/labels130.mjs?v=1.10.12';
 export {collections};
 
 function passportCard(name,x,axes){
@@ -199,7 +199,7 @@ export function start(api){
 
  async function outside(g){
   if(g.optional)return g.optional;
-  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.10.11');
+  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.10.12');
   g.packaging=packaging;
   g.additional=(additional[g.idx]||[]).map(([name,packs])=>({name,packs}));
   const index=new Map(),rows=[];

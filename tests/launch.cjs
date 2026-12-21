@@ -158,6 +158,7 @@ async function personal(browser){
  await page.close();
  console.log('PASS personal greeting, account isolation, missing module, motion, dismissal, switch, persistence and sign-out')
 }
+// Sample the same phases at the 1.10.12 tempo, including the solid frame.
 // Sample the actual drawing to distinguish a moving front from a hard cut.
 const coverage=page=>page.locator('#launch canvas').evaluate(canvas=>{
  const {width:w,height:h}=canvas;
@@ -191,13 +192,13 @@ async function timeline(browser,width,height){
  await mounted(page);
  assert(await page.locator('#shell').evaluate(el=>el.inert));
  assert(await page.locator('#launch button').isHidden());
- await page.clock.runFor(460);
+ await page.clock.runFor(368);
  const shaking=await coverage(page);
  assert(shaking>filled&&shaking<.16,'the glass should finish filling before the splash');
- await page.clock.runFor(395);
+ await page.clock.runFor(316);
  const splash=await coverage(page);
  assert(splash>shaking+.05&&splash<.95,'splash should expand across the screen');
- await page.clock.runFor(240);
+ await page.clock.runFor(192);
  assert.equal(await coverage(page),1,'all corners covered before the reveal');
  assert.deepEqual(await edgeColors(page),flooded);
  if(top){
@@ -213,13 +214,13 @@ async function timeline(browser,width,height){
   },top);
   assert(covered,'the whole status area must be covered by water')
  }
- await page.clock.runFor(110);
+ await page.clock.runFor(88);
  assert.deepEqual(await edgeColors(page),flooded);
- await page.clock.runFor(280);
+ await page.clock.runFor(224);
  assert.deepEqual(await edgeColors(page),restored);
  const wave=await coverage(page);
  assert(wave>.14&&wave<.96,'wave should reveal part of the screen');
- await page.clock.runFor(400);
+ await page.clock.runFor(320);
  await done(page);
  if(top)assert.equal((await page.locator('header').boundingBox()).y,top);
  await page.close();
@@ -249,17 +250,17 @@ async function backgroundLaunch(browser){
  assert(await page.locator('#shell').evaluate(el=>el.inert));
  const first=await coverage(page);
  await hide(false);
- await page.clock.runFor(540);
+ await page.clock.runFor(432);
  assert(await coverage(page)>first+.003,'the glass should fill after becoming visible');
- await page.clock.runFor(820);
+ await page.clock.runFor(656);
  assert.equal(await coverage(page),1,'wave should fill the viewport');
  await hide(true);
  await page.clock.fastForward(5000);
  await hide(false);
  assert.equal(await coverage(page),1,'resume on the same frame after suspension');
- await page.clock.runFor(300);
+ await page.clock.runFor(240);
  assert(await page.locator('#launch.drain').isVisible());
- await page.clock.runFor(500);
+ await page.clock.runFor(400);
  await done(page);
  await hide(true);await hide(false);await done(page);
  await page.close();
@@ -354,7 +355,7 @@ async function denseDisplay(browser){
   assert(centered,'the glass stays centered on a '+density+'x display');
   await inset.evaluate(el=>el.remove());
   await page.evaluate(()=>{window.dispatchEvent(new Event('resize'));window.release()});
-  await mounted(page);await page.clock.runFor(1150);
+  await mounted(page);await page.clock.runFor(920);
   assert.equal(await coverage(page),1);
   await page.clock.runFor(900);await done(page);
   await page.close()
@@ -391,7 +392,7 @@ async function coldHomeWindow(browser){
  assert.equal(await bottom('html'),874,'the document itself reaches the screen edge before the wave');
  await page.evaluate(()=>window.release());
  await mounted(page);
- await page.clock.runFor(1150);
+ await page.clock.runFor(920);
  assert.equal(await bottom('#launch canvas'),874);
  assert.equal(await coverage(page),1);
  await page.clock.runFor(900);
@@ -441,7 +442,7 @@ async function homeScreen(browser){
   // The screen can extend past the part of the window that receives taps.
   const bottom=await page.evaluate(()=>visualViewport.height);
   await mounted(page);
-  await page.clock.runFor(1350);
+  await page.clock.runFor(1080);
   assert.equal(await page.locator('#launch.capped').count(),top?0:1);
   if(top&&height===812){
    // A persistently clipped window exposes the page background below the
@@ -459,7 +460,7 @@ async function homeScreen(browser){
   assert.equal(canvas.y,-top||0);
   assert.equal(await page.locator('#launch').evaluate(el=>el.classList.contains('short-window')),height<874);
   assert.equal(await coverage(page),1);
-  await page.clock.runFor(300);
+  await page.clock.runFor(240);
   if(top&&height===812)assert.deepEqual(await edgeColors(page),['rgb(25, 90, 232)',...restored.slice(1)]);
   await page.clock.runFor(600);
   await done(page);
@@ -613,7 +614,7 @@ async function exits(browser){
  await login.evaluate(()=>window.onTelegramAuth({}));
  await mounted(login);
  assert(await login.locator('#launch').isVisible());
- await login.clock.runFor(1350);
+ await login.clock.runFor(1080);
  assert.deepEqual(await edgeColors(login),flooded);
  await login.touchscreen.tap(130,270);
  await done(login);

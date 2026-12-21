@@ -166,7 +166,17 @@ function udtlMedia(account,fetchPhoto){
    if(job)run(id,job)
   }
  }
- function load(id,visible=true){
+ // A tap may turn a queued list thumbnail into the main photo. Move that
+ // job to the front without starting a duplicate or exceeding the radio limit.
+ function prioritize(id){
+  const job=jobs.get(id);
+  if(!job||!(background.delete(id)||urgent.delete(id)))return;
+  job.visible=true;
+  const rest=[...urgent];
+  urgent.clear();urgent.add(id);
+  for(const other of rest)urgent.add(other)
+ }
+ function load(id,visible=true,hero=false){
   if(closed)return Promise.resolve(null);
   const cached=peek(id);
   if(cached)return Promise.resolve(cached);
@@ -177,6 +187,7 @@ function udtlMedia(account,fetchPhoto){
    jobs.set(id,job);
    (visible?urgent:background).add(id)
   }else if(visible){job.visible=true;if(background.delete(id))urgent.add(id)}
+  if(hero)prioritize(id);
   pump();return job.promise
  }
  function update(data,maxWarm=Infinity){
@@ -244,7 +255,7 @@ function udtlMedia(account,fetchPhoto){
   job?.cancel?.();job?.resolve(null);
   forget(id);remove(id)
  }
- return {memory,peek,update,load,close,invalidate,pause(value){paused=value;pump()}}
+ return {memory,peek,update,load,prioritize,close,invalidate,pause(value){paused=value;pump()}}
 }
 
 // Called once on the resized, opaque camera frame, before JPEG encoding.

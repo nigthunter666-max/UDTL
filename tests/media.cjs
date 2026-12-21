@@ -87,6 +87,26 @@ async function scheduler(browser){
   const window100=[started,limited.memory.has(last),await limited.load(last)==='/9j/'+last,started];
   limited.close(true);
   link.effectiveType='3g';
+  // Two active transfers, four thumbnails waiting. A tap promotes one
+  // thumbnail without duplicating it or starting a third transfer early.
+  const order=[],unblock=[];
+  const queue=udtlMedia('hero-queue',id=>{
+   order.push(id);
+   if(order.length>2)return '/9j/'+id;
+   return new Promise(resolve=>unblock.push(()=>resolve('/9j/'+id)))
+  });
+  const six=rows.slice(0,6);
+  await queue.update({entries20:six},0);
+  const loads=six.map(row=>queue.load(row.image));
+  while(unblock.length<2)await new Promise(r=>setTimeout(r,5));
+  const hero=queue.load(six[5].image,true,true);
+  if(hero!==loads[5])throw Error('duplicate cover');
+  unblock[0]();
+  await hero;
+  unblock[1]();
+  await Promise.all(loads);
+  if(order.length!==6||order[2]!==six[5].image)throw Error('cover priority lost');
+  queue.close(true);
   let reads=0;
   const slow=udtlMedia('slow-signal',async()=>'/9j/'+(++reads));
   await slow.update({entries20:rows});

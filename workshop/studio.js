@@ -1295,7 +1295,7 @@ function stand(parent){
 }
 // The mesh is sampled with matching rings at each key shape. The same
 // vertices carry the holes, patch centres, paint and engraving throughout.
-function paperCup(root,thumb,backdrop){
+function paperCup(root,thumb,backdrop,glassOnly){
  // One shared wall, lip and lid. No spare printed body behind the glass.
  const parts={...cupLevels.info(11),form:'cone',cap:'milk',pipe:'hook'};
  const main=group(root),lip=group(main),ref=profileFor(parts);
@@ -1304,10 +1304,10 @@ function paperCup(root,thumb,backdrop){
  straw.bend(1);
  const shadow=thumb?null:ground(root);
  const mat=finish('#ffffff',.25,'PAPER');
- const table=group(root),base=stand(table),pool=spiltTea(table);
+ const table=group(root),base=stand(table),pool=glassOnly?null:spiltTea(table);
  add(root,new T.HemisphereLight(0xffefd9,0xc0ad9a,1.71));
  add(root,new T.DirectionalLight(0xffedd7,1.91),-4,5,4);
- const patches=[makePatch(main,-.56,.632,.586,.418,-.24),makePatch(main,.59,.318,.54,.394,.22)];
+ const patches=glassOnly?null:[makePatch(main,-.56,.632,.586,.418,-.24),makePatch(main,.59,.318,.54,.394,.22)];
  const stock=kraftStock();
  const mark=stampMark();
  const relief={value:0},flash={value:0};
@@ -1316,7 +1316,7 @@ function paperCup(root,thumb,backdrop){
  for(const key of ['crush','repair','fresh','press','alloy','glimmer','soil','wearAmount','blue','grow','glossLogo','crystal','polish','laser','cobalt','smoke','badge'])uniforms[key]={value:0};
  Object.assign(uniforms,{relief,kraft:{value:stock},emblem:{value:mark},backdrop:{value:backdrop},screen:{value:new T.Vector2()}});
  const normal={H:1.885,top:.989,base:.715,rounding:.105,wall:t=>.715+.274*t+.025*Math.sin(pi*t)};
- const sticker=transferMark(main,mark,normal);
+ const sticker=glassOnly?null:transferMark(main,mark,normal);
  const large={H:2.49,top:1.147,base:.897,rounding:.158,wall:t=>.897+.25*t+.047*Math.sin(pi*t)};
  const glass={H:2.538,top:1.113,base:.864,rounding:.072,wall:t=>.864+.243*t+.031*ramp(t,.782,.825)-.025*ramp(t,.861,1)};
  const wall=lathe(main,mat,outline(normal),196);
@@ -1335,31 +1335,36 @@ function paperCup(root,thumb,backdrop){
    attr.needsUpdate=true
   }
  }
- const blank=sample(wall);
- sculpt(wall,crease);
- const creased=sample(wall);
- // Let the pressed-out folds retain some of their old shape until the
- // patches come off. Use the same rings for each pose, including reverse.
- restoreShape(wall,blank,blank,0);
- sculpt(wall,(p,u,t)=>{
-  const a=tau*u;
-  const r=pressedRadius(a,t);
-  p.x*=r;p.z*=r;p.y+=.034*t*Math.sin(5*a+.6)
- });
- const mended=sample(wall);
- restoreShape(wall,blank,blank,0);
- sculpt(wall,(p,u,t)=>{
-  const r=1+.016*bell(t-.163,.019)+.013*bell(t-.816,.018);
-  p.x*=r;p.z*=r
- });
- const smooth=sample(wall);
- wall.reshape(outline(large));
- sculpt(wall,(p,u,t)=>{
-  const rib=.023*bell(t-.87,.048)+.017*bell(t-.138,.032);
-  const grip=.016*Math.cos(tau*40*u)*ramp(t,.2,.3)*(1-ramp(t,.685,.765));
-  p.x*=1+rib+grip;p.z*=1+rib+grip
- });
- const big=sample(wall);
+ // The renderer creates a new rig at the paper/glass boundary. The
+ // second rig always starts from the level 10 cut, even in reverse.
+ let creased,mended,smooth,big;
+ if(!glassOnly){
+  const blank=sample(wall);
+  sculpt(wall,crease);
+  creased=sample(wall);
+  // Let the pressed-out folds retain some of their old shape until the
+  // patches come off. Use the same rings for each pose, including reverse.
+  restoreShape(wall,blank,blank,0);
+  sculpt(wall,(p,u,t)=>{
+   const a=tau*u;
+   const r=pressedRadius(a,t);
+   p.x*=r;p.z*=r;p.y+=.034*t*Math.sin(5*a+.6)
+  });
+  mended=sample(wall);
+  restoreShape(wall,blank,blank,0);
+  sculpt(wall,(p,u,t)=>{
+   const r=1+.016*bell(t-.163,.019)+.013*bell(t-.816,.018);
+   p.x*=r;p.z*=r
+  });
+  smooth=sample(wall);
+  wall.reshape(outline(large));
+  sculpt(wall,(p,u,t)=>{
+   const rib=.023*bell(t-.87,.048)+.017*bell(t-.138,.032);
+   const grip=.016*Math.cos(tau*40*u)*ramp(t,.2,.3)*(1-ramp(t,.685,.765));
+   p.x*=1+rib+grip;p.z*=1+rib+grip
+  });
+  big=sample(wall);
+ }
  wall.reshape(outline(glass));
  sculpt(wall,(p,u,t)=>{
   const flatness=ramp(t,.043,.115)-ramp(t,.788,.834);
@@ -1371,44 +1376,22 @@ function paperCup(root,thumb,backdrop){
  // The smooth collar stands slightly proud of the tapered, fluted wall.
  const tumbler={H:2.966,base:.765,top:1.101,rounding:.102,
   wall:t=>.765+.327*t+.073*ramp(t,.612,.692)-.064*ramp(t,.65,1)};
- wall.reshape(outline(tumbler));
- sculpt(wall,(p,u,t)=>{
-  const panel=.5+.5*Math.cos(12*tau*(u-.5));
-  const arch=.539+.106*Math.sqrt(panel);
-  const relief=.046*Math.pow(panel,.65)*ramp(t,.051,.118)*(1-ramp(t,arch-.058,arch));
-  p.x*=1-relief;p.z*=1-relief
- });
- const polished=sample(wall);
- // Three continuous cuts. Keep the centre under the crystal lettering
- // flush, and do not change the diameter of either mating surface.
- function glassCut(sea){
-  wall.reshape(outline(tumbler));
-  sculpt(wall,(p,u,t)=>{
-   const a=tau*(u-.5),zone=ramp(t,.062,.157)*(1-ramp(t,.948,1));
-   const flutes=sea?Math.cos(8*a+1.12*Math.sin(5.1*t)):Math.cos(10*a+5.9*t);
-   const relief=(sea?.033:.024)*flutes;
-  const shoulder=sea?.049*bell(t-.832,.101):.037*bell(t-.786,.081);
-   const bend=sea?-.077*bell(t-.342,.19):-.037*bell(t-.59,.163);
-   const seat=ramp(Math.abs(a),.404,.7)+ramp(t,.64,.768);
-   const r=1+zone*clamp(seat)*(relief+shoulder+bend);
-   p.x*=r;p.z*=r
-  });
-  return sample(wall)
- }
- const twisted=glassCut(false),marine=glassCut(true);
  const rim=sample(roll);
- sculpt(roll,(p,u)=>{
-  const relief=.011*Math.cos(8*tau*u+5);
-  p.y+=.034*Math.sin(5*tau*u+.6);p.x*=1-relief;p.z*=1-relief
- });
- const mendedRim=sample(roll);
- restoreShape(roll,rim,rim,0);
- sculpt(roll,(p,u)=>{
-  p.x*=normal.top/ref.top;p.z*=normal.top/ref.top;p.y+=normal.H;
-  crease(p,u,clamp(p.y/normal.H));p.y-=normal.H;
-  p.x*=ref.top/normal.top;p.z*=ref.top/normal.top
- });
- const bentRim=sample(roll);
+ let bentRim,mendedRim;
+ if(!glassOnly){
+  sculpt(roll,(p,u)=>{
+   const relief=.011*Math.cos(8*tau*u+5);
+   p.y+=.034*Math.sin(5*tau*u+.6);p.x*=1-relief;p.z*=1-relief
+  });
+  mendedRim=sample(roll);
+  restoreShape(roll,rim,rim,0);
+  sculpt(roll,(p,u)=>{
+   p.x*=normal.top/ref.top;p.z*=normal.top/ref.top;p.y+=normal.H;
+   crease(p,u,clamp(p.y/normal.H));p.y-=normal.H;
+   p.x*=ref.top/normal.top;p.z*=ref.top/normal.top
+  });
+  bentRim=sample(roll);
+ }
  const top=lid.frame,pipe=straw.frame;
  const tubeMats=[];
  const ringMats=[];
@@ -2961,7 +2944,7 @@ function glassPass(){
    }
    vec4 mark=texture2D(emblem,logoUv);`);
  const amethyst=amethystPass(highball);
- const sapphire=sapphirePass(highball);
+ let sapphire;
  decorate(mat,wallAt,`
  float graphite=0.,glossRay=0.;
  if(glassStep>14. && highball>0.){
@@ -3127,7 +3110,7 @@ function glassPass(){
   }
   col=mix(col,cut,room*reveal*(1.-atLevel(17.)));
   ${amethyst.inlay}
-  ${sapphire.inlay}
+  /* sapphire inlay */
  }`);
  // The original engraved diamonds give way to the actual facets on the
  // same grid. Retire that highlight before their profiles grow apart.
@@ -3189,6 +3172,11 @@ function glassPass(){
   // Only install the extra shader passes when their sequence is reached.
   // Keep them for reverse playback and initialise before the first moving pose.
   if(at>=16)furnace??=rubyPass();
+  if(at>=18&&!sapphire){
+   sapphire=sapphirePass(highball);
+   mat.fragmentShader=mat.fragmentShader.replace('/* sapphire inlay */',()=>sapphire.inlay);
+   mat.needsUpdate=true
+  }
   if(at>=19)coronate??=crownPass(highball);
   // The crown sits on the finished stained glass, which in turn
   // keeps the ruby setting. All three clocks can be scrubbed backwards.
@@ -3223,7 +3211,7 @@ function glassPass(){
   setting.update(fittings,glassAmount,pull,turnLight);
   furnace?.(at);
   filigree(at);
-  sapphire.update(at);
+  sapphire?.update(at);
   coronate?.(crownTime)
  }
 }
@@ -3234,7 +3222,7 @@ function glassPass(){
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
   const spring=(n,b)=>wave(n,b-.052,b,b+.084)-.376*wave(n,b,b+.084,b+.19);
   const damage=1-ease(2,.079,.487);
-  pool(1-ease(2,.035,.343),x,angle);
+  pool?.(1-ease(2,.035,.343),x,angle);
   const soil=.381*(1-ease(3,.09,.704))+.619*damage;
   const heal=ease(3,.064,.287),wash=ease(7,.099,.797);
   const growth=ease(8,.111,.749),rainbow=ease(9,.156,.768);
@@ -3250,15 +3238,15 @@ function glassPass(){
   lastBend=x;
   flash.value=ease(15,.639,.985);
   const dry=ease(3,.106,.855);
-  const shape=damage>0?[creased,mended,1-damage]:dry<1?[mended,smooth,dry]:
-   growth<1?[smooth,big,growth]:glassify<1?[big,cut,glassify]:polish<1?[cut,polished,polish]:
-   cobalt<1?[polished,twisted,cobalt]:[twisted,marine,smoke];
-  const shapeTime=smoke===1?13:x;
-  if(shapeTime!==lastShape){
+  // glassPass takes over the wall for levels 11–20. Do not generate
+  // or retain intermediate forms that this rig can never visit.
+  if(!glassOnly&&lastShape!==x){
+   const shape=damage>0?[creased,mended,1-damage]:dry<1?[mended,smooth,dry]:
+    growth<1?[smooth,big,growth]:[big,cut,glassify];
    restoreShape(wall,...shape);
    if(damage>0)restoreShape(roll,bentRim,mendedRim,1-damage);
    else restoreShape(roll,mendedRim,rim,dry);
-   lastShape=shapeTime
+   lastShape=x
   }
   const size=key=>mix(mix(mix(normal[key],large[key],growth),glass[key],glassify),tumbler[key],polish);
   const H=size('H'),width=size('top'),foot=size('base');
@@ -3277,8 +3265,8 @@ function glassPass(){
   main.scale.y=1-.047*spring(4,.586)-.02*spring(5,.654)+.036*spring(8,.716);
   lip.position.y=H;lip.scale.set(width/ref.top,1,width/ref.top);
   roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#ce994f'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color('#17c5d6'),polish).convertLinearToSRGB();
-  patches[0](ease(2,.275,firstPatch),ease(3,.306,.656),normal,dry);
-  patches[1](ease(2,.547,secondPatch),ease(3,.46,.802),normal,dry);
+  patches?.[0](ease(2,.275,firstPatch),ease(3,.306,.656),normal,dry);
+  patches?.[1](ease(2,.547,secondPatch),ease(3,.46,.802),normal,dry);
   const capStage=ease(4,.045,.586);
   top.visible=capStage>0;top.position.set(-1.368*(1-capStage),H+lift+4.41*(1-capStage)-.041*spring(4,.586),0);
   const lidWidth=width/ref.top*(1+.035*smoke+.032*lidStone.value);
@@ -3310,7 +3298,7 @@ function glassPass(){
   base.plate.rotation.y=-.54*(1-landed)-.67*wave(14,.055,.284,.584);
   base.paint(color,glassify);
   const badge=ease(6,.537,.846);
-  sticker(ease(6,.318,.537),badge);
+  sticker?.(ease(6,.318,.537),badge);
   const contact=wave(7,.017,.155,.245)+ramp(x,6.155,6.245)-ramp(x,6.759,6.943);
   stroke.visible=x>6.01&&x<6.95;
   stroke.position.set(1.287+2.455*(1-contact),1.136-.229*wash,.166);
@@ -3729,7 +3717,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null){
   if(current<=introBeats.length&&level<=introBeats.length&&(current>10)===(level>10)){current=level;return}
   if(root)dispose(root);
   current=level;root=group(scene);
-  if(level<=introBeats.length){spin=null;rig=paperCup(root,thumb,backdrop);return}
+  if(level<=introBeats.length){spin=null;rig=paperCup(root,thumb,backdrop,level>10);return}
   const cup=model(root,level,thumb);
   spin=cup.main;
   if(!thumb)rig=workshopShot(root,cup,level);

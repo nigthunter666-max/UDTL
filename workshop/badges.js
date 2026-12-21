@@ -209,6 +209,9 @@ const cupBadges=(()=>{
    glint(c,32,55,n>=9?14:7);glint(c,218,191,n>=9?10:5,light);
    if(n>=9){glint(c,184,15,12);glint(c,54,238,11);glint(c,235,74,8)}
   }
+  // The PNG and frame colours are cached separately. Bound the heavy
+  // 512px source canvases when browsing the full 20-level gallery.
+  if(rims.size>=4)rims.delete(rims.keys().next().value);
   rims.set(n,el);return el
  }
  // The aperture matches the action on the cup. Replace pixels on both

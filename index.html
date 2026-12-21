@@ -1,16 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.11"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.10.12"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.10.11" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.10.11" as="script">
+<link rel="preload" href="./media.js?v=1.10.12" as="script">
+<link rel="preload" href="./experience.js?v=1.10.12" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.10.12" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.11">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.10.12">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -169,7 +170,9 @@ const udtlLaunch=(()=>{
  let layer,canvas,ctx,word,note,shell,raf,slowTimer,guard;
  let greeting,cancelGreeting,pausedAt,launchSize;
  let width,height,bleed,scale,cx,cy,start,from,to,change,duration,finish;
- const shake=340,flood=395,hold=160,drain=520;
+ // Speed up the final pour only after data is ready. Keep the crest,
+ // fully opaque handoff and draining wave on the same timeline.
+ const tempo=1.25,shake=340,flood=395,hold=160,drain=520;
  const homeMode=navigator.standalone||matchMedia('(display-mode: standalone)').matches&&
   /iPhone|iPad|iPod/.test(navigator.userAgent);
  const homePortrait=()=>homeMode&&innerHeight>innerWidth&&Math.abs(screen.width-innerWidth)<=1;
@@ -452,7 +455,7 @@ const udtlLaunch=(()=>{
   try{
    if(!launchSize&&(width!==layer.clientWidth||height!==layer.clientHeight))resize();
    const still=reduce.matches,t=still?0:Math.max(0,now-start)/1000;
-   const elapsed=shell?now-finish:0;
+   const elapsed=shell?(now-finish)*tempo:0;
    if(shell&&(still||elapsed>=shake+flood+hold+drain)){reveal();return}
    const age=elapsed-shake;
    // Keep the backing store at identity between frames. Accelerated WebKit
@@ -478,7 +481,7 @@ const udtlLaunch=(()=>{
   if(!layer||shell)return;
   const now=pausedAt??performance.now();
   from=level(now);to=next;change=now;
-  duration=next===1?150+415*(1-from):480;
+  duration=next===1?(150+415*(1-from))/tempo:480;
   note.textContent=label;
   if(reduce.matches)draw(now)
  }
@@ -3083,6 +3086,9 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 }
 /* Transitions stay below the dock. An outgoing screen cannot take input. */
 .motion-layer{position:absolute;overflow:hidden;pointer-events:none;z-index:1;contain:strict}
+.drink-flight{position:fixed;z-index:3;pointer-events:none;margin:0;transform-origin:0 0;
+ background:var(--paper);border-radius:20px;contain:strict}
+img.drink-flight{object-fit:contain;background:var(--ice);border-radius:14px}
 .rank-stream,.journal-stream,.social-stream{display:flow-root}
 .scope{isolation:isolate;--pill:var(--paper)}
 .scope button{position:relative}
@@ -4466,6 +4472,43 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 
 /* Four destinations, in dock and swipe order. */
 
+/* 1.10.12 · Keep taps, focus and loading inside the existing controls. */
+#shell dialog[open]{overscroll-behavior:contain}
+#shell button.back{min-height:44px;min-width:44px}
+#shell button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+#shell button.primary:focus-visible,#shell button[aria-pressed=true]:focus-visible{outline-color:currentColor}
+#shell .app-version{gap:10px;flex-wrap:wrap}
+#shell #buildTag{max-width:100%;overflow-wrap:anywhere}
+#shell .friend-marks:empty[aria-busy=true]{min-height:46px}
+#shell main img[data-photo]:not([src]):not([data-failed]){background-color:var(--ice)}
+#shell .drink-main .cover{align-self:start;min-width:0}
+#shell .drink-main .cover .big{display:block;width:100%;object-fit:contain}
+#shell :is(.drink-main,.product-card) .catalog-credit{overflow-wrap:anywhere}
+#shell .p19-tile,.h11-gallery button,.mine-row{touch-action:manipulation}
+@media (max-width:355px){
+ #shell .p19-stats button{padding-inline:3px}
+ #shell :is(.h11-level,.p19-line,.p19-title){min-width:0;gap:5px}
+ #shell main .drink-main .cover .big{height:clamp(188px,62vw,220px)}
+ #shell .drink-main .drink-info{min-width:0}
+ #shell .drink-main .drink-info button{max-width:100%;overflow-wrap:anywhere}
+}
+@media (max-height:610px){
+ #shell .cup-dialog .cup-art{width:min(100%,39dvh)}
+ #shell .cup-dialog .cup-change{margin-block:8px}
+ #shell .cup-dialog .cup-view{margin-block:7px}
+ #shell .cup-dialog .cup-controls{gap:6px}
+}
+@media (prefers-reduced-motion:no-preference){
+ #shell:not(.key-input) :is(.back,.dismiss,.cup-badge,.person,.p19-gear,.quiet-action,.p19-bell,.picker-head button):enabled{
+  transition:transform 155ms var(--liquid-out),opacity 135ms ease
+ }
+ #shell:not(.key-input) :is(.back,.dismiss,.cup-badge,.person,.p19-gear,.quiet-action,.p19-bell,.picker-head button):enabled:active{
+  transform:scale(.97);opacity:.84;transition-duration:95ms
+ }
+}
+@media (prefers-reduced-motion:reduce){
+ #shell :is(.back,.dismiss,.cup-badge,.person,.p19-gear,.quiet-action,.p19-bell,.picker-head button):enabled:active{transform:none;opacity:.82}
+}
 /* 1.10.11 · Витрина */
 #shell nav .h11-house{stroke-width:3}
 #shell nav .selected .h11-drop{fill:currentColor;fill-opacity:.6}
@@ -5123,13 +5166,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.10.11"></script>
-<script src="./experience.js?v=1.10.11"></script>
+<script src="./media.js?v=1.10.12"></script>
+<script src="./experience.js?v=1.10.12"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.10.11"></script>
+<script src="./workshop/badges.js?v=1.10.12"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.10.11&rev=2"></script>
+<script defer src="./workshop/studio.js?v=1.10.12"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5560,7 +5603,7 @@ async function checkVersion(){
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.11')return;
+ if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.10.12')return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
  }catch{}
@@ -5584,10 +5627,16 @@ function fitHomeDock(){
  if(shell.style.getPropertyValue('--reserved')!==reserved)shell.style.setProperty('--reserved',reserved)
 }
 function fitWindow(){
- cancelAnimationFrame(fitFrame);
+ if(fitFrame)return;
  fitFrame=requestAnimationFrame(()=>{
-  const focused=document.activeElement,editing=focused?.matches('textarea,input:not([type=file])');
-  const keyboard=editing&&viewport&&Math.abs(viewport.scale-1)<.01&&innerHeight-viewport.height>110;
+  fitFrame=0;
+  const focused=document.activeElement,editing=focused?.matches('textarea,input:not([type=file],[type=checkbox],[type=radio],[type=range],[type=button])');
+  // WebKit pans the visual viewport. Android may instead shrink both
+  // viewports together. Remember the unobstructed height per orientation.
+  if(!editing||restingWidth!==innerWidth){
+   restingHeight=innerHeight;restingWidth=innerWidth
+  }
+  const keyboard=editing&&viewport&&Math.abs(viewport.scale-1)<.01&&Math.max(restingHeight,innerHeight)-viewport.height>110;
   const review=keyboard&&focused.id==='body';
   const offset=keyboard?Math.max(0,Math.min(viewport.offsetTop,innerHeight-viewport.height)):0;
   shell.classList.toggle('typing',!!keyboard);
@@ -5596,7 +5645,10 @@ function fitWindow(){
   else if(document.documentElement.classList.contains('ios-standalone'))fitHomeDock();
   if(shell.style.getPropertyValue('--visible')!==height)shell.style.setProperty('--visible',height);
   if(shell.style.getPropertyValue('--offset')!==offset+'px')shell.style.setProperty('--offset',offset+'px');
-  if(editing&&main.contains(focused)){
+  if(editing&&keyboard&&focused.closest('dialog[open]')){
+   const r=focused.getBoundingClientRect();
+   if(r.top<offset+8||r.bottom>offset+viewport.height-8)focused.scrollIntoView({block:'nearest',behavior:'instant'})
+  }else if(editing&&main.contains(focused)){
    const r=focused.getBoundingClientRect(),m=main.getBoundingClientRect();
    if(review){
     // WebKit can leave the first line showing after a multiline paste.
@@ -5612,6 +5664,7 @@ function fitWindow(){
   }
  })
 }
+let restingWidth=innerWidth,restingHeight=innerHeight;
 viewport?.addEventListener('resize',fitWindow,listen);
 viewport?.addEventListener('scroll',fitWindow,listen);
 window.addEventListener('resize',fitWindow,listen);
@@ -5622,12 +5675,15 @@ if(document.documentElement.classList.contains('ios-standalone')&&window.ResizeO
  lifetime.signal.addEventListener('abort',()=>homeSize.disconnect(),{once:true})
 }
 fitWindow();
-main.addEventListener('focusin',e=>{
+shell.addEventListener('focusin',e=>{
+ if(!e.target.matches('input,textarea'))return;
  fitWindow();
  // WebKit can finish its native focus scroll after the last viewport event.
  if(e.target.id==='body')reviewTimer=setTimeout(fitWindow,400)
 },listen);
-main.addEventListener('focusout',()=>{clearTimeout(reviewTimer);fitWindow()},listen);
+shell.addEventListener('focusout',e=>{
+ if(e.target.matches('input,textarea')){clearTimeout(reviewTimer);fitWindow()}
+},listen);
 main.addEventListener('input',e=>{if(e.target.id==='body')fitWindow()},listen);
 const {seed,save,logout,photo}=appData;
 let state=seed.state,rev=seed.rev,busy=false,page=0,frame,timer;
@@ -6002,7 +6058,9 @@ function boards(entries,community=false){
  }).sort((a,b)=>a.name.localeCompare(b.name,'ru'))
 }
 
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=n=>n.toLocaleString('ru',{maximumFractionDigits:1}),img=(src,cls='big')=>'<img alt="" class="'+cls+'" '+(src.length===36?'data-photo="'+esc(src)+'"':'src="data:image/jpeg;base64,'+esc(src)+'"')+'>';
+const decimalFormat=new Intl.NumberFormat('ru',{maximumFractionDigits:1});
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=n=>decimalFormat.format(n);
+const img=(src,cls='big')=>'<img alt="" decoding="async" class="'+cls+'" '+(src.length===36?'data-photo="'+esc(src)+'"':'src="data:image/jpeg;base64,'+esc(src)+'"')+'>';
 const photos=appData.media?.memory||new Map(),pendingPhotos=new Map(),waitingPhotos=new Set();
 const readPhoto=id=>appData.media?.peek?appData.media.peek(id):photos.get(id);
 let cacheChars=0,photoEpoch=0,activePhotos=0;
@@ -6300,11 +6358,11 @@ function displayPhoto(el,data){
   if(code){credit.href='https://world.openfoodfacts.org/product/'+code;credit.hidden=false}
  }
 }
-async function requestPhoto(id,targets){
+async function requestPhoto(id,targets,hero=false){
  const epoch=photoEpoch;
  activePhotos++;pendingPhotos.set(id,targets);
  try{
-  const result=await photo(id);
+  const result=await (hero&&appData.media?appData.media.load(id,true,true):photo(id));
   if(epoch!==photoEpoch)return;
   if(typeof result!=='string'||!result.trim())throw Error('photo');
   const data=appData.media?result:result.replace(/\s/g,'');
@@ -6323,8 +6381,12 @@ function drainPhotos(){
   if(!el.isConnected){waitingPhotos.delete(el);continue}
   const id=el.dataset.photo,cached=readPhoto(id),pending=pendingPhotos.get(id);
   if(cached){cachePhoto(id,cached);displayPhoto(el,cached)}
-  else if(pending)pending.add(el);
-  else if(activePhotos<(limitedHardware?2:4))requestPhoto(id,new Set([el]));
+  else if(pending){
+   pending.add(el);
+   if(el.fetchPriority==='high')appData.media?.prioritize?.(id)
+  }else if(activePhotos<(limitedHardware?2:4)||el.fetchPriority==='high'&&appData.media){
+   requestPhoto(id,new Set([el]),el.fetchPriority==='high')
+  }
   else continue;
   waitingPhotos.delete(el)
  }
@@ -6347,11 +6409,11 @@ function loadImages(root=main){
  root.querySelectorAll('img[data-photo]').forEach(x=>{
   if(x.hasAttribute('src'))return;
   const data=readPhoto(x.dataset.photo);
-  if(x.closest('.product-card .cover'))x.fetchPriority='high';
+  const hero=x.matches('.drink-main .cover img,.product-card .cover img');
+  if(hero)x.fetchPriority='high';
   if(data)displayPhoto(x,data);
-  else if(!x.alt&&x.matches('.drink-main .cover img,.product-card .cover img')){
-   x.fetchPriority='high';waitingPhotos.add(x)
-  }else if(!x.alt)loader.observe(x)
+  else if(!x.alt&&hero)waitingPhotos.add(x);
+  else if(!x.alt)loader.observe(x)
  });
  if(waitingPhotos.size)drainPhotos()
 }
@@ -6682,15 +6744,18 @@ function drawGlass(){
 function animateGlass(now){
  glassFrame=0;
  const dt=clamp(now-lastTime,0,64);lastTime=now;
- shape*=Math.exp(-dt/74);
+ shape*=Math.exp(-dt/69);
  if(gliding){
   glassPos=dockAxis.value=target;dockAxis.velocity=0;
   visible=Math.min(1,visible+dt/105)
  }else{
   const time=Math.max(0,now-snapTime);
-  glassPos=time>=280?target:clamp(advanceSpring(dockAxis,target,dt,31),0,lastSlot);
-  shape=Math.max(shape,Math.min(1,Math.abs(dockAxis.velocity)/26));
-  visible=snapLift*(1-clamp((time-44)/245,0,1))
+  const pos=advanceSpring(dockAxis,target,dt,35);
+  glassPos=clamp(pos,0,lastSlot);
+  if(glassPos!==pos){dockAxis.value=glassPos;dockAxis.velocity=0}
+  shape=Math.max(shape,Math.min(.92,Math.abs(dockAxis.velocity)/32));
+  const settle=clamp((time-42)/208,0,1);
+  visible=snapLift*(1-settle*settle*(3-2*settle))
  }
  drawGlass();
  const moving=gliding ? visible<1||shape>.002 : visible>0||glassPos!==target;
@@ -6712,7 +6777,9 @@ function paint(pos){
 }
 function beginGlass(origin){
  if(reduced()||nav.inert||gliding)return;
- gliding=true;glassPos=dockAxis.value=target=clamp(origin,0,lastSlot);dockAxis.velocity=0;shape=0;wake()
+ gliding=true;glassPos=dockAxis.value=target=clamp(origin,0,lastSlot);dockAxis.velocity=0;
+ if(!visible)shape=0;
+ wake()
 }
 function endGlass(destination){
  if(reduced()){hideGlass();return}
@@ -6745,7 +6812,7 @@ function markTab(tab){
  // Keep following the finger until the gesture ends or is cancelled.
  if(!changed&&gesture&&gliding)return;
  if(changed){
-  if(visible<.78){visible=.82;shape=.6}
+  if(visible<.78){visible=.82;shape=Math.max(shape,.32)}
   endGlass(i)
  }else if(gliding)endGlass(i);
  else if(!glassFrame)hideGlass()
@@ -6987,7 +7054,7 @@ function mountLayer(copy,left,top,width,height){
 function freeze(el){
  clearLayer();
  // Avoid duplicating very long lists. Their new screen can still animate.
- if(!el||!canMove()||el.getElementsByTagName('*').item(limitedHardware?400:1500))return;
+ if(!el||!canMove()||el.getElementsByTagName('*').item(limitedHardware?260:850))return;
  const box=el.getBoundingClientRect(),bounds=main.getBoundingClientRect();
  const top=Math.max(bounds.top,box.top),bottom=Math.min(bounds.bottom,box.bottom);
  if(bottom<=top||!box.width)return;
@@ -7024,20 +7091,20 @@ function animatePage(offset,opacity,duration){
 }
 function turnPage(direction,tabChange,copy){
  const progress=release?.progress||0,from=release?.offset||0,alpha=release?.opacity??1;
- const wide=main.offsetWidth<shell.clientWidth*.94;
+ const wide=copy&&main.offsetWidth<shell.clientWidth*.94;
  if(copy&&(!wide||release)){
   // The inside edges meet throughout the move. Keep the last drag position
   // on the first frame, even when the finger has already travelled far.
-  const distance=direction*main.offsetWidth,ms=tabChange?280-85*progress:250;
+  const distance=direction*main.offsetWidth,ms=tabChange?245-75*progress:220;
   sendAway(copy,[{transform:shift(from),opacity:alpha},{transform:shift(-distance),opacity:.58}],ms);
   animatePage(distance+from,release ? .64+.36*progress : .78,ms)
  }else{
   // A discarded snapshot must not leave a blank frame on slower phones.
   const short=!copy&&limitedHardware;
-  const travel=direction*(short?16:tabChange?44:26);
+  const travel=direction*(short?9:tabChange?22:18);
   sendAway(copy,[{transform:shift(from),opacity:alpha},{transform:shift(from-travel*.55),opacity:0}],110);
-  pageAnimation=tween(main,[{transform:shift(travel),opacity:short ? .66 : 0},
-   {transform:'none',opacity:1}],short?170:230,glide)
+  pageAnimation=tween(main,[{transform:shift(travel),opacity:short ? .76 : .52},
+   {transform:'none',opacity:1}],short?130:185,easeOut)
  }
 }
 function changeSection(button,selector,render){
@@ -7107,14 +7174,18 @@ function present(dialog,thumbnail){
   origin=shift(dx,dy)+' scale('+scale+')'
  }
  const curve=getComputedStyle(dialog).getPropertyValue('--liquid-spring').trim();
- const entry=canNavigateWithMotion()?tween(dialog,[{transform:origin,opacity:.08},{transform:open,opacity:1}],
-  thumbnail?285:bottom?300:260,curve||easeOut):null;
+ const entry=canNavigateWithMotion()?tween(dialog,[{transform:origin,opacity:.12},{transform:open,opacity:1}],
+  thumbnail?245:bottom?250:205,curve||easeOut):null;
+ // Dialog-specific commit handlers can also close the native dialog.
+ dialog.addEventListener('close',()=>{entry?.cancel();if(shell.isConnected)fitWindow()},{once:true});
  function dismiss(){
   if(!dialog.open||dialog.classList.contains('closing'))return;
   if(!canNavigateWithMotion()){entry?.cancel();dialog.close();return}
   const style=getComputedStyle(dialog),current={transform:style.transform,opacity:style.opacity};
   entry?.cancel();dialog.classList.add('closing');
-  tween(dialog,[current,{transform:origin,opacity:0}],160,'cubic-bezier(.23,1,.32,1)',()=>dialog.close())
+  tween(dialog,[current,{transform:origin,opacity:0}],160,'cubic-bezier(.23,1,.32,1)',()=>{
+   if(dialog.open)dialog.close()
+  })
  }
  dialog.oncancel=e=>{e.preventDefault();dismiss()};
  dialog.onclick=e=>{
@@ -7144,6 +7215,7 @@ function showMore(nodes,first){
  if(canMove())for(const item of Array.from(nodes).slice(first,first+8))reveal(item)
 }
 function cancelGestures(){
+ stopFlight();
  if(slide?.drag)blockClick=performance.now()+360;
  slide=null;stopTransition();
  cancelDock();interruptGrade?.();hideGlass()
@@ -7204,7 +7276,8 @@ function dragNeighbour(s,step){
   clearLayer();s.step=step;s.peek=null;
   if(!step)return;
   s.peek=previewTab(dockTabs[s.from+step]);
-  mountLayer(s.peek,main.offsetLeft,main.offsetTop,main.offsetWidth,main.offsetHeight)
+  mountLayer(s.peek,main.offsetLeft,main.offsetTop,main.offsetWidth,main.offsetHeight);
+  restoreTabScroll(dockTabs[s.from+step],s.peek)
  }
  if(!s.peek)return;
  s.peek.style.transform=shift(step*s.width+s.offset);
@@ -7374,10 +7447,27 @@ function installAndroidBack(){
   else visit(0)
  },listen)
 }
+// One bounded position per root. Detail screens, editors and changed
+// filters must never overwrite the position of a different list.
+const tabScroll=new Map();
+function scrollKey(i){
+ if(i===0)return rankView+'|'+personal+'|'+drinkSort+'|'+drinkCategory;
+ if(i===1)return JSON.stringify(filters);
+ if(i===3)return section190+'|'+collection190
+}
+function restoreTabScroll(i,pane){
+ const saved=tabScroll.get(i);
+ if(saved&&saved.key===scrollKey(i)&&saved.top)pane.scrollTop=saved.top
+}
 function visit(i){
+ const switching=i!==page;
+ if(switching&&!depth&&page!==2&&main.querySelector('[data-overview],.p19-wrap')){
+  tabScroll.set(page,{key:scrollKey(page),top:main.scrollTop})
+ }
  if(i===3&&Date.now()-syncedAt>10000)scheduleSync(0);
  if(i===2&&page===2){markTab(i);return}
  [rank,lists,addPage,profile][i]();
+ if(switching&&!keyboardAction)restoreTabScroll(i,main);
  if(i<2)refresh21(i);
  else if(i===3)refreshProfile141()
 }
@@ -7456,11 +7546,14 @@ main.addEventListener('focusin',event=>{
  if(row?.contains(event.target)||event.target.closest('.ranking-context'))main.scrollTop=0
 },listen);
 function show(i,html,nextDepth=0,fromPhoto=false){
+ stopFlight();
  const tabChange=i!==page,direction=tabChange?Math.sign(slotOf(i)-slotOf(page)):Math.sign(nextDepth-depth);
  if(direction)stopTransition();
  // A confirmed removal already covers the route change with its own reveal.
- const slidePage=!fromPhoto&&direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
- const outgoing=slidePage&&freeze(main);
+ const slidePage=!fromPhoto&&!returningDrink&&direction&&canNavigateWithMotion()&&!$('remove-dialog')?.querySelector('.review-removal');
+ // On a direct tab tap, avoid cloning the whole page and parsing a second
+ // stylesheet. Swipes still keep their two touching edges until release.
+ const outgoing=slidePage&&(!tabChange||release)&&freeze(main);
  leaveScreen();
  page=i;depth=nextDepth;markTab(i);
  if(typeof html==='string')main.innerHTML=html;
@@ -8986,7 +9079,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.11').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.10.12').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9073,6 +9166,7 @@ async function rpc100(op='list',payload={}){
 }
 function overview100(rows,content,switcher){
  const own=myRatings100(),p=playerProgress(own,true),t=p.tasks,goal=udtlXP.goals.daily;
+ prepareProfileBadge(p.level);
  const h=new Date().getHours();
  const greeting=h<5?'Доброй ночи':h<12?'Доброе утро':h<17?'Добрый день':'Добрый вечер';
  const face=framed(photoMarkup(nick(),state.avatar),'level');
@@ -9137,7 +9231,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.10.11'),
+   import('./workshop/passport.mjs?v=1.10.12'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -9865,7 +9959,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.10.11',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.10.12',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -9978,7 +10072,7 @@ function showPackage(shown,rows,scan){
 }
 
 function browseDrinks(initial='',saved=null){
- openPanel(()=>import('./scanner/browser.mjs?v=1.10.11'),({browseDrinks:open})=>open({
+ openPanel(()=>import('./scanner/browser.mjs?v=1.10.12'),({browseDrinks:open})=>open({
   $,xIcon,searchMark,glyph,marks100,categories,approvedNames,esc,flavourGroups,shell,
   present,me,useClub110,matchesCategory140,lineup140,page,lists,addPage,rank,open100,
   browseDrinks,recentQueries,limitedHardware,lifetime,fitWindow,openScanner,plural,
@@ -10904,7 +10998,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.10.11').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.10.12').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -11893,7 +11987,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.10.11').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.10.12').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -12461,24 +12555,76 @@ function revealScan120(){
  else image.addEventListener('load',arrive,{once:true})
 }
 
-function photoStart140(trigger,d){
- if(!trigger||limitedHardware||!canNavigateWithMotion())return;
- const img=trigger.querySelector('img');
- if(!img?.naturalWidth||(img.dataset.photo?img.dataset.photo!==d.cover:!img.src.endsWith(d.cover)))return;
- const box=img.getBoundingClientRect();
- if(box.width&&box.height&&box.bottom>0&&box.top<innerHeight)return box
+// Only two lightweight layers travel. The destination is live immediately,
+// including while its photo is still on the way. Never retain the old list.
+const flights=new Map();
+let returningDrink=false;
+function stopFlight(){
+ for(const [effect,layer] of flights){effect.cancel();layer?.remove()}
+ flights.clear()
 }
-function openPhoto140(from){
- const cover=main.querySelector('.drink-main .cover');
- if(!cover||!from)return;
- const box=cover.getBoundingClientRect();
- if(!box.width||!box.height)return;
- const dx=from.x-box.x+(from.width-box.width)/2,dy=from.y-box.y+(from.height-box.height)/2;
- const scale=Math.min(from.width/box.width,from.height/box.height);
- const card=cover.closest('.drink');
- card.style.overflow='visible';
- tween(cover,[{transform:shift(dx,dy)+' scale('+scale+')'},{transform:'none'}],275,easeOut,()=>card.style.removeProperty('overflow'));
- reveal(main.querySelector('.drink-main .drink-info'),6,180)
+main.addEventListener('wheel',stopFlight,{...listen,passive:true});
+main.addEventListener('touchmove',stopFlight,{...listen,passive:true});
+function drinkBounds(node,d){
+ if(!node?.isConnected||!canNavigateWithMotion())return;
+ const rect=node.getBoundingClientRect(),area=main.getBoundingClientRect();
+ if(!rect.width||!rect.height||rect.bottom<=area.top||rect.top>=area.bottom)return;
+ const image=node.querySelector('img');
+ const matching=image&&d.cover&&(image.dataset.photo?image.dataset.photo===d.cover:image.src.endsWith(d.cover));
+ return {rect,node,image:matching?image:null,photo:matching?image.getBoundingClientRect():null,
+  src:matching&&image.naturalWidth?image.src:''}
+}
+function travelDrink(small,large,back=false){
+ if(!small||!large||!canNavigateWithMotion())return;
+ const ms=limitedHardware?140:back?175:245;
+ function run(el,frames,layer){
+  let effect;
+  effect=tween(el,frames,ms,'cubic-bezier(.23,1,.32,1)',()=>{
+   if(effect)flights.delete(effect);
+   layer?.remove()
+  });
+  if(effect)flights.set(effect,layer)
+ }
+ function bridge(a,b,src){
+  if(!a?.width||!b?.width||!a.height||!b.height)return;
+  const el=document.createElement(src?'img':'div');
+  el.inert=true;el.className='drink-flight';el.setAttribute('aria-hidden','true');
+  if(src){el.alt='';el.src=src}
+  Object.assign(el.style,{opacity:0,left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
+  shell.append(el);
+  const compact={transform:shift(a.left-b.left,a.top-b.top)+' scale('+a.width/b.width+','+a.height/b.height+')',opacity:src?1:.85};
+  const expanded={transform:'none',opacity:src?1:0};
+  const frames=back?[{...expanded,opacity:src?1:.65},{...compact,offset:.86},{...compact,opacity:0}]:
+   [compact,expanded];
+  run(el,frames,el)
+  return true
+ }
+ const delta=small.rect.top-large.rect.top;
+ const distance=clamp(delta*.16,-36,56);
+ if(!back)run(main.querySelector('.drink'),[
+  {transform:shift(0,distance),opacity:.22},{transform:'none',opacity:1}]);
+ if(limitedHardware&&back)reveal(small.node,3,ms);
+ if(!limitedHardware){
+  bridge(small.rect,large.rect);
+  const src=back?large.src||small.src:small.src||large.src;
+  if(src&&bridge(small.photo,large.photo,src)){
+   run(back?small.image:large.image,[{opacity:0},{opacity:0,offset:.77},{opacity:1}])
+  }
+ }
+}
+function drinkReturn(trigger,d){
+ if(!trigger)return;
+ // Resolve the new row after restoring sort, filters and scroll. A list
+ // may have changed during the visit, so never rely on a child index alone.
+ const key=['item','top','entry190','choice','event','spotlight','pick11'].find(k=>k in trigger.dataset);
+ if(!key)return;
+ const value=trigger.dataset[key],group=trigger.dataset.group;
+ return ()=>{
+  const row=Array.from(main.querySelectorAll('button[data-'+key+']')).find(b=>
+   b.dataset[key]===value&&b.dataset.group===group);
+  if(row&&key!=='item'&&!row.textContent.includes(d.name)&&!drinkBounds(row,d)?.photo)return;
+  return row
+ }
 }
 const reviewCount=n=>plural(n,'отзыв','отзыва','отзывов');
 function reviewPanel(reviews,post){
@@ -12524,13 +12670,21 @@ function bindReviews(d,reviews,post,own,origin){
  // nickname is never enough to infer a friendship.
  function friends(){
   if(!friendJob)friendJob=new Promise((resolve,reject)=>{
+   if(directory?.items.some(p=>p.status==='friend')&&d.ratings.some(r=>r.author!==me&&r.image?.length===36)){
+    marks.setAttribute('aria-busy','true')
+   }
    withFriendGrades(marks,grades=>{
     const list=grades(d);
+    const anchor=!CSS.supports('overflow-anchor','auto')&&marks.isConnected&&main.scrollTop>0&&
+     marks.getBoundingClientRect().bottom<main.getBoundingClientRect().top&&marks.nextElementSibling;
+    const top=anchor&&anchor.getBoundingClientRect().top;
+    marks.removeAttribute('aria-busy');
     marks.innerHTML=list.length?'<b>Друзья</b>'+list.map(x=>'<span>'+esc(x.name)+badge(x.grade)+'</span>').join(''):'';
+    if(anchor)main.scrollTop+=anchor.getBoundingClientRect().top-top;
     friendImages=new Set(grades({ratings:reviews}).map(x=>x.image));
     resolve()
    },reject)
-  }).catch(e=>{friendJob=null;throw e});
+  }).catch(e=>{marks.removeAttribute('aria-busy');friendJob=null;throw e});
   return friendJob
  }
  void friends().catch(()=>{});
@@ -12680,7 +12834,7 @@ function bindReviews(d,reviews,post,own,origin){
 function detail(cat,id,origin=null,trigger=null){
  const d=drinkById(all,cat,id);
  if(!d){board(cat);toast('Карточка больше недоступна');return}
- const fromPhoto=photoStart140(trigger,d);
+ const fromPhoto=drinkBounds(trigger,d),findSource=drinkReturn(trigger,d);
  const post=d.post?.body?d.post:null;
  const others=[...d.ratings.filter(r=>r.body&&r!==post),...d.earlier.filter(r=>r.body)];
  const reviews=post?[post,...others]:others;
@@ -12737,7 +12891,7 @@ function detail(cat,id,origin=null,trigger=null){
   reviewPanel(reviews,post)+'</section>'+
   '<div role="status" id="error"></div>'+(compare?'</div>':''),origin?.comparison?3:2,!!fromPhoto);
  $('raw-score').onclick=main.querySelector('.place-explain').onclick=()=>openScoreGuide(d);
- openPhoto140(fromPhoto);
+ if(fromPhoto)travelDrink(fromPhoto,drinkBounds(main.querySelector('.drink-main'),d));
  bindDrink120(d,origin?.scan?.code||origin?.labelCode);
  if(origin?.offline){
   const note=document.createElement('p');note.className='stale120';note.setAttribute('role','status');
@@ -12781,6 +12935,35 @@ function detail(cat,id,origin=null,trigger=null){
  if($('to-board'))$('to-board').onclick=()=>{
   board(cat,origin?.rankTop,origin?.top);focusRow('.tile',id,cat)
  };
+ const backButton=main.querySelector('[data-screen-back]');
+ if(findSource&&backButton?.onclick){
+  const restore=backButton.onclick;
+  backButton.onclick=()=>{
+   const large=drinkBounds(main.querySelector('.drink-main'),d);
+   const moving=shell.querySelector('img.drink-flight');
+   if(large&&moving)large.photo=moving.getBoundingClientRect();
+   returningDrink=!!large;
+   let pending;
+   try{pending=restore()}finally{returningDrink=false}
+   // A friend view is re-authorised on return. Do not retain its contents
+   // or play a late animation on top of a different screen.
+   if(origin?.type==='friend'){
+    const peer=$('peer'),start=performance.now();
+    pending.then(()=>{
+     if(!peer?.isConnected||origin.comparison)return;
+     const row=findSource();
+     row?.focus({preventScroll:true});
+     if(large&&performance.now()-start<210)travelDrink(drinkBounds(row,d),large,true)
+    });
+    return
+   }
+   const row=findSource();
+   row?.focus({preventScroll:true});
+   const small=drinkBounds(row,d);
+   if(large&&small)travelDrink(small,large,true);
+   else if(large)reveal(main,4,135)
+  }
+ }
  $('edit').onclick=()=>openRating(d,origin);
  if(own&&!own.body&&$('delete-review'))$('delete-review').onclick=()=>removeRating(d,own,origin)
 }
@@ -13364,14 +13547,14 @@ async function readDirectory(sync){
   const unchanged=!directoryError&&JSON.stringify(directory)===JSON.stringify(data);
   if(unchanged)return;
   if(!directory&&data.items.some(p=>p.status==='incoming')&&!data.items.some(p=>p.status==='friend'))requestTab=true;
-  directory=data;directoryError='';
+  forgetFriends();directory=data;directoryError='';
   for(const cache of [friendThumbnails,friendStyles])for(const [id,entry] of cache){
    if(!data.items.some(p=>p.id===id&&p.status==='friend'&&p.ticket===entry.ticket))cache.delete(id)
   }
  }catch(e){
   if(revision!==directoryRevision||!shell.isConnected)return;
   if(e.message==='sync_required')needsSync=true;
-  directoryError=socialMessage(e)
+  forgetFriends();directoryError=socialMessage(e)
  }
  renderDirectory?.()
 }
@@ -13453,7 +13636,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.10.11').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.10.12').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -13794,7 +13977,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.10.11'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.10.12'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -14062,6 +14245,33 @@ function personRow(p){
 // Fetch thumbnails only for visible, confirmed friends. The list RPC does not
 // include photos, and individual view requests share a limited daily quota.
 const friendThumbnails=new Map(),friendAvatarRows=new WeakMap();
+// The avatar lookup returns a full profile. Let a tap on this same row
+// consume that one response. Never keep a second persistent profile cache.
+const recentFriends=new Map();
+function forgetFriends(){
+ for(const entry of recentFriends.values())clearTimeout(entry.timer);
+ recentFriends.clear()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)forgetFriends()},listen);
+window.addEventListener('pagehide',forgetFriends,listen);
+lifetime.signal.addEventListener('abort',forgetFriends,{once:true});
+function friendRead(person,thumbnail=false){
+ const {id,ticket}=person,previous=recentFriends.get(id);
+ if(!ticket||!currentFriend(person)||document.hidden)return social('view',id);
+ if(previous?.ticket===ticket&&previous.expires>Date.now()){
+  if(!thumbnail){recentFriends.delete(id);clearTimeout(previous.timer)}
+  return previous.job
+ }
+ const job=social('view',id);
+ if(thumbnail&&recentFriends.size<6){
+  const entry={ticket,job,expires:Date.now()+2500};
+  const expire=()=>{if(recentFriends.get(id)===entry)recentFriends.delete(id)};
+  entry.timer=setTimeout(expire,2500);
+  recentFriends.set(id,entry);
+  job.then(p=>{if(p.status!=='friend'||p.ticket!==ticket)expire()},expire)
+ }
+ return job
+}
 function currentFriend(p){
  return !directoryError&&directory?.items.some(item=>item.id===p.id&&item.status==='friend'&&item.ticket===p.ticket)
 }
@@ -14073,7 +14283,7 @@ function friendThumbnail(p){
   try{
    const saved=reviewPeople.get(p.id);
    const person=saved&&saved.until>Date.now()&&saved.person.ticket===p.ticket?
-    saved.person:await social('view',p.id);
+    saved.person:await friendRead(p,true);
    if(person.status!=='friend'||person.ticket!==p.ticket||!currentFriend(p)){
     entry.until=Date.now()+30000;return null
    }
@@ -14119,6 +14329,7 @@ function bindPeople(root,items,profileTop,updated,origin=null){
 async function changeFriend(button,op,p,updated,failed){
  if(changingFriend||!p)return;
  if(op==='remove'&&!confirm('Убрать «'+p.name+'» из друзей? Дружба завершится у обоих.'))return;
+ forgetFriends();
  const box=button.closest('[data-person]')||button;
  box.inert=true;changingFriend=true;
  try{
@@ -14301,9 +14512,11 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
   });
   return $('peer')
  }
+ const person=directory?.items.find(row=>row.id===id&&row.status==='friend');
+ const request=publicView?communityCall('profile',{target:id},lifetime.signal):friendRead(person||{id});
  let peer=screen();
  try{
-  const p=publicView?await communityCall('profile',{target:id},lifetime.signal):await social('view',id);
+  const p=await request;
   if(!peer.isConnected)return;
   if(p.id!==id||id===directory?.id)throw Error('unknown');
   const guest=p.status!=='friend';
@@ -14388,9 +14601,9 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    friendStyle=look;
    if(!comparison){top=main.scrollTop;render()}
   }).catch(()=>{/* Keep the last confirmed appearance on a temporary failure. */});
-  function openDrink(cat,item,reviewPhoto){
+  function openDrink(cat,item,reviewPhoto,trigger){
    if(!comparison)top=main.scrollTop;
-   detail(cat,item,{type:'friend',id,profileTop,top,limit,tier,from,comparison,mode,reviewPhoto,publicView})
+   detail(cat,item,{type:'friend',id,profileTop,top,limit,tier,from,comparison,mode,reviewPhoto,publicView},trigger)
   }
   function toggleComparison(filter='shared'){
    if(!comparison)top=main.scrollTop;
@@ -14465,7 +14678,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    });
    peer.querySelectorAll('.mine-row').forEach((b,i)=>b.onclick=e=>{
     e.stopPropagation();
-    openDrink(b.dataset.group,b.dataset.item,reading?selected[i].r.image:undefined)
+    openDrink(b.dataset.group,b.dataset.item,reading?selected[i].r.image:undefined,b)
    });
    loadImages();main.scrollTop=top
   }
@@ -14833,6 +15046,24 @@ function resumeCupBadges(root){
  requestAnimationFrame(()=>{
   if(root.isConnected&&!endCupReturn&&!shell.querySelector('.cup-dialog'))returnCups(pending)
  })
+}
+// Rasterising a 512px illustration synchronously on the first profile tap
+// is costly. Warm only the earned badge, on idle after the splash is gone.
+let preparedLevel=0;
+function prepareProfileBadge(level){
+ if(limitedHardware||!level||level===preparedLevel||me==='preview')return;
+ preparedLevel=level;
+ function prepare(){
+  if(lifetime.signal.aborted||document.hidden||level!==preparedLevel||page!==0)return;
+  if(shell.inert){setTimeout(prepare,220);return}
+  const badge=main.querySelector('.h11-header');
+  if(+badge?.dataset.level===level&&cupView(level)!=='new')cupBadges.image(level)
+ }
+ setTimeout(()=>{
+  if(lifetime.signal.aborted)return;
+  if(window.requestIdleCallback)requestIdleCallback(prepare);
+  else prepare()
+ },180)
 }
 function levelCup(level,limit,preview=true,group=false){
  if(!Number.isInteger(level)||level<1||level>Math.min(limit,cupLevels.max))return cupLock;
@@ -15704,6 +15935,12 @@ async function loadStudio(){
  }));
  return ready()
 }
+// Start both files on the actual touch, overlapping finger-down time.
+// Merely visiting a profile or seeing a locked silhouette costs no 3D bytes.
+shell.addEventListener('pointerdown',event=>{
+ if(event.isPrimary&&event.button===0&&event.pointerType==='touch'&&!navigator.connection?.saveData&&
+    event.target.closest('button.cup-badge[data-inspect]')&&!event.target.closest('[inert]'))loadStudio()
+},{...listen,passive:true});
 // At most one idle scene per signed-in session. Never keep GPU memory
 // allocated in the background, on sign-out or after a short revisit window.
 let idleCup,idleCupTimer;
@@ -15718,7 +15955,7 @@ const cupPool={
  put(entry){
   releaseIdleCup();
   if(document.hidden||lifetime.signal.aborted){entry.scene.destroy();return}
-  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,20000)
+  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,limitedHardware?8000:20000)
  }
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseIdleCup()},listen);
@@ -15994,7 +16231,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.11');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.10.12');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -16377,7 +16614,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.10.11').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.10.12').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -16388,7 +16625,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.10.11';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.10.12';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -16562,7 +16799,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.11 · Витрина</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.10.12 · Мгновенный отклик</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -16622,12 +16859,12 @@ function bind190(rows,from,drink,progress){
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleMenu(false);gear.focus()}});
  root.addEventListener('focusout',e=>{if(e.relatedTarget&&!menu.contains(e.relatedTarget)&&e.relatedTarget!==gear)toggleMenu(false)});
  root.addEventListener('click',e=>{if(!gear.contains(e.target)&&(!menu.contains(e.target)||e.target.closest('button:not(#welcome-setting)')))toggleMenu(false)});
- function open(item,review=false){
-  detail(item.cat,item.d.id,{type:'profile',top:main.scrollTop,from,reviewPhoto:review?item.r.image:undefined})
+ function open(item,review=false,trigger){
+  detail(item.cat,item.d.id,{type:'profile',top:main.scrollTop,from,reviewPhoto:review?item.r.image:undefined},trigger)
  }
- root.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>open(rows[+b.dataset.top]));
+ root.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>open(rows[+b.dataset.top],false,b));
  const spot=root.querySelector('[data-spotlight]');
- if(spot)spot.onclick=()=>open(drink);
+ if(spot)spot.onclick=()=>open(drink,false,spot);
  const start=root.querySelector('[data-start-rating]');if(start)start.onclick=addPage;
  const listing=$('p19-list');
  function renderCollection(){
@@ -16636,7 +16873,7 @@ function bind190(rows,from,drink,progress){
   listing.innerHTML=items.length?items.slice(0,limit190).map((v,i)=>row190(v,i,review)).join('')+
    (items.length>limit190?'<button class="ghost" data-more190>Показать ещё</button>':''):
    '<p class="hint">'+(review?'Добавь отзыв к любой своей оценке.':'Здесь появятся твои оценки.')+'</p>';
-  listing.querySelectorAll('[data-entry190]').forEach(b=>b.onclick=()=>open(items[+b.dataset.entry190],review));
+  listing.querySelectorAll('[data-entry190]').forEach(b=>b.onclick=()=>open(items[+b.dataset.entry190],review,b));
   const more=listing.querySelector('[data-more190]');
   if(more)more.onclick=()=>{const old=limit190;limit190+=20;renderCollection();listing.querySelectorAll('[data-entry190]')[old]?.focus({preventScroll:true})};
   loadImages(listing)
@@ -18346,7 +18583,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.11 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.10.12 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();
