@@ -45,6 +45,37 @@ assert.doesNotMatch(workflow,/secrets\.|: write|supabase functions deploy/);
 assert.match(workflow,/name: UDTL release gate/);
 console.log('PASS release hook, exact revision, rejected checks and manual backend deployment');
 
+{
+ const {verifyTips}=require('../tools/release.cjs');
+ const {stage}=require('../tools/stage.cjs');
+ const base='b'.repeat(40),next='c'.repeat(40);
+ const tips={main:base,production:base,staging:sha};
+ const remote=Object.entries(tips).map(([name,id])=>id+'\trefs/heads/'+name).join('\n');
+ verifyTips(remote,tips);
+ for(const name of Object.keys(tips))assert.throws(()=>verifyTips(remote,{...tips,[name]:next}));
+ let live=base,pushes=0;
+ const mock=(command,...args)=>{
+  if(command==='ls-remote')return live+'\trefs/heads/staging';
+  if(command==='push'){
+   assert.deepEqual(args,['origin',sha+':refs/heads/staging']);
+   live=sha;pushes++;return ''
+  }
+  return {branch:'topic',status:'',remote:'https://github.com/nigthunter666-max/UDTL.git','rev-parse':sha,'merge-base':base}[command]
+ };
+ assert.equal(stage('--check',base,mock),sha);
+ assert.equal(pushes,0);
+ assert.equal(stage('--push',base,mock),sha);
+ assert.throws(()=>stage('--push',base,mock),/изменилась/);
+ assert.equal(pushes,1);
+ const {withinBudget}=require('./performance.cjs');
+ assert(withinBudget(50,65,17));
+ assert(!withinBudget(50,115,17));
+ assert(!withinBudget(50,NaN,17));
+ assert.match(workflow,/group: .*github\.sha/);
+ assert.match(workflow,/node tests\/performance\.cjs/);
+ console.log('PASS stale staging and release tips, regression threshold')
+}
+
 // GitHub Pages checks out a branch. Only the exact successful checkout, bound
 // to this deployment and verified live, can disambiguate stale event metadata.
 {

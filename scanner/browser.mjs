@@ -119,7 +119,9 @@ export function browseDrinks(api,initial='',saved=null){
   return '<span class="gtin">'+start+end+'</span>'
  }
  function addResults(items){
-  const changed=new Set();
+  // Build new groups off screen. Existing groups retain their position
+  // when the next page adds another package of the same drink.
+  const changed=new Set(),batch=document.createDocumentFragment();
   for(const row of items){
    const shown=canonical(row.cat,row.name);
    // One search card for equivalent verified flavours, with all exact codes intact.
@@ -131,7 +133,7 @@ export function browseDrinks(api,initial='',saved=null){
     const same=shown.cat===row.cat&&(shown.name===row.name||shown.name===packageName(row.name));
     const display=row.ml&&row.display?packageName(row.display):row.display;
     const view=display&&same?{...shown,name:display}:shown;
-    groups.set(id,{el,shown:view,rows:[]});list.append(el)
+    groups.set(id,{el,shown:view,rows:[]});batch.append(el)
    }
    const group=groups.get(id);
    products.set(row.code,row);group.rows.push(row);changed.add(group)
@@ -182,6 +184,7 @@ export function browseDrinks(api,initial='',saved=null){
     target?.focus({preventScroll:true})
    }
   }
+  list.append(batch)
  }
  function showPage({data}){
   if(data.id!==serial||!dialog.open)return;

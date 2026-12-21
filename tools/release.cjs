@@ -27,10 +27,17 @@ function verifyJobs(jobs) {
   }
 }
 
+function verifyTips(lines,expected){
+  const current=new Map(lines.split('\n').map(line=>line.split(/\s+/).reverse()));
+  for(const [name,sha] of Object.entries(expected)){
+    requireState(current.get('refs/heads/'+name)===sha,'Ветка '+name+' изменилась во время проверки. Выпуск остановлен.');
+  }
+}
+
 function release(mode, sha, ...extra) {
   requireState(['--check','--publish'].includes(mode) && /^[a-f0-9]{40}$/.test(sha) && !extra.length,
     'Укажи node tools/release.cjs --check <полный SHA> или --publish <полный SHA>.');
-  requireState(git('branch','--show-current') === 'staging' && git('rev-parse','HEAD') === sha && !git('status','--porcelain'),
+  requireState((mode==='--check'||git('branch','--show-current') === 'staging') && git('rev-parse','HEAD') === sha && !git('status','--porcelain'),
     'Нужна чистая рабочая копия staging на указанном коммите.');
   for (const option of [[],['--push']]) {
     const remote = git('remote','get-url',...option,'--all','origin').replace(/\.git$/, '');
@@ -54,6 +61,9 @@ function release(mode, sha, ...extra) {
   const run = verifiedRun(workflow_runs, sha);
   verifyJobs(api('actions/runs/'+run.id+'/jobs?filter=latest').jobs);
   const backend = git('diff','--name-only',heads[source],sha,'--','supabase','*.sql');
+  // The checks above can outlive a parallel staging push. Re-read all tips
+  // immediately before promotion. The hook also checks each release ref.
+  verifyTips(git('ls-remote','--refs','origin','refs/heads/staging',...branches.map(b=>'refs/heads/'+b)),{staging:sha,...heads});
   console.log('Pages ('+source+')',deployed,'→',sha);
   console.log('Проверки пройдены.',run.html_url);
   if (backend) console.log('Изменения сервера требуют отдельной проверки совместимости и ручного развёртывания.\n'+backend);
@@ -64,7 +74,7 @@ function release(mode, sha, ...extra) {
     {cwd:root, env:{...process.env, UDTL_APPROVED_RELEASE:approval}, stdio:'inherit'});
   console.log('Ветки обновлены. Проверь завершение сборки Pages и версию на сайте.');
 }
-module.exports = {verifiedRun,verifyJobs,release,api};
+module.exports = {verifiedRun,verifyJobs,verifyTips,release,api};
 if (require.main === module) {
   try { release(...process.argv.slice(2)) }
   catch(e) { console.error('UDTL — выпуск остановлен.',e.message); process.exitCode = 1 }

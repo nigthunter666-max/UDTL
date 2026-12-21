@@ -4067,12 +4067,16 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  const pixels=size||Math.min(1080,Math.max(640,Math.ceil(width*Math.max(1.48,devicePixelRatio))));
  const saved=pool?.take();
  let scene;
+ let firstSize=0,detailFrame=0,detailTimer=0;
  if(saved&&saved.pixels===pixels&&saved.ratio===ratio&&!saved.scene.lost()){
   canvas.replaceWith(saved.canvas);
   canvas=saved.canvas;scene=saved.scene
  }else{
   saved?.scene.destroy();
   scene=create(canvas,pixels,false,ratio,null,pool?.materials?.(),!!pool&&width>0&&pixels>=width*1.8)
+  // Only for the first visible frame of a cold interactive viewer. Keep
+  // thumbnails, the level editor and warm reopens at their requested size.
+  if(pool&&width>0&&!size&&pixels>=width*1.65)firstSize=Math.ceil(Math.max(320,width))
  }
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
  // Display only. The XP ledger and the thresholds stay in the application.
@@ -4107,14 +4111,20 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   displayed=fill;
   const now=performance.now();
   if(!quick)lastPaint=undefined;
-  scene.render(t,angle,quick&&movingSize(now),fill,slosh,pull,glint(now))
+  scene.render(t,angle,typeof quick==='number'?quick:quick&&movingSize(now),fill,slosh,pull,glint(now))
+ }
+ function cancelDetail(){
+  cancelAnimationFrame(detailFrame);clearTimeout(detailTimer);detailFrame=detailTimer=0
  }
  function stop(){
+  cancelDetail();
   cancelAnimationFrame(touchFrame);touchFrame=0;turn=null;pull=0;
   cancelAnimationFrame(raf);raf=0;stopAudio?.();stopAudio=null;grip=null
  }
  function play(level,animate=true,reverse=false,opening=null,initialFill=null){
   stop();
+  const first=firstSize&&!reduced.matches?firstSize:false;
+  firstSize=0;
   const moving=animate&&!reduced.matches;
   if(moving&&!quiet)unlock();
   const startAngle=Math.atan2(Math.sin(spin),Math.cos(spin));
@@ -4124,7 +4134,20 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   const from=seek?head:level+(reverse?1:-1);
   value=level;
   if(!moving){
-   scene.set(level);paint(1,0,false,amount(level));head=level;spin=0;return
+   scene.set(level);paint(1,0,first,amount(level));head=level;spin=0;
+   if(first){
+    // Let the first pose reach the compositor before requesting extra
+    // samples. A drag, a new level or backgrounding owns the next draw.
+    detailFrame=requestAnimationFrame(()=>{
+     detailFrame=0;
+     detailTimer=setTimeout(()=>{
+      detailTimer=0;
+      if(dead||document.hidden||!canvas.isConnected||canvas.closest('dialog.closing')||grip?.moved||turn||touchFrame)return;
+      paint(1,spin,false,amount(level))
+     },180)
+    })
+   }
+   return
   }
   reverse=from>level;
   const step=reverse?level+1:level;
@@ -4139,7 +4162,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    const current=initialFill===null?fill:mix(initialFill,fill,ramp(at,level-1,level-.82));
    scene.set(key);paint(at-key+1,angle,quick,current)
   }
-  draw(from,startAngle);
+  draw(from,startAngle,first);
   // Keep the first frame in place until the dialog has finished opening.
   // Start the soundtrack only after the first pose has reached the screen.
   // Shader compilation or a slow GPU must not skip the short flight of
@@ -4206,7 +4229,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   }
   raf=requestAnimationFrame(pour)
  }
- function settle(){if(raf||grip||touchFrame)play(value,false)}
+ function settle(){if(raf||grip||touchFrame||detailFrame||detailTimer)play(value,false)}
  // The emblem stays silver at rest. Only a change of yaw lights the glint.
  function glint(now){
   if(!turn)return 0;
@@ -4244,7 +4267,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
     turn.last=now
    }
   }
-  grip.moved=true;
+  cancelDetail();grip.moved=true;
   if(!touchFrame)touchFrame=requestAnimationFrame(touch)
  }
  function up(){
@@ -4268,7 +4291,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  reduced.addEventListener('change',settle,opt);
  let suspended=false;
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){suspended=!!(raf||grip||touchFrame);stop()}
+  if(document.hidden){suspended=!!(raf||grip||touchFrame||detailFrame||detailTimer);stop()}
   else if(suspended&&!dead&&value){suspended=false;play(value,false)}
  },opt);
  function toggle(){

@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: udtl-staging-${{ github.event_name }}-${{ github.ref }}
+  # A newer candidate must not cancel verification of an earlier SHA.
+  group: udtl-staging-${{ github.event_name }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -28,10 +29,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
       - run: npm ci --prefix tools/ci --ignore-scripts --no-audit --no-fund
+      - name: Compare mobile performance with the previous revision
+        if: matrix.suite == 'levels'
+        run: node tests/performance.cjs
+      - name: Check late responses and 3D refinement
+        if: matrix.suite == 'levels'
+        run: node tests/stability.cjs
       - name: Run isolated tests
         run: bash tools/ci/check.sh "${{ matrix.suite }}"
 
