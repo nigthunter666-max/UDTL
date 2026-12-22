@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.3"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.2" as="script">
-<link rel="preload" href="./experience.js?v=1.11.2" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.2" as="script">
+<link rel="preload" href="./media.js?v=1.11.3" as="script">
+<link rel="preload" href="./experience.js?v=1.11.3" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.3" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.2">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.3">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -4393,7 +4393,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 @media(prefers-reduced-motion:no-preference){
  /* One short entrance on the live page. Snapshots used for swipes stay still. */
  body>#shell>main #home100 .plot100{animation:taste-shape 280ms cubic-bezier(.22,.74,.24,1)}
- body>#shell>main .drink-grades .distribution{transform-origin:left center;animation:goal-fill 240ms cubic-bezier(.22,.74,.24,1)}
+ body>#shell:not(.key-input)>main .drink-grades .distribution{animation:show-grades 190ms cubic-bezier(.22,.74,.24,1)}
+ @keyframes show-grades{from{opacity:.35;transform:translateY(4px)}}
  body>#shell>main :is(.level-card,.xp-goal) .meter i{animation:goal-fill 260ms cubic-bezier(.22,.74,.24,1)}
  body>#shell>main .board-heading .category-still{animation:board-art 230ms cubic-bezier(.2,.72,.24,1)}
  main .profile-rows>button>svg:first-child,
@@ -5284,6 +5285,88 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 @media(forced-colors:active){
  #shell :is(.scan-help summary,#browse-drinks,.picker-list button,.rate-action button):focus-visible{outline-color:Highlight}
 }
+/* Drink details · 1.11.3 */
+#shell main .drink-main{
+ grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+ grid-template-rows:auto auto;align-items:center;gap:6px clamp(12px,3.7vw,25px)
+}
+#shell main .drink-main .cover{align-self:stretch;min-height:clamp(246px,75vw,380px)}
+#shell main .drink-main .cover .big{height:100%;position:absolute;inset:0;border-radius:17px}
+#shell .drink-main .drink-info{grid-row:1/3;grid-column:2;align-content:center;gap:3px}
+#shell .drink-main .catalog-credit{grid-column:1;align-self:start;text-align:center;line-height:1.35;text-underline-offset:2px}
+#shell .drink-main .catalog-credit[hidden]{display:none}
+#shell .drink-main .drink-info .line b{font-size:clamp(1.875rem,9vw,2.6rem)}
+#shell .drink-info .personal-result{margin-top:3px;padding:8px 10px 10px;gap:3px 6px}
+#shell .drink-info .personal-result b{font-size:1.125rem}
+#shell .drink-info .personal-result small{color:var(--dim);font-size:.875rem}
+#shell .drink-info .personal-result time{flex-basis:100%;font-size:.8125rem;font-weight:550;line-height:1.45;color:var(--dim)}
+#shell .drink .rate-action{margin-top:12px;padding:0;border:0}
+#shell .drink-grades .distribution{height:21px;border-radius:7px;gap:2px}
+#shell .drink-grades .distribution span{display:grid;place-items:center;min-width:0;overflow:hidden;font-size:.8125rem;font-weight:750;color:#142d46}
+#shell .drink-grades .legend{margin:6px 0 0}
+#shell .drink .opinion{margin:13px 0 8px}
+#shell .notes113:not(:empty){padding:15px 0 2px}
+#shell .notes113 ul{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:6px 13px;margin:6px 0;color:var(--ink);font-size:.9375rem}
+#shell .notes113 b{color:var(--blue);font-variant-numeric:tabular-nums}
+#shell :is(.notes113 strong,.facts113 strong,.flavours113 h2,.friend-marks>b){font-size:1rem;font-weight:700;line-height:1.3}
+#shell .friend-marks .quote113,#shell .flavours113 button,.facts113>div,.facts113 dl{
+ display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;width:100%;margin:0
+}
+#shell .friend-marks .quote113,#shell .flavours113 button{
+ background:none;color:var(--ink);padding:8px 0;min-height:44px;font-size:.9375rem;line-height:1.4;border-radius:6px;font-weight:550
+}
+#shell .friend-marks .quote113 span{
+ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+ background:none;border-radius:0;padding:0;color:var(--dim);font-weight:450
+}
+#shell :is(.quote113,.flavour113)>svg:last-child{flex:none;width:17px;height:17px;color:var(--blue)}
+#shell :is(.facts113,.flavours113){border-top:1px solid var(--line);margin:14px 0;padding-top:6px}
+#shell .facts113>div{flex-wrap:wrap;gap:0 10px}
+#shell .facts113 a{display:inline-flex;align-items:center;min-height:44px;font-size:.8125rem;color:var(--blue);text-underline-offset:3px}
+#shell .facts113 dl{gap:7px;flex-wrap:wrap;justify-content:start;padding:4px 0}
+#shell .facts113 dl>div{flex:1 0 auto}
+#shell .facts113 dt,#shell .flavour113 small{display:block;color:var(--dim);font-size:.875rem;font-weight:500;line-height:1.4}
+#shell .facts113 dd{margin:3px 0;font-weight:700;font-size:1.0625rem;font-variant-numeric:tabular-nums}
+#shell .flavours113 h2{margin:10px 0 6px}
+#shell .flavour113+.flavour113{border-top:1px solid var(--line);border-radius:0}
+#shell .flavour113>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+#shell .flavour113>.front130{flex:none;width:44px;height:50px;border-radius:9px;overflow:hidden}
+#shell .flavour113>.front130 img{width:100%;height:100%;object-fit:contain}
+#shell .flavours113 .more113{justify-content:center;color:var(--blue);font-weight:650}
+#shell .flavours113 button[hidden]{display:none}
+#shell .peek-related113 summary{cursor:pointer;padding:14px 0;color:var(--blue);font-weight:650}
+#shell .peek-related113 .flavours113{margin:0;padding:0}
+#shell .peek-related113 :is(button,summary):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+@media(hover:hover){
+ #shell .drink :is(.flavours113 button,.quote113,#my-review,#to-reviews):hover{background:var(--ice)}
+}
+#shell .drink :is(.flavours113 button,.quote113):active{background:var(--ice)}
+@media(max-width:370px){
+ #shell main .drink-main{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:10px}
+ #shell .drink-info .personal-result{padding:7px}
+ #shell .drink-main .drink-info .line b{font-size:1.625rem}
+ #shell .drink-info .personal-result b{font-size:1rem}
+ #shell .drink .drink-grades .legend{gap:1px}
+}
+@media(max-width:300px){
+ #shell main .drink-main{grid-template-columns:minmax(0,1fr)}
+ #shell .drink-main .drink-info{grid-row:auto;grid-column:auto}
+ #shell .drink .drink-grades .legend{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+#shell .facts113 a svg{width:15px;height:15px;margin-left:4px}
+#shell .drink-grades .distribution span{container-type:inline-size}
+#shell .drink-grades .distribution i{font-style:normal;font-size:.75rem;line-height:1;text-align:center}
+@container(max-width:2rem){#shell .drink-grades .distribution i{display:none}}
+#shell .drink-main .catalog-credit{min-height:24px;padding-top:2px;align-content:center}
+#shell .drink .friend-marks .quote113{padding:3px 0}
+#shell .drink .friend-marks .quote113 span{color:var(--ink);font-weight:400}
+#shell .drink .notes113 li{display:flex;align-items:baseline;gap:4px}
+#shell .drink .notes113 li b{font-weight:700}
+@media(max-width:370px){
+ #shell .drink-main .catalog-credit{font-size:.75rem;text-wrap:balance}
+ #shell .drink-main .drink-info{align-self:start}
+}
 </style>
 <template id="design"><div id="app-actions">
 <button type="button" class="ghost" id="update-app" hidden></button>
@@ -5346,13 +5429,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.2"></script>
-<script src="./experience.js?v=1.11.2"></script>
+<script src="./media.js?v=1.11.3"></script>
+<script src="./experience.js?v=1.11.3"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.2"></script>
+<script src="./workshop/badges.js?v=1.11.3"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.2"></script>
+<script defer src="./workshop/studio.js?v=1.11.3"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -9451,7 +9534,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.2').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.3').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9603,7 +9686,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.2'),
+   import('./workshop/passport.mjs?v=1.11.3'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -10337,7 +10420,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.2',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.3',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10442,6 +10525,17 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
  shell.append(dialog);present(dialog);
  for(const el of dialog.querySelectorAll('img[data-photo]'))waitingPhotos.add(el);
  drainPhotos();
+ if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.3').then(({nutritionFor,otherFlavours})=>{
+  if(!dialog.open)return;
+  if(rows.length===1)dialog.querySelector('.peek-main').insertAdjacentHTML('afterend',packFacts(nutritionFor(shown.cat,rows[0].code)));
+  if(!otherFlavours(shown.cat,shown.name).length)return;
+  const more=document.createElement('details');more.className='peek-related113';
+  more.innerHTML='<summary>Другие вкусы</summary>';
+  more.ontoggle=()=>{
+   if(more.open&&!more.querySelector('.flavours113'))relatedPacks(more,shown,otherFlavours,{dialog,scan})
+  };
+  dialog.append(more)
+ }).catch(()=>{});
  dialog.querySelector('.peek-sizes').onclick=e=>{
   const button=e.target.closest('[data-check-pack]');
   if(!button)return;
@@ -10451,7 +10545,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.2').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.3').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -11385,7 +11479,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.2').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.3').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12374,7 +12468,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.2').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.3').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -12898,11 +12992,91 @@ function observe120(d){
  }
  return points
 }
+// An illustration can be shared by multiple packs. Only trust a scan or
+// the catalogue marker in the actual JPEG, never a name or a guessed size.
+function drinkCode(image,scanned){
+ const data=image?.src?.startsWith('data:image/jpeg;base64,')?image.src.slice(23):'';
+ let tag;
+ if(isPreview(data))try{tag=atob(data.slice(0,132)).slice(77).match(/^:(?:OFF|UDTL):(\d{8,14})/)?.[1]}catch{}
+ return barcodeValue(scanned)||barcodeValue(tag)||barcodeValue(artworkTag(data)?.[2])
+}
+function packFacts(entry){
+ if(!entry)return '';
+ return '<div class="facts113"><div><strong>На '+entry.unit+'</strong>'+
+  '<a href="https://world.openfoodfacts.org/product/'+entry.code+'" target="_blank" rel="noopener noreferrer" aria-label="Данные Open Food Facts по штрихкоду '+entry.code+'">Open Food Facts'+glyph('M6 18 18 6M7 6h11v11')+'</a></div>'+
+  '<dl>'+entry.items.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl></div>'
+}
+function relatedPacks(root,d,otherFlavours,peek){
+ const options=otherFlavours(d.cat,d.name);
+ const seen=new Set([d.id]);
+ const picks=[];
+ for(const option of options){
+  const item=canonical(option.cat,option.name);
+  if(item.cat!==d.cat||seen.has(item.id))continue;
+  const rated=drinkById(all,item.cat,item.id);
+  seen.add(item.id);picks.push({item,option,rated})
+ }
+ if(!picks.length)return;
+ // Prefer flavours already rated by the community, then those with a label photo.
+ picks.sort((a,b)=>Number(!!b.rated)-Number(!!a.rated)||Number(!!b.option.front)-Number(!!a.option.front));
+ const list=document.createElement('div');list.className='flavours113';
+ if(!peek)list.innerHTML='<h2>Другие вкусы</h2>';
+ let offset=0;
+ const more=document.createElement('button');more.className='more113';
+ more.textContent='Ещё вкусы';list.append(more);
+ function append(){
+  const start=offset;
+  for(const {item,option,rated} of picks.slice(offset,offset+3)){
+   const button=document.createElement('button');button.type='button';button.className='flavour113';
+   button.setAttribute('aria-haspopup','dialog');
+   button.innerHTML=cataloguePhoto(option,categoryStill(item.cat,item.name))+
+    '<span>'+printName(item.name)+(option.ml?'<small>'+packageVolume(option.ml)+'</small>':'')+'</span>'+
+    (rated?badge(rated.tier):'')+chevron;
+   button.onclick=()=>{
+    if(peek){peek.dialog.close();peek.dialog.remove()}
+    showPackage(item,[option],peek?.scan||(selection=>openScanner({selection})))
+   };
+   list.insertBefore(button,more);
+   if(offset===start&&start)button.focus({preventScroll:true});
+   offset++
+  }
+  more.hidden=offset>=picks.length
+ }
+ more.onclick=append;append();root.append(list)
+}
+async function enrichCard(root,d,image,scanned){
+ try{
+  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.3');
+  if(!root.isConnected)return;
+  const reviews=root.querySelector('.live-reviews');
+  const top=reviews?.getBoundingClientRect().top;
+  const keep=reviews&&main.scrollTop>0&&top<=main.getBoundingClientRect().top+80;
+  const notes=mentions(d.ratings);
+  if(notes.length)root.querySelector('.notes113').innerHTML='<strong>Часто в отзывах</strong><ul>'+
+   notes.map(([label,count])=>'<li>'+esc(label)+' <b aria-label="'+reviewCount(count)+'">'+count+'</b></li>').join('')+'</ul>';
+  const extra=root.querySelector('.extra113');
+  const facts=()=>{
+   if(!extra.isConnected)return;
+   extra.querySelector('.label113').innerHTML=packFacts(nutritionFor(d.cat,drinkCode(image,scanned)))
+  };
+  if(!scanned)image?.addEventListener('load',facts);
+  facts();relatedPacks(extra,d,otherFlavours);
+  if(keep)main.scrollTop+=reviews.getBoundingClientRect().top-top
+ }catch{
+  if(!root.isConnected)return;
+  const retry=document.createElement('button');retry.className='quiet-action';retry.textContent='Загрузить подробности ещё раз';
+  retry.onclick=()=>{retry.remove();enrichCard(root,d,image,scanned)};
+  root.querySelector('.extra113').append(retry)
+ }
+}
+
 function bindDrink120(d,scanned){
  const root=main.querySelector('.tools120,.product-card .label120');
  if(!root)return;
  const image=main.querySelector('.drink-main .cover img,.product-card .cover img');
  const observed=d?observe120(d):[];
+ const card=root.closest('.drink');
+ if(card&&d)void enrichCard(card,d,image,scanned);
  root.onclick=async e=>{
   const button=e.target.closest('[data-action120]');
   if(!button||root.getAttribute('aria-busy')==='true'||$('tier-export'))return;
@@ -12910,12 +13084,7 @@ function bindDrink120(d,scanned){
   try{
    const {openDrink}=await import('./workshop/drink.mjs?v=1.3.0');
    if(!root.isConnected||shell.querySelector('dialog[open]:not(.closing)'))return;
-   const data=image?.src?.startsWith('data:image/jpeg;base64,')?image.src.slice(23):'';
-   // An illustration may be shared by multiple packages. Only use the
-   // scanned GTIN or an embedded original marker, never a name match.
-   let tag;
-   if(isPreview(data))try{tag=atob(data.slice(0,132)).slice(77).match(/^:(?:OFF|UDTL):(\d{8,14})/)?.[1]}catch{}
-   const code=barcodeValue(scanned)||barcodeValue(tag)||barcodeValue(artworkTag(data)?.[2]);
+   const code=drinkCode(image,scanned);
    const api={
     observed,scan:me==='preview'?null:()=>openScanner({expected:d,onLabel:code=>openDrink('nutrition',d,code,api)}),
     test:null, // Food label fixture on the isolated server only.
@@ -12965,7 +13134,7 @@ function drinkBounds(node,d){
 }
 function travelDrink(small,large,back=false){
  if(!small||!large||!canNavigateWithMotion())return;
- const ms=limitedHardware?140:back?175:245;
+ const ms=limitedHardware?140:back?180:260;
  function run(el,frames,layer){
   let effect;
   effect=tween(el,frames,ms,'cubic-bezier(.23,1,.32,1)',()=>{
@@ -12981,7 +13150,12 @@ function travelDrink(small,large,back=false){
   if(src){el.alt='';el.src=src}
   Object.assign(el.style,{opacity:0,left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
   shell.append(el);
-  const compact={transform:shift(a.left-b.left,a.top-b.top)+' scale('+a.width/b.width+','+a.height/b.height+')',opacity:src?1:.85};
+  // A list thumbnail and the large cover have different aspect ratios.
+  // Keep the photo centred and uniformly scaled in both directions.
+  const scale=src?Math.min(a.width/b.width,a.height/b.height):0;
+  const dx=src?(a.width-b.width*scale)/2:0,dy=src?(a.height-b.height*scale)/2:0;
+  const compact={transform:shift(a.left-b.left+dx,a.top-b.top+dy)+' scale('+
+   (src?scale:a.width/b.width+','+a.height/b.height)+')',opacity:src?1:.85};
   const expanded={transform:'none',opacity:src?1:0};
   const frames=back?[{...expanded,opacity:src?1:.65},{...compact,offset:.86},{...compact,opacity:0}]:
    [compact,expanded];
@@ -12989,7 +13163,7 @@ function travelDrink(small,large,back=false){
   return true
  }
  const delta=small.rect.top-large.rect.top;
- const distance=clamp(delta*.16,-36,56);
+ const distance=clamp(delta*.08,-18,28);
  if(!back)run(main.querySelector('.drink'),[
   {transform:shift(0,distance),opacity:.22},{transform:'none',opacity:1}]);
  if(limitedHardware&&back)reveal(small.node,3,ms);
@@ -13068,7 +13242,16 @@ function bindReviews(d,reviews,post,own,origin){
      marks.getBoundingClientRect().bottom<main.getBoundingClientRect().top&&marks.nextElementSibling;
     const top=anchor&&anchor.getBoundingClientRect().top;
     marks.removeAttribute('aria-busy');
+    const quoted=list.map(x=>d.ratings.find(r=>r.image===x.image&&r.body)).find(Boolean);
     marks.innerHTML=list.length?'<b>Друзья</b>'+list.map(x=>'<span>'+esc(x.name)+badge(x.grade)+'</span>').join(''):'';
+    if(quoted&&panel){
+     const who=list.find(x=>x.image===quoted.image);
+     const quote=document.createElement('button');quote.className='quote113';
+     quote.innerHTML='<span>'+(list.length>1?esc(who.name)+' · ':'')+esc(quoted.body)+'</span>'+chevron;
+     quote.setAttribute('aria-label','Читать отзывы друзей');
+     quote.onclick=()=>{clear();peers=true;update('list')};
+     marks.append(quote)
+    }
     if(anchor)main.scrollTop+=anchor.getBoundingClientRect().top-top;
     friendImages=new Set(grades({ratings:reviews}).map(x=>x.image));
     resolve()
@@ -13232,9 +13415,12 @@ function detail(cat,id,origin=null,trigger=null){
  const own=d.ratings.find(r=>r.author===me);
  const title=own?(own.body?'Изменить свой отзыв':'Изменить оценку'):'Оценить напиток';
  const edit='<button class="primary" id="edit">'+title+'</button>';
+ const stamp=own&&ratingTime(own);
+ const ratedOn=own&&validTime(stamp)?'<time datetime="'+new Date(stamp).toISOString()+'">'+reviewDate.format(stamp)+'</time>':'';
  const counts=countTiers(d.ratings);
  const bars=scale.filter(([g])=>counts[g]).map(([g])=>
-  '<span style="background:'+tones[letters.indexOf(g)]+';flex:'+counts[g]+'"></span>').join('');
+  '<span style="background:'+tones[letters.indexOf(g)]+';flex:'+counts[g]+'">'+
+   '<i>'+Math.round(counts[g]/d.ratings.length*100)+'%</i>'+'</span>').join('');
  const legend=scale.map(([g])=>'<button class="'+(counts[g]?'rated':'')+'" data-review-grade="'+g+
   '" aria-label="Отзывы с оценкой '+g+' · '+votes(counts[g])+'" aria-pressed="false"'+(!counts[g]||!reviews.length?' disabled':'')+
   '><i style="--tone:'+tones[letters.indexOf(g)]+'">'+g+'</i><b>'+counts[g]+'</b></button>').join('');
@@ -13261,12 +13447,13 @@ function detail(cat,id,origin=null,trigger=null){
    (reviews.length?'<button id="to-reviews">'+reviewCount(reviews.length)+chevron+'</button>':'<small>0 отзывов</small>')+
    (own?'<div class="personal-result my-score'+(fromRank&&personal?' highlighted':'')+'">'+
     (own.body?'<button id="my-review">Мой отзыв'+chevron+'</button>':'<span>Твоя оценка</span>')+
-    badge(own.grade)+'<b>'+gradePoints(own.grade)+'<small>/100</small></b></div>':'')+
-   '<a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a></div></div>'+
+    badge(own.grade)+'<b>'+gradePoints(own.grade)+'<small>/100</small></b>'+ratedOn+'</div>':'')+
+   '</div><a class="catalog-credit" target="_blank" rel="noopener noreferrer" hidden>Open Food Facts · CC BY-SA</a></div>'+
    '<div class="my-score rate-action">'+edit+
    (own&&!own.body?deleteReviewButton(false,true):'')+'</div>'+
-   grades+drinkTaste(d.ratings,own)+forecast(d)+'<div class="friend-marks" id="friend-marks" role="status"></div>'+
-   tools120();
+   grades+'<div class="notes113"></div>'+drinkTaste(d.ratings,own)+
+   '<div class="friend-marks" id="friend-marks" role="status"></div>'+
+   '<div class="extra113"><div class="label113"></div></div>'+forecast(d)+tools120();
  const group=origin?.type==='board'&&(fromRank?ranking():all).find(group=>group.name===cat);
  const compare=group&&group.items.length>1;
  // Never construct a hidden button for every drink on a phone. Keep the
@@ -14047,7 +14234,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.2').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.3').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -14392,7 +14579,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.2'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.3'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -16768,7 +16955,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.2');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.3');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -17151,7 +17338,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.2').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.3').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -17162,7 +17349,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.2';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.3';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -17338,7 +17525,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.2 · Каталог мечты</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.3 · Идеальная карточка</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -19156,7 +19343,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.2 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.3 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

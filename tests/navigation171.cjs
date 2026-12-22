@@ -95,7 +95,7 @@ async function run(){
    document.querySelector('nav [data-tab="3"]').click()
   });
   await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
-  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.11.2'));
+  await p.evaluate(()=>import('./scanner/browser.mjs?v=1.11.3'));
   assert.equal(await p.locator('#drink-search').count(),0);
   await tab(2);await click('#browse-drinks');await wait('#drink-search');
   assert.equal(requested.filter(path=>path==='/scanner/browser.mjs').length,1);

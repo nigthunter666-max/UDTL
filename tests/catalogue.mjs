@@ -2,7 +2,8 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolveCode,gtin} from '../supabase/functions/drink-barcode/registry.mjs';
-import {frontURL,photoURL,archiveURL} from '../supabase/functions/drink-barcode/product.mjs';
+import {frontURL,photoURL,archiveURL,identify} from '../supabase/functions/drink-barcode/product.mjs';
+import correctedPackages from '../supabase/functions/drink-barcode/corrections113.json' with {type:'json'};
 import {partition,partitionIndex,seededProduct} from '../supabase/functions/drink-barcode/seed.mjs';
 import {categories,ref} from '../supabase/functions/drink-duplicates/reports.mjs';
 import data from '../supabase/functions/drink-barcode/catalogue.json' with {type:'json'};
@@ -17,7 +18,7 @@ import {cleanLabel,buildIndex,search,exactCodes,preparationMatches,lineFor} from
 // Allow for base64 transport of sources plus multipart overhead. Supabase
 // rejects oversized functions even when all individual files fit the limit.
 const base=new URL('../supabase/functions/drink-barcode/',import.meta.url);
-const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','misses.mjs','seed.mjs','requests.mjs','photos.mjs','illustrations.json','catalogue.json','../drink-duplicates/reports.mjs'];
+const assets=['index.ts','product.mjs','energy.mjs','registry.mjs','misses.mjs','seed.mjs','requests.mjs','photos.mjs','illustrations.json','corrections113.json','catalogue.json','../drink-duplicates/reports.mjs'];
 const bytes=assets.reduce((n,path)=>n+readFileSync(new URL(path,base)).length,0);
 assert(bytes*4/3+200_000<5_000_000,'drink-barcode exceeds deployment budget');
 assert.equal(data.upperBounds.length,data.blocks.length);
@@ -504,6 +505,7 @@ console.log('PASS Russian-market scans, package grouping, fat content, flavour, 
 const codes=new Set(),products=new Set();
 const illustrated=new Map();
 const beforeKeys=new Set(),priorKeys=new Set(),fixed=new Set();
+const corrected=new Set();
 let russia=0,inferred=0,reviewed=0,alternate=0,previous='';
 assert.equal(partitionIndex('00000000000000'),0);
 assert.equal(partitionIndex('99999999999999'),data.blocks.length);
@@ -542,8 +544,13 @@ for(let i=0;i<data.blocks.length;i++){
   }
   const edit=verified[code];
   const original=originalLabel(code,name);
-  priorKeys.add(ref({cat,name:original}));
-  beforeKeys.add(ref(edit?{cat:edit[0],name:edit[1]}:{cat,name:original}));
+  const change=correctedPackages[code],oldCat=change?.[0]||cat;
+  if(change){
+   assert.deepEqual([name,cat],[change[1],'Спортивные напитки']);
+   assert.equal(cat,change[2]);corrected.add(code)
+  }
+  priorKeys.add(ref({cat:oldCat,name:original}));
+  beforeKeys.add(ref(edit?{cat:edit[0],name:edit[1]}:{cat:oldCat,name:original}));
   if(edit){
    fixed.add(code);
    assert.equal(cat,edit[2]);assert.equal(name,edit[3]||edit[1]);
@@ -568,7 +575,16 @@ assert(excluded.codes>=excluded.products&&excluded.products>0);
 assert(products.size+excluded.products>=134075);
 assert(codes.size+excluded.codes>=159511);
 assert.equal(fixed.size,Object.keys(verified).length);
-assert(beforeKeys.size>=105681&&priorKeys.size>=105670&&products.size===priorKeys.size-pairs.length&&codes.size>=126727&&russia>=14524);
+assert.equal(corrected.size,52);
+assert.equal(Object.keys(correctedPackages).length,54);
+for(const code of ['00000833','5025324004249']){
+ const [cat,name,target]=correctedPackages[code];
+ assert.equal(target,null);assert(!codes.has(gtin(code)));
+ assert.equal(identify({code,product_name:name,categories_tags:['en:energy-drinks']},gtin(code),true).error,'category');
+ priorKeys.add(ref({cat,name}));beforeKeys.add(ref({cat,name}))
+}
+// Two non-beverages and seven keys already present in sports drinks.
+assert(beforeKeys.size>=105681&&priorKeys.size>=105670&&products.size+9===priorKeys.size-pairs.length&&codes.size===126725&&russia>=14524);
 assert.deepEqual(new Set(data.categories),categories);
 // Exercise the real snapshot with a complete provider outage. The registry
 // must preserve every product identity, independent of the category.

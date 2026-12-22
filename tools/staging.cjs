@@ -109,8 +109,12 @@ function stageHTML(original,drawLabel,revision,home=false){
    days[previous]??=state.testPlaces;localStorage.setItem(weekKey,JSON.stringify(days))
   }catch{}
   $&`)
-  .replace('function openLink(){',"$& if(stageScenario==='rating'&&!location.hash){rankView='drinks';drinkCategory='Энергетики';return rank()}")
+  .replace('function openLink(){',"$& if(stageScenario==='rating'&&(!location.hash||location.hash==='#card')){rankView='drinks';drinkCategory='Энергетики';rank();if(location.hash==='#card')main.querySelector('[data-item=adrenalinerush]')?.click();return}")
   .replace('function openLink(){',`$&
+   if(stageScenario==='catalogue'&&['#sport','#lit'].includes(location.hash)){
+    addPage();return browseDrinks(location.hash==='#sport'?'Powerade':'Lit Energy',
+     {category:location.hash==='#sport'?'Спортивные напитки':'Газированные напитки',market:location.hash==='#sport'?'true':'false',constraints:{}})
+   }
    if(stageScenario==='catalogue'&&['#catalogue','#import','#archive'].includes(location.hash)){
     const juice=location.hash==='#catalogue',archive=location.hash==='#archive';
     addPage();return browseDrinks(juice?'Добрый':'',{category:juice?'Соки':'',market:'false',
@@ -247,6 +251,7 @@ async function createStage(options){
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/club160.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',
+   'workshop/card113.mjs','workshop/labels113.mjs',
    'scanner/browser.mjs','workshop/customize.mjs','scanner/catalogue.mjs','scanner/labels130.mjs','supabase/functions/drink-barcode/catalogue.json',
    'scanner/recognize.mjs','scanner/ocr/tesseract.esm.min.js','scanner/ocr/worker.min.js',
    'scanner/ocr/tesseract-core-lstm.wasm.js','scanner/ocr/rus.traineddata.gz','scanner/ocr/eng.traineddata.gz']){

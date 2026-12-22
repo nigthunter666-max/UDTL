@@ -1,4 +1,4 @@
-import {gtin} from '../drink-barcode/product.mjs';
+import {gtin,reviewedBinding} from '../drink-barcode/product.mjs';
 import {catalogueEntry} from '../drink-duplicates/reports.mjs';
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 
@@ -125,7 +125,9 @@ Deno.serve(async req=>{
     const index=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-drink-codes-v1');
     const lookup=await index.download('codes/'+code+'.json',{},{cache:'no-store'});
     if(lookup.error)return response(503,{error:'registry'});
-    const product=catalogueEntry(JSON.parse(await lookup.data.text()));
+    const binding=reviewedBinding(JSON.parse(await lookup.data.text()));
+    if(!binding)return response(403,{error:'product_mismatch'});
+    const product=catalogueEntry(binding);
     const label=catalogueEntry({cat,name});
     if(gtin(product.off||product.udtl)!==code||product.name!==label.name||product.cat!==label.cat||
        jpeg.length>115000||!/^[a-f0-9]{64}$/.test(product.sha))return response(403,{error:'product_mismatch'});

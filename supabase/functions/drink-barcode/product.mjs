@@ -1,5 +1,17 @@
 import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 import {energyHint} from './energy.mjs';
+import fixes from './corrections113.json' with {type:'json'};
+
+const reviewedPacks=new Map(Object.entries(fixes).map(([code,change])=>[code.padStart(14,'0'),change]));
+export const excludedPack=code=>reviewedPacks.get(code)?.[2]===null;
+// Scanner and publication must agree even if the registry still contains
+// the original OFF binding. Leave photos, manual decisions and stored votes alone.
+export function reviewedBinding(row){
+ if(!row||(!row.off&&!row.art))return row;
+ const change=reviewedPacks.get(gtin(row.off||row.udtl));
+ if(!change||row.cat!==change[0]||row.name!==change[1])return row;
+ return change[2]?{...row,cat:change[2]}:null
+}
 
 // Canonical GTIN, keeping EAN-8, UPC-A and their zero-padded representations identical.
 export function gtin(value) {
@@ -99,6 +111,8 @@ export function photoURL(value){
 }
 export function identify(p,code,allowMissingPhoto=false) {
   if(!p||gtin(p.code)!==code)return {error:'not_found'};
+  // The selected OFF records are galettes and an energy gel, respectively.
+  if(excludedPack(code))return {error:'category'};
   const title=catalogueText(p.product_name_ru)||catalogueText(p.product_name)||catalogueText(p.product_name_en);
   const brand=catalogueText(p.brands).split(',')[0].trim();
   const tags=Array.isArray(p.categories_tags)?p.categories_tags.slice(0,100).map(t=>clean(t).toLowerCase().replace(/^[a-z]{2}:/,'')):[];

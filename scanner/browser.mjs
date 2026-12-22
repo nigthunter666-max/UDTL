@@ -219,7 +219,7 @@ export function browseDrinks(api,initial='',saved=null){
    const ref=document.createElement('details');ref.className='preparations';
    ref.open=!data.total;
    ref.innerHTML='<summary>Ждём штрихкод · '+data.references.length+chevron+'</summary>'+
-    '<p>До проверки упаковки эти вкусы не нужны для медали.</p>'+
+    '<p>Эти вкусы можно будет оценить после проверки упаковки. Для медалей они не нужны.</p>'+
     data.references.map(name=>'<div class="reference">'+esc(name)+'</div>').join('');
    list.append(ref);
    if(!data.total){

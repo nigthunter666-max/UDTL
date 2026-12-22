@@ -67,13 +67,18 @@ assert.deepEqual([juice.front,juice.name,juice.display],[unknown,'Добрый �
 assert((await lookup('добрый апельсиновый нектар',{photo:true})).items.some(x=>x.code===unknown));
 for(const origin of ['local','import'])assert.equal((await lookup(unknown,{origin})).total,0);
 const local=await lookup('',{origin:'local'}),imported=await lookup('',{origin:'import'});
-assert.deepEqual([local.total,imported.total],[245,117]);
-for(const offset of [0,20]){
+assert.deepEqual([local.total,imported.total],[245,122]);
+for(const offset of [0,20,40]){
  const page=await lookup('',{origin:'import',photo:true,offset});
- assert.equal(page.total,34);
+ assert.equal(page.total,46);
  assert(page.items.every(i=>i.front===i.code&&i.country&&i.country!=='Россия'))
 }
-assert.equal((await lookup('',{photo:true})).total,1429);
+assert.equal((await lookup('',{photo:true})).total,1521);
+for(const [code,country,ml] of [['5449000344724','Великобритания',330],['8850228000106','Таиланд',150],
+ ['8850228003022','Таиланд',145],['8850228003046','Таиланд',145],['8855790000028','Таиланд',250]]){
+ const item=(await lookup(code,{origin:'import'})).items[0];
+ assert.deepEqual([item?.country,item?.ml],[country,ml],code)
+}
 assert.equal((await lookup('',{edition:'limited'})).total,8);
 const archive=await lookup('',{edition:'discontinued'});
 assert.deepEqual(archive.items.map(i=>i.code),['0070847014102']);

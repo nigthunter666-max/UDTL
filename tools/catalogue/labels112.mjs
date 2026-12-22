@@ -24,8 +24,24 @@ const rotations=groups([...turns.keys()].sort().map(c=>{
 }),4);
 
 const countries=new Map(),volumes=new Map();
+// OFF quantity with an explicit unit on the individual pack. The full
+// nutrition table may be incomplete even when the size is unambiguous.
+const labelled=new Map([
+ ['4600494694202',['Adrenaline Rush','0.449 л',449]],
+ ['4600494666612',['Adrenaline Rush Zero Sugar','449 ml',449]],
+ ['42117469',['Powerade Blood Orange CL. 50','500 ml',500]],
+ ['5940652067028',['Veroni Active Isotonic Sport Drink Multifruit','700 ml',700]],
+ ['8719323801394',['Euro Shopper Sport Drink, Isotonic tropical berry flavour','500ml',500]]
+]);
 for(const block of data.blocks){
  for(const [code,index,name,,flags] of JSON.parse(gunzipSync(Buffer.from(block,'base64')))){
+  if(labelled.has(code)){
+   const [label,unit,ml]=labelled.get(code);
+   assert.equal(name,label,code);
+   assert(!(flags&32)&&!sources[code]&&!data.packageMl[code],code);
+   assert.equal(Math.round(parseFloat(unit)*(unit.endsWith('л')?1000:1)),ml);
+   volumes.set(code,ml)
+  }
   if(!Object.hasOwn(sources,code))continue;
   const [cat,label,country,title]=sources[code],source=retail.get(gtin(code));
   assert.deepEqual([data.categories[index],name],[cat,label],code);
@@ -40,11 +56,18 @@ for(const block of data.blocks){
   if(sizes.length!==1)continue;
   const [,n,unit]=sizes[0],ml=Math.round(Number(n.replace(',','.'))*(unit.toLowerCase()==='л'?1000:1));
   assert(ml>=100&&ml<=2000,code);
+  // These two Extra labels specify 145 ml. The supplier rounds to 0.15 l.
+  // Accept its country only, and require a new review if either size changes.
+  if(['8850228003022','8850228003046'].includes(code)){
+   assert.deepEqual([country,ml,data.packageMl[code]],['Таиланд',150,145],code);
+   continue
+  }
   if(data.packageMl[code])assert.equal(data.packageMl[code],ml,code);
   else volumes.set(code,ml)
  }
 }
 const count=[...countries.values()].flat().length;
+for(const c of labelled.keys())assert(volumes.has(c),c);
 assert.equal(count,Object.keys(sources).length);
 let output='// Local, original OFF photographs. The exact revisions are in tools/catalogue/fronts130.json.\n'+
  '// Do not derive a URL from a search term, a user submission or a product prefix.\n'+

@@ -1,6 +1,6 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
-import {labelInfo,fronts,limited,discontinued,origins,extraVolumes} from './labels130.mjs?v=1.11.2';
+import {labelInfo,fronts,limited,discontinued,origins,extraVolumes} from './labels130.mjs?v=1.11.3';
 import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 import {series} from '../supabase/functions/profile-style/energy121.mjs';
 
@@ -435,10 +435,14 @@ export const pendingEnergy=[
  ['HQD Energy','HQD Energy DYNAMO Power · Сила Динамо без сахара']
 ];
 export function energyReferences({cat,query='',offset}){
- if(offset||cat&&cat!=='Энергетики'||/^[\d\s-]+$/u.test(query))return [];
+ if(offset||/^[\d\s-]+$/u.test(query))return [];
  const words=query.trim().split(/\s+/u).map(spelling).filter(Boolean);
  if(words.join('').length<3)return [];
- return pendingEnergy.map(([,name])=>name).filter(name=>words.every(w=>spelling(name).includes(w)))
+ // Official LIT lemonades without a verified pack. Keep these out of energy medals.
+ // https://litenergy.ru/lemonades
+ const names=!cat||cat==='Энергетики'?pendingEnergy.map(([,name])=>name):[];
+ if(!cat||cat==='Газированные напитки')names.push('Lit Energy Драгонмикс · лимонад','Lit Energy Тропический · лимонад');
+ return names.filter(name=>words.every(w=>spelling(name).includes(w)))
 }
 export function preparationMatches({preparations={}},{cat='',query=''}){
  const term=query.trim(),key=spelling(term);
@@ -469,7 +473,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  const pages=new Map();
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.11.2',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.11.3',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;

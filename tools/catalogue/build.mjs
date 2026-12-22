@@ -9,6 +9,7 @@ import {energyLine} from '../../supabase/functions/drink-barcode/energy.mjs';
 import {catalogueText,ref} from '../../supabase/functions/drink-duplicates/reports.mjs';
 import reviewed from './reviewed.json' with {type:'json'};
 import corrections from './verified1106.json' with {type:'json'};
+import packages from '../../supabase/functions/drink-barcode/corrections113.json' with {type:'json'};
 import markets from './markets.json' with {type:'json'};
 
 import {retail,byCategory} from './retail.mjs';
@@ -207,6 +208,16 @@ for(const [code,[cat,label,target,name,ml,url]] of Object.entries(corrections)){
  }
 }
 for(const row of items.values())row[2]=reviewedLabel(row[0],row[1],row[2]);
+for(const [code,[cat,label,target]] of Object.entries(packages)){
+ const id=gtin(code),row=items.get(id);
+ // identify() also rejects these non-drinks before the deduplication pass.
+ if(!row&&!target)continue;
+ if(!row||row[0]!==code||row[1]!==cat||row[2]!==label||retail.has(id)||verified.has(code))
+  throw Error('Review changed packaging '+code);
+ if(!target){items.delete(id);illustrated.delete(id);continue}
+ row[1]=target;
+ if(illustrated.has(id))row[3]=byCategory.get(target)
+}
 const entries=[...items.entries()].sort(([a],[b])=>a<b?-1:1);
 for(const code of checkedVolumes.keys()){
  if(items.get(gtin(code))?.[0]!==code||!retail.has(gtin(code)))throw Error('Missing retail volume source '+code)

@@ -49,7 +49,10 @@ const sizes=groups.filter(codes=>new Set(codes.map(c=>data.packageMl[c]).filter(
 const variants=[...labels.values()].filter(labels=>labels.size>1);
 // Compare the previous names independently of the resolved grouping.
 const split=map=>[...labels].filter(([id,v])=>v.size>1&&map.get(id).size>1);
-assert(variants.length>=4335);
+// The same Mountain Blast spellings used to be split across two categories.
+assert(!labels.has('Энергетики:powerademountainblast'));
+assert.equal(labels.get('Спортивные напитки:powerademountainblast')?.size,4);
+assert(variants.length>=4334);
 assert.equal(split(initial).length,pairs.length);
 assert.deepEqual(split(keys),[],'Unreviewed spelling collision');
 for(const [a,b,cat,old,name] of pairs){

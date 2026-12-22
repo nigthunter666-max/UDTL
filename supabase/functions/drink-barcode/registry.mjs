@@ -3,7 +3,7 @@ import {catalogueEntry,catalogueText} from '../drink-duplicates/reports.mjs';
 import {catalogueRevision,seededProduct,packagedPhoto,archiveJPEG,illustrationJPEG} from './seed.mjs';
 import {encodePhoto,storedPhoto,submissionPhoto} from './photos.mjs';
 import {catalogueRequest,recoverReview} from './requests.mjs';
-import {gtin,identify,photoURL,archiveURL,byCategory} from './product.mjs';
+import {gtin,identify,photoURL,archiveURL,byCategory,reviewedBinding,excludedPack} from './product.mjs';
 export {catalogueRevision,seededProduct};
 export {trackMisses} from './misses.mjs';
 export {gtin, identify} from './product.mjs';
@@ -143,7 +143,8 @@ export async function resolveCode(input,store,context) {
   const code=gtin(input?.code);
   if(!code||!['lookup','product','link'].includes(input.op))return {error:'invalid_code'};
   const path='codes/'+code+'.json';
-  let drink=await store.read(path);
+  let drink=reviewedBinding(await store.read(path));
+  if(!drink&&excludedPack(code))return {error:'category'};
   if(input.op==='link'&&!drink)return {error:'scan_required'};
   if(input.op!=='product'||(drink&&!drink.off&&!drink.udtl))return {drink:visible(drink)};
   const fresh=!drink;
@@ -187,7 +188,7 @@ async function product(drink,code,store,context,unknown=false){
       const live=await liveProduct(code,signal).catch(()=>null);
       if(live?.url&&live.url!==source.url&&!signal.aborted){
         // A refresh may not change an existing registry binding.
-        if(!pinned)drink=live;
+        if(!pinned)drink=reviewedBinding(live);
         if(!pinned||live.cat===drink.cat&&live.name===drink.name){
           source.url=live.url;
           image=await download(source,signal)

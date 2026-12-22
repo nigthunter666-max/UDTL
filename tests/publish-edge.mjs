@@ -213,3 +213,14 @@ assert.equal(readArt(Buffer.from(illustration).toString('base64')),true);
 assert.equal(readArt(writes.at(-1).args.image),true);
 assert.equal(writes.at(-1).catalog_photo,true);
 console.log('PASS distinct illustrated GTIN, publisher pin, attribution before and after the JPEG signature')
+// An OFF record previously registered as an energy drink must still pass
+// all photo, name and GTIN checks under its corrected category.
+for(const k of Object.keys(record))delete record[k];
+Object.assign(record,{off:'54492653',cat:'Энергетики',name:'Coca-Cola Company Powerade Ледяная буря',
+ sha:createHash('sha256').update(jpeg).digest('hex')});
+const sports={...fields,name:record.name,cat:'Спортивные напитки'};
+assert.equal((await send({...sports,cat:'Соки'})).status,403);
+assert.equal((await send(sports,another)).status,403);
+assert.equal((await send(sports)).status,200);
+assert.equal(writes.at(-1).args.cat,sports.cat);
+console.log('PASS corrected Powerade binding retains GTIN, photo and category enforcement');
