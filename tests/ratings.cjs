@@ -143,6 +143,7 @@ async function openPage(browser,width,rows,{saveData=false}={}) {
     return r.fulfill({path:path.join(__dirname,'..',url.pathname)});
     if(url.origin==='https://udtl.test'&&/^\/art\/categories\/[a-z]+\.webp$/.test(url.pathname))
       return r.fulfill({path:path.join(root,url.pathname),contentType:'image/webp'});
+    if(url.origin==='https://udtl.test'&&url.pathname==='/art/condensation.svg')return r.fulfill({path:path.join(root,url.pathname),contentType:'image/svg+xml'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/cup-levels.js')return r.fulfill({path:path.join(__dirname,'..','cup-levels.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/media.js')return r.fulfill({path:path.join(__dirname,'..','media.js'),contentType:'text/javascript'});
     if(url.origin==='https://udtl.test'&&url.pathname==='/experience.js')return r.fulfill({path:path.join(__dirname,'..','experience.js'),contentType:'text/javascript'});

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="320" viewBox="0 0 100 160" preserveAspectRatio="none">
+<defs>
+<radialGradient id="at-bead" cx=".62" cy=".87" r=".87">
+ <stop stop-color="white" stop-opacity=".88"/><stop offset=".34" stop-color="#b9f1ff" stop-opacity=".35"/>
+ <stop offset=".74" stop-color="#07142d" stop-opacity=".32"/><stop offset="1" stop-color="#001636" stop-opacity=".68"/>
+</radialGradient>
+<g id="at-drop">
+ <ellipse cy=".45" rx="1" ry=".96" fill="#060d2b" opacity=".48"/>
+ <circle r="1" fill="url(#at-bead)" stroke="#d7f0ff" stroke-width=".08" stroke-opacity=".62"/>
+ <ellipse cx="-.38" cy="-.51" rx=".28" ry=".23" fill="white"/>
+</g>
+</defs>
+<g id="at-dew">
+ <use href="#at-drop" transform="translate(50 40) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(51 27) scale(0.85)"/>
+ <use href="#at-drop" transform="translate(57 31) scale(2.1)"/>
+ <use href="#at-drop" transform="translate(67 101) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(31 133) scale(1.65)"/>
+ <use href="#at-drop" transform="translate(34 92) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(75 132) scale(0.85)"/>
+ <use href="#at-drop" transform="translate(81 72) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(58 40) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(64 57) scale(2.1)"/>
+ <use href="#at-drop" transform="translate(44 137) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(30 50) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(58 100) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(46 126) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(54 102) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(46 127) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(38 136) scale(1.65)"/>
+ <use href="#at-drop" transform="translate(65 107) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(64 123) scale(2.1)"/>
+ <use href="#at-drop" transform="translate(29 49) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(53 143) scale(2.1)"/>
+ <use href="#at-drop" transform="translate(27 139) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(21 96) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(54 24) scale(1.65)"/>
+ <use href="#at-drop" transform="translate(53 145) scale(2.1)"/>
+ <use href="#at-drop" transform="translate(77 127) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(63 23) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(39 144) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(71 44) scale(1.65)"/>
+ <use href="#at-drop" transform="translate(28 129) scale(1.65)"/>
+ <use href="#at-drop" transform="translate(79 145) scale(0.85)"/>
+ <use href="#at-drop" transform="translate(42 118) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(27 101) scale(1.65)"/>
+ <use href="#at-drop" transform="translate(76 121) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(61 101) scale(1.1)"/>
+ <use href="#at-drop" transform="translate(65 42) scale(0.65)"/>
+ <use href="#at-drop" transform="translate(30 59) scale(0.65)"/>
+</g>
+</svg>

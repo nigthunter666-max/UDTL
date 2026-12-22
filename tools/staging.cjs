@@ -248,7 +248,7 @@ async function createStage(options){
  const art=['pour'];
  for(let level=1;level<=20;level++)if(level!==10)art.push('cups/'+level);
  for(const name of ['workshop/individual.css','workshop/profile-flow.mjs','workshop/cup-story.mjs',...art.map(name=>'workshop/themes/'+name+'.svg'),
-   'workshop/profile-ice.svg','media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
+   'art/condensation.svg','workshop/profile-ice.svg','media.js','experience.js','cup-levels.js','personal-welcome.mjs','icon-192.png','icon-512.png','apple-touch-icon.png',
    'icon-maskable-192.png','icon-maskable-512.png','workshop/studio.js','workshop/badges.js','workshop/three.min.js',
    'workshop/medals.js','workshop/club160.mjs','workshop/collector.mjs','workshop/drink.mjs','supabase/functions/profile-style/collections.mjs',
    'supabase/functions/profile-style/brands121.mjs','supabase/functions/profile-style/energy121.mjs','workshop/energy-other121.mjs','workshop/passport.mjs','workshop/collection-art.mjs','workshop/groove.mp3','scanner/v2/reader.mjs',

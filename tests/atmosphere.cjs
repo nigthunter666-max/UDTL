@@ -27,7 +27,9 @@ async function run(browser,host){
  };
  const view='.is-current .at-bottle';
  await visit('home=1&sky=dusk');
- await page.waitForSelector('.is-current .pictured .at-bottle');
+ await page.waitForSelector('.is-current.at-rest .pictured .at-bottle');
+ await page.waitForSelector('.is-current .at-cold');
+ assert.equal(await page.locator('.h11-showcase .at-view').count(),1);
  assert.equal(await page.getAttribute('html','data-atmosphere'),'dusk');
  assert.equal(await page.textContent('.h11-greeting'),'Добрый вечер,');
  await page.waitForFunction(()=>!document.querySelector('#shell').classList.contains('at-paused'));
@@ -39,7 +41,7 @@ async function run(browser,host){
  assert.equal(await page.locator(view).evaluate(el=>el.style.transform),'');
  assert.equal(await page.locator('.at-trail').first().evaluate(el=>el.getAnimations().length),0);
  await page.tap('#home-next');
- await page.waitForSelector('.is-current[data-shelf="1"]');
+ await page.waitForSelector('.is-current.at-rest[data-shelf="1"]');
  await visit('demo=rating&sky=night#card');
  await page.waitForSelector('.drink.at-lit');
  assert.equal(await page.getAttribute('html','data-atmosphere'),'night');
