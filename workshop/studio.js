@@ -1283,14 +1283,14 @@ function spiltTea(table,wall,main){
  // Height follows the pose in both directions, but liquid already on the
  // table cannot climb back into the tear. Advance the jet by distance
  // travelled, even when the next tap reverses the repair.
- let previous=2,lastFill=0,travel=0,wet=0,flight=0;
+ let previous=2,lastFill=0,travel=0,wet=0,flight=0,tail=0;
  return (x,fill,height,angle,pour)=>{
   const step=Math.abs(x-previous)+(pour?Math.abs(fill-lastFill):0);
   previous=x;lastFill=fill;
   const seal=1+secondPatch;
   const phase=x<1?clamp((x-.1)/.74):clamp((seal-x)/.804);
   if(x>=2||x<=.1||fill<0){
-   wet=flight=travel=0;
+   wet=flight=travel=tail=0;
    pool.visible=jet.visible=false;return fill
   }
   at(lower,row+col).lerp(at(upper,row+col+stride),t);
@@ -1301,7 +1301,14 @@ function spiltTea(table,wall,main){
   // A stationary broken cup drains to its outlet. Adding more tea here
   // also feeds the jet, even though the level number never changes.
   const pressure=x===1?pour:ramp(phase,0,.055)*(1-ramp(phase,.91,1));
-  jet.visible=available>0&&pressure>0;
+  // The leading edge covers the outlet before the whole patch adheres.
+  // Let the detached tail fall to the table. A reversing patch cannot
+  // draw the tail back up; uncovering the hole starts a fresh stream.
+  const covered=seal-.055;
+  if(x<=covered)tail=0;
+  else if(!flight)tail=1;
+  else tail=tail?Math.min(1,tail+step/(seal-covered)):clamp((x-covered)/(seal-covered));
+  jet.visible=available>0&&pressure>0&&tail<1;
   flight=jet.visible?Math.min(.096,flight+step):0;
   travel+=step;
   if(x<=1)wet=landed;
@@ -1326,7 +1333,7 @@ function spiltTea(table,wall,main){
    const radius=.06*pressure*Math.pow((available-released+.014)/.754,.25);
    const dx=Math.sin(dir),dz=Math.cos(dir);
    for(let i=0;i<=rings;i++){
-    const f=front*i/rings,arc=.11*Math.sin(pi*f)-.025*(1-f);
+    const f=front*mix(Math.sqrt(tail),1,i/rings),arc=.11*Math.sin(pi*f)-.025*(1-f);
     const px=mix(lower.x,landing.x,f)+arc*dx,pz=mix(lower.z,landing.z,f)+arc*dz;
     const py=mix(lower.y,landing.y,f*f);
     const r=radius*(1-.38*f+.09*Math.sin(22*f-travel*39)+.63*f**9);
@@ -1412,7 +1419,18 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
  }
  // The renderer creates a new rig at the paper/glass boundary. The
  // second rig always starts from the level 10 cut, even in reverse.
- let creased,mended,smooth,big;
+ // The first patch braces the left wall. Leave the opposite fold and its
+ // rolled lip under tension until the lower patch lands. Build this pose
+ // once from the existing vertices so reverse and interrupted seeks match.
+ function braced(bent,flat){
+  const mid=flat.map(a=>a.slice());
+  for(let i=0;i<flat[0].length;i+=3){
+   const fold=.49*ramp(flat[0][i],-.16,.46);
+   for(let k=i;k<i+3;k++)for(let j=0;j<2;j++)mid[j][k]=mix(flat[j][k],bent[j][k],fold)
+  }
+  return mid
+ }
+ let creased,bracedWall,mended,smooth,big;
  if(!glassOnly){
   const blank=sample(wall);
   sculpt(wall,crease);
@@ -1426,6 +1444,7 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
    p.x*=r;p.z*=r;p.y+=.034*t*Math.sin(5*a+.6)
   });
   mended=sample(wall);
+  bracedWall=braced(creased,mended);
   restoreShape(wall,blank,blank,0);
   sculpt(wall,(p,u,t)=>{
    const r=1+.016*bell(t-.163,.019)+.013*bell(t-.816,.018);
@@ -1452,7 +1471,7 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
  const tumbler={H:2.966,base:.765,top:1.101,rounding:.102,
   wall:t=>.765+.327*t+.073*ramp(t,.612,.692)-.064*ramp(t,.65,1)};
  const rim=sample(roll);
- let bentRim,mendedRim;
+ let bentRim,bracedRim,mendedRim;
  if(!glassOnly){
   sculpt(roll,(p,u)=>{
    const relief=.011*Math.cos(8*tau*u+5);
@@ -1466,6 +1485,7 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
    p.x*=ref.top/normal.top;p.z*=ref.top/normal.top
   });
   bentRim=sample(roll);
+  bracedRim=braced(bentRim,mendedRim);
  }
  const top=lid.frame,pipe=straw.frame;
  const tubeMats=[];
@@ -3296,7 +3316,9 @@ function glassPass(){
   const ease=(n,a=.09,b=.796)=>ramp(x,n-1+a,n-1+b);
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
   const spring=(n,b)=>wave(n,b-.052,b,b+.084)-.376*wave(n,b,b+.084,b+.19);
-  const damage=1-ease(2,.079,.487);
+  const left=.46*ease(2,.079,.409)+.54*ease(2,.387,firstPatch);
+  const right=ease(2,secondPatch-.17,secondPatch);
+  const damage=.76*(1-left)+.24*(1-right);
   const soil=.381*(1-ease(3,.09,.704))+.619*damage;
   const heal=ease(3,.064,.287),wash=ease(7,.099,.797);
   const growth=ease(8,.111,.749),rainbow=ease(9,.156,.768);
@@ -3315,10 +3337,11 @@ function glassPass(){
   // glassPass takes over the wall for levels 11–20. Do not generate
   // or retain intermediate forms that this rig can never visit.
   if(!glassOnly&&lastShape!==x){
-   const shape=damage>0?[creased,mended,1-damage]:dry<1?[mended,smooth,dry]:
+   const shape=left<1?[creased,bracedWall,left]:right<1?[bracedWall,mended,right]:dry<1?[mended,smooth,dry]:
     growth<1?[smooth,big,growth]:[big,cut,glassify];
    restoreShape(wall,...shape);
-   if(damage>0)restoreShape(roll,bentRim,mendedRim,1-damage);
+   if(left<1)restoreShape(roll,bentRim,bracedRim,left);
+   else if(right<1)restoreShape(roll,bracedRim,mendedRim,right);
    else restoreShape(roll,mendedRim,rim,dry);
    lastShape=x
   }

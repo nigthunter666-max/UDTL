@@ -315,12 +315,12 @@ async function models(browser){
    s.set(1);
    // Observe the actual submitted meshes without adding a test API to the player.
    const before=THREE.Scene.prototype.onBeforeRender;
-   let scene,wall,pool,jet,first;
+   let scene,wall,sheet,pool,jet,first;
    THREE.Scene.prototype.onBeforeRender=function(...args){scene=this;before.apply(this,args)};
    try{first=sample(1)}finally{THREE.Scene.prototype.onBeforeRender=before}
    scene.traverse(node=>{
     const d=node.material?.defines;
-    if(d?.PAPER)wall=node.material.uniforms;
+    if(d?.PAPER){wall=node.material.uniforms;sheet=node.geometry.attributes.position.array}
     if(d?.JET)jet=node;
     if(d?.SPILL)pool=node.parent
    });
@@ -329,6 +329,19 @@ async function models(browser){
     s.set(level);s.render(x-level+1,.58,false,fill,0,0,0,false,pour);
     return wall.drink.value.x
    }
+   // A patch braces its own side at contact. The crease on the far side
+   // must remain visible until the second patch, also when seeking back.
+   const shape=x=>{paper(x);return sheet.slice()};
+   const closed=shape(2),between=shape(1.56),reverse=shape(1.72);
+   function gap(a,side){
+    let distance=0;
+    for(let k=0;k<closed.length;k+=3)if(side*closed[k]>.38)
+     distance=Math.max(distance,Math.abs(a[k+1]-closed[k+1]));
+    return distance
+   }
+   if(gap(between,-1)>.001||gap(between,1)<.08||gap(reverse,1)<.08)errors.push('creased side');
+   if(gap(shape(1.49),-1)<.005||gap(shape(1.884),1)>.001)errors.push('patch contact');
+   if(delta(shape(1.56),between)>1e-6)errors.push('repair seek');
    paper(3);paper(2.5);
    if(!wall.fluidWave.value.y||!wall.drink.value.y||jet.visible||pool.visible)errors.push('paper recoil');
    let remaining=paper(2),radius=0;
@@ -356,6 +369,13 @@ async function models(browser){
    if(Math.abs(paper(1.505)-middle)>.02||!jet.visible||pool.scale.x<wet)errors.push('interrupted spill');
    paper(1.65);
    if(!jet.visible)errors.push('interrupted repair lost stream');
+   let tailHeight=Infinity;
+   for(const x of [1.85,1.875]){
+    paper(x);
+    const v=jet.geometry.attributes.position,top=v.getY(v.count-1);
+    if(!jet.visible||!pool.visible||top>=tailHeight||top>.39||v.getY(0)>.02)errors.push('detached tail '+x);
+    tailHeight=top
+   }
    paper(1.91);
    if(jet.visible||!pool.visible||pool.scale.x>=wet)errors.push('patch did not seal');
    paper(2);

@@ -5,7 +5,35 @@ const assert=require('node:assert/strict');
 const {openPage,tea,other}=require('./ratings.cjs');
 async function check(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[tea,other,{...other,name:'С молоком'}]);
- // The client caches the preference until its MediaQueryList change handler runs.
+ // A click can arrive after the OS preference flips but before the
+ // client's own MediaQueryList change listener. Register an earlier
+ // observer at document start and a later one once the client is ready.
+ if(width===900){
+  await p.addInitScript(()=>{
+   const query='(prefers-reduced-motion: reduce)';
+   window.motionSamples=[];
+   window.sampleScope=()=>{
+    const active=document.querySelector('[data-scope][aria-pressed=true]');
+    motionSamples.push([active.dataset.scope,!!active.querySelector('.moving-pill'),
+     !!document.querySelector('.motion-layer:not([hidden])'),
+     document.querySelector('.rank-stream').getAnimations().length>0])
+   };
+   matchMedia(query).addEventListener('change',event=>{
+    document.querySelector('[data-scope="'+(event.matches?'0':'1')+'"]').click();
+    sampleScope()
+   },{once:true})
+  });
+  await p.reload();await p.waitForSelector('[data-scope]');
+  await p.locator('#launch').waitFor({state:'detached'});
+  await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',sampleScope,{once:true}));
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.waitForFunction(()=>motionSamples.length===2);
+  assert.deepEqual(await p.evaluate(()=>motionSamples),[['1',true,true,true],['1',true,true,true]]);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.waitForFunction(()=>!document.querySelector('.moving-pill,.motion-layer:not([hidden])'));
+  await p.click('[data-scope="0"]')
+ }
+ // The client caches the preference for the duration of each gesture.
  // Register after the client, before emulation. Frame counts alone do not prove delivery.
  const preference=async reducedMotion=>{
   const ready=await p.evaluateHandle(reduce=>{
