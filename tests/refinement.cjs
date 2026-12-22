@@ -52,22 +52,28 @@ async function run(){
   assert(median<1500,'Card response '+JSON.stringify(cards));
   await tap('nav [data-tab="3"]');
   await p.waitForSelector('.p19-card button.cup-badge');
-  const gl=await p.evaluate(()=>{
-   localStorage.setItem('udtl-cup-view-v2:staging-participant:14','seen');
+  // The dated fixture can earn a different daily bonus across midnight.
+  // Read the advertised level before opening, then verify both rendered poses.
+  const level=Number(await p.getAttribute('.p19-card button.cup-badge','data-inspect'));
+  assert(Number.isInteger(level)&&level>1&&level<=20);
+  assert.equal(await p.innerText('.p19-card [data-mini-level]'),'Ур. '+level);
+  const gl=await p.evaluate(level=>{
+   localStorage.setItem('udtl-cup-view-v2:staging-participant:'+level,'seen');
    const ctx=document.createElement('canvas').getContext('webgl2');
    ctx?.getExtension('WEBGL_lose_context')?.loseContext();
    return !!ctx
-  });
+  },level);
   const cups=[];
   for(let n=0;n<2;n++){
    cups.push(await measure('.p19-card button.cup-badge',gl?'.cup-art[data-playback] canvas':'.cup-art .level-cup img'));
+   assert.equal(await p.getAttribute('.cup-art','data-level'),String(level));
    if(gl){
     await p.waitForFunction(()=>document.querySelector('.cup-art canvas')?.width>=640);
     if(n===1){
      await tap('.cup-view button:first-child');
-     await p.waitForSelector('.cup-art[data-level="13"]');
+     await p.waitForSelector('.cup-art[data-level="'+(level-1)+'"]');
      await p.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));window.dispatchEvent(new Event('pageshow'))});
-     await p.waitForSelector('.cup-art[data-playback="still"] canvas')
+     await p.waitForSelector('.cup-art[data-level="'+(level-1)+'"][data-playback="still"] canvas')
     }
    }
    await tap('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'})

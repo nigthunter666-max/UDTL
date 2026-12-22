@@ -1280,25 +1280,36 @@ function spiltTea(table,wall,main){
  const jet=surface(table,finish('#f19118',.98,'JET'),rings+1,sides);
  jet.frustumCulled=false;
  const vertices=jet.geometry.attributes.position;
- // Hysteresis in pose space: on a mid-flight reversal let the jet taper
- // away. Repair refills the cup but never draws a jet UP from the table.
- let previous=2,flow=0;
- return (x,fill,height,angle)=>{
-  flow=x>=2||x<=1?0:clamp(flow+(previous-x)*14);
-  previous=x;
-  const phase=x<1?clamp((x-.1)/.74):clamp((1+secondPatch-.034-x)/.77);
-  // A short time of flight separates outflow from arrival. The remainder
-  // below the lower tear stays in the cup. Empty previews cannot leak.
-  if(!phase||fill<=0){pool.visible=jet.visible=false;return fill}
+ // Height follows the pose in both directions, but liquid already on the
+ // table cannot climb back into the tear. Advance the jet by distance
+ // travelled, even when the next tap reverses the repair.
+ let previous=2,lastFill=0,travel=0,wet=0,flight=0;
+ return (x,fill,height,angle,pour)=>{
+  const step=Math.abs(x-previous)+(pour?Math.abs(fill-lastFill):0);
+  previous=x;lastFill=fill;
+  const seal=1+secondPatch;
+  const phase=x<1?clamp((x-.1)/.74):clamp((seal-x)/.804);
+  if(x>=2||x<=.1||fill<0){
+   wet=flight=travel=0;
+   pool.visible=jet.visible=false;return fill
+  }
   at(lower,row+col).lerp(at(upper,row+col+stride),t);
   const outlet=clamp((lower.y/height-.109)/.782);
   const available=Math.max(0,fill-outlet);
-  const released=available*ramp(phase,0,.92),landed=available*ramp(phase,.08,1);
-  const amount=Math.sqrt(landed/Math.max(.01,1-outlet));
-  const strength=(x<1?1:flow)*ramp(phase,0,.06)*(1-ramp(phase,.9,1));
+  const released=available*ramp(phase,0,.92);
+  const landed=available*ramp(phase,.12,1)/Math.max(.01,1-outlet);
+  // A stationary broken cup drains to its outlet. Adding more tea here
+  // also feeds the jet, even though the level number never changes.
+  const pressure=x===1?pour:ramp(phase,0,.055)*(1-ramp(phase,.91,1));
+  jet.visible=available>0&&pressure>0;
+  flight=jet.visible?Math.min(.096,flight+step):0;
+  travel+=step;
+  if(x<=1)wet=landed;
+  else if(x<=seal)wet=Math.max(wet,landed);
+  // Dry the table only after the lower patch has made contact.
+  const amount=Math.sqrt(wet)*(1-ramp(x,seal,2));
   pool.visible=amount>0;
-  jet.visible=available>0&&strength>0;
-  if(!pool.visible&&!jet.visible)return fill;
+  if(!pool.visible&&!jet.visible)return fill-released;
   // Hold the splash point on the table during recoil. The camera can
   // still inspect the entire scene from the side by turning the model.
   const dir=.59+main.rotation.y;
@@ -1308,17 +1319,17 @@ function spiltTea(table,wall,main){
    landing.z-amount*(.397*Math.cos(angle)-.245*Math.sin(angle)));
   pool.scale.set(amount,Math.sqrt(amount),amount);
   impact.value.set(.245,.397);
-  ripple.value=phase;
+  ripple.value=travel%1;
   if(jet.visible){
    lower.applyEuler(main.rotation);
-   const front=ramp(phase,0,.08),tail=ramp(phase,.92,1);
-   const radius=.06*strength*Math.pow((available-released+.014)/.754,.25);
+   const front=pour?1:ramp(flight,0,.096);
+   const radius=.06*pressure*Math.pow((available-released+.014)/.754,.25);
    const dx=Math.sin(dir),dz=Math.cos(dir);
    for(let i=0;i<=rings;i++){
-    const f=mix(tail,front,i/rings),arc=.11*Math.sin(pi*f)-.025*(1-f);
+    const f=front*i/rings,arc=.11*Math.sin(pi*f)-.025*(1-f);
     const px=mix(lower.x,landing.x,f)+arc*dx,pz=mix(lower.z,landing.z,f)+arc*dz;
     const py=mix(lower.y,landing.y,f*f);
-    const r=radius*(1-.38*f+.09*Math.sin(22*f-phase*39)+.63*f**9);
+    const r=radius*(1-.38*f+.09*Math.sin(22*f-travel*39)+.63*f**9);
     for(let j=0;j<=sides;j++){
      const a=tau*j/sides;
      vertices.setXYZ((rings-i)*(sides+1)+j,px+r*Math.sin(a),py,pz+r*Math.cos(a))
@@ -3280,7 +3291,7 @@ function glassPass(){
  }
 }
 
- return (level,t,angle,pixels,ratio,fill,slosh,continuation,pull,turnLight)=>{
+ return (level,t,angle,pixels,ratio,fill,slosh,continuation,pull,turnLight,pour)=>{
   const x=level-1+t;
   const ease=(n,a=.09,b=.796)=>ramp(x,n-1+a,n-1+b);
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
@@ -3327,7 +3338,7 @@ function glassPass(){
   main.scale.y=1-.047*spring(4,.586)-.02*spring(5,.654)+.036*spring(8,.716);
   // Damped recoil from paper buckling, patch impacts and re-forming.
   // Position, not elapsed wall time, determines the phase in both directions.
-  const remaining=pool?pool(x,fill,H,angle):fill;
+  const remaining=pool?pool(x,fill,H,angle,pour):fill;
   const kick=x<3?wave(1,.08,.42,.98)+wave(2,.034,.45,.994)+wave(3,.01,.41,.998):0;
   const tilt=kick ? .093*kick*Math.sin(15*x)-main.rotation.z:0;
   uniforms.drink.value.set(remaining,slosh+tilt);
@@ -3831,10 +3842,10 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
   if(!thumb)rig=workshopShot(root,cup,level);
   stand(root).paint(1,1)
  }
- function render(t=1,angle=0,quick=false,fill=-1,slosh=0,pull=0,turnLight=0,compileOnly=false){
+ function render(t=1,angle=0,quick=false,fill=-1,slosh=0,pull=0,turnLight=0,compileOnly=false,pour=0){
   // A reattached canvas can keep its exact final pose. Never reuse a
   // smaller buffer, a moving pose or a different user's fill amount.
-  const still=reusable&&!quick&&t===1&&!angle&&!slosh&&!pull&&!turnLight;
+  const still=reusable&&!pour&&!quick&&t===1&&!angle&&!slosh&&!pull&&!turnLight;
   if(still&&resting?.level===current&&resting.fill===fill&&canvas.width===size&&!context.isContextLost())return;
   resting=null;
   lastFill=Number.isFinite(fill)&&fill>=0?clamp(fill):-1;
@@ -3849,7 +3860,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
   if(current<=introBeats.length){
    // The glass workshop starts with the completed level 10 blank.
    const x=continuation===null?current-1+u:10;
-   rig(Math.min(current,10),current>10?1:u,angle,pixels,ratio,lastFill,lastSlosh,continuation,pull,turnLight);
+   rig(Math.min(current,10),current>10?1:u,angle,pixels,ratio,lastFill,lastSlosh,continuation,pull,turnLight,pour);
    const uncovered=1-ramp(x,3.021,3.65),small=1-ramp(x,4.027,4.74);
    const expand=ramp(x,7.114,7.789);
    view=thumb?3.528+.198*(1-uncovered)+.867*(1-small)+.543*expand+.31*(1-ramp(x,1,1.44)):3.935+.244*(1-uncovered)+.573*(1-small)+.408*expand;
@@ -4174,20 +4185,15 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
  }
  return silence
 }
-// Keep manual poses at the same resolution as the final frame. On dense
-// displays a small supersampling margin smooths the glass and stamped edges
-// without asking for a second, multisampled GL buffer for every moving frame.
+// One native buffer on Retina, including the first visible frame. On lower
+// density displays only the extra samples above native are discretionary.
 function cupResolution(width,dpr,limited,size){
- const native=Math.ceil(width*Math.max(1,dpr));
- const still=size||Math.min(limited?1080:1440,Math.max(640,Math.ceil(width*1.48),
-  Math.ceil(native*(limited?1.08:1.25))));
- // Bounded working sets even on a large desktop or a heavily zoomed page.
- // Never undersample the 1x phone viewport just because a GPU is busy.
- const scale=(factor,low,high)=>Math.min(still,high,Math.max(low,Math.ceil(native*factor)));
- const motion=limited
-  ?[scale(.55,320,544),scale(.7,384,688),scale(.85,448,768)]
-  :[scale(.65,352,640),scale(.8,416,800),scale(.95,480,960),scale(1.1,576,1080)];
- return {still,motion,first:motion[1]}
+ const ceiling=limited?1080:1440;
+ const native=Math.min(ceiling,Math.ceil(width*Math.max(1,dpr)));
+ const still=size||Math.min(ceiling,Math.max(640,Math.ceil(width*1.48),native));
+ const floor=Math.min(still,Math.max(352,native));
+ const motion=[floor,Math.ceil((floor+still)/2),still];
+ return {still,motion,first:floor===still?0:floor}
 }
 function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool=null}={}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -4233,7 +4239,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  // Every still, including the reduced-motion path, uses the original size.
  // Ignore isolated misses, allocation spikes and the gap between two plays.
  // Recovery requires a sustained run of fast frames, not one quick sample.
- let quality=limited?1:2,slow=0,fast=0,lastPaint;
+ let quality=1,slow=0,fast=0,lastPaint;
  function movingSize(now){
   const elapsed=now-lastPaint;
   lastPaint=now;
@@ -4245,11 +4251,11 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   }else{fast=slow=0}
   return resolution.motion[quality]
  }
- function paint(t,angle,quick,fill,slosh=0){
+ function paint(t,angle,quick,fill,slosh=0,pour=0){
   displayed=fill;
   const now=performance.now();
   if(!quick){lastPaint=undefined;slow=fast=0}
-  scene.render(t,angle,typeof quick==='number'?quick:quick&&movingSize(now),fill,slosh,pull,glint(now))
+  scene.render(t,angle,typeof quick==='number'?quick:quick&&movingSize(now),fill,slosh,pull,glint(now),false,pour)
  }
  function cancelDetail(){
   cancelAnimationFrame(detailFrame);clearTimeout(detailTimer);detailFrame=detailTimer=0
@@ -4318,7 +4324,18 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    if(!ready){ready=true;raf=requestAnimationFrame(frame);return}
    const delta=Math.max(0,t-(last??t));
    last=t;
-   age+=(cues?Math.min(delta,90):delta)*.001;
+   // Protect the short patch flights. For later cups a slow GPU should
+   // spend its limited frames on the actual contacts, not stretch a
+   // two-second reveal to seven seconds or reduce the drawing buffer.
+   if(step>10&&delta>90){
+    const target=age+Math.min(delta,240)*.001;
+    let end=target;
+    for(const beat of introBeats[step-1]||[]){
+     const hit=approach+seconds(step)*(step-1+beat-contact)*(reverse?-1:1);
+     if(hit>=approach&&hit>age+.045&&hit<end)end=hit
+    }
+    age=end
+   }else age+=(cues?Math.min(delta,90):delta)*.001;
    if(age>=approach+duration){
     raf=0;draw(level,0);onEnd(level,reverse);return
    }
@@ -4366,7 +4383,8 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    start??=now;
    const t=clamp((now-start)/680);
    const slosh=Math.min(.12,Math.abs(to-from)*.42)*Math.sin(4*pi*t)*(1-t)**2;
-   paint(1,spin,t<1,mix(from,to,ramp(t,0,.81)),slosh);
+   const feed=value===1&&to>from?ramp(t,0,.14)*(1-ramp(t,.81,1)):0;
+   paint(1,spin,t<1,mix(from,to,ramp(t,0,.81)),slosh,feed);
    raf=t<1?requestAnimationFrame(pour):0
   }
   raf=requestAnimationFrame(pour)

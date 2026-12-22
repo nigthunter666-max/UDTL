@@ -17373,7 +17373,9 @@ async function cupPreview(p,level,origin=null,mode='open'){
   const state=level===p.level?(p.next===null?'Максимальный уровень':'Твой уровень'):'Уже открыт';
   dialog.querySelector('.cup-info').innerHTML=`<small>Уровень ${level} · ${goal} XP</small><h2 id="cup-name">${step[0]}</h2>`;
   dialog.querySelector('.cup-change').textContent=step[1];
-  dialog.querySelector('.cup-goal').innerHTML=guest?'<b>'+(p.publicView?'Стакан участника':'Стакан друга')+'</b>':'<b>'+state+'</b>'+progressBar(goal?p.xp:1,goal||1);
+  const advancing=!guest&&level===p.level&&p.next!==null;
+  const meter=advancing?progressBar(p.xp-p.start,p.next-p.start)+'<small>'+levelCaption(p)+'</small>':progressBar(1,1);
+  dialog.querySelector('.cup-goal').innerHTML=guest?'<b>'+(p.publicView?'Стакан участника':'Стакан друга')+'</b>':'<b>'+state+'</b>'+meter;
   if(studio){
    studio.play(level,play,reverse,opening);
    art.dataset.playback=studio.playing?'playing':'still'
@@ -19491,7 +19493,7 @@ function form(product,draftId,origin=null){
  queueNote(id);
  $('mascot').replaceWith($('mascot-template').content.cloneNode(true));
  if(d)$('to-drink').onclick=()=>{if(!busy)detail(cat,d.id,origin)};
- if(code)$('rescan').onclick=()=>openScanner();
+ if(code)$('rescan').onclick=()=>openScanner(origin?.type==='catalogue'?{origin}:{});
  if($('change-category'))$('change-category').onclick=()=>editDrinkCategory(d,id,origin);
  const full=supportsDeletion(state);
  const removalButton=$(full?'delete-review':'clear-review-text');

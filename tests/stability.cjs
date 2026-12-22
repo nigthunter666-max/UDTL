@@ -54,9 +54,9 @@ const assert=require('node:assert/strict');
    }
   }
   await visit('passport');
-  await p.evaluate(()=>localStorage.setItem('udtl-cup-view-v2:staging-participant:14','seen'));
   const cup='.p19-card button.cup-badge';
   await p.waitForSelector(cup);
+  await p.locator(cup).evaluate(c=>localStorage.setItem('udtl-cup-view-v2:staging-participant:'+c.dataset.inspect,'seen'));
   await p.evaluate(()=>{
    window.widths=[];
    new MutationObserver(rs=>{
@@ -66,7 +66,8 @@ const assert=require('node:assert/strict');
   await click(cup);
   await p.waitForFunction(()=>document.querySelector('.cup-art[data-playback=still] canvas')?.width>=640);
   const widths=await p.evaluate(()=>window.widths);
-  assert(widths.some(n=>n>=320&&n<640)&&widths.at(-1)>=640,JSON.stringify(widths));
+  const native=await p.locator('.cup-art canvas').evaluate(c=>Math.ceil(c.clientWidth*devicePixelRatio));
+  assert(widths.length&&widths.every(n=>n>=native)&&widths.at(-1)>=640,JSON.stringify({widths,native}));
   // The actual WebGL backing store, including reversals and slow gestures,
   // must be as sharp as the still. CSS width alone would miss a downgrade.
   const canvas=p.locator('.cup-art canvas'),box=await canvas.boundingBox();

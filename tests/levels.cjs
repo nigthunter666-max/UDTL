@@ -104,10 +104,14 @@ async function existing(browser){
  assert.equal(await p.locator('.cup-tile.locked img,.cup-tile.locked canvas,.cup-tile.locked button').count(),0);
  await p.click('[data-cup="1"]',webgl);await fit(p);
  assert.equal(await p.textContent('#cup-name'),'Еле живой');
+ assert.equal(await p.textContent('.cup-goal b'),'Уже открыт');
+ assert.equal(await p.locator('.cup-goal i').evaluate(i=>i.style.width),'100%');
  assert.equal(await p.isDisabled('.cup-view button:first-child'),true);
  assert.equal(await p.locator('.cup-dialog .award-spark').count(),0);
  assert.equal(await p.isVisible('.cup-replay'),false);
  await p.click('.cup-view button:last-child',webgl);await p.click('.cup-view button:last-child',webgl);assert.equal(await p.textContent('.cup-goal b'),'Твой уровень');
+ assert.equal(await p.textContent('.cup-goal small'),'Ещё 50 XP до уровня 4');
+ assert.equal(await p.locator('.cup-goal i').evaluate(i=>i.style.width),'37.5%');
  assert(await p.isDisabled('.cup-view button:last-child'));
  await p.keyboard.press('Escape');await p.locator('.cup-dialog').waitFor({state:'detached'});
  await p.click('#levels-back');
@@ -136,6 +140,8 @@ async function save(browser){
  assert.deepEqual(await p.locator('.xp-sum b').allTextContents(),['0 XP','0 XP','0 XP']);
  await p.click('#xp-back');await p.click('#levels-open');await p.click('[data-cup="1"]',webgl);
  assert.equal(await p.textContent('#cup-name'),'Еле живой');
+ assert.equal(await p.textContent('.cup-goal b'),'Твой уровень');
+ assert.equal(await p.locator('.cup-goal i').evaluate(i=>i.style.width),'0%');
  // The title and static badge are available before the optional renderer.
  await p.waitForSelector('.cup-art[data-playback]>canvas',webgl);
  assert.equal(await p.locator('.cup-art>canvas').count(),1);
@@ -200,6 +206,20 @@ async function complete(browser){
  assert.equal(await p.locator('#xp-notice').count(),0);
  assert.deepEqual(errors,[]);await p.close();console.log('PASS all medals, previous activity, desktop')
 }
+async function progressInCup(browser){
+ const {page:p,tab,errors}=await openPage(browser,320,[tea,other]);
+ await p.addInitScript(()=>window.mockXPBonus=1040);
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await tab(3);
+ assert.equal(await p.textContent('#achievements .level-line span'),'1100 XP');
+ assert.equal(await p.locator('#achievements .meter i').first().evaluate(i=>i.style.width),'10%');
+ await p.click('#achievements .cup-badge',webgl);
+ assert.equal(await p.getAttribute('.cup-art','data-level'),'11');
+ assert.equal(await p.textContent('.cup-goal small'),'Ещё 180 XP до уровня 12');
+ assert.equal(await p.locator('.cup-goal i').evaluate(i=>i.style.width),'10%');
+ assert.deepEqual(errors,[]);await p.close();
+ console.log('PASS 1100 XP, level 11, 10% in profile and viewer')
+}
 async function allCups(browser){
  const rows=Array.from({length:178},(_,i)=>({...tea,name:'Чай '+i,at:tea.at+i+1}));
  const {page:p,tab,errors}=await openPage(browser,320,rows);
@@ -250,6 +270,6 @@ async function maximum(browser){
 (async()=>{
  const browser=process.env.WEBKIT_PATH?await webkit.launch({executablePath:process.env.WEBKIT_PATH}):
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- try{await reset(browser);await existing(browser);await levelUp(browser);await complete(browser);await allCups(browser);await maximum(browser);await save(browser)}
+ try{await progressInCup(browser);await reset(browser);await existing(browser);await levelUp(browser);await complete(browser);await allCups(browser);await maximum(browser);await save(browser)}
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

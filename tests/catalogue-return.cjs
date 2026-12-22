@@ -47,8 +47,16 @@ async function run(browser,host,narrow){
  assert.equal(await p.evaluate(()=>document.activeElement.dataset.code),code);
  const before=await view();assert(before[0]>0);
  await click(row);await p.getByText(/Нет доступа к камере/).waitFor();
- await photo(code);await p.waitForSelector('.product-card');
+ await photo(code);await p.locator('#scanner').waitFor({state:'detached'});await p.waitForSelector('.product-card');
+ await click('#rescan');await p.getByText(/Нет доступа к камере/).waitFor();
+ await photo(code);await p.locator('#scanner').waitFor({state:'detached'});await p.waitForSelector('#to-catalogue');
+ await click('[data-grade=B]');await p.fill('#body','Только для первого кода');
+ await click('#rescan');await p.getByText(/Нет доступа к камере/).waitFor();
+ await photo('4600286110477');await p.locator('#scanner').waitFor({state:'detached'});await p.waitForSelector('#to-catalogue');
+ assert.equal(await p.inputValue('#body'),'');
  await click('#send');assert.equal(await p.innerText('#grade-error'),'Выбери оценку.');
+ await click('#rescan');await p.getByText(/Нет доступа к камере/).waitFor();
+ await photo(code);await p.locator('#scanner').waitFor({state:'detached'});await p.waitForSelector('.product-card');
  await click('[data-grade=A]');await p.fill('#body',body);
  await click('#taste100');await click('#send');await p.waitForSelector('.tile');
  await click('#to-catalogue');await p.waitForSelector('.edit-own');

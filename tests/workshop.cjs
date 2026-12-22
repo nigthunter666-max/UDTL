@@ -196,7 +196,7 @@ async function density(browser){
     const result=await page.evaluate(limited=>{
      Object.defineProperty(navigator,'hardwareConcurrency',{value:limited?2:8,configurable:true});
      Object.defineProperty(navigator,'deviceMemory',{value:limited?2:8,configurable:true});
-     let now=0,id=0,size,last;
+     let now=0,id=0,size,last,liquid;
      const frames=new Map();
      window.requestAnimationFrame=f=>{frames.set(++id,f);return id};
      window.cancelAnimationFrame=i=>frames.delete(i);
@@ -208,7 +208,7 @@ async function density(browser){
      }
      const canvas=document.body.appendChild(document.createElement('canvas'));
      canvas.style.width='326px';
-     const scene={fit(n){size=n},set(){},render(t,a,quick){last=quick||size},lost:()=>false};
+     const scene={fit(n){size=n},set(){},render(t,a,quick,fill){last=quick||size;liquid=fill},lost:()=>false};
      const pool={take:()=>({scene,canvas,ratio:1,pressed:true}),put(){}};
      const player=cupStudio.attach(canvas,{pool,quiet:true});
      player.preview(.2);player.play(14,false);
@@ -232,16 +232,24 @@ async function density(browser){
      const widths=[320,390,900,326].map(resize);
      player.destroy();
      const detached=resize(1024);
+     const meter=cupStudio.attach(canvas,{pool,quiet:true,progress:{level:11,start:1080,next:1280,xp:1100}});
+     meter.play(11,false);const current=liquid;
+     meter.play(10,false);const previous=liquid;
+     meter.destroy();
      canvas.remove();
-     return {dpr:devicePixelRatio,cold,rest,start,two,three,poured,transition,beforeRecovery,recovered,widths,detached}
+     return {current,previous,dpr:devicePixelRatio,cold,rest,start,two,three,poured,transition,beforeRecovery,recovered,widths,detached}
     },limited);
     const {cold,rest,start,two,three,poured,transition,beforeRecovery,recovered,widths,detached}=result;
     console.log('Cup DPR',dpr,limited?'limited':'normal',JSON.stringify(result));
     assert.equal(result.dpr,dpr);
-    assert(cold>=320&&cold<rest);
+    assert(Math.abs(result.current-.1)<1e-6);
+    assert.equal(result.previous,1);
+    const native=326*dpr;
+    assert(cold>=native&&cold<=rest);
     assert(rest>=640&&rest<=(limited?1080:1440));
     assert.equal(two,start);
-    assert(three<start&&three>=320);
+    assert(three>=native);
+    if(rest>native)assert(three<start);else assert.equal(three,start);
     assert.equal(poured,rest);
     assert.equal(transition,three);
     assert.equal(beforeRecovery,three);
@@ -249,7 +257,7 @@ async function density(browser){
     assert(widths[0]<=widths[1]&&widths[1]<=widths[2]&&widths[2]<=(limited?1080:1440));
     assert.equal(widths[3],rest);
     assert.equal(detached,rest);
-    if(dpr===3)assert(cold>=640&&rest>=978&&three>=530&&widths[0]<widths[1])
+    if(dpr===3)assert([cold,start,three,transition,recovered,rest].every(n=>n===978)&&widths[0]<widths[1])
    }
   }finally{await page.close()}
  }
@@ -316,9 +324,9 @@ async function models(browser){
     if(d?.JET)jet=node;
     if(d?.SPILL)pool=node.parent
    });
-   function paper(x,fill=1){
+   function paper(x,fill=1,pour=0){
     const level=Math.ceil(x);
-    s.set(level);s.render(x-level+1,.58,false,fill);
+    s.set(level);s.render(x-level+1,.58,false,fill,0,0,0,false,pour);
     return wall.drink.value.x
    }
    paper(3);paper(2.5);
@@ -336,11 +344,27 @@ async function models(browser){
     remaining=next;radius=pool.scale.x
    }
    if(!(paper(1)>0)||jet.visible||!pool.visible)errors.push('residual liquid');
-   if(paper(1.5)!==middle||jet.visible)errors.push('repair drew liquid upwards');
-   paper(1.7);paper(1.5);
-   if(Math.abs(paper(1.505)-middle)>.02||!jet.visible)errors.push('interrupted spill');
+   const wet=pool.scale.x;
+   // During repair the stream must still connect the uncovered tear to
+   // the table. The puddle cannot recede until contact with the patch.
+   for(const x of [1.2,1.4,1.5,1.7,1.84]){
+    const next=paper(x),v=jet.geometry.attributes.position;
+    if(!jet.visible||!pool.visible||!(v.getY(0)<.02&&v.getY(v.count-1)>.4))errors.push('repair leak '+x);
+    if(pool.scale.x<wet||x===1.5&&next!==middle)errors.push('repair drew liquid upwards '+x)
+   }
+   paper(1.5);
+   if(Math.abs(paper(1.505)-middle)>.02||!jet.visible||pool.scale.x<wet)errors.push('interrupted spill');
    paper(1.65);
-   if(jet.visible)errors.push('jet did not settle');
+   if(!jet.visible)errors.push('interrupted repair lost stream');
+   paper(1.91);
+   if(jet.visible||!pool.visible||pool.scale.x>=wet)errors.push('patch did not seal');
+   paper(2);
+   if(pool.visible||jet.visible)errors.push('wet after repair');
+   paper(1,.05,1);
+   if(jet.visible||pool.visible)errors.push('pour below outlet');
+   const held=paper(1,.78,1);
+   if(!jet.visible||!pool.visible||!(held>0&&held<.78))errors.push('pour through open tear');
+   if(paper(1,.78)!==held||jet.visible||!pool.visible)errors.push('pour did not settle');
    paper(2);paper(3);paper(1.5,.05);
    if(jet.visible||pool.visible)errors.push('below outlet');
    s.set(1);
