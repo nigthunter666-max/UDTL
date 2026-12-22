@@ -1,0 +1,42 @@
+name: Owner-only report synthetic CI
+on:
+  push:
+    branches: [ops/telegram-owner-reports-1222]
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    if: github.ref == 'refs/heads/ops/telegram-owner-reports-1222' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16.11-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-only-synthetic
+          POSTGRES_DB: udtl_owner_reports_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d udtl_owner_reports_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Synthetic core and adapter
+        run: |
+          node tests/owner-reports.mjs
+          node tests/owner-reports-adapter.mjs
+          python3 -m py_compile tools/owner-reports/send.py
+      - name: Disposable PostgreSQL fixture
+        run: |
+          env -i PATH="$PATH" PGPASSWORD=local-only-synthetic PGCONNECT_TIMEOUT=5 psql -X -h 127.0.0.1 -p 55432 -U postgres -d udtl_owner_reports_test -v ON_ERROR_STOP=1 -f tests/owner-reports-db.sql
