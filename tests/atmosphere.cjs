@@ -11,7 +11,8 @@ async function run(browser,host){
  page.setDefaultTimeout(18000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{
-  if(new URL(r.request().url()).origin===host)return r.continue();
+  const url=new URL(r.request().url());
+  if(url.origin===host&&url.pathname!=='/art/condensation.svg')return r.continue();
   errors.push(r.request().url());return r.abort()
  });
  // Exercise the non-limited path even on a two-core CI worker.
@@ -29,6 +30,20 @@ async function run(browser,host){
  await visit('home=1&sky=dusk');
  await page.waitForSelector('.is-current.at-rest .pictured .at-bottle');
  await page.waitForSelector('.is-current .at-cold');
+ // A fractional swipe followed by a reversal must never hide the beads.
+ const visible=await page.evaluate(()=>{
+  const rail=document.querySelector('.h11-scenes'),first=rail.firstElementChild;
+  const skin=first.querySelector('.at-skin'),dew=first.querySelector('.at-cold');
+  rail.style.scrollSnapType='none';
+  const samples=[0,.34,.62,.34,0].map(x=>{
+   rail.scrollLeft=x*rail.clientWidth;rail.dispatchEvent(new Event('scroll'));
+   return getComputedStyle(skin).display!=='none'&&getComputedStyle(skin).opacity==='1'&&
+    getComputedStyle(dew).backgroundImage.includes('data:image/svg+xml')
+  });
+  rail.style.scrollSnapType='';
+  return samples.every(Boolean)&&first.classList.contains('at-rest')
+ });
+ assert(visible,'Condensation must be ready on the first frame and throughout the swipe');
  assert.equal(await page.locator('.h11-showcase .at-view').count(),1);
  assert.equal(await page.getAttribute('html','data-atmosphere'),'dusk');
  assert.equal(await page.textContent('.h11-greeting'),'Добрый вечер,');
@@ -42,6 +57,9 @@ async function run(browser,host){
  assert.equal(await page.locator('.at-trail').first().evaluate(el=>el.getAnimations().length),0);
  await page.tap('#home-next');
  await page.waitForSelector('.is-current.at-rest[data-shelf="1"]');
+ await visit('home=1&category=coffee');
+ await page.waitForSelector('[data-category-id="coffee"].is-current .pictured');
+ assert.equal(await page.locator('.is-current .at-cold').count(),0);
  await visit('demo=rating&sky=night#card');
  await page.waitForSelector('.drink.at-lit');
  assert.equal(await page.getAttribute('html','data-atmosphere'),'night');
@@ -68,6 +86,8 @@ async function run(browser,host){
 
 function localTime(){
  const source=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ const dew=fs.readFileSync(require.resolve('../art/condensation.svg'),'utf8').trim();
+ assert(source.includes(dew.replaceAll('"',"'").replaceAll('#','%23').replaceAll('\n','\\\n')),'Inline condensation must match its source');
  const code=source.slice(source.indexOf('const atmosphereClock='),source.indexOf('// Resolve the palette'));
  assert(!code.includes('location.search'));
  const root={dataset:{},style:{setProperty(key,value){this[key]=value}}};

@@ -4142,7 +4142,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   // progress, and traversing the same poses in reverse restores the fill.
   return mix(1,fraction,ramp(at,level-.81,level-.05))
  }
- // Sample only consecutive frames of an active movement. Keep the chosen
+ // Sample only automatic level and fill transitions. Keep the chosen
  // budget for this viewer, with a much longer recovery than downgrade.
  // Every still, including the reduced-motion path, uses the original size.
  const budgets=[224,320,448,640];
@@ -4293,7 +4293,10 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  function touch(now){
   touchFrame=0;
   if(turn&&now-turn.last>=620)turn=null;
-  paint(1,spin,!!(grip||turn),amount(value));
+  // During direct manipulation, keep the same backing store as at rest.
+  // Input is already coalesced to one draw per animation frame. A slow
+  // pointer sample must never lower resolution or resize the GL buffer.
+  paint(1,spin,false,amount(value));
   if(turn)touchFrame=requestAnimationFrame(touch)
  }
  function down(e){
@@ -4342,7 +4345,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    const age=Math.max(0,now-start)/1000;
    if(age>.67){pull=0;touch(now);return}
    pull=from*Math.exp(-7.3*age)*(Math.cos(16*age)+.45625*Math.sin(16*age));
-   paint(1,spin,true,amount(value));touchFrame=requestAnimationFrame(spring)
+   paint(1,spin,false,amount(value));touchFrame=requestAnimationFrame(spring)
   }
   touchFrame=requestAnimationFrame(spring)
  }

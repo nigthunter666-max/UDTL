@@ -67,6 +67,23 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>document.querySelector('.cup-art[data-playback=still] canvas')?.width>=640);
   const widths=await p.evaluate(()=>window.widths);
   assert(widths.some(n=>n>=320&&n<640)&&widths.at(-1)>=640,JSON.stringify(widths));
+  // The actual WebGL backing store, including reversals and slow gestures,
+  // must be as sharp as the still. CSS width alone would miss a downgrade.
+  const canvas=p.locator('.cup-art canvas'),box=await canvas.boundingBox();
+  const size=await canvas.evaluate(c=>[c.width,c.height]);
+  const x=box.x+box.width*.3,y=box.y+box.height*.52;
+  await p.mouse.move(x,y);await p.mouse.down();
+  for(const delta of [30,70,-12]){
+   await p.mouse.move(x+delta,y);
+   const sample=await canvas.evaluate(async c=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return [c.width,c.height]
+   });
+   assert.deepEqual(sample,size,'3D resolution changed while dragging')
+  }
+  await p.mouse.up();
+  assert.deepEqual(await canvas.evaluate(c=>[c.width,c.height]),size);
+  console.log('PASS 3D resolution during drag and reversal',size);
   await click('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});
   await click(cup);await p.waitForSelector('.cup-art[data-playback=still] canvas');
   await click('.cup-dialog .dismiss');await p.locator('.cup-dialog').waitFor({state:'detached'});

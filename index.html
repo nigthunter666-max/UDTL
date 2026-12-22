@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.4"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.5"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.4" as="script">
-<link rel="preload" href="./experience.js?v=1.11.4" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.4" as="script">
+<link rel="preload" href="./media.js?v=1.11.5" as="script">
+<link rel="preload" href="./experience.js?v=1.11.5" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.5" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.4">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.5">
 <title>UDTL</title>
 <script>
 // Local wall clock, shared by the first splash frame and the mounted app.
@@ -5467,14 +5467,14 @@ body>#shell{
  background:radial-gradient(closest-side,#040d2a75,transparent)
 }
 #shell .h11-fizz{opacity:.58}
-#shell .h11-pack:not(.pictured) :is(.at-skin,.at-reflection,.at-spark){display:none}
+#shell .h11-pack:not(.pictured) .at-spark{display:none}
 @supports not (mask-image:linear-gradient(black,transparent)){
  #shell :is(.at-skin,.at-reflection){display:none}
 }
 #shell .at-bottle{transform-origin:50% 91%}
 .at-reflection,.at-skin{position:absolute;inset:0;pointer-events:none}
 .at-reflection{
- background:var(--cut) center/contain no-repeat;transform:translateY(98%) scaleY(-1) skewX(9deg);
+ width:100%;height:100%;object-fit:contain;max-height:none;max-width:none;transform:translateY(98%) scaleY(-1) skewX(9deg);
  transform-origin:50% 50%;opacity:.48;mask-image:linear-gradient(0deg,#000,transparent 15%)
 }
 .at-skin{
@@ -5486,8 +5486,59 @@ body>#shell{
  background:linear-gradient(98deg,transparent 20%,#fff0 27%,#fff7 33%,#fff2 35%,transparent 46% 65%,#fffff840 72%,transparent 74%);
  opacity:.52
 }
-/* The still beads share one decoded image. Only the two moving drops need a layer. */
-.at-cold{background:url(./art/condensation.svg) center/100% 100%}
+/* Inline art/condensation.svg so the first painted bottle includes its beads. */
+.at-cold{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='320' viewBox='0 0 100 160' preserveAspectRatio='none'>\
+<defs>\
+<radialGradient id='at-bead' cx='.62' cy='.87' r='.87'>\
+ <stop stop-color='white' stop-opacity='.88'/><stop offset='.34' stop-color='%23b9f1ff' stop-opacity='.35'/>\
+ <stop offset='.74' stop-color='%2307142d' stop-opacity='.32'/><stop offset='1' stop-color='%23001636' stop-opacity='.68'/>\
+</radialGradient>\
+<g id='at-drop'>\
+ <ellipse cy='.45' rx='1' ry='.96' fill='%23060d2b' opacity='.48'/>\
+ <circle r='1' fill='url(%23at-bead)' stroke='%23d7f0ff' stroke-width='.08' stroke-opacity='.62'/>\
+ <ellipse cx='-.38' cy='-.51' rx='.28' ry='.23' fill='white'/>\
+</g>\
+</defs>\
+<g id='at-dew'>\
+ <use href='%23at-drop' transform='translate(50 40) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(51 27) scale(0.85)'/>\
+ <use href='%23at-drop' transform='translate(57 31) scale(2.1)'/>\
+ <use href='%23at-drop' transform='translate(67 101) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(31 133) scale(1.65)'/>\
+ <use href='%23at-drop' transform='translate(34 92) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(75 132) scale(0.85)'/>\
+ <use href='%23at-drop' transform='translate(81 72) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(58 40) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(64 57) scale(2.1)'/>\
+ <use href='%23at-drop' transform='translate(44 137) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(30 50) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(58 100) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(46 126) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(54 102) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(46 127) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(38 136) scale(1.65)'/>\
+ <use href='%23at-drop' transform='translate(65 107) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(64 123) scale(2.1)'/>\
+ <use href='%23at-drop' transform='translate(29 49) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(53 143) scale(2.1)'/>\
+ <use href='%23at-drop' transform='translate(27 139) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(21 96) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(54 24) scale(1.65)'/>\
+ <use href='%23at-drop' transform='translate(53 145) scale(2.1)'/>\
+ <use href='%23at-drop' transform='translate(77 127) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(63 23) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(39 144) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(71 44) scale(1.65)'/>\
+ <use href='%23at-drop' transform='translate(28 129) scale(1.65)'/>\
+ <use href='%23at-drop' transform='translate(79 145) scale(0.85)'/>\
+ <use href='%23at-drop' transform='translate(42 118) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(27 101) scale(1.65)'/>\
+ <use href='%23at-drop' transform='translate(76 121) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(61 101) scale(1.1)'/>\
+ <use href='%23at-drop' transform='translate(65 42) scale(0.65)'/>\
+ <use href='%23at-drop' transform='translate(30 59) scale(0.65)'/>\
+</g>\
+</svg>") center/100% 100%}
 .at-trail{
  position:absolute;top:21%;left:29%;width:4.5px;height:6px;border-radius:70% 54% 60% 48%;
  background:radial-gradient(circle at 23% 28%,white 8%,transparent 23%),
@@ -5495,21 +5546,17 @@ body>#shell{
  box-shadow:0 1px 1px #02133088,inset 0 0 1px white
 }
 .at-trail+.at-trail{top:48%;left:73%;width:4px;height:5px}
-/* Keep the silhouette crisp while scrolling. Refract only the resting bottle. */
-#shell .h11-slide:not(.is-current.at-rest) :is(.at-skin,.at-reflection){display:none}
-@media(prefers-reduced-motion:no-preference){
- #shell:not(.key-input) .at-rest :is(.at-skin,.at-reflection){transition:opacity 160ms var(--liquid-out)}
- @starting-style{#shell:not(.key-input) .at-rest :is(.at-skin,.at-reflection){opacity:0}}
-}
+/* Prepare the two neighbours before a swipe. Only animate a settled slide. */
+#shell .h11-slide:not(.is-current,.at-near) :is(.at-skin,.at-reflection){display:none}
 #shell .at-spark{
  position:absolute;width:44%;height:6%;top:85%;left:18%;pointer-events:none;
  background:radial-gradient(ellipse closest-side,#fff9,#fff2 50%,transparent);transform:rotate(3deg)
 }
 @media(prefers-reduced-motion:no-preference){
- #shell:not(.lean-motion,.key-input) :is(.h11-slide.is-current,.h11-banner) .at-trail{
+ #shell:not(.lean-motion,.key-input) :is(.h11-slide.at-rest,.h11-banner) .at-trail{
   animation:condense 4.7s linear 1 both
  }
- #shell:not(.lean-motion,.key-input) :is(.h11-slide.is-current,.h11-banner) .at-trail+.at-trail{
+ #shell:not(.lean-motion,.key-input) :is(.h11-slide.at-rest,.h11-banner) .at-trail+.at-trail{
   animation-delay:-2.1s
  }
  #shell:not(.key-input) :is(.at-sheen,.at-bottle,.at-spark,.at-ray){transition:transform 155ms var(--liquid-out)}
@@ -5618,6 +5665,7 @@ body>#shell{
 <button type="button" class="ghost" id="update-app" hidden></button>
 <button type="button" id="transfer-status" aria-haspopup="dialog" hidden></button>
 </div><main></main><svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs><!-- Atmosphere · single set of paint servers for the whole carousel -->
+
 <linearGradient id="at-sky" x2="0" y2="1">
  <stop stop-color="var(--at-zenith)"/><stop offset=".6" stop-color="var(--at-air)"/>
  <stop offset="1" stop-color="var(--at-horizon)"/>
@@ -5721,13 +5769,13 @@ body>#shell{
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.4"></script>
-<script src="./experience.js?v=1.11.4"></script>
+<script src="./media.js?v=1.11.5"></script>
+<script src="./experience.js?v=1.11.5"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.4"></script>
+<script src="./workshop/badges.js?v=1.11.5"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.4"></script>
+<script defer src="./workshop/studio.js?v=1.11.5"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -6065,13 +6113,81 @@ async function loadStudio(background=false){
  }));
  return ready()
 }
-// The list shows category art at startup. Fetch just the first few
-// covers speculatively. Every visible photo still has priority.
+// Limit speculative user photos so they can share the wave with the shelf.
 const warmCovers=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2?2:4;
+// Category artwork is independent of product photos and of the ranking.
+const art1111=new Map(Object.entries({
+ "Энергетики":["energy","#41caff","#5026a5",11],
+ "Газированные напитки":["soda","#ffbe42","#bd410a",8],
+ "Соки":["juice","#ffcc4a","#bd510e",-6],
+ "Вода":["water","#51e3ff","#114ba2",6],
+ "Морсы":["mors","#ff5682","#93143d",7],
+ "Кофе":["coffee","#ffb469","#72371f",5],
+ "Чай":["tea","#ffcb68","#75310e",0],
+ "Смузи":["smoothie","#ccf857","#41701c",-5],
+ "Молочные коктейли":["milkshake","#ff8eb2","#a33960",4],
+ "Спортивные напитки":["sport","#51eeeb","#0464ae",9],
+ "Квас":["kvass","#ffc258","#813312",6],
+ "Компоты":["compote","#fa5f70","#870935",-4],
+ "Какао":["cocoa","#f99c5a","#732a1b",0],
+ "Цикорий":["chicory","#92bcff","#42348e",-4],
+ "Молоко":["milk","#bce9ff","#284998",4],
+ "Кисломолочные напитки":["kefir","#cbef68","#297450",6],
+ "Растительные напитки":["plant","#ffd08d","#93633c",-5],
+ "Безалкогольные коктейли":["mocktail","#9ff69a","#047161",5],
+ "Алкогольные коктейли":["cocktail","#ffac4f","#bd2344",-3],
+ "Безалкогольное пиво":["zero","#8acaff","#213e8c",9],
+ "Пиво":["beer","#ffc83e","#b25209",0],
+ "Вино":["wine","#ff7888","#670932",7],
+ "Игристое вино":["sparkling","#edcc75","#144e43",8],
+ "Сидр":["cider","#c5e550","#6e5a13",6],
+ "Вермут":["vermouth","#ff8093","#8f232d",-6],
+ "Медовуха":["mead","#ffce58","#bc600b",4],
+ "Саке":["sake","#a3b8ff","#243354",-4],
+ "Виски":["whisky","#ffb33f","#903f12",-4],
+ "Водка":["vodka","#bcf2fa","#386493",6],
+ "Соджу":["soju","#63eb94","#095b38",-6],
+ "Ром":["rum","#f2824c","#73212c",5],
+ "Джин":["gin","#43e1ff","#063585",6],
+ "Текила":["tequila","#68e1de","#006668",-5],
+ "Коньяк":["cognac","#f8b86f","#7a2011",4],
+ "Бренди":["brandy","#e591e3","#622250",-5],
+ "Ликёры":["liqueur","#fbd3a6","#834839",3],
+ "Настойки":["tincture","#93df74","#35512b",-5],
+ "*":["other","#36dfff","#12377c",5]
+}));
+
+// A hint can only fetch one public illustration. The live ranking always
+// chooses the slide. A stale hint cannot change what the user sees.
+const coverKey=account=>'udtl-shelf-art-v1:'+account;
+const categoryIds=new Set([...art1111.values()].map(([id])=>id));
+function warmShelf(account,state){
+ if(location.hash||document.hidden||navigator.onLine===false||navigator.connection?.saveData)return;
+ let id=new URLSearchParams(location.search).get('category');
+ if(!categoryIds.has(id))try{id=localStorage.getItem(coverKey(account))}catch{}
+ if(!categoryIds.has(id)&&state){
+  const counts=new Map();
+  let best=0;
+  for(const entry of state.entries20||[]){
+   if(entry?.author!=='self'||!art1111.has(entry.cat))continue;
+   const count=(counts.get(entry.cat)||0)+1;
+   counts.set(entry.cat,count);
+   if(count>best){best=count;id=art1111.get(entry.cat)[0]}
+  }
+ }
+ if(!categoryIds.has(id))return;
+ const image=new Image();
+ image.fetchPriority='high';
+ image.crossOrigin='anonymous';
+ image.src='./art/categories/'+id+'.webp';
+ image.decode?.().catch(()=>{});
+ return image
+}
 async function showSession(session){
  if(!session){udtlLaunch.stop();login.hidden=false;status.textContent='';widgetStart();return}
  const version=++sessionVersion;
  sessionUser=session.user?.id;
+ const cover=warmShelf(sessionUser);
  udtlLaunch.advance(.55,'Загружаем рейтинг…');
  login.hidden=true;exit.hidden=false;status.textContent='Загружаем тир-листы…';
  const draftsJob=Promise.resolve(openDrafts(session.user.id)),welcomeJob=welcomeFor(session.user.id);
@@ -6094,6 +6210,7 @@ async function showSession(session){
  if(version!==sessionVersion){media?.close();draftsJob.then(store=>store?.db.close());return}
  udtlLaunch.advance(.73,'Загружаем фотографии…');
  // Start warming the cache now. Visible images share the same requests during the wave.
+ if(!cover)warmShelf(sessionUser,state);
  media?.update(state,warmCovers).catch(()=>{});
  // Fetch the shared code behind all cups during the wave. Never wait for
  // these files at sign-in or allocate a WebGL context before the first open.
@@ -9980,7 +10097,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.4').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.5').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -10131,7 +10248,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.4'),
+   import('./workshop/passport.mjs?v=1.11.5'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -10154,47 +10271,6 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  }
 }
 
-// Category artwork is independent of product photos and of the ranking.
-const art1111=new Map(Object.entries({
- "Энергетики":["energy","#41caff","#5026a5",11],
- "Газированные напитки":["soda","#ffbe42","#bd410a",8],
- "Соки":["juice","#ffcc4a","#bd510e",-6],
- "Вода":["water","#51e3ff","#114ba2",6],
- "Морсы":["mors","#ff5682","#93143d",7],
- "Кофе":["coffee","#ffb469","#72371f",5],
- "Чай":["tea","#ffcb68","#75310e",0],
- "Смузи":["smoothie","#ccf857","#41701c",-5],
- "Молочные коктейли":["milkshake","#ff8eb2","#a33960",4],
- "Спортивные напитки":["sport","#51eeeb","#0464ae",9],
- "Квас":["kvass","#ffc258","#813312",6],
- "Компоты":["compote","#fa5f70","#870935",-4],
- "Какао":["cocoa","#f99c5a","#732a1b",0],
- "Цикорий":["chicory","#92bcff","#42348e",-4],
- "Молоко":["milk","#bce9ff","#284998",4],
- "Кисломолочные напитки":["kefir","#cbef68","#297450",6],
- "Растительные напитки":["plant","#ffd08d","#93633c",-5],
- "Безалкогольные коктейли":["mocktail","#9ff69a","#047161",5],
- "Алкогольные коктейли":["cocktail","#ffac4f","#bd2344",-3],
- "Безалкогольное пиво":["zero","#8acaff","#213e8c",9],
- "Пиво":["beer","#ffc83e","#b25209",0],
- "Вино":["wine","#ff7888","#670932",7],
- "Игристое вино":["sparkling","#edcc75","#144e43",8],
- "Сидр":["cider","#c5e550","#6e5a13",6],
- "Вермут":["vermouth","#ff8093","#8f232d",-6],
- "Медовуха":["mead","#ffce58","#bc600b",4],
- "Саке":["sake","#a3b8ff","#243354",-4],
- "Виски":["whisky","#ffb33f","#903f12",-4],
- "Водка":["vodka","#bcf2fa","#386493",6],
- "Соджу":["soju","#63eb94","#095b38",-6],
- "Ром":["rum","#f2824c","#73212c",5],
- "Джин":["gin","#43e1ff","#063585",6],
- "Текила":["tequila","#68e1de","#006668",-5],
- "Коньяк":["cognac","#f8b86f","#7a2011",4],
- "Бренди":["brandy","#e591e3","#622250",-5],
- "Ликёры":["liqueur","#fbd3a6","#834839",3],
- "Настойки":["tincture","#93df74","#35512b",-5],
- "*":["other","#36dfff","#12377c",5]
-}));
 // Input is the existing selection, already ranked and filtered for this user.
 // Only effective ratings on distinct drinks count toward a personal favourite.
 function categoryPicks1111(rows,ratings,points){
@@ -10250,19 +10326,33 @@ function createShelf1111(){
    ${['energy','soda','water','sparkling','mocktail','zero','beer','cider','kvass'].includes(id)?bubbles():''}
    <span class="h11-empty">${placeholder}</span>
    ${stage?'<span class="at-spark"></span>':''}
-   <span class="h11-asset">${stage?'<span class="at-bottle" style="--cut:url(./art/categories/'+id+'.webp)"><span class="at-reflection"></span>':''}<img class="h11-source" width="160" height="240" draggable="false" alt="" decoding="async"
-    ${priority?'fetchpriority="high"':'loading="lazy"'} src="./art/categories/${id}.webp">
+   <span class="h11-asset">${stage?'<span class="at-bottle" style="--cut:url(./art/categories/'+id+'.webp)">':''}<img class="h11-source" crossorigin="anonymous" width="160" height="240" draggable="false" alt="" decoding="async"
+    ${priority?'fetchpriority="high"':'loading="lazy" fetchpriority="low"'} src="./art/categories/${id}.webp">
     ${stage?'<span class="at-skin"><span class="at-sheen"></span>'+frost+'</span></span>':''}</span></span>`
  }
  function pictures(root){
   for(const image of root.querySelectorAll('.h11-source')){
-   const reveal=()=>image.closest('.h11-pack').classList.toggle('pictured',image.naturalWidth>0);
+   const reveal=()=>{
+    const pack=image.closest('.h11-pack');
+    pack.classList.toggle('pictured',image.naturalWidth>0);
+    // Keep reflection, preload and mask in one request mode. WebKit
+    // fetches the same URL again when a CSS background uses no-cors.
+    if(image.naturalWidth&&image.parentElement.matches('.at-bottle')&&!pack.querySelector('.at-reflection')){
+     const reflection=image.cloneNode(false);
+     reflection.className='at-reflection';
+     image.after(reflection)
+    }
+   };
    image.onload=image.onerror=reveal;
    if(image.complete)reveal()
   }
  }
  function markup(rows,own){
   const groups=picks(rows,own);
+  if(appData.accountId&&groups.length){
+   const key=coverKey(appData.accountId),id=art(groups[0].name)[0];
+   try{if(localStorage.getItem(key)!==id)localStorage.setItem(key,id)}catch{}
+  }
   const visible=groups.slice(0,7);
   const requested=groups.find(g=>slug(g.name)===selected);
   if(requested&&!visible.includes(requested))visible[visible.length-1]=requested;
@@ -10341,28 +10431,15 @@ function createShelf1111(){
   const items=[...rail.children],drop=rail.parentNode.querySelector('.h11-drop-marker');
   const start=Math.max(0,items.findIndex(el=>el.dataset.categoryId===selected));
   const next=$('home-next'),step=()=>rail.scrollWidth/items.length;
-  let current=-1,target=null,correction=0,polish;
-  // A WebKit mask can be rasterized again on every scroll sample.
-  // Never prepare a bottle being skipped by a swipe or a second tap.
-  function rest(index){
-   clearTimeout(polish);
-   const item=items[index];
-   if(reduced()||keyboardAction){item.classList.add('at-rest');return}
-   polish=setTimeout(()=>{
-    if(rail.isConnected&&index===current)item.classList.add('at-rest')
-   },160)
-  }
+  let current=-1,target=null,correction=0;
   function sync(){
    if(!rail.isConnected||!rail.clientWidth)return;
    const width=step(),left=rail.scrollLeft;
    const position=bound(left/width,0,items.length-1),index=Math.round(position);
    const settled=Math.abs(left-index*width)<1;
    if(settled&&target===index)target=null;
-   if(!settled||current!==index){
-    clearTimeout(polish);
-    items[current]?.classList.remove('at-rest')
-   }
-   if(settled&&target===null&&!items[index].classList.contains('at-rest'))rest(index);
+   if(current!==index)items[current]?.classList.remove('at-rest');
+   items[index].classList.toggle('at-rest',settled&&target===null);
    if(drop){
     // Follow native scrolling in both directions. The leading edge moves
     // first, then the trailing edge catches up as the card snaps into place.
@@ -10374,7 +10451,13 @@ function createShelf1111(){
    if(current>=0)atmosphere.reset();
    current=index;selected=items[index].dataset.categoryId;
    items.forEach((el,i)=>{
+    const near=Math.abs(i-index)===1&&!navigator.connection?.saveData;
     el.classList.toggle('is-current',i===index);
+    el.classList.toggle('at-near',near);
+    if(i===index||near){
+     const img=el.querySelector('.h11-source');
+     if(img.loading==='lazy')img.loading='eager'
+    }
     el.tabIndex=i===index?0:-1
    })
   }
@@ -10888,7 +10971,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.4',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.5',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10993,7 +11076,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
  shell.append(dialog);present(dialog);
  for(const el of dialog.querySelectorAll('img[data-photo]'))waitingPhotos.add(el);
  drainPhotos();
- if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.4').then(({nutritionFor,otherFlavours})=>{
+ if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.5').then(({nutritionFor,otherFlavours})=>{
   if(!dialog.open)return;
   if(rows.length===1)dialog.querySelector('.peek-main').insertAdjacentHTML('afterend',packFacts(nutritionFor(shown.cat,rows[0].code)));
   if(!otherFlavours(shown.cat,shown.name).length)return;
@@ -11013,7 +11096,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.4').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.5').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -11947,7 +12030,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.4').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.5').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12936,7 +13019,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.4').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.5').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13515,7 +13598,7 @@ function relatedPacks(root,d,otherFlavours,peek){
 }
 async function enrichCard(root,d,image,scanned){
  try{
-  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.4');
+  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.5');
   if(!root.isConnected)return;
   const reviews=root.querySelector('.live-reviews');
   const top=reviews?.getBoundingClientRect().top;
@@ -14703,7 +14786,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.4').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.5').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -15048,7 +15131,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.4'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.5'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -17424,7 +17507,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.4');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.5');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -17808,7 +17891,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.4').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.5').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -17819,7 +17902,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.4';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.5';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -17995,7 +18078,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.4 · UDTL Atmosphere</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.5 · UDTL Atmosphere</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -19813,7 +19896,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.4 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.5 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

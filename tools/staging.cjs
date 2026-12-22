@@ -134,6 +134,7 @@ function stageHTML(original,drawLabel,revision,home=false){
   .replace(/<link rel="preload" href="\.\/(?:media|experience|cup-levels|workshop\/badges)\.js[^"]*" as="script">/g,'')
   .replace(/<script src="\.\/((?:media|experience|cup-levels|workshop\/badges)\.js)(?:\?[^"]*)?"><\/script>/g,
    (_,file)=>'<script>'+read(file).toString()+'\n</script>')
+  .replace("'udtl-shelf-art-v1:'", "('udtl-stage-shelf-art-1:'+location.pathname+':'+(stageScenario||'')+':')")
   .replace("'udtl-discovery-v1:'", "('udtl-stage-discovery-1:'+location.pathname+':'+(stageScenario||'')+':')")
   .replace("'udtl-photo-medals-1:'", "('udtl-stage-medals-1:'+location.pathname+':'+(stageScenario||'')+':')")
   // Only the activity fixture has a month of simulated history before the live reset.
