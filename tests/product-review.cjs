@@ -135,7 +135,7 @@ const {once}=require('node:events');
   assert.equal(await p.textContent('h1'),title);
   assert.equal(await p.textContent('.personal-result .tier'),'A');
   assert.equal(await p.getByText(review,{exact:true}).count(),1);
-  assert.equal(await p.textContent('#edit'),'Изменить свой отзыв');
+  assert.equal(await p.textContent('#edit'),'Изменить оценку и отзыв');
   await shot('published');
   await p.click('#to-requests');await p.getByText('Открыть напиток').waitFor();
   await checkPhotos('participant',1);await shot('photo-credit');

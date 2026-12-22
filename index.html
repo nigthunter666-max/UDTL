@@ -2256,7 +2256,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  display:grid;place-items:center;flex:none;position:relative;width:clamp(72px,21vw,98px);aspect-ratio:1;
  padding:0;border-radius:23%;background:transparent;isolation:isolate;margin-bottom:4px
 }
-.cup-chip{display:flex;align-items:center;gap:2px;position:absolute;right:-3px;bottom:-4px;line-height:1;
+.cup-chip{display:flex;align-items:center;gap:2px;position:absolute;right:0;bottom:0;line-height:1;
  font-size:11px;font-weight:840;letter-spacing:-.3px;background:#075eb6;color:white;border:2px solid var(--paper);border-radius:11px;padding:3px 5px}
 .cup-chip svg{width:13px;height:13px}
 .cup-badge.sealed{
@@ -2844,12 +2844,12 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
  .example-grades button{transition:box-shadow .16s,transform .19s}
 }
 /* Ranking modes and score rows */
-.rank-head{justify-content:space-between;gap:8px;margin-bottom:12px;min-height:45px}
+.rank-head{flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px;min-height:45px}
 .rank-head h1{margin:0;white-space:nowrap}
 .rank-head .scope{padding:3px;margin:0;max-width:174px;width:50%;border-radius:16px}
-.rank-head .scope button{padding:6px;min-height:36px;font-size:14px;border-radius:13px}
+.rank-head .scope button{min-width:0;overflow-wrap:anywhere;white-space:normal;padding:6px;min-height:36px;font-size:14px;border-radius:13px}
 .scope.rank-views{max-width:none;gap:3px;margin-bottom:10px}
-.rank-views button{flex:1 1 0;padding-inline:1px;font-size:clamp(13px,3.8vw,15px)}
+.rank-views button{min-width:0;white-space:normal;overflow-wrap:anywhere;flex:1 1 0;padding-inline:1px;font-size:clamp(13px,3.8vw,15px)}
 
 .sort-drinks{margin:0;position:relative;color:var(--blue);min-width:0}
 .sort-drinks svg{position:absolute;left:10px;top:13px;width:18px;height:18px;pointer-events:none}
@@ -2896,7 +2896,8 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .few-votes{color:light-dark(#8a4904,#ffd28d)}
 .index-score{display:grid;align-content:center;justify-items:end;gap:1px;flex:none;min-width:62px;width:auto;background:none;padding:6px clamp(10px,3.2vw,18px) 6px 6px;color:var(--blue);font-variant-numeric:tabular-nums}
 .index-score b{font-size:1.25rem;letter-spacing:-.02em;line-height:1.25}
-.index-score small{font-size:.8125rem;font-weight:550}
+.index-score small{font-size:.8125rem;font-weight:550;display:flex;align-items:center;gap:3px}
+.index-score small svg{width:13px;height:13px;flex:none}
 #shell :is(.index-score,.place-explain,#raw-score):focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
 #shell #open-scoring.ranking-note{background:none;margin:-6px 0 4px;min-height:44px;padding:5px 2px;gap:6px;color:var(--blue);font-size:.875rem;font-weight:610}
 .ranking-note .week-hint{margin-left:auto;color:var(--dim);display:flex;align-items:center;font-size:.8125rem;font-weight:500;gap:3px}
@@ -2958,7 +2959,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .list-icon{width:34px;height:34px;background:var(--tint);color:var(--accent);border-radius:12px;justify-content:center;flex:none}
 .list-icon svg,.save-drink svg,.unsave svg{width:20px;height:20px;flex:none}
 .save-drink{grid-template-columns:1fr 1.38fr;gap:7px;margin-top:16px}
-.save-drink button{gap:7px;justify-content:center;padding:8px 4px;line-height:1.2;min-height:44px;background:var(--sky);color:var(--dim);font-size:clamp(13px,3.55vw,16px);font-weight:640;letter-spacing:-.2px;border-radius:14px}
+.save-drink button{min-width:0;overflow-wrap:anywhere;gap:7px;justify-content:center;padding:8px 4px;line-height:1.2;min-height:44px;background:var(--sky);color:var(--dim);font-size:clamp(13px,3.55vw,16px);font-weight:640;letter-spacing:-.2px;border-radius:14px}
 .save-drink button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 .save-drink button[aria-pressed=true] svg,.unsave svg{fill:currentColor}
 @media(prefers-reduced-motion:no-preference){
@@ -3573,16 +3574,17 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .pin-mark .award-art svg{stroke-width:2}
 @media(max-width:355px){#achievements .level-link svg{display:none}}
 /* Larger browser text needs a different geometry, including the tappable cells. */
-@media(max-width:19em){
- #shell{--dock:128px}
- #shell nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr;border-radius:24px;padding:3px;touch-action:manipulation}
- #shell #indicator{display:none}
- #shell nav>i{inset:4px auto auto 4px;width:calc(50% - 5px);height:calc(50% - 5px);border-radius:18px}
+ #shell.dock-grid{--dock:128px}
+ #shell.dock-grid nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr;border-radius:24px;padding:3px;touch-action:manipulation}
+ #shell.dock-grid #indicator{display:none}
+ #shell.dock-grid nav>i{inset:4px auto auto 4px;width:calc(50% - 5px);height:calc(50% - 5px);border-radius:18px}
  @media(prefers-reduced-motion:no-preference){
-  #shell:not(.key-input) nav>i{transition:transform 195ms cubic-bezier(.23,1,.32,1)}
+  #shell.dock-grid:not(.key-input) nav>i{transition:transform 195ms cubic-bezier(.23,1,.32,1)}
  }
- #shell nav button{border-radius:18px;font-size:min(.75rem,6.6vw);white-space:normal;line-height:1.12;touch-action:manipulation}
- #shell nav button svg{height:24px}
+ #shell.dock-grid nav button{border-radius:18px;line-height:1.12;touch-action:manipulation}
+ #shell.dock-grid nav button svg{height:24px}
+@media(max-width:19em){
+ #shell nav button{font-size:min(.75rem,6.6vw);white-space:normal}
  #shell .category-index .category-still{display:none}
  #shell .collections{grid-template-columns:minmax(0,1fr)}
  #shell .ranking-context{flex-wrap:wrap}
@@ -5003,7 +5005,29 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .p19-card .grow{min-width:0;display:block}
 #shell .p19-card .identity strong{font-size:clamp(22px,6vw,28px);line-height:1.14;letter-spacing:-.7px;margin:0;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 #shell .p19-line{gap:0 9px;flex-wrap:wrap;min-height:43px;padding-top:4px}
-#shell .p19-line button{flex:none;width:auto;padding:0;margin:0;display:flex;align-items:center;min-height:44px;background:none;border:0}
+#shell .p19-goal{font-size:13px;font-weight:620;color:var(--dim);text-align:start;margin:5px 0 0}
+#shell .p19-goal .meter{margin:5px 0 0;background:var(--line)}
+#shell .p19-wrap #achievements{grid-template-columns:minmax(0,1fr)}
+[data-theme=light] #shell :is(.p19-goal,.p19-stats button,.p19-peer .level-row small){color:#405a76}
+#shell #p19-awards :is(.level-link,#xp-profile){padding:10px 14px;justify-content:flex-start;gap:7px;border-left:0;text-align:start}
+#shell .p19-wrap #achievements .level-link{min-width:0;overflow-wrap:anywhere;flex-wrap:wrap;border-top:0;font-size:16px}
+#shell .p19-wrap #achievements .level-link span{margin-left:auto;white-space:nowrap}
+#shell #p19-awards :is(.level-link,#xp-profile) svg{display:block;flex:none}
+#shell .p19-peer>.level-card:has(.level-row){margin:2px 0;background:none;box-shadow:none;border:0;border-radius:0;overflow:visible}
+#shell .p19-peer .level-row{padding:0;background:none}
+#shell .p19-peer .level-row .grow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+#shell .p19-peer .level-line{grid-area:1/2}
+#shell .p19-peer .level-line span{font-size:13px;padding:0;background:none}
+#shell .p19-peer .level-line b{display:none}
+#shell .p19-peer .level-row .meter{grid-area:2/1/3/-1;margin:0;height:5px}
+#shell .p19-peer .level-row small{grid-area:1/1;color:var(--dim)}
+@media(max-height:650px){
+ #shell .p19-peer .p19-line,#shell .p19-peer .p19-sub .user-code{min-height:32px}
+ #shell .p19-peer .p19-line>.p19-lvl{margin-block:3px}
+}
+#shell .p19-nav button,#shell .p19-caption>*{min-width:0;overflow-wrap:anywhere}
+#shell .p19-caption button{flex-shrink:1}
+#shell .p19-stats button{overflow-wrap:anywhere}
 #shell .p19-lvl{flex:none;padding:4px 9px;border-radius:12px;font-size:13px;font-weight:700;color:var(--blue);background:var(--ice);white-space:nowrap;letter-spacing:0}
 /* A friend's level has no 44px button around it. Reserve the same breathing room on wrap. */
 #shell .p19-line>.p19-lvl{margin-block:9px}
@@ -5070,7 +5094,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell :is(.p19-pass,.p19-saved) button>svg{width:22px;height:22px;flex:none;color:var(--blue)}
 #shell :is(.p19-pass,.p19-saved) button>svg:last-child{width:18px;height:18px;color:var(--dim)}
 #shell .p19-taste>svg:first-child{margin-inline:10px 11px}
-#shell .p19-saved span{flex:1;font-size:16px}
+#shell .p19-saved .library171{padding:0;border-bottom:1px solid var(--line)}
+#shell .p19-saved span{min-width:0;overflow-wrap:anywhere;flex:1;font-size:16px}
 #shell .p19-saved b{font-size:15px;color:var(--dim)}
 #shell .p19-empty{padding-block:18px}
 #shell .p19-wrap p{color:var(--dim);font-size:15px;line-height:1.45}
@@ -5309,6 +5334,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .scan-help summary svg{width:18px;height:18px;padding:0;background:none;color:inherit;transform:rotate(90deg)}
 #shell .scan-help[open] summary svg{transform:rotate(-90deg)}
 #shell .drink>.rate-action{border:0;margin:13px 0 0;padding:0}
+#edit svg{width:20px;height:20px;vertical-align:middle;margin-right:6px}
 #shell .drink>.rate-action #edit{min-height:46px;flex:1 1 124px;min-width:0;white-space:normal}
 #shell .drink .score-label,#shell .drink .vote-total{color:var(--dim)}
 #shell .drink .personal-result,#shell .line,#shell .rating-preview{font-variant-numeric:tabular-nums}
@@ -7642,6 +7668,8 @@ const controls=[...nav.querySelectorAll('button')];
 const dockTabs=controls.map(b=>Number(b.dataset.tab)),lastSlot=dockTabs.length-1;
 const slotOf=tab=>dockTabs.indexOf(tab);
 const compactDock=matchMedia('(max-width:19em)');
+let gridDock=compactDock.matches;
+shell.classList.toggle('dock-grid',gridDock);
 nav.classList.toggle('flat-optics',/Android/i.test(navigator.userAgent));
 lens.innerHTML=controls.map(b=>'<span class="copy">'+b.innerHTML+'</span>').join('');
 const mirrors=[...lens.children];
@@ -7658,7 +7686,7 @@ function measureTrack(el,count){
 let dock=measureTrack(nav,controls.length);
 function moveRest(p){
  if(dock.cell<=0)return;
- if(compactDock.matches){
+ if(gridDock){
   const i=Math.round(p);
   rest.style.transform='translate3d('+(i%2?(dock.width-6)/2:0)+'px,'+(i>1?(dock.height-6)/2:0)+'px,0)';
   dock.restX=null;return
@@ -7763,11 +7791,22 @@ function endGlass(destination){
 }
 function fitDock(){
  dock=measureTrack(nav,controls.length);
- if(dock.cell>0)drawGlass()
+ if(dock.cell<=0)return;
+ // Text-only zoom can outgrow a single row without changing the viewport.
+ const grid=compactDock.matches||controls.some(b=>b.lastElementChild.scrollWidth>dock.cell-2);
+ if(grid!==gridDock){
+  cancelGestures();
+  gridDock=grid;
+  shell.classList.toggle('dock-grid',grid);
+  dock=measureTrack(nav,controls.length);
+  hideGlass()
+ }else drawGlass()
 }
 compactDock.addEventListener('change',()=>{cancelGestures();fitDock()},listen);
-const dockSize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fitDock);
+// Changing rows resizes the observed nav itself. Write outside the observer delivery.
+const dockSize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>requestAnimationFrame(fitDock));
 dockSize?.observe(nav);
+for(const button of controls)dockSize?.observe(button.lastElementChild);
 window.addEventListener('resize',fitDock,listen);
 
 function markTab(tab){
@@ -7782,7 +7821,7 @@ function markTab(tab){
    }
   })
  }
- if(reduced()||keyboardAction||compactDock.matches){hideGlass();moveRest(i);return}
+ if(reduced()||keyboardAction||gridDock){hideGlass();moveRest(i);return}
  // A late profile or catalogue refresh can render this tab again mid-drag.
  // Keep following the finger until the gesture ends or is cancelled.
  if(!changed&&gesture&&gliding)return;
@@ -7802,7 +7841,7 @@ nav.addEventListener('pointerdown',e=>{
  // can already be in the two-row layout after a zoom or orientation change.
  if(!e.isPrimary||e.button!==0)return;
  ignoreUntil=0;
- if(compactDock.matches||e.pointerType==='touch'||busy||slide)return;
+ if(gridDock||e.pointerType==='touch'||busy||slide)return;
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false};
  beginGlass(visible?glassPos:active)
 });
@@ -8376,7 +8415,7 @@ touchTrack(main,(t,e)=>{
  const handled=!!slide?.drag;finishPage(a);return handled
 },id=>finishPage({pointerId:id},true));
 touchTrack(nav,(t,e)=>{
- if(compactDock.matches||slide||busy||gesture||nav.inert)return false;
+ if(gridDock||slide||busy||gesture||nav.inert)return false;
  ignoreUntil=0;
  fitDock();
  if(dock.cell<=0)return false;
@@ -8591,7 +8630,7 @@ function toast(t,undo=null){
  }
  timer=setTimeout(()=>{note.hidden=true},undo?8000:2400)
 }
-const add=c=>'<button class="primary" data-add="'+esc(c)+'">Добавить напиток</button>';
+const add=c=>'<button class="primary" data-add="'+esc(c)+'">Сканировать код</button>';
 // Compare JSON without serializing the entire catalogue (including photos)
 // twice on every refresh. Only the top-level server clock is volatile.
 function sameSnapshot(a,b,root=true){
@@ -9234,7 +9273,7 @@ function drinkMarkup(){
   '<option value="popular" '+(popular?'selected':'')+'>По популярности</option>'+
   '<option value="recent" '+(recent?'selected':'')+'>Сначала новые</option></select></label>';
  let content='';
- if(recent)content='<h2 class="recent-title">Недавно добавленные</h2><p class="hint">По дате первой известной оценки</p>';
+ if(recent)content='<h2 class="recent-title">Недавно добавленные</h2><p class="hint">Все категории · По дате первой известной оценки</p>';
  else if(all.length>1)content='<select id="drink-category" aria-label="Категория напитков"><option value="">Все категории</option>'+
   all.map(c=>'<option'+(c===selected?' selected':'')+' value="'+esc(c.name)+'">'+esc(c.name)+'</option>').join('')+'</select>';
  if(!items.length)content+='<div class="surface first"><strong>Напитков пока нет</strong>'+add('')+'</div>';
@@ -9256,7 +9295,7 @@ function drinkMarkup(){
     (recent?'<small>'+esc(d.cat)+'</small>':'')+
     '<span class="leader-stats">'+(popular?voters+result:result+voters)+'</span>'+ownTier(d)+'</span></button>'+
     '<button class="index-score" data-index="'+esc(d.id)+'" data-group="'+esc(d.cat)+'" aria-haspopup="dialog" aria-label="'+
-    esc(d.name)+'. Индекс '+num(d.indexScore)+'. Как считаются баллы?"><b>'+num(d.indexScore)+'</b><small>Индекс</small></button></div>'
+    esc(d.name)+'. Индекс '+num(d.indexScore)+'. Как считаются баллы?"><b>'+num(d.indexScore)+'</b><small>Индекс'+scoreInfo+'</small></button></div>'
   }).join('');
   content+=rows+'</div>';
   if(items.length>rankLimit)content+='<button id="more-drinks" class="ghost">Показать ещё</button>';
@@ -11715,11 +11754,11 @@ function bindModeration(panel=$('mod-center')){
 
      const progress=myProgress();
      updated.innerHTML=levelPanel(progress,'profile');
-     const label=main.querySelector('[data-to-awards] [data-mini-level]');
+     const label=main.querySelector('.p19-card [data-mini-level]');
      if(label){
       label.textContent='Ур. '+progress.level;
       updateCup190(main,progress,false);
-      label.parentElement.setAttribute('aria-label','Уровень '+progress.level+'. Открыть достижения')
+      main.querySelector('.p19-goal').innerHTML=goal190(progress)
      }
      for(const selector of ['#profile-level','.level-link','.cup-badge']){
       const current=panel.querySelector(selector),next=updated.content.querySelector(selector);
@@ -12700,7 +12739,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
    recent.hidden=false;recent.onclick=()=>{
     if(!active(n))return;
     stop();dialog.close();catalogue?.close();
-    detail(record.cat,record.id,{type:'scan',offline:true})
+    detail(record.cat,record.id,{...origin,type:origin?.type||'scan',scan:null,offline:true})
    }
   }
   const slow=setTimeout(offerLocal,navigator.onLine===false?0:2600);
@@ -12963,7 +13002,7 @@ function openCategories(){
   '<div class="picker-list"></div>'+(me==='preview'?'':proposeButton());
  shell.append(dialog);
  const field=dialog.querySelector('input'),list=dialog.querySelector('.picker-list');
- const option=name=>'<button data-add="'+esc(name)+'">'+esc(name)+glyph('M12 5v14M5 12h14')+'</button>';
+ const option=name=>'<button data-add="'+esc(name)+'" aria-label="'+esc(name)+' · Сканировать код" aria-haspopup="dialog">'+esc(name)+barsIcon+'</button>';
  function render(){
   const q=key(field.value),search=!!field.value.trim();
   if(search||direct){
@@ -12992,7 +13031,8 @@ function openCategories(){
   if(e.key==='Enter'){
    e.preventDefault();
    const matches=list.querySelectorAll('button[data-add]');
-   if(matches.length===1)matches[0].click();else field.blur()
+   // Finishing a search must not ask for camera access.
+   if(matches.length===1)matches[0].focus();else field.blur()
   }else if(e.key==='Escape'&&field.value){
    e.preventDefault();field.value='';render()
   }
@@ -13080,7 +13120,7 @@ function board(name,rankTop=null,top=0,refresh=true){
  show(rankTop===null?1:0,link+'<div class="board-heading"><div class="grow"><h1>'+esc(name)+'</h1>'+
   '<div class="board-head"><span>'+label+drinks(c.items.length)+'</span></div></div>'+categoryStill(name)+'</div>'+
   '<div class="board-actions">'+(toggle?'<button id="hide-empty" aria-controls="tier-board" aria-pressed="'+hideEmpty+'"><i></i>Скрыть пустые</button>':'')+
-  '<button class="primary" data-add="'+esc(name)+'">'+glyph('M12 5v14M5 12h14')+'Добавить</button></div>'+
+  '<button class="primary" data-add="'+esc(name)+'" aria-haspopup="dialog">'+barsIcon+'Сканировать</button></div>'+
   '<div id="tier-board" class="board'+(hideEmpty?' filled-only':'')+'">'+rows+'</div>',1);
  const current=$('tier-board');
  current.refreshBoard=scroll=>{
@@ -13965,8 +14005,9 @@ function detail(cat,id,origin=null,trigger=null){
  const others=[...d.ratings.filter(r=>r.body&&r!==post),...d.earlier.filter(r=>r.body)];
  const reviews=post?[post,...others]:others;
  const own=d.ratings.find(r=>r.author===me);
- const title=own?(own.body?'Изменить свой отзыв':'Изменить оценку'):'Оценить напиток';
- const edit='<button class="primary" id="edit">'+title+'</button>';
+ const title=own?(own.body?'Изменить оценку и отзыв':'Изменить оценку'):'Оценить напиток';
+ const needsScan=!own&&me!=='preview'&&!matchesScan(d,origin?.scan);
+ const edit='<button class="primary" id="edit"'+(needsScan?' aria-haspopup="dialog" aria-label="Оценить напиток · Сканировать код">'+barsIcon:'>')+title+'</button>';
  const stamp=own&&ratingTime(own);
  const ratedOn=own&&validTime(stamp)?'<time datetime="'+new Date(stamp).toISOString()+'">'+reviewDate.format(stamp)+'</time>':'';
  const counts=countTiers(d.ratings);
@@ -13988,11 +14029,12 @@ function detail(cat,id,origin=null,trigger=null){
   origin?.type==='library'?back(sections[origin.list].title,'id="to-library"'):
   origin?.type==='leaderboard'?back('К напиткам','id="to-leaders"'):
   origin?.type==='editor'?back('К анкете','id="to-editor"'):
+  origin?.type==='scan-board'?back(esc(origin.category),'id="to-scan-board"'):
   origin?.type==='scan'?back('К добавлению','id="to-add"'):
   origin?.type==='results'?back('К результатам','id="to-results"'):
   origin?.type==='profile'?back('К профилю','id="to-profile"'):back(esc(cat),'id="to-board"');
  const fromRank=origin?.type==='board'&&origin.rankTop!=null;
- const tab=origin?.type==='insights'?origin.tab:fromRank||['activity','leaderboard','discovery'].includes(origin?.type)?0:['editor','scan','requests'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
+ const tab=['insights','scan-board'].includes(origin?.type)?origin.tab:fromRank||['activity','leaderboard','discovery'].includes(origin?.type)?0:['editor','scan','requests'].includes(origin?.type)?2:['library','profile','friend'].includes(origin?.type)?3:1;
  const header='<div class="drink-main">'+picture(d.cover,'Увеличить фото напитка «'+d.name+'»',true)+
   '<div class="drink-info"><small>'+esc(cat)+'</small><div class="score-label">Средний балл</div><button class="line" id="raw-score" aria-haspopup="dialog" aria-label="Средний балл '+num(d.points)+', тир '+d.tier+'. Как считаются баллы?">'+badge(d.tier)+'<b>'+num(d.points)+' <span>из 100</span></b></button>'+
   '<small class="vote-total">'+peopleIcon+votes(d.ratings.length)+'</small>'+
@@ -14073,6 +14115,7 @@ function detail(cat,id,origin=null,trigger=null){
  if($('to-activity'))$('to-activity').onclick=origin.restore;
  if($('to-requests'))$('to-requests').onclick=origin.restore;
  if($('to-editor'))$('to-editor').onclick=()=>drafts.has(origin.draftId)?resumeDraft(origin.draftId):addPage();
+ if($('to-scan-board'))$('to-scan-board').onclick=origin.restore;
  if($('to-add'))$('to-add').onclick=addPage;
  if($('to-friend'))$('to-friend').onclick=()=>friendPage(origin.id,origin.profileTop,origin.top,origin.limit,origin.tier,origin.from,origin.comparison,origin.mode,origin.publicView);
  if($('to-library'))$('to-library').onclick=()=>{
@@ -14341,7 +14384,7 @@ function closeRemoval(dialog){
 function afterRemoval(d,origin){
  if(drinkById(all,d.cat,d.id))return detail(d.cat,d.id,origin?.scan?{...origin,scan:null}:origin);
  if(origin?.type==='scan')return addPage();
- if(origin?.type==='activity'||origin?.type==='requests')return origin.restore();
+ if(['activity','requests','scan-board'].includes(origin?.type))return origin.restore();
  if(origin?.type==='library')return libraryPage(origin.list,origin.profileTop,origin.top,origin.limit,origin.mode,origin.tier);
  if(origin?.type==='leaderboard'){rank();main.scrollTop=origin.top;return}
  if(origin?.type==='results'){lists();main.scrollTop=origin.top;return}
@@ -15739,7 +15782,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
     if(pick){
      const html='<div class="p19-pass">'+drinkSpotlight(pick)+'</div>';
      if(spot)spot.outerHTML=html;
-     else peer.querySelector('.level-card')?.insertAdjacentHTML('beforebegin',html)
+     else peer.querySelector('#unfriend')?.insertAdjacentHTML('beforebegin',html)
     }else spot?.remove();
     bindHeader(pick);
     const next=peer.querySelector('.account');
@@ -15845,6 +15888,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
    const shared=!guest&&preview190&&tastes.favorites.length?'<button class="p19-shared" type="button">'+sections.favorites.icon+
      'Общие любимчики · '+tastes.favorites.length+chevron+'</button>':'';
    peer.innerHTML=(compact||identityCard(displayName(p.name),p.avatar,progress,false,id,friendStyle,'',pick))+
+    (preview190&&!guest?levelPanel(progress,'friend'):'')+
     (guest?memberActions(p,true):tasteLink(tastes)+shared)+
     (reviews.length?'<div class="scope friend-modes" role="group" aria-label="Оценки и отзывы">'+
      '<button data-friend-mode="ratings" aria-pressed="'+!reading+'">Оценки · '+ratings.length+'</button>'+
@@ -15854,7 +15898,7 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
      '<button data-peer-grade="'+g+'" aria-pressed="'+(tier===g)+'" '+(counts[g]?'':'disabled')+'><span style="'+tierPaint[g]+'">'+g+'</span>'+counts[g]+'</button>').join('')+'</div><div class="surface personal-list">'+rows+'</div>':
      '<div class="surface library-empty">'+(guest?'У участника':'У друга')+' пока нет оценок</div>')+
     (selected.length>limit?'<button class="ghost people-more" id="friend-more">Показать ещё</button>':'')+
-    (preview190?(pick?'<div class="p19-pass">'+drinkSpotlight(pick)+'</div>':'')+(guest?'':levelPanel(progress,'friend')):'')+
+    (preview190&&pick?'<div class="p19-pass">'+drinkSpotlight(pick)+'</div>':'')+
     (guest?'':'<button class="quiet-action" id="unfriend">Убрать из друзей</button>');
    if(preview190){
     const matches=peer.querySelector('.p19-shared');
@@ -16361,18 +16405,21 @@ function levelPanel(p,view='gallery'){
  const limit=profileCupLimit(p.level,friend);
  const caption=friend?'Достижения · '+p.unlocked+' из '+p.awards.length:levelCaption(p);
  const details='<span class="level-line"><b>Уровень '+p.level+'</b><span>'+p.xp+' XP</span></span>'+
-  (p.level>limit?'':'<span class="level-material">'+cupName(p.level)+(view==='gallery'?chevron:'')+'</span>')+
+  (p.level>limit||friend&&inHeader?'':'<span class="level-material">'+cupName(p.level)+(view==='gallery'?chevron:'')+'</span>')+
   (p.next===null?progressBar(1,1):progressBar(p.xp-p.start,p.next-p.start))+'<small>'+caption+'</small>';
  const info=friend?'<span class="grow">'+details+'</span>':
   '<button class="grow level-info" '+(view==='gallery'?'id="levels-open" title="Все уровни"':'id="profile-level"')+'>'+details+'</button>';
  const row='<div class="level-row">'+(inHeader?'':levelBadge(p.level,limit,friend))+info+'</div>';
  if(view==='gallery')return row;
  if(friend)return '<div class="surface level-card">'+row+'</div>';
- return '<section id="achievements" class="surface level-card">'+row+
+ return '<section id="achievements" class="surface level-card">'+(inHeader?'':row)+
   '<button class="level-link">'+glyph('M8 3h8v7a4 4 0 1 1-8 0zm0 2H4v2q0 4 4 4m8-6h4v2q0 4-4 4m-4 3v6m-4 0h8')+
-  'Достижения <span>'+collectionStats(p)+'</span>'+chevron+'</button>'+
-  '<button id="xp-profile">'+glyph('M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M10 8v8l6-4z')+'Как получить опыт?'+chevron+'</button>'+
-  (xpReady()?'<button id="activity-link">'+calendarIcon+'Активность и рейтинг'+chevron+'</button>':'')+'</section>'
+  (inHeader?'Медали и коллекции':'Достижения')+' <span>'+collectionStats(p)+'</span>'+chevron+'</button>'+
+  (inHeader?'</section>':levelActions()+'</section>')
+}
+function levelActions(){
+ return '<button id="xp-profile">'+glyph('M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M10 8v8l6-4z')+'Как получить опыт?'+chevron+'</button>'+
+  (xpReady()?'<button id="activity-link">'+calendarIcon+'Активность и рейтинг'+chevron+'</button>':'')
 }
 const xpLabels={drinks:'Оценки',reviews:'Отзывы',categories:'Категории',photos:'Свои фото',added:'Новые напитки',
  comparisons:'Сравнения',shared:'С друзьями',lucky:'Категория дня',daily:'Задание дня',weekly:'Задание недели',challenge:'Испытание недели',streaks:'Серия дней'};
@@ -17511,14 +17558,26 @@ async function extraAwards(root){
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
+function awardLines(top=0,from=null,history=false,scroll=0){
+ const restore=()=>{
+  showAchievements(top,from,history);main.scrollTop=scroll;
+  $('lines-view')?.focus({preventScroll:true})
+ };
+ return open100('collections',restore,history?'К истории наград':'К медалям',3,{awards:{top,from}})
+}
 function showAchievements(top,from,history=false){
  const p=myProgress(),awards=milestones(p);
  const won=awards.filter(a=>a.earned).sort((a,b)=>(b.at||0)-(a.at||0));
  const groups=[...series,{key:'streak',label:'Серии дней'}];
- const gallery=groups.map(s=>'<section class="award-group"><h2>'+s.label+'</h2><div class="award-grid">'+
-  awards.filter(a=>a.key===s.key).map(a=>'<button class="surface award-tile '+(a.earned?'won':'locked')+'" data-award="'+a.icon+'">'+
-   awardImage(a)+'<span>'+a.name+'</span>'+(a.earned?'<small>'+glyph('M5 12l5 5L20 7')+'Получено</small>':
-   '<small>'+a.count+' / '+a.target+'</small>')+'</button>').join('')+'</div></section>').join('');
+ const tiles=items=>'<div class="award-grid">'+items.map(a=>'<button class="surface award-tile '+(a.earned?'won':'locked')+'" '+(a.key==='photo'?'data-earned-photo="'+a.target:'data-award="'+a.icon)+'">'+
+  awardImage(a)+'<span>'+a.name+'</span>'+(a.earned?'<small>'+glyph('M5 12l5 5L20 7')+'Получено</small>':
+  '<small>'+a.count+' / '+a.target+'</small>')+'</button>').join('')+'</div>';
+ const targets=groups.map(s=>{
+  const pending=awards.filter(a=>a.key===s.key&&!a.earned);
+  return pending.length?'<section class="award-group"><h2>'+s.label+'</h2>'+tiles(pending)+'</section>':''
+ }).join('');
+ const gallery=(won.length?tiles(won):'<p class="choice-info">За первую оценку ты получишь медаль «Дебют».</p>')+
+  (targets?'<div class="award-heading">Следующие медали</div>'+targets:'');
  const log=won.length?'<p class="choice-info">Нажми на награду, чтобы повторить вручение. Опыт сохранится без изменений.</p>'+
   '<div class="surface award-log">'+won.map((a,i)=>{
    const date=validTime(a.at)?new Date(a.at).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric'}):'Дата неизвестна';
@@ -17530,7 +17589,7 @@ function showAchievements(top,from,history=false){
   '<button id="xp-open">'+xpCoin+'<span>Как получить опыт?'+
     (xpReady()?'<small>Сегодня ×2 за оценки · '+esc(p.tasks.category)+'</small>':'')+'</span>'+chevron+'</button>'+
   '</section>'+
-  '<div class="award-heading">'+(history?'История наград':'Основные медали')+' <span>'+collectionStats(p)+'</span></div>'+
+  '<div class="award-heading">'+(history?'История наград':'Полученные медали')+' <span>'+collectionStats(p)+'</span></div>'+
   '<div id="award-body">'+(history?(me==='preview'?'':'<details class="preferences140" id="dates140"><summary>Даты подтверждения медалей</summary><div role="status"></div></details>')+log:gallery+
    (typeof state.coverOwner==='boolean'?photoMedals()+'<button id="award-contribute" class="hub-settings surface">'+cameraIcon+'Напитки без фото'+chevron+'</button>':'')+(me==='preview'?'':'<div id="special-awards"></div>'))+'</div>'+
   (xpReady()?'<button class="surface" id="streak-open">'+(p.tasks.streak?'Серия · '+streakDays(p.tasks.streak):'Начни серию')+
@@ -17563,10 +17622,11 @@ function showAchievements(top,from,history=false){
  resumeCupBadges($('levels-open'));
  $('levels-open').onclick=()=>levelGallery(p,'Достижения',returnHere(),2);
  bindSections(id=>{
-  if(id==='lines')return open100('collections',()=>profile(top,from),'Профиль',3,{awards:{top,from}});
+  if(id==='lines')return awardLines(top,from,history,main.scrollTop);
   showAchievements(top,from,id==='history')
  });
  main.querySelectorAll('[data-award]').forEach(button=>button.onclick=()=>inspectAward(awards.find(a=>a.icon===button.dataset.award)));
+ main.querySelectorAll('[data-earned-photo]').forEach(button=>button.onclick=()=>inspectMedal(+button.dataset.earnedPhoto));
  main.querySelectorAll('[data-replay]').forEach(button=>button.onclick=()=>inspectAward(won[+button.dataset.replay],true))
 }
 function shineAward(el){
@@ -18060,14 +18120,18 @@ function mast190(name,avatar,progress,look,friend){
    (own?'<div class="p19-actions"><h1>Профиль</h1>'+menu+'</div>':'')+'</div>'+
   '<div class="identity"><div class="p19-face">'+framed(photoMarkup(name,avatar),look.frame)+'</div>'+
    '<div class="grow"><div class="p19-line"><strong dir="auto">'+esc(name)+'</strong>'+
-    (own?'<button type="button" data-to-awards aria-label="Уровень '+progress.level+'. Открыть достижения">'+level+'</button>':level)+'</div>'+
+    level+'</div>'+
     '<div class="p19-sub">'+lookTitle(look.title)+(own?'<div id="own-code"></div>':'<div class="user-code">ID '+formatCode(friend.id)+'</div>')+'</div></div>'+
     (progress.levelStatus?'':levelBadge(progress.level,profileCupLimit(progress.level,!own),!own))+'</div>'+
+   (own?'<div class="p19-goal">'+goal190(progress)+'</div>':'')+
    displayRack(look,progress,false,false)+
    (own?'<div class="p19-stats" aria-label="Моя статистика" role="group">'+
     [['ratings',progress.totals.drinks,'Оценки'],['reviews',progress.totals.reviews,'Отзывы'],['friends','…','Друзья']].map(([key,n,label])=>
      '<button type="button" data-stat="'+key+'"><b>'+n+'</b>'+label+'</button>').join('')+'</div>':'')+
    '</section>'
+}
+function goal190(p){
+ return '<span>'+p.xp+' XP</span> · '+levelCaption(p)+(p.next===null?'':progressBar(p.xp-p.start,p.next-p.start))
 }
 function tools190(){
  return '<section id="p19-tools" hidden aria-label="Настройки профиля">'+
@@ -18094,27 +18158,29 @@ function row190({cat,d,r},i,review){
 function previewMarkup190(lists,progress,drink,rows){
  const picks=top190(rows),look=availableLook(ownerStyle.look,progress);
  const favorite=picks.findIndex(item=>item.r.image===drink?.r.image);
- const tabs=[['overview','Обзор'],['collection','Коллекция'],['awards','Достижения']];
+ const tabs=[['overview','Обзор'],['collection','Напитки'],['awards','Награды']];
  const pane=id=>'<section id="p19-'+id+'" class="p19-panel"'+(section190===id?'':' hidden')+'>';
  return '<div class="p19-wrap">'+mast190(nick(),state.avatar,progress,look)+tools190()+
   '<div class="p19-nav" role="group" aria-label="Разделы профиля">'+tabs.map(([id,label])=>
    '<button data-pane="'+id+'" aria-controls="p19-'+id+'" aria-pressed="'+(section190===id)+'">'+label+'</button>').join('')+'</div>'+
   pane('overview')+
-  (picks.length?'<div class="p19-caption"><h2>'+(picks.length===3?'Мой топ-3':'Мои оценки')+'</h2><button data-show-all>Все оценки'+chevron+'</button></div>'+
+  (picks.length?'<div class="p19-caption"><h2>'+(picks.length===3?'Мой топ-3':'Мои оценки')+'</h2></div>'+
    '<div class="p19-picks">'+picks.map((item,i)=>tile190(item,i,i===favorite,rows.indexOf(item))).join('')+'</div>':
    '<div class="p19-empty"><h2>Здесь будет твой топ-3</h2><p>Оцени первый напиток, чтобы начать коллекцию.</p><button class="primary" data-start-rating>Оценить напиток</button></div>')+
   '<div class="p19-pass">'+(favorite<0?drinkSpotlight(drink):'')+
   '<button class="p19-taste" id="pass-entry100">'+glyph(marks100.passport)+
    '<span class="grow"><strong>Паспорт вкуса</strong><small>'+esc(taste190(rows))+'</small></span>'+chevron+'</button></div>'+
   '<section id="friends-area"></section>'+moderationMarkup(true)+'</section>'+
-  pane('collection')+shortcuts(lists)+
-  '<div class="p19-saved">'+savedLists.map(k=>'<button data-library="'+k+'">'+sections[k].icon+'<span>'+sections[k].title+'</span><b>'+lists[k].length+'</b>'+chevron+'</button>').join('')+'</div>'+
+  pane('collection')+'<div class="p19-caption"><h2 id="library-title">Библиотека</h2></div>'+
+  '<div class="p19-saved" role="group" aria-labelledby="library-title">'+
+  '<div class="library171"><button data-library="history">'+sections.history.icon+'<span>История оценок</span><b>'+lists.current.length+'</b>'+chevron+'</button></div>'+
+  savedLists.map(k=>'<button data-library="'+k+'">'+sections[k].icon+'<span>'+sections[k].title+'</span><b>'+lists[k].length+'</b>'+chevron+'</button>').join('')+'</div>'+
   '<div class="p19-filters" role="group" aria-label="Моя коллекция"><button data-read190="ratings">Оценки · '+rows.length+'</button>'+
    '<button data-read190="reviews">Отзывы · '+progress.totals.reviews+'</button></div>'+
   '<div id="p19-list"></div></section>'+
   pane('awards')+levelPanel(progress,'profile')+
-   '<div class="p19-caption"><h2>Мои медали</h2><button data-rack>Витрина'+chevron+'</button></div>'+
-   '<div class="p19-earned"></div></section></div>'
+   '<div class="p19-caption"><h2>Получено</h2><button data-rack>Настроить витрину'+chevron+'</button></div>'+
+   '<div class="p19-earned"></div><section class="surface level-card">'+levelActions()+'</section></section></div>'
 }
 function earned190(progress,box){
  const won=milestones(progress).filter(a=>a.earned).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
@@ -18177,7 +18243,6 @@ function bind190(rows,from,drink,progress){
   }
  }
  sections.forEach(b=>b.onclick=()=>choose(b.dataset.pane));
- root.querySelector('[data-to-awards]').onclick=()=>choose('awards');
  root.querySelector('[data-rack]').onclick=()=>customize(main.scrollTop,from,'badges');
  root.querySelectorAll('[data-read190]').forEach(b=>b.onclick=()=>{
   if(collection190!==b.dataset.read190){collection190=b.dataset.read190;limit190=20;renderCollection()}
@@ -18195,7 +18260,6 @@ function bind190(rows,from,drink,progress){
   if(keyboardAction)root.querySelector('[data-read190="'+key+'"]').focus({preventScroll:true})
  }
  root.querySelectorAll('[data-stat]').forEach(b=>b.onclick=()=>jump(b.dataset.stat));
- root.querySelector('[data-show-all]')?.addEventListener('click',()=>jump('ratings'));
  root.querySelector('#requests-shortcut')?.addEventListener('click',()=>choose('overview'));
  choose(section190,false)
 }
@@ -18284,7 +18348,9 @@ function profile(top=0,from=null){
  if($('style-open'))$('style-open').onclick=()=>customize(main.scrollTop,from);
  bindLevelBadge($('achievements'));
  resumeCupBadges($('achievements'));
- $('profile-level').onclick=$('achievements').querySelector('.level-link').onclick=()=>showAchievements(main.scrollTop,from);
+ const openAwards=()=>showAchievements(main.scrollTop,from);
+ $('achievements').querySelector('.level-link').onclick=openAwards;
+ if($('profile-level'))$('profile-level').onclick=openAwards;
  if($('activity-link'))$('activity-link').onclick=()=>{
   const top=main.scrollTop;
   personalActivity(0,()=>profile(top,from),'Профиль')
@@ -19152,6 +19218,9 @@ function addPage(){
  draftPanel(false,null,[...drafts].reverse())
 }
 function newDrink(category){openScanner({category})}
+function matchesScan(d,scan){
+ return d&&scan?.cat===d.cat&&scan.id===d.id&&barcodeValue(scan.code)
+}
 function openRating(d,origin=null,draftId){
  if(busy||$('scanner'))return;
  if(me==='preview')return toast('Для оценки войди через Telegram');
@@ -19162,7 +19231,7 @@ function openRating(d,origin=null,draftId){
   return
  }
  const scan=origin?.scan;
- if(d&&scan?.cat===d.cat&&scan.id===d.id&&barcodeValue(scan.code)){
+ if(matchesScan(d,scan)){
   form({...scan,name:d.name,image:d.cover,d},draftId,origin);
   return
  }
@@ -19312,8 +19381,8 @@ function editorMarkup(product,id){
   isIllustration(image)?'<small class="catalog-credit">Иллюстрация UDTL</small>':code&&!off?'<small class="catalog-credit">Каталог UDTL</small>':
   '<a '+(off?'href="https://world.openfoodfacts.org/product/'+off+'"':'class="catalog-credit" hidden')+' target="_blank" rel="noopener noreferrer">Open Food Facts · <span style="white-space:nowrap">CC BY-SA</span></a>';
  const html=(d?back('К напитку','id="to-drink"'):'')+'<h1>'+heading+'</h1>'+
-  '<div class="draft-tools"><small id="draft-status" role="status"></small><details><summary>Действия '+chevron+'</summary><button class="quiet-action" id="clear-form">'+
-   glyph('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')+'Очистить анкету</button></details></div>'+
+  '<div class="draft-tools"><small id="draft-status" role="status"></small><details><summary>Черновик '+chevron+'</summary><button class="quiet-action" id="clear-form">'+
+   glyph('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')+'Сбросить черновик</button></details></div>'+
   (changedElsewhere?'<p class="hint">После создания черновика оценка изменилась. Проверь данные перед сохранением.</p>':'')+
   '<div class="editor"><section class="surface product-card">'+picture(image,'Увеличить фото напитка',true)+
    '<div><small class="product-cat">'+esc(cat)+'</small><h2>'+esc(name)+'</h2>'+
@@ -19801,9 +19870,17 @@ shell.addEventListener('click',e=>{
  }
  else if(b.id==='open-categories')openCategories();
  else if(add!=null){
-  b.closest('#category-picker')?.close();
-  if(page===1&&main.querySelector('[data-overview]'))listOffset=main.scrollTop;
-  newDrink(add)
+  const picker=b.closest('#category-picker'),top=main.scrollTop;
+  picker?.close();
+  if(page===1&&main.querySelector('[data-overview]'))listOffset=top;
+  // A package can resolve to a different category. Back goes to the source board.
+  if(b.closest('.board-actions')){
+   const rankTop=boardReturn;
+   openScanner({category:add,origin:{type:'scan-board',tab:page,category:add,restore:()=>{
+    board(add,rankTop,top);main.querySelector('.board-actions [data-add]')?.focus({preventScroll:true})
+   }}})
+  }else if(picker)openScanner({category:add,origin:{type:'results',top}});
+  else newDrink(add)
  }
  else if(cat){if(page===1)listOffset=main.scrollTop;board(cat,page===0?main.scrollTop:null)}
  else if(item){
@@ -19828,7 +19905,10 @@ function openLink(){
   section190='collection';
   return me==='preview'?profile():libraryPage('history',0)
  }
- if(me!=='preview'&&route100==='collections')return open100('collections',()=>profile(),'Профиль',3,{awards:{top:0}});
+ if(me!=='preview'&&route100==='collections'){
+  section190='awards';
+  return awardLines()
+ }
  if(canOpenBoards&&route100==='boards')return open160('boards',1);
  if(Object.hasOwn(routes100,route100)&&me!=='preview')return open100(route100);
  const activityTab=location.hash==='#streak'?0:location.hash==='#race/week'?1:location.hash==='#month'?2:['#calendar','#race','#week'].indexOf(location.hash);

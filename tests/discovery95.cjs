@@ -67,6 +67,19 @@ async function visit(host,small){
    await click('#to-picks');await p.waitForSelector('#choice-top');
    assert.equal(await p.evaluate(()=>document.activeElement?.dataset.choice),'0')
   }
+  if(!prior){
+   for(const [i,selector,back] of [[0,'[data-cat]','#to-rank'],[1,'.collection','#to-lists']]){
+    await tab(i);await click(selector);
+    const category=await p.textContent('.board-heading h1');
+    await click('.board-actions [data-add]');
+    await p.setInputFiles('#scan-photo','tests/fixtures/ean8.png');
+    await p.waitForSelector('#to-scan-board');
+    assert.equal(await p.getAttribute('#edit','aria-haspopup'),null);
+    await click('#to-scan-board');
+    assert.equal(await p.textContent('.board-heading h1'),category);
+    await click(back)
+   }
+  }
   await tab(1);await p.fill('#query','грйепфрут');
   if(!prior)assert.match(await p.innerText('#matches'),/грейпфрут/);
   await page('search');
@@ -81,7 +94,9 @@ async function visit(host,small){
   await page('scans');
   if(!prior){
    await click('[data-recent-scan]');await click('#edit');
-   await p.waitForSelector('#scanner');await click('#scanner .dismiss');await click('#to-add');
+   await p.waitForSelector('#scanner');
+   assert.equal(await p.getAttribute('#edit','aria-haspopup'),'dialog');
+   await click('#scanner .dismiss');await click('#to-add');
    await click('#clear-scans');assert.equal(await p.locator('#recent-scans').count(),0);
   }
   await tab(3);await click('[data-friend="531208644"]');await click('#taste-open');

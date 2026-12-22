@@ -26,7 +26,7 @@ const {createStage}=require('../tools/staging.cjs');
   await a.goto(host+'/?demo=passport#games');
   await a.locator('#launch').waitFor({state:'detached'});
   await tap('[data-pane=awards]');await ready('#activity-link');
-  const progress=()=>a.locator('.account .p19-stats,.level-row,.level-link').allTextContents();
+  const progress=()=>a.locator('.account .p19-stats,.account .p19-goal,.level-link').allTextContents();
   const before=await progress();
   assert.match(before.join(' '),/XP/);
   const old=['season','archive','tasting','duels','duel-result/aaaa0000-0000-0000-0000-000000000003',

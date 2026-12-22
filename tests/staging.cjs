@@ -210,7 +210,7 @@ async function run(){
   assert.equal(await profile(first),'Тестовый профиль');
   // The account comes with an old review. Use the real staging save,
   // then remove the browser's grade history to verify server-side persistence.
-  const balance=()=>first.textContent('#achievements .level-line span');
+  const balance=()=>first.textContent('.p19-goal span');
   assert.equal(await balance(),'0 XP');
   const medals=await first.textContent('#achievements .level-link span');
   await first.click('[data-pane=collection]');await first.click('[data-library=history]');

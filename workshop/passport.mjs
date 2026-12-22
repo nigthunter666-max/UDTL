@@ -293,7 +293,7 @@ export function start(api){
   const top=data?.people.length?peersSelect(true):!data?'<div role="status" id="reading100">Загружаем друзей…</div>':'';
   title.textContent=group?group.label:api.resume?.awards?'Достижения':'Коллекции';
   const tabs=main.querySelector('.collection-switch');if(tabs)tabs.hidden=!!group;
-  backText(group?'Коллекции':source);
+  backText(group?(api.resume?.awards?'Линейки':'Коллекции'):source);
   back.onclick=group?()=>{
    const idx=group.idx;group=null;view=0;limit=24;term='';catalogue();main.scrollTop=listY;
    root.querySelector('[data-group="'+idx+'"]')?.focus({preventScroll:true})
@@ -397,7 +397,7 @@ export function start(api){
   if(next){render(next,home,title.textContent,tab);return}
   if(el.dataset.wish!==undefined)return toggleWant(el);
   if(op==='suggest'){
-   const resume={pair,idx:group.idx,view,term,limit,query,listY,y:main.scrollTop};
+   const resume={awards:api.resume?.awards,pair,idx:group.idx,view,term,limit,query,listY,y:main.scrollTop};
    return api.suggest(group.label,{type:'discovery',label:group.label,restore:()=>render(route,returnTo,source,tab,resume)})
   }
   if(el.dataset.pack121!==undefined){

@@ -54,11 +54,11 @@ const openPost=async({page:p,tab},query)=>{
   assert.equal(await p.textContent('.drink-info .line b'),'90 из 100');
   assert.equal(await p.locator('.post-body .picture').count(),1);
   assert.equal(await p.locator('.post-body .picture img').getAttribute('data-photo'),original.image);
-  assert.equal(await p.textContent('#edit'),'Изменить свой отзыв');
+  assert.equal(await p.textContent('#edit'),'Изменить оценку и отзыв');
   await p.click('.post-body .chat');await p.waitForSelector('.post-body .comment');
   await connect(q,'guest');await openPost(guest,title);
   assert.equal(await q.textContent('.post-body>p'),original.body);
-  assert.equal(await q.textContent('#edit'),'Изменить свой отзыв');
+  assert.equal(await q.textContent('#edit'),'Изменить оценку и отзыв');
   await require('./scan.cjs').edit(q);
   assert.equal(await q.locator('#name,#cat,#file').count(),0);
   assert.equal(await q.locator('#change-category').count(),0,'a contributor cannot move another author’s card');

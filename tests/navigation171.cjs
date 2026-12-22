@@ -71,8 +71,26 @@ async function run(){
   await click('[data-section-tab=stats]');await wait('#period-card');await fits();
   await click('#insights-back');await click('[data-pane=awards]');await click('.level-link');await wait('#gallery-view');
   await click('#history-view');await wait('.award-log');
-  await click('#lines-view');await wait('#line-query');await fits();
-  await click('#gallery-view');await wait('#award-body');
+  // The list of brands is a child of the selected awards tab. The
+  // brand back button restores the query before a second Back exits.
+  for(const [id,label] of [['history','К истории наград'],['gallery','К медалям']]){
+   const top=await p.locator('main').evaluate(el=>{el.scrollTop=32;return el.scrollTop});
+   await click('#lines-view');await wait('#peer100');await fits();
+   assert.equal(await p.textContent('#back100'),'‹ '+label);
+   await p.fill('#line-query','burn');await click('[data-group="1"]');
+   await wait('#flavours121');assert.equal(await p.textContent('#back100'),'‹ Линейки');await click('#back100');
+   assert.equal(await p.inputValue('#line-query'),'burn');
+   await click('#back100');await wait('#'+id+'-view[aria-pressed=true]');
+   assert.equal(await current(),'3');
+   assert.equal(await p.locator('main').evaluate(el=>el.scrollTop),top);
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'lines-view');
+   if(id==='history'){
+    await wait('.award-log');
+    await click('#lines-view');await wait('#line-query');
+    await click('#gallery-view');await wait('#award-body')
+   }
+  }
+  console.log('PASS lines restore award tab, scroll, focus and brand search');
   await click('#achievements-back');await click('[data-pane=awards]');await click('#activity-link');await wait('.record-grid');
   await click('.daily-tabs button:nth-child(2)');await wait('.xp-totals');
   await fits();await click('#daily-back');
@@ -81,6 +99,9 @@ async function run(){
   await tab(3);await click('[data-pane=collection]');await wait('.library171 [data-library=history]');await fits();
   await click('.library171 [data-library=history]');await wait('#library-back');await click('#library-back');
   await wait('.library171 [data-library=history]');assert.equal(await current(),'3');
+  await p.goto(host+'/?demo=passport#collections');await p.locator('#launch').waitFor({state:'detached'});
+  await wait('#peer100');await click('#back100');await wait('#gallery-view[aria-pressed=true]');
+  await click('#achievements-back');await wait('[data-pane=awards][aria-pressed=true]');
   await p.goto(host+'/?demo=passport#club');await click('[data-pane=collection]');await wait('.library171 [data-library=history]');
   await p.locator('#launch').waitFor({state:'detached'});
   await p.evaluate(()=>{for(const t of [3,0,2,0,3])document.querySelector('nav [data-tab="'+t+'"]').click()});

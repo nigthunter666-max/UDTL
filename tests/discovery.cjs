@@ -53,7 +53,10 @@ async function picker(browser,width){
  assert.equal(await button.evaluate(b=>b===document.activeElement),true);
  await button.click();await search.fill('ЛИ-керы');
  assert.deepEqual(await options.allTextContents(),['Ликёры']);
- await search.press('Enter');await dialog.waitFor({state:'detached'});
+ await search.press('Enter');
+ assert.equal(await options.evaluate(el=>el===document.activeElement),true);
+ assert.equal(await p.locator('#scanner').count(),0);
+ await p.keyboard.press('Enter');await dialog.waitFor({state:'detached'});
  await p.waitForSelector('#scanner');
  assert.equal(await p.locator('#cat,#name,#file').count(),0);
  await p.click('#scanner .dismiss');await p.waitForSelector('#scanner',{state:'detached'});
@@ -99,6 +102,7 @@ async function rankings(browser,width){
  await p.click('#to-leaders');assert.equal(await p.inputValue('#drink-sort'),'popular');
  assert.equal(await p.inputValue('#drink-category'),'Соки');
  await p.selectOption('#drink-sort','recent');await fit(p);
+ assert.match(await p.textContent('.recent-title+.hint'),/Все категории/);
  assert.equal(await drinks.locator('.medal').count(),0);
  assert.deepEqual(await drinks.evaluateAll(list=>list.map(el=>el.dataset.group)),['Кофе','Кофе','Соки','Чай','Кофе']);
  assert.equal(await p.locator('.rank-date').last().textContent(),'Без даты');
