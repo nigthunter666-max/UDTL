@@ -284,16 +284,16 @@ export function browseDrinks(api,initial='',saved=null){
   addResults(data.items);
   showReference();
   const next=data.offset+data.items.length;
-  if(returning){
-   if(next>data.offset&&next<Math.min(returning.count,data.total)){request(next);return}
-   const row=list.querySelector('[data-code="'+CSS.escape(returning.code)+'"]');
-   list.scrollTop=returning.top;
-   row?.focus({preventScroll:true});
-   returning=null
-  }
+  if(returning&&next>data.offset&&next<Math.min(returning.count,data.total)){request(next);return}
   if(next<data.total){
    const more=document.createElement('button');more.textContent='Показать ещё';
    more.onclick=()=>{if(data.id===serial){more.remove();request(next)}};list.append(more)
+  }
+  if(returning){
+   const row=returning.code&&list.querySelector('[data-code="'+CSS.escape(returning.code)+'"]');
+   list.scrollTop=returning.top;
+   if(row)row.focus({preventScroll:true});
+   returning=null
   }
  }
  function request(offset=0,changed=false){
@@ -342,6 +342,12 @@ export function browseDrinks(api,initial='',saved=null){
  // once per opening, never on every keystroke or application start.
  if(me!=='preview'&&api.catalogueAction)api.catalogueAction({op:'catalogue_additions'}).then(({items})=>{
   if(!dialog.open||!Array.isArray(items)||!items.length)return;
+  // A late refresh must not take the reader back to the first package.
+  if(!returning&&!list.hasAttribute('aria-busy')&&products.size){
+   const active=document.activeElement;
+   returning={text:input.value,top:list.scrollTop,count:products.size,
+    code:list.contains(active)?active.dataset.code:null}
+  }
   additions=items;request()
  }).catch(()=>{})
 }

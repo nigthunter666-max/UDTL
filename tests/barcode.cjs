@@ -9,7 +9,7 @@ const rush={...other,cat,name};
 async function pageFor(browser,width,rows){
  const context=await openPage(browser,width,rows),p=context.page;
  await p.evaluate(({cat,name,code})=>{
-  window.seen=[];
+  window.seen=[];window.requestLists=[];
   window.photoUpload=async form=>{
    const args=JSON.parse(form.get('entry'));
    if(!args.xp||args.code!==code||form.get('photo').size!==atob(window.jpeg).length)throw Error('wrong product');
@@ -17,6 +17,9 @@ async function pageFor(browser,width,rows){
   };
   window.barcodeMock=(fn,body)=>{
    if(fn!=='drink-barcode')throw Error('wrong service');
+   // The Add tab also reads the participant's request list. Its payload
+   // must never carry a scanned number, pixels or other user input.
+   if(body.op==='my_products'){requestLists.push(body);return {data:{items:[]}}}
    seen.push(body);
    if(body.code.padStart(14,'0')!==code.padStart(14,'0'))return {data:{error:'not_found'}};
    if(window.failScan)return {error:true};
@@ -76,6 +79,9 @@ async function formats(browser,width){
   await p.click('#rescan');await scan(p,fixture);
   assert.equal(await p.innerText('.product-card h2'),name)
  }
+ const lists=await p.evaluate(()=>requestLists);
+ assert(lists.length>0);
+ for(const request of lists)assert.deepEqual(request,{op:'my_products'});
  const calls=await p.evaluate(()=>seen);
  assert(calls.every(b=>Object.keys(b).length===2&&/^\d+$/.test(b.code)&&['lookup','product'].includes(b.op)));
  assert.equal(await p.locator('#name,#cat,#file,#camera,#attach-own,#form-code').count(),0);

@@ -1,5 +1,5 @@
 // Public, versioned data loaded only on a product page. Reviews never leave the device.
-import {facts,lines} from './labels113.mjs?v=1.11.6';
+import {facts,lines} from './labels113.mjs?v=1.11.7';
 
 const byCode=new Map(facts.map(([code,cat,unit,items])=>[code.padStart(14,'0'),{code,cat,unit,items}]));
 export function nutritionFor(cat,code){

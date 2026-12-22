@@ -39,6 +39,10 @@ async function run(engine,width){
   await go('demo=medals');
   const xp=await p.innerText('.p19-goal span');
   assert.equal(xp,'3425 XP');
+  await click('button.p19-goal');await ready('#xp-ledger');
+  assert.match(await p.innerText('#xp-ledger summary'),/3425 XP/);
+  await click('#xp-back');await ready('.p19-gear');
+  assert.equal(await p.innerText('.p19-goal span'),xp);
   await photos();
   assert.equal(await p.locator('.photo-medals .earned').count(),5);
   assert.match(await p.innerText('.medal-info'),/3425 XP/);

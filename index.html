@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.6"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.7"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.6" as="script">
-<link rel="preload" href="./experience.js?v=1.11.6" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.6" as="script">
+<link rel="preload" href="./media.js?v=1.11.7" as="script">
+<link rel="preload" href="./experience.js?v=1.11.7" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.7" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.6">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.7">
 <title>UDTL</title>
 <script>
 // Local wall clock, shared by the first splash frame and the mounted app.
@@ -5021,6 +5021,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .p19-card .identity strong{font-size:clamp(22px,6vw,28px);line-height:1.14;letter-spacing:-.7px;margin:0;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 #shell .p19-line{gap:0 9px;flex-wrap:wrap;min-height:43px;padding-top:4px}
 #shell .p19-goal{font-size:13px;font-weight:620;color:var(--dim);text-align:start;margin:5px 0 0}
+#shell button.p19-goal{position:relative;background:none;width:100%;padding:6px 19px 6px 0;min-height:44px;margin:0;border-radius:8px}
+#shell button.p19-goal>svg{position:absolute;right:0;top:calc(50% - 8px);width:16px;height:16px;color:var(--blue)}
 #shell .p19-goal .meter{margin:5px 0 0;background:var(--line)}
 #shell .p19-wrap #achievements{grid-template-columns:minmax(0,1fr)}
 [data-theme=light] #shell :is(.p19-goal,.p19-stats button,.p19-peer .level-row small){color:#405a76}
@@ -5810,13 +5812,13 @@ body>#shell{
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.6"></script>
-<script src="./experience.js?v=1.11.6"></script>
+<script src="./media.js?v=1.11.7"></script>
+<script src="./experience.js?v=1.11.7"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.6"></script>
+<script src="./workshop/badges.js?v=1.11.7"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.6"></script>
+<script defer src="./workshop/studio.js?v=1.11.7"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -10154,7 +10156,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.6').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.7').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -10306,7 +10308,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.6'),
+   import('./workshop/passport.mjs?v=1.11.7'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -11029,7 +11031,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.6',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.7',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -11139,7 +11141,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
  shell.append(dialog);present(dialog);
  for(const el of dialog.querySelectorAll('img[data-photo]'))waitingPhotos.add(el);
  drainPhotos();
- if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.6').then(({nutritionFor,otherFlavours})=>{
+ if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.7').then(({nutritionFor,otherFlavours})=>{
   if(!dialog.open)return;
   if(rows.length===1)dialog.querySelector('.peek-main').insertAdjacentHTML('afterend',packFacts(nutritionFor(shown.cat,rows[0].code)));
   if(!otherFlavours(shown.cat,shown.name).length)return;
@@ -11160,7 +11162,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.6').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.7').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -11783,7 +11785,7 @@ function bindModeration(panel=$('mod-center')){
      if(label){
       label.textContent='Ур. '+progress.level;
       updateCup190(main,progress,false);
-      main.querySelector('.p19-goal').innerHTML=goal190(progress)
+      main.querySelector('.p19-goal').innerHTML=goal190(progress)+chevron
      }
      for(const selector of ['#profile-level','.level-link','.cup-badge']){
       const current=panel.querySelector(selector),next=updated.content.querySelector(selector);
@@ -12094,7 +12096,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.6').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.7').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12743,6 +12745,9 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
  function cleanup(){
   stop();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pause);
   lifetime.signal.removeEventListener('abort',cleanup);dialog.remove();fitWindow();
+  // A refresh under the scanner can replace the native return-focus target.
+  if(catalogue?.open&&selection&&document.activeElement===document.body)
+   catalogue.querySelector('[data-code="'+CSS.escape(selection.code)+'"]')?.focus({preventScroll:true});
   if(resume&&!lifetime.signal.aborted&&$('requests'))myRequests()
  }
  lifetime.signal.addEventListener('abort',cleanup,{once:true});
@@ -13091,7 +13096,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.6').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.7').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13672,7 +13677,7 @@ function relatedPacks(root,d,otherFlavours,peek){
 }
 async function enrichCard(root,d,image,scanned){
  try{
-  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.6');
+  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.7');
   if(!root.isConnected)return;
   const reviews=root.querySelector('.live-reviews');
   const top=reviews?.getBoundingClientRect().top;
@@ -14425,7 +14430,7 @@ function afterRemoval(d,origin){
  if(origin?.type==='leaderboard'){rank();main.scrollTop=origin.top;return}
  if(origin?.type==='results'){lists();main.scrollTop=origin.top;return}
  if(origin?.type==='profile')return profile(origin.top,origin.from);
- board(d.cat,origin?.rankTop,origin?.top)
+ board(d.cat,origin?.rankTop,origin?.top,true,origin?.catalogue)
 }
 function confirmRemoval(d,own,draftId,full){
  const dialog=document.createElement('dialog');
@@ -14865,7 +14870,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.6').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.7').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -15210,7 +15215,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.6'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.7'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -17156,7 +17161,7 @@ function xpGuide(p,backToAwards,top=0,selected=new Set(['drinks','reviews','cate
   '<p><b>+'+pendingXP(p,'comparisons')+' XP за сравнение.</b> В отзыве сравни два напитка из одной категории. Опиши разницу минимум в 20 букв. Бонус — один раз за пару.</p>'+
   (xpReady()?'<p><b>+'+pendingXP(p,'shared')+' XP за оценку с другом.</b> Впервые оцени напиток, который уже оценил друг. Один бонус за напиток.</p>':'')+
   '<p>Для оценок и отзывов действует множитель в день первой оценки напитка. Для заданий — в день выполнения. Баллы за каждую награду округляются до целого XP. День начинается в полночь по Москве.</p>'+
-  '<p>Опыт за один штрихкод каждый получает один раз. При удалении отзыва опыт сохраняется. Повторная публикация не даёт XP.</p>'+
+  '<p>Разные объёмы одного вкуса — одна оценка. Изменение тира не даёт новых XP. При удалении опыт сохраняется, за повторную публикацию XP не начисляются.</p>'+
   '<p>XP дают только напитки, которые ты впервые оценил после сброса 15 декабря 2026 года. Старые отзывы можно редактировать. История и медали сохраняются.</p>'+
   '<p>За каждое уникальное фото в каталоге даём 50 XP. Фото из заявки на новый напиток засчитываем после одобрения. Медали за 1, 5, 10, 25 и 50 опубликованных фото приносят ещё 25, 50, 100, 250 и 500 XP соответственно. Остальные медали не дают XP. На максимальном уровне опыт продолжает расти.</p></div></details></section>',2);
  observeBlaze(main);
@@ -17603,7 +17608,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.6');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.7');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -18001,7 +18006,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.6').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.7').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -18012,7 +18017,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.6';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.7';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -18173,7 +18178,7 @@ function mast190(name,avatar,progress,look,friend){
     level+'</div>'+
     '<div class="p19-sub">'+lookTitle(look.title)+(own?'<div id="own-code"></div>':'<div class="user-code">ID '+formatCode(friend.id)+'</div>')+'</div></div>'+
     (progress.levelStatus?'':levelBadge(progress.level,profileCupLimit(progress.level,!own),!own))+'</div>'+
-   (own?'<div class="p19-goal">'+goal190(progress)+'</div>':'')+
+   (own?'<button class="p19-goal" type="button" title="Как получить опыт?">'+goal190(progress)+chevron+'</button>':'')+
    displayRack(look,progress,false,false)+
    (own?'<div class="p19-stats" aria-label="Моя статистика" role="group">'+
     [['ratings',progress.totals.drinks,'Оценки'],['reviews',progress.totals.reviews,'Отзывы'],['friends','…','Друзья']].map(([key,n,label])=>
@@ -18192,7 +18197,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.6 · Ясность</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.7 · Ясность</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -18243,6 +18248,13 @@ function bind190(rows,from,drink,progress){
  const root=main.querySelector('.p19-wrap'),menu=$('p19-tools'),gear=root.querySelector('.p19-gear');
  wall190(root.querySelector('.p19-card'));
  bindLevelBadge(root);
+ root.querySelector('.p19-goal').onclick=()=>{
+  const scroll=main.scrollTop;
+  xpGuide(myProgress(),()=>{
+   profile(scroll,from);
+   if(keyboardAction)main.querySelector('.p19-goal')?.focus({preventScroll:true})
+  },0,undefined,'Профиль')
+ };
  const sections=[...root.querySelectorAll('[data-pane]')];
  function toggleMenu(on){
   menu.hidden=!on;gear.setAttribute('aria-expanded',String(on))
@@ -19942,9 +19954,9 @@ shell.addEventListener('click',e=>{
   if(page===1&&main.querySelector('[data-overview]'))listOffset=top;
   // A package can resolve to a different category. Back goes to the source board.
   if(b.closest('.board-actions')){
-   const rankTop=boardReturn;
+   const rankTop=boardReturn,catalogue=$('tier-board')?.catalogue;
    openScanner({category:add,origin:{type:'scan-board',tab:page,category:add,restore:()=>{
-    board(add,rankTop,top);main.querySelector('.board-actions [data-add]')?.focus({preventScroll:true})
+    board(add,rankTop,top,true,catalogue);main.querySelector('.board-actions [data-add]')?.focus({preventScroll:true})
    }}})
   }else if(picker)openScanner({category:add,origin:{type:'results',top}});
   else newDrink(add)
@@ -20043,7 +20055,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.6 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.7 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

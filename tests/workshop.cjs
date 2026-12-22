@@ -305,7 +305,45 @@ async function models(browser){
    const errors=[];
    const delta=(a,b)=>a.reduce((acc,v,i)=>acc+Math.abs(v-b[i]),0)/a.length;
    s.set(1);
-   const first=sample(1);
+   // Observe the actual submitted meshes without adding a test API to the player.
+   const before=THREE.Scene.prototype.onBeforeRender;
+   let scene,wall,pool,jet,first;
+   THREE.Scene.prototype.onBeforeRender=function(...args){scene=this;before.apply(this,args)};
+   try{first=sample(1)}finally{THREE.Scene.prototype.onBeforeRender=before}
+   scene.traverse(node=>{
+    const d=node.material?.defines;
+    if(d?.PAPER)wall=node.material.uniforms;
+    if(d?.JET)jet=node;
+    if(d?.SPILL)pool=node.parent
+   });
+   function paper(x,fill=1){
+    const level=Math.ceil(x);
+    s.set(level);s.render(x-level+1,.58,false,fill);
+    return wall.drink.value.x
+   }
+   paper(3);paper(2.5);
+   if(!wall.fluidWave.value.y||!wall.drink.value.y||jet.visible||pool.visible)errors.push('paper recoil');
+   let remaining=paper(2),radius=0;
+   if(remaining!==1||wall.fluidWave.value.y||pool.visible)errors.push('sealed cup');
+   paper(1.8);
+   if(!jet.visible||pool.visible)errors.push('spill before impact');
+   let middle;
+   for(const x of [1.7,1.6,1.5,1.4,1.3,1.2]){
+    const next=paper(x),v=jet.geometry.attributes.position;
+    if(!jet.visible||!pool.visible||!(v.getY(0)<.02&&v.getY(v.count-1)>.4))errors.push('broken jet '+x);
+    if(!(next<remaining&&pool.scale.x>radius))errors.push('spill volume '+x);
+    if(x===1.5)middle=next;
+    remaining=next;radius=pool.scale.x
+   }
+   if(!(paper(1)>0)||jet.visible||!pool.visible)errors.push('residual liquid');
+   if(paper(1.5)!==middle||jet.visible)errors.push('repair drew liquid upwards');
+   paper(1.7);paper(1.5);
+   if(Math.abs(paper(1.505)-middle)>.02||!jet.visible)errors.push('interrupted spill');
+   paper(1.65);
+   if(jet.visible)errors.push('jet did not settle');
+   paper(2);paper(3);paper(1.5,.05);
+   if(jet.visible||pool.visible)errors.push('below outlet');
+   s.set(1);
    if(delta(sample(1,0,0),sample(1,0,.5))<.02)errors.push('paper fill');
    if(delta(first,sample(1))>.25)errors.push('paper reset');
    // Invalid emblem samples became flat grey (.79 after tone mapping)

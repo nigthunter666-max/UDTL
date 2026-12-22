@@ -118,6 +118,15 @@ const frag=`
  varying vec3 localEye;
  uniform vec2 drink;
  uniform float heightOfCup;
+ // Both the sight glass and the open mouth sample the same local waterline.
+ // The two long waves are phase-locked to the deformed wall, not a timer.
+ uniform vec3 fluidWave;
+ float liquidSurface(vec2 p){
+  float h=heightOfCup*(.109+.782*drink.x)+dot(p,vec2(drink.y,fluidWave.x));
+  if(fluidWave.y>0.)h+=fluidWave.y*(sin(4.3*p.x+2.6*p.y+fluidWave.z)
+    +.47*sin(5.2*p.y-2.1*p.x-1.42*fluidWave.z));
+  return h;
+ }
  uniform vec2 screen;
  uniform float soil, wearAmount, blue, grow, glossLogo, crystal, badge;
  uniform float polish, laser, cobalt, smoke, relief;
@@ -208,11 +217,10 @@ const frag=`
   empty+=vec3(.12,.158,.22)*smoothstep(.02,.135,abs(offset));
   vec3 clearWall=mix(mix(surround,empty,pane),shell,max(glass,crush));
   vec3 ray=normalize(localEye);
-  float top=.109+.782*drink.x;
+  float top=liquidSurface(L.xz)/heightOfCup;
   float depth=length(L.xz);
   float bend=dot(L.xz,ray.xz)/max(.3,depth);
-  float wave=drink.y*L.x/heightOfCup;
-  float line=U.y-top-wave;
+  float line=mix(U.y,L.y/heightOfCup,max(crush,repair))-top;
   float span=max(.004,1.52*depth*ray.y*max(bend,0.)/heightOfCup)*glass;
   float dist=line-span;
   float edge=max(.003,min(.014,fwidth(dist)));
@@ -646,13 +654,19 @@ const frag=`
     // Intersect the eye ray with the free surface inside the cup. Using
     // the back wall as the mask keeps the drink inside every folded edge.
     vec3 ray=normalize(localEye);
-    float top=heightOfCup*(.109+.782*drink.x)*(1.-.437*crush);
-    float rise=top+drink.y*L.x-L.y;
-    if(drink.x>0.&&rise>0.&&grow<.01&&crush<.005){
-     vec3 hit=L+ray*(rise/max(.001,ray.y-drink.y*ray.x));
+    float rise=liquidSurface(L.xz)-L.y;
+    if(drink.x>0.&&rise>0.&&grow<.01){
+     // One bounded correction for the curved wave, after intersecting its
+     // tangent plane. The front wall and rim occlude the folded interior.
+     float den=max(.055,ray.y-dot(vec2(drink.y,fluidWave.x),ray.xz));
+     vec3 hit=L+ray*min(2.15,rise/den);
+     hit+=ray*clamp((liquidSurface(hit.xz)-hit.y)/den,-.24,.24);
+     float crest=liquidSurface(hit.xz)-heightOfCup*(.109+.782*drink.x);
      float caustic=exp(-62.*abs(rise-.026));
-     vec3 tea=mix(vec3(.78,.263,.015),vec3(1.,.681,.136),.51+.376*sin(3.*hit.x-.8*hit.z));
-     col=tea+vec3(.413,.628,.362)*(caustic+.66*exp(-76.*abs(hit.z+.55+.054*cos(10.*hit.x))));
+     vec3 tea=mix(vec3(.78,.263,.015),vec3(1.,.681,.136),.51+.376*sin(3.*hit.x-.8*hit.z+4.*crest));
+     float glint=exp(-63.*abs(hit.z+.55+.054*cos(10.*hit.x)+1.8*crest));
+     vec3 liquid=tea+vec3(.413,.628,.362)*(caustic+.66*glint);
+     col=mix(col,liquid,smoothstep(0.,.018,rise)*smoothstep(0.,.04,drink.x));
     }
    }
   #endif
@@ -691,6 +705,11 @@ const frag=`
    rock+=vec3(.45,.32,.88)*.82*exp(-88.*abs(L.y-.071));
    rock+=vec3(.44,.55,.72)*exp(-23.*abs(n.x+1.18-2.36*obsidian))*sin(3.141593*obsidian);
    col=mix(col,rock,obsidian);
+  #endif
+  #ifdef JET
+   float sheen=pow(max(0.,dot(n,normalize(vec3(-.57,.14,.81)))),12.);
+   col=mix(vec3(.62,.152,.012),vec3(1.,.508,.046),.18+.65*facing);
+   col+=vec3(.62,.67,.5)*(sheen+.6*glint+.5*pow(1.-facing,3.));
   #endif
   #ifdef SPILL
    // A shallow lens. Its thick centre reflects the cup, and the curled
@@ -1226,7 +1245,7 @@ function transferMark(main,mark,profile){
  }
 }
 // One closed, low meniscus and three beads, all resting on the tabletop.
-function spiltTea(table){
+function spiltTea(table,wall,main){
  const pool=group(table,.41,.005,.435);
  const mat=finish('#d37320',.93,'SPILL');
  const ripple=mat.uniforms.ripple={value:0};
@@ -1243,28 +1262,71 @@ function spiltTea(table){
   const bead=lathe(pool,mat,shape,28);
   bead.position.set(x,0,z);bead.scale.set(r,r*23,r*.91)
  }
- // Attach the bead to the lower tear before release. After release the
- // angle is frozen and gravity pulls it to the centre of its own ripple.
- const liquid=finish('#d4600c',.97);
- const drop=mesh(table,new T.SphereGeometry(1,24,16),liquid);
- const start=v(.82*Math.sin(.59),1.885*.318,.82*Math.cos(.59));
- crease(start,.5+.59/tau,.318);
- start.z+=.048;
- const turn=drop.rotation.clone();
- return (amount,x,angle)=>{
-  const release=.356,land=.439;
-  const held=clamp((x-release)/(land-release));
-  const time=Math.min(x,release);
-  turn.set(0,angle+.38*bump(time,0,.427,.976),-.032*bump(time,.073,.382,.847));
-  drop.position.copy(start).applyEuler(turn);
-  drop.position.y=mix(drop.position.y,.021,held*held);
-  drop.position.z+=.147*held;
-  const bead=.051*ramp(x,.09,release)*(1-ramp(x,land,land+.029));
-  drop.visible=bead>.001;drop.scale.set(bead,bead*(1.55-.76*held),bead);
-  impact.value.set(drop.position.x-pool.position.x,drop.position.z-pool.position.z);
-  ripple.value=ramp(x,land,.796);
+ // The tear is painted at the same UV on all three paper meshes. Sample
+ // the four adjacent vertices once per pose instead of approximating the
+ // outlet by an undeformed cone or parenting a falling jet to the cup.
+ const {position,uv}=wall.geometry.attributes;
+ let stride=1;
+ while(stride<uv.count&&uv.getX(stride)!==0)stride++;
+ const u=(.5+.59/tau)*(stride-1),col=Math.floor(u);
+ let row=0;
+ while(uv.getY(row+stride)<.318)row+=stride;
+ const t=(.318-uv.getY(row))/(uv.getY(row+stride)-uv.getY(row));
+ const upper=v(),lower=v(),sample=v(),landing=v();
+ function at(p,index){
+  return p.fromBufferAttribute(position,index).lerp(sample.fromBufferAttribute(position,index+1),u-col)
+ }
+ const rings=16,sides=12;
+ const jet=surface(table,finish('#f19118',.98,'JET'),rings+1,sides);
+ jet.frustumCulled=false;
+ const vertices=jet.geometry.attributes.position;
+ // Hysteresis in pose space: on a mid-flight reversal let the jet taper
+ // away. Repair refills the cup but never draws a jet UP from the table.
+ let previous=2,flow=0;
+ return (x,fill,height,angle)=>{
+  flow=x>=2||x<=1?0:clamp(flow+(previous-x)*14);
+  previous=x;
+  const phase=x<1?clamp((x-.1)/.74):clamp((1+secondPatch-.034-x)/.77);
+  // A short time of flight separates outflow from arrival. The remainder
+  // below the lower tear stays in the cup. Empty previews cannot leak.
+  if(!phase||fill<=0){pool.visible=jet.visible=false;return fill}
+  at(lower,row+col).lerp(at(upper,row+col+stride),t);
+  const outlet=clamp((lower.y/height-.109)/.782);
+  const available=Math.max(0,fill-outlet);
+  const released=available*ramp(phase,0,.92),landed=available*ramp(phase,.08,1);
+  const amount=Math.sqrt(landed/Math.max(.01,1-outlet));
+  const strength=(x<1?1:flow)*ramp(phase,0,.06)*(1-ramp(phase,.9,1));
   pool.visible=amount>0;
-  pool.scale.set(amount,Math.sqrt(amount),amount)
+  jet.visible=available>0&&strength>0;
+  if(!pool.visible&&!jet.visible)return fill;
+  // Hold the splash point on the table during recoil. The camera can
+  // still inspect the entire scene from the side by turning the model.
+  const dir=.59+main.rotation.y;
+  landing.set(1.08*Math.sin(angle+.68),.009,1.08*Math.cos(angle+.68));
+  pool.rotation.y=angle;
+  pool.position.set(landing.x-amount*(.245*Math.cos(angle)+.397*Math.sin(angle)),.005,
+   landing.z-amount*(.397*Math.cos(angle)-.245*Math.sin(angle)));
+  pool.scale.set(amount,Math.sqrt(amount),amount);
+  impact.value.set(.245,.397);
+  ripple.value=phase;
+  if(jet.visible){
+   lower.applyEuler(main.rotation);
+   const front=ramp(phase,0,.08),tail=ramp(phase,.92,1);
+   const radius=.06*strength*Math.pow((available-released+.014)/.754,.25);
+   const dx=Math.sin(dir),dz=Math.cos(dir);
+   for(let i=0;i<=rings;i++){
+    const f=mix(tail,front,i/rings),arc=.11*Math.sin(pi*f)-.025*(1-f);
+    const px=mix(lower.x,landing.x,f)+arc*dx,pz=mix(lower.z,landing.z,f)+arc*dz;
+    const py=mix(lower.y,landing.y,f*f);
+    const r=radius*(1-.38*f+.09*Math.sin(22*f-phase*39)+.63*f**9);
+    for(let j=0;j<=sides;j++){
+     const a=tau*j/sides;
+     vertices.setXYZ((rings-i)*(sides+1)+j,px+r*Math.sin(a),py,pz+r*Math.cos(a))
+    }
+   }
+   vertices.needsUpdate=true;jet.geometry.computeVertexNormals()
+  }
+  return fill-released
  }
 }
 function pigment(mat,value){
@@ -1304,7 +1366,7 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
  straw.bend(1);
  const shadow=thumb?null:ground(root);
  const mat=finish('#ffffff',.25,'PAPER');
- const table=group(root),base=stand(table),pool=glassOnly?null:spiltTea(table);
+ const table=group(root),base=stand(table);
  add(root,new T.HemisphereLight(0xffefd9,0xc0ad9a,1.71));
  add(root,new T.DirectionalLight(0xffedd7,1.91),-4,5,4);
  const patches=glassOnly?null:[makePatch(main,-.56,.632,.586,.418,-.24),makePatch(main,.59,.318,.54,.394,.22)];
@@ -1320,7 +1382,9 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
  const large={H:2.49,top:1.147,base:.897,rounding:.158,wall:t=>.897+.25*t+.047*Math.sin(pi*t)};
  const glass={H:2.538,top:1.113,base:.864,rounding:.072,wall:t=>.864+.243*t+.031*ramp(t,.782,.825)-.025*ramp(t,.861,1)};
  const wall=lathe(main,mat,outline(normal),196);
+ const pool=glassOnly?null:spiltTea(table,wall,main);
  uniforms.drink={value:new T.Vector2(-1,0)};
+ uniforms.fluidWave={value:new T.Vector3()};
  uniforms.heightOfCup={value:normal.H};
  const attributes=['position','normal','uv'];
  function sample(node){
@@ -3222,7 +3286,6 @@ function glassPass(){
   const wave=(n,a,b,c)=>bump(x,n-1+a,n-1+b,n-1+c);
   const spring=(n,b)=>wave(n,b-.052,b,b+.084)-.376*wave(n,b,b+.084,b+.19);
   const damage=1-ease(2,.079,.487);
-  pool?.(1-ease(2,.035,.343),x,angle);
   const soil=.381*(1-ease(3,.09,.704))+.619*damage;
   const heal=ease(3,.064,.287),wash=ease(7,.099,.797);
   const growth=ease(8,.111,.749),rainbow=ease(9,.156,.768);
@@ -3253,7 +3316,6 @@ function glassPass(){
   const landed=ease(6,.044,.427),insert=wave(6,.012,.233,.456);
   const rise=.16*landed+.368*insert;
   main.position.y=rise;
-  uniforms.drink.value.set(fill,slosh);
   uniforms.heightOfCup.value=H;
   main.rotation.set(0,angle+.38*wave(1,0,.427,.976)-.175*wave(2,.098,.31,.512)+.094*spring(2,firstPatch)-.108*wave(2,secondPatch-.047,secondPatch,1)
    +.306*wave(4,.03,.35,.76)-.22*wave(5,.08,.348,.774)-.267*wave(6,.251,.585,.899)
@@ -3263,6 +3325,13 @@ function glassPass(){
    -.844*wave(15,.147,.49,.79)+.518*wave(15,.506,.784,.998),
    -.032*wave(1,.073,.382,.847)+.049*spring(2,.477));
   main.scale.y=1-.047*spring(4,.586)-.02*spring(5,.654)+.036*spring(8,.716);
+  // Damped recoil from paper buckling, patch impacts and re-forming.
+  // Position, not elapsed wall time, determines the phase in both directions.
+  const remaining=pool?pool(x,fill,H,angle):fill;
+  const kick=x<3?wave(1,.08,.42,.98)+wave(2,.034,.45,.994)+wave(3,.01,.41,.998):0;
+  const tilt=kick ? .093*kick*Math.sin(15*x)-main.rotation.z:0;
+  uniforms.drink.value.set(remaining,slosh+tilt);
+  uniforms.fluidWave.value.set(kick ? .062*kick*Math.cos(11*x) : 0,.027*kick,17*x);
   lip.position.y=H;lip.scale.set(width/ref.top,1,width/ref.top);
   roll.material.uniforms.tint.value.set('#ffeac6').lerp(new T.Color('#ce994f'),soil).lerp(new T.Color('#2683b4'),growth).lerp(new T.Color('#bcf7ff'),glassify).lerp(new T.Color('#17c5d6'),polish).convertLinearToSRGB();
   patches?.[0](ease(2,.275,firstPatch),ease(3,.306,.656),normal,dry);
@@ -4149,7 +4218,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  }
  let value=0,head=0,spin=0,raf=0,grip,stopAudio,dead=false;
  // Display only. The XP ledger and the thresholds stay in the application.
- let displayed=-1,previewFill=-1,turn=null,touchFrame=0,pull=0;
+ let displayed=-1,previewFill=-1,turn=null,touchFrame=0,pull=0,sway=null;
  function amount(at){
   if(!progress)return previewFill;
   const {start,next,xp,level}=progress;
@@ -4188,7 +4257,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  function stop(){
   lastPaint=undefined;slow=fast=0;
   cancelDetail();
-  cancelAnimationFrame(touchFrame);touchFrame=0;turn=null;pull=0;
+  cancelAnimationFrame(touchFrame);touchFrame=0;turn=null;pull=0;sway=null;
   cancelAnimationFrame(raf);raf=0;stopAudio?.();stopAudio=null;grip=null
  }
  function play(level,animate=true,reverse=false,opening=null,initialFill=null){
@@ -4314,8 +4383,11 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   // During direct manipulation, keep the same backing store as at rest.
   // Input is already coalesced to one draw per animation frame. A slow
   // pointer sample must never lower resolution or resize the GL buffer.
-  paint(1,spin,false,amount(value));
-  if(turn)touchFrame=requestAnimationFrame(touch)
+  const elapsed=sway?Math.max(0,now-sway.time):0;
+  if(elapsed>=690||reduced.matches)sway=null;
+  const tilt=sway?sway.force*Math.cos(elapsed*.014)*Math.exp(-elapsed*.006):0;
+  paint(1,spin,false,amount(value),tilt);
+  if(turn||sway)touchFrame=requestAnimationFrame(touch)
  }
  function down(e){
   if(raf||grip||!e.isPrimary||e.button!==0||document.hidden)return;
@@ -4325,7 +4397,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   cancelAnimationFrame(touchFrame);touchFrame=0;
   grip={id:e.pointerId,x:e.clientX,y:e.clientY,angle:spin,bend,width:box.width};canvas.setPointerCapture(e.pointerId);
   pull=bend?-.29:0;
-  if(bend||turn)touchFrame=requestAnimationFrame(touch)
+  if(bend||turn||sway)touchFrame=requestAnimationFrame(touch)
  }
  function move(e){
   if(!grip||!e.isPrimary||e.pointerId!==grip.id)return;
@@ -4338,6 +4410,11 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   }else{
    const angle=grip.angle+dx*tau/grip.width;
    if(angle===spin)return;
+   if(value<=3&&!reduced.matches){
+    const time=performance.now();
+    const previous=sway?sway.force*Math.exp(-(time-sway.time)*.012):0;
+    sway={time,force:Math.max(-.105,Math.min(.105,previous+.18*(spin-angle)))}
+   }
    spin=angle;
    if(value>=16&&!reduced.matches){
     const now=performance.now();
@@ -4350,7 +4427,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  }
  function up(e){
   if(!grip||e.pointerId!==grip.id)return;
-  const changed=grip.moved||grip.bend||turn;
+  const changed=grip.moved||grip.bend||turn||sway;
   grip=null;cancelAnimationFrame(touchFrame);touchFrame=0;
   if(!changed||document.hidden)return;
   if(!pull||reduced.matches){
