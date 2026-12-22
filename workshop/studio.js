@@ -4105,10 +4105,27 @@ function score(ctx,buffer,level,reverse=false,badgeSeconds=0,cues=null){
  }
  return silence
 }
+// Keep manual poses at the same resolution as the final frame. On dense
+// displays a small supersampling margin smooths the glass and stamped edges
+// without asking for a second, multisampled GL buffer for every moving frame.
+function cupResolution(width,dpr,limited,size){
+ const native=Math.ceil(width*Math.max(1,dpr));
+ const still=size||Math.min(limited?1080:1440,Math.max(640,Math.ceil(width*1.48),
+  Math.ceil(native*(limited?1.08:1.25))));
+ // Bounded working sets even on a large desktop or a heavily zoomed page.
+ // Never undersample the 1x phone viewport just because a GPU is busy.
+ const scale=(factor,low,high)=>Math.min(still,high,Math.max(low,Math.ceil(native*factor)));
+ const motion=limited
+  ?[scale(.55,320,544),scale(.7,384,688),scale(.85,448,768)]
+  :[scale(.65,352,640),scale(.8,416,800),scale(.95,480,960),scale(1.1,576,1080)];
+ return {still,motion,first:motion[1]}
+}
 function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool=null}={}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const width=canvas.clientWidth;
- const pixels=size||Math.min(1080,Math.max(640,Math.ceil(width*Math.max(1.48,devicePixelRatio))));
+ const limited=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+ let width=canvas.clientWidth,dpr=devicePixelRatio;
+ let resolution=cupResolution(width,dpr,limited,size);
+ let pixels=resolution.still;
  const saved=pool?.take();
  let scene;
  let firstSize=0,detailFrame=0,detailTimer=0;
@@ -4116,7 +4133,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   if(saved.pressed){
    saved.canvas.setAttribute('aria-label',canvas.getAttribute('aria-label')||'');
    saved.scene.fit(pixels);
-   if(width>0&&pixels>=width*1.65&&!reduced.matches)firstSize=Math.ceil(Math.max(320,width))
+   if(width>0&&!size&&!reduced.matches)firstSize=resolution.first
   }
   canvas.replaceWith(saved.canvas);
   canvas=saved.canvas;scene=saved.scene
@@ -4124,7 +4141,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   saved?.scene.destroy();
   // Only for the first visible frame of a cold interactive viewer. Keep
   // thumbnails, the level editor and warm reopens at their requested size.
-  if(pool&&width>0&&!size&&pixels>=width*1.65&&!reduced.matches)firstSize=Math.ceil(Math.max(320,width));
+  if(pool&&width>0&&!size&&!reduced.matches)firstSize=resolution.first;
   // Allocate the first buffer at its actual draw size. Creating the full
   // buffer and immediately resizing it stalls some software GL drivers.
   const retain=!!pool&&pixels<=820&&!(navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2)&&!navigator.connection?.saveData;
@@ -4145,8 +4162,8 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  // Sample only automatic level and fill transitions. Keep the chosen
  // budget for this viewer, with a much longer recovery than downgrade.
  // Every still, including the reduced-motion path, uses the original size.
- const budgets=[224,320,448,640];
- const limited=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+ // Ignore isolated misses, allocation spikes and the gap between two plays.
+ // Recovery requires a sustained run of fast frames, not one quick sample.
  let quality=limited?1:2,slow=0,fast=0,lastPaint;
  function movingSize(now){
   const elapsed=now-lastPaint;
@@ -4154,21 +4171,22 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   if(!document.hidden&&elapsed>0&&elapsed<1000){
    slow=elapsed>34?slow+1:0;
    fast=elapsed<21?fast+1:0;
-   if((slow>=3||elapsed>100)&&quality>0){quality--;slow=fast=0}
-   if(fast>=48&&quality<(limited?2:budgets.length-1)){quality++;fast=0}
+   if(slow>=3&&quality>0){quality--;slow=fast=0;lastPaint=undefined}
+   if(fast>=48&&quality<resolution.motion.length-1){quality++;fast=0;lastPaint=undefined}
   }else{fast=slow=0}
-  return budgets[quality]
+  return resolution.motion[quality]
  }
  function paint(t,angle,quick,fill,slosh=0){
   displayed=fill;
   const now=performance.now();
-  if(!quick)lastPaint=undefined;
+  if(!quick){lastPaint=undefined;slow=fast=0}
   scene.render(t,angle,typeof quick==='number'?quick:quick&&movingSize(now),fill,slosh,pull,glint(now))
  }
  function cancelDetail(){
   cancelAnimationFrame(detailFrame);clearTimeout(detailTimer);detailFrame=detailTimer=0
  }
  function stop(){
+  lastPaint=undefined;slow=fast=0;
   cancelDetail();
   cancelAnimationFrame(touchFrame);touchFrame=0;turn=null;pull=0;
   cancelAnimationFrame(raf);raf=0;stopAudio?.();stopAudio=null;grip=null
@@ -4354,6 +4372,37 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  canvas.addEventListener('pointercancel',up,opt);
  canvas.addEventListener('lostpointercapture',up,opt);
  reduced.addEventListener('change',settle,opt);
+ // The dialog controls its canvas through CSS. Watch the live element (it
+ // may have come from the pool), never the intrinsic width of an editor.
+ let observer,density;
+ function watchDensity(){
+  density?.removeEventListener('change',fit);
+  density=matchMedia('(resolution: '+devicePixelRatio+'dppx)');
+  density.addEventListener('change',fit,opt)
+ }
+ function fit(){
+  if(dead||!canvas.isConnected||scene.lost())return;
+  const next=canvas.clientWidth;
+  if(!next||next===width&&dpr===devicePixelRatio)return;
+  if(dpr!==devicePixelRatio)watchDensity();
+  width=next;dpr=devicePixelRatio;
+  resolution=cupResolution(width,dpr,limited);
+  lastPaint=undefined;slow=fast=0;
+  if(pixels===resolution.still)return;
+  pixels=resolution.still;scene.fit(pixels);
+  // A playing sequence owns the next draw. An idle canvas needs an
+  // explicit repaint, retaining its angle and exact displayed liquid level.
+  if(value&&!raf&&!document.hidden){
+   cancelDetail();paint(1,spin,false,displayed)
+  }
+ }
+ if(pool&&!size){
+  if(typeof ResizeObserver!=='undefined'){
+   observer=new ResizeObserver(fit);observer.observe(canvas)
+  }
+  window.addEventListener('resize',fit,opt);
+  watchDensity()
+ }
  let suspended=false;
  function suspend(){
   suspended=!!value;stop()
@@ -4376,7 +4425,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  }
  function destroy(){
   if(dead)return;
-  dead=true;stop();listeners.abort();
+  dead=true;stop();observer?.disconnect();listeners.abort();
   // Keep only GPU resources for a quick reopen. Interaction, sounds, XP
   // and playback callbacks belong to the session that just ended.
   if(pool&&!scene.lost()){

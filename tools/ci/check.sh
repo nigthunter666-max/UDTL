@@ -2,7 +2,7 @@
 set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
-  app) tests=(staging.cjs response1112.cjs home1111.cjs media.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs product-review.cjs launch.cjs review-keyboard.cjs ideal-rating.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs fair-ranking.cjs live-reviews.cjs card113.cjs atmosphere.cjs scoring.cjs transitions.cjs liquid.cjs club160.cjs cards-removed.cjs navigation171.cjs dock-zoom.cjs) ;;
+  app) tests=(staging.cjs response1112.cjs home1111.cjs media.cjs photo-light.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs catalogue-return.cjs product-review.cjs launch.cjs review-keyboard.cjs ideal-rating.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs fair-ranking.cjs live-reviews.cjs card113.cjs atmosphere.cjs scoring.cjs transitions.cjs liquid.cjs club160.cjs cards-removed.cjs navigation171.cjs navUX.cjs dock-zoom.cjs) ;;
   community) tests=(rivals.cjs competitions.cjs discovery95.cjs taste140.cjs activity.cjs medals.cjs default-medals.cjs community.cjs public-profiles.cjs profile-revoke.cjs tastes.cjs friend-activity.cjs library.cjs duplicates.cjs screens.cjs tier-layout.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
   levels)
     node tools/ci/build-three.cjs --check

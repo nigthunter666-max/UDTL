@@ -108,12 +108,26 @@ export function browseDrinks(api,initial='',saved=null){
  }
  shell.append(dialog);present(dialog);
  if(input.autofocus&&document.activeElement!==input)input.focus({preventScroll:true});
+ // Snapshot only session UI. A return to the catalogue never carries a verified barcode.
+ function source(row){
+  const state={text:input.value,category:cat.value,market:ru.getAttribute('aria-pressed'),
+   constraints:{...constraints},top:list.scrollTop,code:row.code,count:products.size};
+  const restore=page===1?lists:page===2?addPage:rank;
+  return {type:'catalogue',tab:page,restore(){restore();browseDrinks(state.text,state)}}
+ }
+ function edit(shown,row){
+  if(list.hasAttribute('aria-busy'))return;
+  const drink=api.ownDrink(shown);
+  if(!drink)return;
+  const origin=source(row);
+  historyUI.save();dialog.close();api.openRating(drink,origin)
+ }
  function scan(row){
   historyUI.save();
   // Keep the original result list, filters and worker alive under the scanner.
   // Native dialog return focus restores the selected package, including later pages.
   if(row)list.querySelector('[data-code="'+row.code+'"]')?.focus({preventScroll:true});
-  openScanner({selection:row,catalogue:dialog})
+  openScanner({selection:row,catalogue:dialog,origin:row?source(row):undefined})
  }
  function failed(){
   worker?.terminate();worker=null;list.removeAttribute('aria-busy');
@@ -163,7 +177,7 @@ export function browseDrinks(api,initial='',saved=null){
    preview.innerHTML=glyph('M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')+'Обзор';
    preview.onclick=()=>{
     if(list.hasAttribute('aria-busy'))return;
-    historyUI.save();showPackage(shown,rows,scan,cover)
+    historyUI.save();showPackage(shown,rows,scan,cover,()=>edit(shown,rows[0]))
    };
    if(multi){
     tip.textContent='Сверь объём и последние 4 цифры кода.';
@@ -193,6 +207,12 @@ export function browseDrinks(api,initial='',saved=null){
      group.append(button)
     }else el.append(button)
    }
+   if(api.ownDrink(shown)){
+    const own=document.createElement('button');
+    own.className='edit-own';own.textContent='Изменить мою оценку';
+    own.onclick=()=>edit(shown,rows[0]);
+    el.append(own)
+   }
    if(focus){
     const code=focus.dataset.code;
     const target=code?el.querySelector('[data-code="'+CSS.escape(code)+'"]'):preview;
@@ -201,6 +221,7 @@ export function browseDrinks(api,initial='',saved=null){
   }
   list.append(batch)
  }
+ let returning=saved?.code?saved:null;
  function showPage({data}){
   if(data.id!==serial||!dialog.open)return;
   if(data.error)return failed();
@@ -263,6 +284,13 @@ export function browseDrinks(api,initial='',saved=null){
   addResults(data.items);
   showReference();
   const next=data.offset+data.items.length;
+  if(returning){
+   if(next>data.offset&&next<Math.min(returning.count,data.total)){request(next);return}
+   const row=list.querySelector('[data-code="'+CSS.escape(returning.code)+'"]');
+   list.scrollTop=returning.top;
+   row?.focus({preventScroll:true});
+   returning=null
+  }
   if(next<data.total){
    const more=document.createElement('button');more.textContent='Показать ещё';
    more.onclick=()=>{if(data.id===serial){more.remove();request(next)}};list.append(more)
@@ -272,6 +300,7 @@ export function browseDrinks(api,initial='',saved=null){
   clearTimeout(timer);
   // A native <summary> can expand even when the delegated click handler
   // ignores a stale result. Retire old references when switching filters.
+  if(changed||returning&&input.value!==returning.text)returning=null;
   if(changed)list.querySelectorAll('details.preparations').forEach(el=>el.remove());
   list.setAttribute('aria-busy','true');
   if(changed)filterChange=serial+1;

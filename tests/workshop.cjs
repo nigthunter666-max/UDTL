@@ -185,6 +185,77 @@ async function firstView(browser){
  console.log('PASS first viewing survives reload, is per account and respects reduced motion')
 }
 
+// The prepared-scene boundary lets us observe every requested buffer size
+// without timing shader compilation. Real WebGL and reversal run separately.
+async function density(browser){
+ for(const dpr of [1,2,3]){
+  const page=await browser.newPage({deviceScaleFactor:dpr});
+  try{
+   await page.addScriptTag({path:path.join(__dirname,'..','workshop/studio.js')});
+   for(const limited of [false,true]){
+    const result=await page.evaluate(limited=>{
+     Object.defineProperty(navigator,'hardwareConcurrency',{value:limited?2:8,configurable:true});
+     Object.defineProperty(navigator,'deviceMemory',{value:limited?2:8,configurable:true});
+     let now=0,id=0,size,last;
+     const frames=new Map();
+     window.requestAnimationFrame=f=>{frames.set(++id,f);return id};
+     window.cancelAnimationFrame=i=>frames.delete(i);
+     Object.defineProperty(performance,'now',{value:()=>now,configurable:true});
+     function tick(ms){
+      now+=ms;
+      const queue=[...frames.values()];frames.clear();
+      for(const f of queue)f(now)
+     }
+     const canvas=document.body.appendChild(document.createElement('canvas'));
+     canvas.style.width='326px';
+     const scene={fit(n){size=n},set(){},render(t,a,quick){last=quick||size},lost:()=>false};
+     const pool={take:()=>({scene,canvas,ratio:1,pressed:true}),put(){}};
+     const player=cupStudio.attach(canvas,{pool,quiet:true});
+     player.preview(.2);player.play(14,false);
+     const cold=last;player.play(14,false);
+     const rest=last;
+     player.preview(.8);tick(16);
+     const start=last;
+     tick(120);tick(45);const two=last;
+     tick(45);const three=last;
+     tick(700);const poured=last;
+     player.play(13,true,true);
+     // First pose, animation start, then the first moving sample.
+     tick(16);tick(16);tick(16);const transition=last;
+     for(let i=0;i<47;i++)tick(16);
+     const beforeRecovery=last;tick(16);const recovered=last;
+     player.play(14,false);
+     const resize=width=>{
+      canvas.style.width=width+'px';
+      window.dispatchEvent(new Event('resize'));return last
+     };
+     const widths=[320,390,900,326].map(resize);
+     player.destroy();
+     const detached=resize(1024);
+     canvas.remove();
+     return {dpr:devicePixelRatio,cold,rest,start,two,three,poured,transition,beforeRecovery,recovered,widths,detached}
+    },limited);
+    const {cold,rest,start,two,three,poured,transition,beforeRecovery,recovered,widths,detached}=result;
+    console.log('Cup DPR',dpr,limited?'limited':'normal',JSON.stringify(result));
+    assert.equal(result.dpr,dpr);
+    assert(cold>=320&&cold<rest);
+    assert(rest>=640&&rest<=(limited?1080:1440));
+    assert.equal(two,start);
+    assert(three<start&&three>=320);
+    assert.equal(poured,rest);
+    assert.equal(transition,three);
+    assert.equal(beforeRecovery,three);
+    assert.equal(recovered,start);
+    assert(widths[0]<=widths[1]&&widths[1]<=widths[2]&&widths[2]<=(limited?1080:1440));
+    assert.equal(widths[3],rest);
+    assert.equal(detached,rest);
+    if(dpr===3)assert(cold>=640&&rest>=978&&three>=530&&widths[0]<widths[1])
+   }
+  }finally{await page.close()}
+ }
+ console.log('PASS cup resolution, fill, hysteresis, resize and teardown')
+}
+
 async function models(browser){
  const page=await browser.newPage(),errors=[];
  page.on('pageerror',err=>errors.push(err.message));
@@ -411,7 +482,7 @@ async function lockedRoute(browser){
   await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
   if(!process.argv.includes('--renderer')){await promotion(browser);await firstView(browser)}
-  await lazyStudio(browser);await models(browser);await lockedRoute(browser)
+  await density(browser);await lazyStudio(browser);await models(browser);await lockedRoute(browser)
  }
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

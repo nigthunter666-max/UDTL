@@ -190,6 +190,7 @@ async function failure(browser){
 }
 async function outbox(browser,optionalTaste){
  const {page:p,tab,errors}=await prepare(browser,'Лимонады','Мандарин','Вкус',!optionalTaste,{optionalTaste});
+ if(optionalTaste)await p.click('#taste100');
  await p.evaluate(()=>{window.dropUpload=true});
  await showError(p,/загрузку фото/);
  await p.waitForSelector('#upload-queue');
