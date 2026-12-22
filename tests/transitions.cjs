@@ -5,10 +5,22 @@ const assert=require('node:assert/strict');
 const {openPage,tea,other}=require('./ratings.cjs');
 async function check(browser,width){
  const {page:p,tab,errors}=await openPage(browser,width,[tea,other,{...other,name:'С молоком'}]);
- // Wait for delivery of the media query change event, not just its new value.
+ // The client caches the preference until its MediaQueryList change handler runs.
+ // Register after the client, before emulation. Frame counts alone do not prove delivery.
  const preference=async reducedMotion=>{
-  await p.emulateMedia({reducedMotion});
-  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  const ready=await p.evaluateHandle(reduce=>{
+   const query=matchMedia('(prefers-reduced-motion: reduce)');
+   const state={delivered:query.matches===reduce,query,reduce};
+   if(!state.delivered)query.addEventListener('change',event=>{
+    state.delivered=event.matches===reduce
+   },{once:true});
+   return state
+  },reducedMotion==='reduce');
+  try{
+   await p.emulateMedia({reducedMotion});
+   await p.waitForFunction(state=>state.delivered&&state.query.matches===state.reduce,ready,{timeout:5000});
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  }finally{await ready.dispose()}
  };
  await preference('no-preference');
  const settle=()=>p.waitForFunction(()=>!document.querySelector('.motion-layer:not([hidden]),.moving-pill')&&
