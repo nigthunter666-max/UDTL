@@ -1,4 +1,4 @@
-name: Owner report public REST preflight (read-only)
+name: Owner report one-time Edge factor provisioning
 on:
   push:
     branches: [ops/telegram-owner-report-preflight-1222]
@@ -6,35 +6,36 @@ on:
 permissions:
   contents: read
 jobs:
-  exposure:
-    if: github.repository == 'nigthunter666-max/UDTL' && github.ref == 'refs/heads/ops/telegram-owner-report-preflight-1222' && github.event_name == 'push' && github.event.before == 'ca16f4f364281e1c003d0cb14a1399bf651bf4f1'
+  provision:
+    if: github.repository == 'nigthunter666-max/UDTL' && github.ref == 'refs/heads/ops/telegram-owner-report-preflight-1222' && github.event_name == 'push' && github.event.before == '9fb4412294698a1a13b66809e958966083d18b4a' && github.actor == 'nigthunter666-max' && github.triggering_actor == 'nigthunter666-max' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Verify public Data API behavior without reading table data
+      - name: Generate and provision only the new owner-report factor
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, sys, urllib.error, urllib.request
-          # This key is the project's public publishable key, not a privileged secret.
-          key="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"
+          import hashlib, json, os, secrets, sys, urllib.error, urllib.request
+          token = os.environ.get('SUPABASE_ACCESS_TOKEN')
+          if not token:
+              sys.exit('BLOCKED: repository credential unavailable')
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs): return None
           opener=urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-          url='https://vrfhuwssmcwadduwbxpf.supabase.co/rest/v1/'
-          for schema in ('public','net','udtl_ops'):
-              try:
-                  with opener.open(urllib.request.Request(url,headers={'apikey':key,'Accept-Profile':schema,'Accept':'application/openapi+json'},method='GET'),timeout=15) as res:
-                      # The OpenAPI response body is deliberately not read.
-                      if schema!='public' or res.status!=200:
-                          sys.exit('BLOCKED: '+schema+' unexpected successful schema response')
-                      print('public exposed: yes')
-              except urllib.error.HTTPError as error:
-                  try: code=json.loads(error.read(4096)).get('code')
-                  except Exception: code=None
-                  if schema=='public' or error.code!=406 or code!='PGRST106':
-                      sys.exit('BLOCKED: '+schema+' response did not establish schema exclusion')
-                  print(schema+' exposed: no (PGRST106 verified)')
-              except Exception:
-                  sys.exit('BLOCKED: network uncertainty')
-          print('PASS: actual public REST exposure verified without Management API or privileged key')
+          # Generate only in runner memory. No plaintext on stdout, argv, disk, Git or outputs.
+          factor=secrets.token_hex(32)
+          digest=hashlib.sha256(factor.encode('utf-8')).hexdigest()
+          body=json.dumps([{'name':'UDTL_OWNER_REPORT_EDGE_KEY','value':factor}]).encode('utf-8')
+          url='https://api.supabase.com/v1/projects/vrfhuwssmcwadduwbxpf/secrets'
+          try:
+              with opener.open(urllib.request.Request(url,data=body,headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},method='POST'),timeout=20) as res:
+                  if res.status!=201:
+                      sys.exit('BLOCKED: unexpected provisioning response; do not retry')
+              # The 256-bit random factor is not revealed; only the non-bearer digest is released.
+              print('EDGE_FACTOR_SHA256='+digest)
+          except urllib.error.HTTPError as error:
+              sys.exit('BLOCKED: provisioning HTTP '+str(error.code)+'; do not retry')
+          except Exception:
+              sys.exit('BLOCKED: provisioning outcome uncertain; do not retry')
           PY
