@@ -103,6 +103,7 @@ function stageHTML(original,drawLabel,revision,home=false){
  // The preview root must work without a redirect, even in an embedded viewer.
  const fallback=process.env.STAGE_DEMO==='passport'?"'passport'":process.env.STAGE_DEMO==='rating'?"'rating'":"''";
  const html=original
+  .replace('const previewHour=null;',`const previewHour=new Map([['dawn',8],['day',13],['dusk',19],['night',23]]).get(new URLSearchParams(location.search).get('sky'))??null;`)
   .replace("'udtl-rank-week-v1:'","('udtl-stage-week-v1:'+(stageScenario||'')+':')")
   .replace('observePlaces(state.xpNow);',`if(stageScenario==='rating'&&state.testPlaces)try{
    const previous=udtlXP.day(state.xpNow)-7,days=JSON.parse(localStorage.getItem(weekKey)||'{}');
