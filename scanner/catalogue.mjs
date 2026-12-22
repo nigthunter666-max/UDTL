@@ -1,6 +1,6 @@
 // The optional text browser uses the public UDTL and OFF snapshot. No query leaves
 // the worker. Search spelling must never define the identity of a rating.
-import {labelInfo} from './labels130.mjs?v=1.11.1';
+import {labelInfo,fronts,limited,discontinued,origins,extraVolumes} from './labels130.mjs?v=1.11.2';
 import {brandIndex,brandNames,names,fold} from '../supabase/functions/profile-style/brands121.mjs';
 import {series} from '../supabase/functions/profile-style/energy121.mjs';
 
@@ -12,7 +12,10 @@ for(const [brand,flavours] of Object.entries(series)){
  })
 }
 function brandFor(row){
- if(!filterBrand.has(row))filterBrand.set(row,packLines.get(row.code)?.brand??brandIndex(row));
+ if(!filterBrand.has(row)){
+  const pack=row.custom?null:packLines.get(row.code);
+  filterBrand.set(row,pack?.brand??brandIndex(row))
+ }
  return filterBrand.get(row)
 }
 // Only explicit label claims. An unknown sugar content is never treated as zero.
@@ -154,8 +157,27 @@ const labelFixes=new Map([
  ['5060608742707',['Burn Берн тропический микс','Burn Тропический микс']],
  ['5060639125395',['Black Monster Monster energy ultra','Black Monster Energy Ultra']],
  ['5056784915660',['Monster Energy Energy Drink Ultra Peachy Keen','Monster Energy Ultra Peachy Keen']],
- ['5060639121700',['Monster Energy Monster Monster Juice Mango','Monster Energy Juice Mango']]
+ ['5060639121700',['Monster Energy Monster Monster Juice Mango','Monster Energy Juice Mango']],
+ ['4607042438776',['Добрый Апельсининовый нектар','Добрый Апельсиновый нектар']],
+ ['4600682051329',['Энергетический напиток FLASH UP Blueberry Donut','Flash Up Blueberry Donut']],
+ ['4600721023560',['Энергетический напиток VOLT Energy','Volt Energy']],
+ ['4601501161144',['ОПХ Напиток Solar Power энергетический','Solar Power']],
+ ['4640273940021',['Энергетик HQD Energy Classic Power','HQD Energy Classic Power']],
+ ['4650243875581',['Gorilla Berry bloom','Gorilla Berry Bloom']],
+ ['4660676061369',['TORNADO BERRYCREAM','Tornado Berrycream']],
+ ['5056784906798',['Monster Energy Monster ultra peachy keen','Monster Energy Ultra Peachy Keen']],
+ ['5060639128518',['Monster Energy Monster mango loco','Monster Energy Mango Loco']],
+ ['4602441005116',['Черноголовка Напиток безалкогольный сильногазированный «Тархун»','Черноголовка Тархун']],
+ ['4602441013418',['Черноголовка Напиток сильногазированный «Байкал»','Черноголовка Байкал']],
+ ['4600494600531',['Lipton Напиток безалкогольный негазированный «Холодный чай «Липтон» со вкусом персика»','Lipton Холодный чай Персик']],
+ ['4603334003639',['Напиток безалкогольный «святой источник» с ароматом лимона и лайма, газированный','Святой Источник Лимон и лайм газированный']]
 ]);
+// Match complete leading words only. Never change a flavour or translate a brand.
+const casing=new Map(['Добрый','Черноголовка','Святой Источник','ВкусВилл','Любимый','Агуша','Боржоми',
+ 'Fanta','Sprite','Lipton','Burn','Gorilla','Monster','Drive Me','Tornado','Volt Energy','Evervess','Cool Cola',
+ 'Red Bull Sugarfree','Monster Energy','Coca-Cola Classic','Coca-Cola Zero Sugar','Fuse Tea','Nestea',
+ 'Adrenaline Rush','HQD Energy','Rich','J7','Schweppes','Mirinda'].map(n=>[n.toLowerCase(),n]));
+const brandCase=new RegExp('^(?:'+[...casing.keys()].sort((a,b)=>b.length-a.length).join('|')+')(?=\\s|$)','iu');
 // Presentation only. Keep the unmodified label for scans, votes and moderation.
 export function cleanLabel(name){
  const plain=name.replace(/[\u200B\uFEFF\u00AD]/g,'').replace(/\s+/gu,' ').trim();
@@ -164,10 +186,14 @@ export function cleanLabel(name){
   .replace(/(\d\s*(?:cl|ml|l|мл|л))\s+can$/iu,'$1')
   .replace(/\s+[\[(](?:EAN|GTIN)(?:-1[234])?:?\s*\d{8,14}[\])]$/i,'')
   .replace(/\b(energy drink|energy|monster|cola|pepsi|drink)\s+\1\b/ig,'$1')
-  .replace(/\b(\d+(?:[.,]\d+)?)\s*(ml|cl|l)(?=\)?$)/i,(_,n,u)=>n.replace('.',',')+' '+({ml:'мл',cl:'cl',l:'л'})[u.toLowerCase()])
+  .replace(/\b(\d+(?:[.,]\d+)?)\s*(ml|cl|l|мл|л)(?=\)?$)/iu,(_,n,u)=>n.replace('.',',')+' '+({ml:'мл',cl:'cl',l:'л'}[u.toLowerCase()]||u.toLowerCase()))
   .replace(/^coca[ -]?cola(?=\s|$)/i,'Coca-Cola').replace(/^pepsi(?=\s|$)/i,'Pepsi')
   .replace(/^7[ -]?up(?=\s|$)/i,'7UP').replace(/^red[ -]?bull(?=\s|$)/i,'Red Bull')
   .replace(/^monster energy(?=\s|$)/i,'Monster Energy').replace(/^flash[ -]?up(?=\s|$)/i,'Flash Up')
+  .replace(/^(Monster Energy|Red Bull|Coca-Cola|Flash Up|Добрый|Черноголовка)\s+\1(?=\s|$)/iu,'$1')
+  .replace(/^Monster Energy Monster (?=(?:Ultra|Juice|Mango|Nitro)\b)/i,'Monster Energy ')
+  .replace(/^coolcola(?=\s|$)/i,'Cool Cola')
+  .replace(brandCase,n=>casing.get(n.toLowerCase())||n)
   .trim();
  return label.length>=2?label:name
 }
@@ -270,9 +296,10 @@ export function search(rows,options){
  if(!/^[a-z]{5,32}$/.test(q)||/\d/.test(original))return result;
  return find(rows,options,'',true)
 }
-function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''},ending='',fuzzy=false){
+function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar='',origin='',edition='',photo=false},ending='',fuzzy=false){
  const idx=brand?brands.indexOf(brand):-1;
  const flavor=filters140.get(taste);
+ const editions=edition==='limited'?limited:edition==='discontinued'?discontinued:null;
  const claim=Object.hasOwn(sugarLabels,sugar)?sugarLabels[sugar]:null;
  const requested=lineFor(query);
  const term=query.trim(),q=queryKey(term),number=/^[0-9\s-]+$/.test(term);
@@ -291,6 +318,12 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
  let total=0;
  for(const row of rows){
   if(ru&&!(row.flags&1)||cat&&cat!==row.cat)continue;
+  if((origin||edition||photo)&&row.custom)continue;
+  if(photo&&!fronts.has(row.code)||edition&&!editions?.has(row.code))continue;
+  if(origin){
+   const country=origins.get(row.code);
+   if(!country||(country==='Россия')!==(origin==='local'))continue
+  }
   if(ending&&!row.code.endsWith(ending))continue;
   if(brand&&(idx===-1||brandFor(row)!==idx))continue;
   if(flavor&&!flavor.test(row.display||row.name))continue;
@@ -314,7 +347,7 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
      if(row.display)row.key=spelling(row.display)+' '+row.key
     }
     if(row.key===q||row.display&&spelling(row.display)===q)rank=0;
-    else if(requested!==undefined&&(idx===requested||packLines.get(row.code)?.brand===requested))rank=row.key.startsWith(q)?1:3;
+    else if(requested!==undefined&&(idx===requested||!row.custom&&packLines.get(row.code)?.brand===requested))rank=row.key.startsWith(q)?1:3;
     // HQD Voltage is a flavour of HQD, unrelated to the Volt brand.
     else if(volt&&row.key.includes('voltage')&&!row.key.startsWith('volt'))continue;
     else if(row.key.startsWith(q))rank=row.flags&1?1:2;
@@ -332,8 +365,8 @@ function find(rows,{query='',cat='',ru=false,offset=0,brand='',taste='',sugar=''
   total++;
   if(groups[rank].length<offset+limit)groups[rank].push(row)
  }
- const items=groups.flat().slice(offset,offset+limit).map(({code,name,cat,display})=>
-  display?{code,name,cat,display}:{code,name,cat});
+ const items=groups.flat().slice(offset,offset+limit).map(({code,name,cat,display,custom})=>
+  custom?{code,name,cat,custom}:display?{code,name,cat,display}:{code,name,cat});
  return {items,total,offset}
 }
 // Cross-check one failed scan or one moderation page. Only unpack the
@@ -380,7 +413,9 @@ const releases=[
  // https://www.reignbodyfuel.com/en-us/
  ["Reign", ["Watermelon Sour Gummy", "Sour Gummy Worm"]],
  // https://nocco.com/our-products/
- ["NOCCO", ["Peachango", "Guavo", "Cherry Berry"]],
+ ["NOCCO", ["Peachango", "Guavo", "Cherry Berry", "San Citro", "Juicy Ruby", "Miami Strawberry", "Golden Era", "Focus Cola", "Cola Orange", "Pink Grape"]],
+ // https://www.celsius.com/products/celsius/fizz-free-pink-lemonade/
+ ["Celsius", ["Fizz-Free Pink Lemonade"]],
  // https://sharkenergy.com/
  ["Shark Energy", ["Zero Calories", "Strawberry × Lime", "Red Berries"]],
  // https://www.rubiconraw.co.uk/
@@ -392,7 +427,7 @@ const releases=[
  // https://maspex.com/marki/linie/tiger-energy-drink
  ["Tiger Energy", ["Max Mango"]],
  // https://drinkghost.com/pages/energy/
- ["Ghost Energy", ["Sour Strips Appleberry", "A&W Root Beer", "OG Colada"]]
+ ["Ghost Energy", ["Sour Strips Appleberry", "A&W Root Beer", "OG Colada", "Bubblicious Original", "Bubblicious Strawberry Splash", "Sour Strips Rainbow", "Raspberry Cream"]]
 ];
 export const pendingEnergy=[
  ...releases.flatMap(([brand,labels])=>labels.map(label=>[brand,brand+' '+label])),
@@ -424,7 +459,7 @@ export function withAdditions(rows,items){
  for(const {code,name,cat} of items){
   if(!/^\d{14}$/.test(code)||!name||!cat)continue;
   const label=code.startsWith('000000')?code.slice(-8):code.startsWith('0')?code.slice(1):code;
-  added.set(code,{code:label,name,cat,flags:0,key:null})
+  added.set(code,{code:label,name,cat,flags:0,key:null,custom:true})
  }
  return added.size?[...added.values(),...rows.filter(r=>!added.has(r.code.padStart(14,'0')))]:rows
 }
@@ -434,7 +469,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  const pages=new Map();
  self.onmessage=async({data})=>{
   try{
-   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.11.1',import.meta.url))
+   snapshot??=fetch(new URL('../supabase/functions/drink-barcode/catalogue.json?v=1.11.2',import.meta.url))
     .then(res=>res.json());
    if(data.codes){
     const file=await snapshot;
@@ -444,7 +479,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    }
    latest=data.id;
    if(Array.isArray(data.additions)){additions=data.additions;pages.clear()}
-   const cacheKey=JSON.stringify([data.query,data.cat,!!data.ru,data.offset||0,data.brand,data.taste,data.sugar]);
+   const cacheKey=JSON.stringify([data.query,data.cat,!!data.ru,data.offset||0,data.brand,data.taste,data.sugar,data.origin,data.edition,!!data.photo]);
    const cached=pages.get(cacheKey);
    if(cached){
     pages.delete(cacheKey);pages.set(cacheKey,cached);
@@ -468,19 +503,22 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
    // lookup for ordinary result pages, and no global rows in Russian results.
    if(data.ru&&!result.total)result.world=search(rows,{...data,ru:false}).total;
    const file=await snapshot,{packageMl}=file;
-   const narrowed=data.taste||data.brand||data.sugar;
+   const narrowed=data.taste||data.brand||data.sugar||data.origin||data.edition||data.photo;
    result.references=narrowed?[]:energyReferences(data);
-   result.line=data.brand?brands.indexOf(data.brand):lineFor(data.query);
+   if(!data.origin&&!data.edition&&!data.photo)result.line=data.brand?brands.indexOf(data.brand):lineFor(data.query);
    if(!data.offset)result.brands=brands;
    if(!narrowed&&!data.offset&&(!result.total||data.cat==='Цикорий'))result.preparations=preparationMatches(file,data);
    for(const item of result.items){
     const display=item.display||cleanLabel(item.name);
     if(display!==item.name)item.display=display;
+    if(item.custom){delete item.custom;continue}
+    const country=origins.get(item.code);
+    if(country)item.country=country;
     const label=labelInfo(item.code);
     if(item.cat==='Энергетики'||label.front)Object.assign(item,label);
     const pack=packLines.get(item.code);
     if(pack)item.pack=pack;
-    const ml=packageMl?.[item.code];
+    const ml=packageMl?.[item.code]??extraVolumes.get(item.code);
     if(Number.isSafeInteger(ml)&&ml>0&&ml<=20000)item.ml=ml
    }
    if(data.id!==latest)return;

@@ -11,6 +11,7 @@ case "$1" in
   services)
     node tools/catalogue/series.mjs --check
     node tools/catalogue/audit.mjs
+    node tools/catalogue/labels112.mjs --check
     tests=(fast-start.cjs energy-series.mjs release.cjs rivals-worker.cjs community-edge.mjs reports-edge.mjs style-edge.mjs collector-db.cjs club160-db.cjs health141.cjs drink-data.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs proposal-bot.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue-worker.mjs catalogue.mjs publish-edge.mjs) ;;
   database)
     # Private Unix socket, no TCP listener or remote database credentials.

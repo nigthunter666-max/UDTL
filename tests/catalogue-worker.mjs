@@ -43,3 +43,44 @@ await send(9,'5060639123582',{additions:[]});
 assert.equal(posted.at(-1).items[0].name,'Monster Energy Pipeline Punch');
 assert.equal(loads,1);
 console.log('PASS cold exact GTIN reads one range, filters, additions, latest request and warm parity');
+let next=30;
+async function lookup(query,filters={}){
+ await send(next++,query,filters);
+ const response=posted.at(-1);
+ assert(!response.error);
+ return response
+}
+for(const [code,country,ml] of [
+ ['54490451','Грузия',330],['54490703','Египет',330],['4860001880010','Грузия',500],
+ ['4602441005093','Россия',2000],['5060608742196','Россия',449],['5060896621968','Ирландия',500],
+ ['4062139017911','Великобритания',330]
+]){
+ const local=country==='Россия',origin=local?'local':'import';
+ const item=(await lookup(code,{ru:true,origin})).items[0];
+ assert.deepEqual([item?.code,item?.country,item?.ml],[code,country,ml]);
+ assert.equal((await lookup(code,{ru:true,origin:local?'import':'local'})).total,0);
+ assert.equal((await lookup(code)).total,1)
+}
+const unknown='4607042438776';
+const juice=(await lookup(unknown,{photo:true})).items[0];
+assert.deepEqual([juice.front,juice.name,juice.display],[unknown,'Добрый Апельсининовый нектар','Добрый Апельсиновый нектар']);
+assert((await lookup('добрый апельсиновый нектар',{photo:true})).items.some(x=>x.code===unknown));
+for(const origin of ['local','import'])assert.equal((await lookup(unknown,{origin})).total,0);
+const local=await lookup('',{origin:'local'}),imported=await lookup('',{origin:'import'});
+assert.deepEqual([local.total,imported.total],[245,117]);
+for(const offset of [0,20]){
+ const page=await lookup('',{origin:'import',photo:true,offset});
+ assert.equal(page.total,34);
+ assert(page.items.every(i=>i.front===i.code&&i.country&&i.country!=='Россия'))
+}
+assert.equal((await lookup('',{photo:true})).total,1429);
+assert.equal((await lookup('',{edition:'limited'})).total,8);
+const archive=await lookup('',{edition:'discontinued'});
+assert.deepEqual(archive.items.map(i=>i.code),['0070847014102']);
+assert.equal((await lookup('Ghost Energy Raspberry Cream')).references.length,1);
+assert.deepEqual((await lookup('Ghost Energy Raspberry Cream',{photo:true})).references,[]);
+const replaced=await lookup('54490703',{additions:[{code:'00000054490703',name:'Тестовая замена',cat:'Соки'}]});
+assert.deepEqual(replaced.items,[{code:'54490703',name:'Тестовая замена',cat:'Соки'}]);
+for(const filters of [{origin:'import'},{photo:true}])assert.equal((await lookup('54490703',filters)).total,0);
+assert.equal((await lookup('54490703',{additions:[]})).items[0].country,'Египет');
+console.log('PASS country, market, edition, front, pagination, volume and exact replacement');

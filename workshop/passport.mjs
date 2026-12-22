@@ -1,6 +1,6 @@
 // Shared with profile-style so a collection has the same boundaries when pinned.
-import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.11.1';
-import {labelInfo} from '../scanner/labels130.mjs?v=1.11.1';
+import {collections,fold,names,gradeFor,complete,attach,flavourKey} from '../supabase/functions/profile-style/collections.mjs?v=1.11.2';
+import {labelInfo,origins,extraVolumes} from '../scanner/labels130.mjs?v=1.11.2';
 export {collections};
 
 function passportCard(name,x,axes){
@@ -165,7 +165,7 @@ export function start(api){
  const rowName=row=>row.name||row.d.name;
  const packages=row=>(row.packs?.split(' ')||[]).map(value=>{
   const [code,ml]=value.split(':');
-  return {name:row.name,cat:'Энергетики',code,ml:Number(ml)||null,...labelInfo(code)}
+  return {name:row.name,cat:'Энергетики',code,ml:Number(ml)||extraVolumes.get(code)||null,country:origins.get(code),...labelInfo(code)}
  });
  // A flavour can span several labels and GTINs. Use the same account library as the drink card.
  function wishRefs(row){
@@ -178,8 +178,8 @@ export function start(api){
   const own=mine?'Ты · '+mine.grade:'Не пробовал';
   const sub=own+(peer?'　'+peer.name+' · '+(grade?.grade||'—'):'');
   const idx=packList.push(row)-1,name=esc(rowName(row)),packs=packages(row);
-  const edition=api.edition(packs.find(r=>r.status)?.status);
-  const front=packs.find(r=>r.front),on=wishRefs(row).some(k=>saved.has(k));
+  const edition=api.edition(packs.length&&packs.every(r=>r.status===packs[0].status)?packs[0].status:'');
+  const front=packs.find(r=>r.front&&r.thumbnail)||packs.find(r=>r.front),on=wishRefs(row).some(k=>saved.has(k));
   const wish='<button class="wish130" data-wish="'+idx+'" aria-pressed="'+on+'" aria-label="Хочу попробовать · '+name+'">'+bookmark+'</button>';
   const barcode=glyph('M3 4v16M7 4v16M10 4v16M15 4v16M17 4v16M21 4v16');
   const thumb=api.front(front,categoryStill('Энергетики',rowName(row)));
@@ -199,7 +199,7 @@ export function start(api){
 
  async function outside(g){
   if(g.optional)return g.optional;
-  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.11.1');
+  const {series,pending,packaging,additional}=await import('./energy-other121.mjs?v=1.11.2');
   g.packaging=packaging;
   g.additional=(additional[g.idx]||[]).map(([name,packs])=>({name,packs}));
   const index=new Map(),rows=[];

@@ -61,6 +61,20 @@ async function run(){
   await p.setViewportSize({width:320,height:660});
   const enlarged=await p.addStyleTag({content:'html{font-size:20px!important}'});
   const market=search.getByRole('button',{name:'Рынок РФ'});
+  const tune=search.locator('[data-tune]'),filters=p.locator('#filters140');
+  await tune.click();
+  await filters.locator('[name=origin][value=import]').check();
+  await filters.locator('[name=photo]').check();
+  assert(await filters.evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await filters.locator('[type=submit]').click();
+  await search.locator('[data-code="4860001880010"]').waitFor();
+  assert.equal(await search.locator('.active140').innerText(),'Импорт · С фото');
+  assert.match(await search.locator('[data-code="4860001880010"]').getAttribute('aria-label'),/Грузия/);
+  await tune.click();
+  assert(await filters.locator('[name=photo]').isChecked());
+  await filters.locator('.quiet-action').click();
+  await p.waitForFunction(()=>document.querySelector('#drink-search .picker-list:not([aria-busy]) [data-code]'));
+  assert(await search.locator('.active140').isHidden());
   assert.equal((await market.innerText()).trim(),'РФ');
   assert(await search.locator('select').evaluate(e=>{
    const ctx=document.createElement('canvas').getContext('2d');
@@ -85,7 +99,7 @@ async function run(){
   assert.equal(await search.locator('[data-code]').count(),0);
   await search.locator('input').fill('');
   await search.locator('select').selectOption('Цикорий');
-  await search.locator('.preparations summary').click();
+  await search.locator('.preparations summary').filter({hasText:'Растворимый цикорий'}).click();
   assert.equal(await search.locator('.reference').count(),11);
   assert.equal(await search.locator('.reference button').count(),0);
   await search.locator('input').fill('leroux');
@@ -158,6 +172,11 @@ async function run(){
   assert.match(await lime.innerText(),/Гуанабана-Лайм/);
   assert.equal(await lime.locator('.front130 img').getAttribute('src'),'./art/catalogue/4600494687587.jpg');
   await lime.locator('.front130 img.loaded').waitFor();
+  // This package now has both a thumbnail and an original. Lose them in order.
+  assert((await lime.locator('img').evaluate(img=>img.currentSrc)).includes('/thumb/'));
+  await lime.locator('img').evaluate(img=>img.dispatchEvent(new Event('error')));
+  await lime.locator('img').evaluate(img=>img.decode());
+  assert(!(await lime.locator('img').evaluate(img=>img.currentSrc)).includes('/thumb/'));
   await lime.locator('img').evaluate(img=>img.dispatchEvent(new Event('error')));
   assert.equal(await lime.locator('.category-still').isVisible(),true);
   await search.locator('input').fill('адреналин');

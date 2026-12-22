@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.1"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.2"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.1" as="script">
-<link rel="preload" href="./experience.js?v=1.11.1" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.1" as="script">
+<link rel="preload" href="./media.js?v=1.11.2" as="script">
+<link rel="preload" href="./experience.js?v=1.11.2" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.2" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.1">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.2">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -4149,6 +4149,7 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 }
 #shell .front130 img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
 #shell .front130 img[style]{width:120%;height:83.33%;left:-10%;top:8.33%}
+#shell .front130 img.inverted{transform:rotate(180deg)}
 #shell #package-peek .front130{height:110px;flex-basis:82px}
 #shell #package-peek .front130 img{object-fit:contain;background:var(--paper)}
 #shell .credit130{font-size:14px}
@@ -4471,11 +4472,25 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 #shell .filter-row140 [data-tune] svg{width:21px;height:21px;border:0;stroke:currentColor;stroke-width:1.75}
 #shell #drink-search .active140{color:var(--blue);font-weight:650;margin-bottom:0}
 #filters140{width:min(440px,calc(100% - 24px));max-height:90dvh;overflow-y:auto;padding:0}
-#filters140 form{padding:0 18px 16px}
+#shell #filters140{padding:0 18px;scroll-padding-block:78px}
+#filters140 form{padding:0}
 #filters140 label{display:block;color:var(--ink);font-weight:680;line-height:1.4;margin-top:8px}
 #shell #filters140 select{margin:5px 0 0;min-height:48px;width:100%;font-size:16px}
 #filters140 .hint{font-size:14px;line-height:1.45;margin:12px 0}
-#shell #filters140 .quiet-action{margin:4px auto 0}
+#filters140 fieldset{margin:12px 0 0;border:0;padding:0;min-width:0}
+#filters140 legend{font-weight:680;line-height:1.4;padding:0}
+#filters140 .origin-options{display:flex;gap:4px;margin-top:5px;border-radius:17px;background:var(--ice);padding:3px}
+#filters140 .origin-options label{position:relative;flex:1;min-width:0;cursor:pointer;margin:0}
+#shell #filters140 input[type=radio]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+#filters140 .origin-options span{display:grid;place-items:center;min-height:44px;font-size:.9375rem;border-radius:14px;color:var(--dim)}
+#filters140 input:checked+span{background:var(--paper);color:var(--blue);box-shadow:0 2px 6px #03193126}
+#filters140 :is(select,input[type=checkbox]):focus-visible,#filters140 input:focus-visible+span{outline:2px solid var(--blue);outline-offset:1px}
+#filters140 .photo-option{min-height:46px;display:flex;align-items:center;gap:10px;cursor:pointer;margin-top:6px}
+#shell #filters140 input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:var(--blue);cursor:pointer}
+#filters140 .photo-option+.hint{margin:0 0 6px}
+#filters140 .filter-actions{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:8px;position:sticky;bottom:0;background:var(--paper);padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+#shell #filters140 .filter-actions button{margin:0;min-height:48px;line-height:1.2;font-size:1rem;padding:6px;min-width:0;overflow-wrap:anywhere}
+@media(max-height:460px){#filters140 .filter-actions{position:static}}
 #shell #drink-search .picker-list .line140,#shell #matches .line140{display:flex;width:100%;align-items:center;margin:0 0 10px;padding:14px 16px;text-align:left;background:var(--ice);border-radius:16px;color:var(--ink)}
 #shell .line140 small{font-weight:600;margin:3px 0 0;color:var(--blue)}
 #shell .line140 small:last-child{font-size:13px;color:var(--ink)}
@@ -5331,13 +5346,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.1"></script>
-<script src="./experience.js?v=1.11.1"></script>
+<script src="./media.js?v=1.11.2"></script>
+<script src="./experience.js?v=1.11.2"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.1"></script>
+<script src="./workshop/badges.js?v=1.11.2"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.1"></script>
+<script defer src="./workshop/studio.js?v=1.11.2"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -9436,7 +9451,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.1').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.2').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9588,7 +9603,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.1'),
+   import('./workshop/passport.mjs?v=1.11.2'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -10322,7 +10337,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.1',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.2',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10388,7 +10403,7 @@ function recentQueries(bar,input){
 // image request restores the category illustration, keeping the scan accessible.
 function cataloguePhoto(row,fallback,hero=false){
  if(!row?.front||!/^\d{8,14}$/.test(row.front))return fallback;
- const turn=row.rotation===90||row.rotation===-90?' style="transform:rotate('+row.rotation+'deg)"':'';
+ const turn=row.rotation===180?' class="inverted"':Math.abs(row.rotation)===90?' style="transform:rotate('+row.rotation+'deg)"':'';
  const small=!hero&&row.thumbnail?' srcset="./art/catalogue/thumb/'+row.front+'.jpg 1x"':'';
  const priority=hero?'loading="eager" fetchpriority="high"':'loading="lazy"'+small;
  return '<span class="front130">'+fallback+'<img width="58" height="58" '+priority+' decoding="async" alt=""'+turn+
@@ -10406,10 +10421,9 @@ shell.addEventListener('error',e=>{
  image.remove()
 },true);
 const editionTag=status=>status?'<small class="edition130">'+esc(status)+'</small>':'';
-function showPackage(shown,rows,scan){
+function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||rows.find(r=>r.front)){
  if($('package-peek'))return;
  const d=drinkById(all,shown.cat,shown.id);
- const label=rows.find(r=>r.front),status=rows.find(r=>r.status)?.status;
  const dialog=document.createElement('dialog');
  dialog.id='package-peek';dialog.className='surface taste-sheet';
  dialog.setAttribute('aria-labelledby','peek-title');
@@ -10417,12 +10431,13 @@ function showPackage(shown,rows,scan){
   '<div class="peek-main">'+(d?.cover?img(d.cover,'thumb'):cataloguePhoto(label,categoryStill(shown.cat,shown.name),true))+'<div><small>'+esc(shown.cat)+'</small><h2>'+esc(shown.name)+'</h2>'+
   (d?'<div class="peek-score">'+badge(d.tier)+'<b>'+num(d.points)+'/100</b> · '+votes(d.ratings.length)+'</div>'+ownTier(d):
    '<small>В рейтинге пока нет</small>')+'</div></div>'+
-  editionTag(status)+(d?tasteSummary(d.ratings):'')+
+  (d?tasteSummary(d.ratings):'')+
   (!label&&!d?.cover?'<p class="credit130">На иллюстрации показан тип напитка. Фото упаковки пока нет.</p>':'')+
   (label&&!d?.cover?'<p class="credit130"><a href="https://world.openfoodfacts.org/product/'+label.front+'" target="_blank" rel="noopener noreferrer">Фото · Open Food Facts</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></p>':'')+
+  (rows.some(r=>r.country)?'<p class="credit130">Страна производства по данным Napitki.ru. Сверь с этикеткой своей упаковки.</p>':'')+
   '<p>Для новой оценки отсканируй штрихкод с упаковки.</p>'+
   '<div class="peek-sizes">'+rows.map((r,i)=>'<button data-check-pack="'+i+'"><span>'+(packageVolume(r.ml)||'Объём не указан')+
-   '<small>'+esc(r.code)+'</small></span>'+barsIcon+'Сканировать</button>').join('')+'</div>';
+   editionTag([r.country,r.status].filter(Boolean).join(' · '))+'<small>'+esc(r.code)+'</small></span>'+barsIcon+'Сканировать</button>').join('')+'</div>';
  dialog.onclose=()=>dialog.remove();
  shell.append(dialog);present(dialog);
  for(const el of dialog.querySelectorAll('img[data-photo]'))waitingPhotos.add(el);
@@ -10436,7 +10451,7 @@ function showPackage(shown,rows,scan){
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.1').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.2').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -11370,7 +11385,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.1').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.2').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12359,7 +12374,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.1').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.2').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -14032,7 +14047,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.1').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.2').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -14377,7 +14392,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.1'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.2'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -16753,7 +16768,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.1');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.2');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -17136,7 +17151,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.1').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.2').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -17147,7 +17162,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.1';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.2';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -17323,7 +17338,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.1 · Быстрый старт</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.2 · Каталог мечты</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -19141,7 +19156,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.1 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.2 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

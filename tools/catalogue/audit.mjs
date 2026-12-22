@@ -108,7 +108,8 @@ function checkImage(code,path){
 const original=new Map();
 for(const [code] of samples)original.set(code,checkImage(code,'tests/fixtures/catalogue/'));
 for(const code of fronts){
- const digest=checkImage(code,'art/catalogue/');
+ // Reuse the preflight of an identical fixture, but still check every deployed byte.
+ const digest=original.has(code)?sha(read('art/catalogue/'+code+'.jpg')):checkImage(code,'art/catalogue/');
  if(original.has(code))assert.equal(digest,original.get(code),code);
  // 200 and 400 are renditions of the same OFF revision.
  const revision=file=>file.replace(/\.(200|400)$/,'');
@@ -116,7 +117,7 @@ for(const code of fronts){
  if(code==='5060896621265'&&file==='energy'){
   // The scanner uses an illustration for this import. Only the local
   // checklist has a reviewed, separately attributed Monarch front.
-  assert.deepEqual([name,files[code]],['Monster juice monarch','front_it.3.200'])
+  assert.deepEqual([name,files[code]],['Monster juice monarch','front_it.3.400'])
  }else{
   const source=file==='archive'?String(raw):revision(file);
   assert.equal(source,revision(files[code]),code)

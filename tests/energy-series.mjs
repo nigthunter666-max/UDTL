@@ -1,6 +1,7 @@
 // Check the scanner snapshot, client checklist and server decisions together.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {buildIndex} from '../scanner/catalogue.mjs';
 import {collections,brandNames,complete,gradeFor,flavourKey} from '../supabase/functions/profile-style/collections.mjs';
 import {series,revision} from '../supabase/functions/profile-style/energy121.mjs';
@@ -83,12 +84,24 @@ assert.equal(energyReferences({query:'Reckful конфетка'}).length,1);
 assert.deepEqual(energyReferences({query:'Reckful',cat:'Кофе'}),[]);
 assert.deepEqual(energyReferences({query:'4630372408003'}),[]);
 const files=JSON.parse(readFileSync('tools/catalogue/fronts130.json'));
+const reviewed=JSON.parse(readFileSync('tools/catalogue/verified112.json'));
+const corrections=JSON.parse(readFileSync('tools/catalogue/verified1106.json'));
+const fixtures=new Map(JSON.parse(readFileSync('tools/catalogue/reviewed.json')).map(([c,cat,name])=>[c,[cat,name]]));
+for(const [c,[cat,name,hash]] of Object.entries(reviewed)){
+ assert(fronts.has(c)&&!fixtures.has(c),c);
+ assert.deepEqual([codes.get(c).cat,codes.get(c).name],[cat,name],c);
+ assert.equal(createHash('sha256').update(readFileSync('art/catalogue/'+c+'.jpg')).digest('hex'),hash,c)
+}
 assert.deepEqual([...fronts].sort(),Object.keys(files).sort());
 for(const c of fronts){
  const item=codes.get(c);
  assert(item,c);
- if(item.cat==='Энергетики')assert(seen.has(c),c);
- else assert(['Газированные напитки','Соки','Вода','Чай'].includes(item.cat)&&item.flags&4,c);
+ if(fixtures.has(c)){
+  assert(item.flags&4,c);
+  const correction=corrections[c];
+  if(correction)assert.deepEqual(correction.slice(0,2),fixtures.get(c),c);
+  assert.deepEqual([item.cat,item.name],correction?correction.slice(2,4):fixtures.get(c),c)
+ }else if(!Object.hasOwn(reviewed,c))assert(item.cat==='Энергетики'&&seen.has(c),c);
  assert.match(files[c],/^(?:front_[a-z]{2,3}\.)?\d+\.(200|400)$/);
  assert.equal(readFileSync('art/catalogue/'+c+'.jpg').readUInt16BE(),0xffd8);
  assert.equal(labelInfo(c).front,c)

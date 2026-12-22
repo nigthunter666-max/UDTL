@@ -32,13 +32,16 @@ export function browseDrinks(api,initial='',saved=null){
  const tune=dialog.querySelector('[data-tune]'),summary=dialog.querySelector('.active140');
  let constraints={},brands=[],sheet;
  function describe(){
-  const labels=[constraints.brand,constraints.taste,sugar[constraints.sugar]].filter(Boolean);
+  const labels=[constraints.brand,constraints.taste,sugar[constraints.sugar],origins[constraints.origin],
+   editions[constraints.edition],constraints.photo&&'С фото'].filter(Boolean);
   summary.hidden=!labels.length;
   summary.textContent=labels.join(' · ');
   tune.classList.toggle('selected',!!labels.length);
   tune.setAttribute('aria-label',labels.length?'Фильтры · '+labels.join(', '):'Фильтры каталога')
  }
  const sugar={zero:'Без сахара',added:'Без добавленного сахара',less:'Меньше сахара'};
+ const origins={local:'Россия',import:'Импорт'};
+ const editions={limited:'Лимитированная серия',discontinued:'Снят с производства'};
  tune.onclick=()=>{
   if(sheet?.isConnected)return;
   sheet=document.createElement('dialog');sheet.id='filters140';sheet.className='surface taste-sheet';
@@ -50,8 +53,13 @@ export function browseDrinks(api,initial='',saved=null){
   sheet.innerHTML='<div class="picker-head"><h2 id="filters-title">Фильтры каталога</h2><button class="dismiss" aria-label="Закрыть">'+xIcon+'</button></div>'+
    '<form>'+select('brand','Бренд',brands.slice().sort((a,b)=>a.localeCompare(b,'ru')).map(x=>[x,x]))+
    select('taste','Вкус',flavourGroups.map(([name])=>[name,name]))+select('sugar','Сахар',Object.entries(sugar))+
-   '<p class="hint">Вкус и сахар определяем по названию. Для точных значений сверься с этикеткой.</p>'+
-   '<button class="primary" type="submit">Применить</button><button type="button" class="quiet-action">Сбросить фильтры</button></form>';
+   select('edition','Выпуск',Object.entries(editions))+
+   '<fieldset><legend>Производство</legend><div class="origin-options">'+
+    Object.entries({'':'Все',...origins}).map(([id,text])=>'<label><input type="radio" name="origin" value="'+id+'"'+
+     (id===(constraints.origin||'')?' checked':'')+'><span>'+text+'</span></label>').join('')+'</div></fieldset>'+
+   '<label class="photo-option"><input name="photo" type="checkbox" value="yes"'+(constraints.photo?' checked':'')+'>Только с фото упаковки</label>'+
+   '<p class="hint">Страна и выпуск известны для части упаковок. Вкус и сахар определяем по названию.</p>'+
+   '<div class="filter-actions"><button class="quiet-action" type="button" aria-label="Сбросить фильтры">Сбросить</button><button class="primary" type="submit">Применить</button></div></form>';
   const apply=value=>{
    constraints=value;describe();sheet.close();request(0,true);
    tune.focus({preventScroll:true})
@@ -143,10 +151,11 @@ export function browseDrinks(api,initial='',saved=null){
    products.set(row.code,row);group.rows.push(row);changed.add(group)
   }
   for(const {el,shown,rows} of changed){
-   const label=esc(shown.name)+editionTag(rows.find(r=>r.status)?.status),cat=esc(shown.cat),
-    art=cataloguePhoto(rows.find(r=>r.front),categoryStill(shown.cat,shown.name));
    const multi=rows.length>1;
    rows.sort((a,b)=>(a.ml||Infinity)-(b.ml||Infinity)||a.code.localeCompare(b.code));
+   const label=esc(shown.name),cat=esc(shown.cat),
+    cover=rows.find(r=>r.front&&r.thumbnail)||rows.find(r=>r.front),
+    art=cataloguePhoto(cover,categoryStill(shown.cat,shown.name));
    const focus=el.contains(document.activeElement)?document.activeElement:null;
    el.replaceChildren();
    const preview=document.createElement('button');
@@ -154,7 +163,7 @@ export function browseDrinks(api,initial='',saved=null){
    preview.innerHTML=glyph('M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')+'Обзор';
    preview.onclick=()=>{
     if(list.hasAttribute('aria-busy'))return;
-    historyUI.save();showPackage(shown,rows,scan)
+    historyUI.save();showPackage(shown,rows,scan,cover)
    };
    if(multi){
     tip.textContent='Сверь объём и последние 4 цифры кода.';
@@ -168,9 +177,11 @@ export function browseDrinks(api,initial='',saved=null){
     button.dataset.code=row.code;
     const number=digits(row.code);
     const size=packageVolume(row.ml);
-    const volume='<span class="volume">'+(size||'Объём не указан')+'</span>';
-    button.innerHTML=(multi?volume+number:art+'<span class="grow">'+label+'<small>'+cat+(size?' · '+size:'')+'</small>'+number+'</span>')+barsIcon;
-    button.setAttribute('aria-label',shown.name+', '+shown.cat+', '+(size?size+', ':'')+row.code+'. Сканировать код');
+    const detail=[row.country,row.status].filter(Boolean).join(' · ');
+    const info=editionTag([!multi&&size,row.country,row.status].filter(Boolean).join(' · '));
+    const volume='<span class="volume">'+(size||'Объём не указан')+info+'</span>';
+    button.innerHTML=(multi?volume+number:art+'<span class="grow">'+label+'<small>'+cat+'</small>'+info+number+'</span>')+barsIcon;
+    button.setAttribute('aria-label',[shown.name,shown.cat,size,detail,row.code].filter(Boolean).join(', ')+'. Сканировать код');
     if(size&&(rows[index-1]?.ml===row.ml||rows[index+1]?.ml===row.ml)){
      if(rows[index-1]?.ml!==row.ml){
       group=document.createElement('div');group.className='same-volume';
@@ -178,7 +189,7 @@ export function browseDrinks(api,initial='',saved=null){
       group.innerHTML='<span class="volume">'+size+'</span>';
       el.append(group)
      }
-     button.innerHTML=number+barsIcon;
+     button.innerHTML=(info?'<span>'+info+number+'</span>':number)+barsIcon;
      group.append(button)
     }else el.append(button)
    }
@@ -259,6 +270,9 @@ export function browseDrinks(api,initial='',saved=null){
  }
  function request(offset=0,changed=false){
   clearTimeout(timer);
+  // A native <summary> can expand even when the delegated click handler
+  // ignores a stale result. Retire old references when switching filters.
+  if(changed)list.querySelectorAll('details.preparations').forEach(el=>el.remove());
   list.setAttribute('aria-busy','true');
   if(changed)filterChange=serial+1;
   try{
@@ -271,7 +285,7 @@ export function browseDrinks(api,initial='',saved=null){
   }catch{failed()}
  }
  list.onclick=e=>{
-  if(list.hasAttribute('aria-busy'))return;
+  if(list.hasAttribute('aria-busy')){e.preventDefault();return}
   const item=products.get(e.target.closest('[data-code]')?.dataset.code);
   if(item)return scan(item);
   if(e.target.closest('[data-world]')){

@@ -110,6 +110,12 @@ function stageHTML(original,drawLabel,revision,home=false){
   }catch{}
   $&`)
   .replace('function openLink(){',"$& if(stageScenario==='rating'&&!location.hash){rankView='drinks';drinkCategory='Энергетики';return rank()}")
+  .replace('function openLink(){',`$&
+   if(stageScenario==='catalogue'&&['#catalogue','#import','#archive'].includes(location.hash)){
+    const juice=location.hash==='#catalogue',archive=location.hash==='#archive';
+    addPage();return browseDrinks(juice?'Добрый':'',{category:juice?'Соки':'',market:'false',
+     constraints:juice?{photo:'yes'}:archive?{edition:'discontinued'}:{origin:'import',photo:'yes'}})
+   }`)
   .replace('test:null, // Food label fixture on the isolated server only.',
    "test:async code=>code==='4006381333931'?{status:1,product:{code,nutrition_data_per:'100ml',nutriments:{sugars_100g:0,caffeine_100g:.032,'energy-kcal_100g':3}}}:{status:0},")
   // Rehearse a known code without camera permission, only in the isolated catalogue.
