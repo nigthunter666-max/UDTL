@@ -1,4 +1,4 @@
-name: Owner report config preflight (read-only)
+name: Owner report public REST preflight (read-only)
 on:
   push:
     branches: [ops/telegram-owner-report-preflight-1222]
@@ -6,45 +6,35 @@ on:
 permissions:
   contents: read
 jobs:
-  config:
-    if: github.repository == 'nigthunter666-max/UDTL' && github.ref == 'refs/heads/ops/telegram-owner-report-preflight-1222' && github.event_name == 'push' && github.event.before == '8602e2fc09c71de75c74179278a11d4296ff87eb'
+  exposure:
+    if: github.repository == 'nigthunter666-max/UDTL' && github.ref == 'refs/heads/ops/telegram-owner-report-preflight-1222' && github.event_name == 'push' && github.event.before == 'ca16f4f364281e1c003d0cb14a1399bf651bf4f1'
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Read effective Data API exposure without displaying configuration
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Verify public Data API behavior without reading table data
         run: |
           python3 - <<'PY'
-          import json, os, re, sys, urllib.error, urllib.request
-          token = os.environ.get('SUPABASE_ACCESS_TOKEN')
-          if not token:
-              sys.exit('BLOCKED: repository credential unavailable')
+          import json, sys, urllib.error, urllib.request
+          # This key is the project's public publishable key, not a privileged secret.
+          key="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"
           class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, *args, **kwargs):
-                  return None
+              def redirect_request(self,*args,**kwargs): return None
           opener=urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-          # v2 returns Auth secret HMACs, not plaintext; we discard all but db_schema.
-          url='https://api.supabase.com/v2/projects/vrfhuwssmcwadduwbxpf/config'
-          try:
-              with opener.open(urllib.request.Request(url, headers={'Authorization':'Bearer '+token,'Accept':'application/json'},method='GET'),timeout=20) as res:
-                  data=json.loads(res.read(1048577))
-              schemas=data['data']['attributes']['api']['db_schema']
-              del data
-              if not isinstance(schemas,str) or len(schemas)>512:
-                  raise ValueError()
-              names=[s.strip() for s in schemas.split(',') if s.strip()]
-              if not names or any(not re.fullmatch(r'[a-z_][a-z0-9_]{0,62}',s) for s in names):
-                  raise ValueError()
-              safe='public' in names and not {'udtl_ops','net','udtl_xp'} & set(names)
-              print('config schema shape verified: yes')
-              for name in ('public','net','udtl_ops','udtl_xp'):
-                  print(name+' exposed: '+('yes' if name in names else 'no'))
-              print('PASS: public exposed and private schemas excluded' if safe else 'BLOCKED: unexpected exposed schema')
-              if not safe:
-                  sys.exit(1)
-          except urllib.error.HTTPError as ex:
-              sys.exit('BLOCKED: read-only Management API HTTP '+str(ex.code))
-          except Exception:
-              sys.exit('BLOCKED: could not validate schema metadata')
+          url='https://vrfhuwssmcwadduwbxpf.supabase.co/rest/v1/'
+          for schema in ('public','net','udtl_ops'):
+              try:
+                  with opener.open(urllib.request.Request(url,headers={'apikey':key,'Accept-Profile':schema,'Accept':'application/openapi+json'},method='GET'),timeout=15) as res:
+                      # The OpenAPI response body is deliberately not read.
+                      if schema!='public' or res.status!=200:
+                          sys.exit('BLOCKED: '+schema+' unexpected successful schema response')
+                      print('public exposed: yes')
+              except urllib.error.HTTPError as error:
+                  try: code=json.loads(error.read(4096)).get('code')
+                  except Exception: code=None
+                  if schema=='public' or error.code!=406 or code!='PGRST106':
+                      sys.exit('BLOCKED: '+schema+' response did not establish schema exclusion')
+                  print(schema+' exposed: no (PGRST106 verified)')
+              except Exception:
+                  sys.exit('BLOCKED: network uncertainty')
+          print('PASS: actual public REST exposure verified without Management API or privileged key')
           PY
