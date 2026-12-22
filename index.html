@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.1"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.0" as="script">
-<link rel="preload" href="./experience.js?v=1.11.0" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.0" as="script">
+<link rel="preload" href="./media.js?v=1.11.1" as="script">
+<link rel="preload" href="./experience.js?v=1.11.1" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.1" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.0">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.1">
 <title>UDTL</title>
 <script>
 // Resolve the palette before first paint. Older releases used the same key.
@@ -608,8 +608,11 @@ const udtlLaunch=(()=>{
   if(!layer||reduce.matches){reveal(app);return}
   clearTimeout(slowTimer);clearTimeout(bootTimer);layer.classList.remove('slow');
   layer.querySelector('button').hidden=true;
-  advance(1,'Главная готова');
-  shell=app;shell.inert=true;finish=change+duration;
+  // The final fill overlaps DOM setup. Even on a very slow mount the
+  // whole shake, crest, hold and drain still start from the first frame.
+  if(to!==1)advance(1,'Главная готова');
+  else note.textContent='Главная готова';
+  shell=app;shell.inert=true;finish=Math.max(change+duration,pausedAt??performance.now());
   // The app may have become visible during the last network request.
   if(pausedAt!=null&&!document.hidden)visibilityChanged();
   else armGuard()
@@ -3280,7 +3283,7 @@ nav svg{width:30px;height:30px;stroke-width:2.7}
 }
 /* A transform still magnifies the live label when Android's compositor
    cannot combine SVG displacement, clipping and backdrop blur. */
-#shell nav.flat-optics #lensContent svg,#shell.lean-motion #lensContent svg{filter:none}
+#shell nav.flat-optics #lensContent svg,#shell.lean-motion #lensContent svg,#shell.lean-motion #gradeOptics{filter:none}
 #shell.lean-motion{--glass-radius:8px;--header-radius:5px}
 #shell.lean-motion .p19-index,#shell.lean-motion .p19-actions button{
  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)
@@ -4518,10 +4521,10 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  background:radial-gradient(ellipse closest-side,var(--liquid-light),transparent)
 }
 #indicator,#gradeGlass{transform-origin:0 0}
-#indicator::before,#gradeGlass::before{
- content:"";position:absolute;inset:0;pointer-events:none;
+#indicator>.lens-glint,#gradeGlass>.lens-glint{
+ position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse 48% 92% at 50% 0%,var(--glint-color,light-dark(#fff,#8edbff4d)),transparent);
- transform:translateX(var(--glint,0%))
+ transform:translate3d(0,0,0)
 }
 #shell nav>i,#scale>i{
  box-shadow:inset 0 0 0 1px var(--edge),inset 0 2px 3px #ffffff38,inset 0 -2px 3px #3171a61f,0 2px 5px #30619f15
@@ -5328,13 +5331,13 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.0"></script>
-<script src="./experience.js?v=1.11.0"></script>
+<script src="./media.js?v=1.11.1"></script>
+<script src="./experience.js?v=1.11.1"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.0"></script>
+<script src="./workshop/badges.js?v=1.11.1"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.0"></script>
+<script defer src="./workshop/studio.js?v=1.11.1"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -5689,15 +5692,17 @@ async function showSession(session){
  let timeout;
  const deadline=new Promise(resolve=>{timeout=setTimeout(()=>{resolve(null);aux.abort()},2000)});
  Promise.all([decisionsJob,cloudJob]).then(()=>clearTimeout(timeout));
- const state=await rpc('get');
- if(version!==sessionVersion){draftsJob.then(store=>store?.db.close());return}
- udtlLaunch.advance(.73,'Загружаем фотографии…');
+ // Read only local metadata while the authenticated catalogue is on the wire.
+ // No image is used before its revision is confirmed by the response.
  const media=typeof udtlMedia==='function'?udtlMedia(session.user.id,async(id,signal)=>{
   const req=client.rpc('udtl_tiers21',{op:'photo',args:{id}});
   try{return await result(req.abortSignal?req.abortSignal(signal):req)}
   catch(e){if(version===sessionVersion&&!signal?.aborted)reportFault141('photos',e);throw e}
  }):null;
  currentMedia=media;
+ const state=await rpc('get');
+ if(version!==sessionVersion){media?.close();draftsJob.then(store=>store?.db.close());return}
+ udtlLaunch.advance(.73,'Загружаем фотографии…');
  // Start warming the cache now. Visible images share the same requests during the wave.
  media?.update(state,warmCovers).catch(()=>{});
  // Fetch the shared code behind all cups during the wave. Never wait for
@@ -5771,6 +5776,7 @@ function widgetStart(){
 
 }
 function mount(appData){
+ udtlLaunch.advance(1,'Открываем приложение…');
  box.hidden=true;box.replaceWith(document.createComment('login'));
  document.getElementById('loginStyle').media='not all';
  document.getElementById('appStyle').media='all';
@@ -5778,22 +5784,30 @@ function mount(appData){
  disposeShell=startShell(appData);checkVersion()
  udtlLaunch.ready(frame,appData.welcome?.enabled()?appData.welcome.showWelcome:null)
 }
-let lastUpdate=0;
+let lastUpdate=0,checkingUpdate=false;
 async function checkVersion(){
  const b=document.getElementById('update-app');
- if(!b||document.hidden||Date.now()-lastUpdate<60000||location.hash==='#panel-preview')return;
- lastUpdate=Date.now();
+ if(!b||document.hidden||checkingUpdate||Date.now()-lastUpdate<60000||location.hash==='#panel-preview')return;
+ checkingUpdate=true;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
  try{
- const r=await fetch('./manifest.webmanifest?check='+lastUpdate,{cache:'no-store'});
+ const r=await fetch('./manifest.webmanifest?check='+Date.now(),{cache:'no-store',signal:controller.signal});
  if(!r.ok)return;
  const u=new URL((await r.json()).start_url,location.href);
  const v=u.searchParams.get('v');
- if(u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v)||v==='1.11.0')return;
+ if(!b.isConnected||u.origin!==location.origin||!/^\d+\.\d+\.\d+$/.test(v))return;
+ lastUpdate=Date.now();
+ // A stale manifest must never send a freshly updated client back to an old build.
+ const running=document.querySelector('meta[name=udtl-version]').content.split('.').map(Number);
+ const difference=v.split('.').map((n,i)=>Number(n)-running[i]).find(n=>n!==0);
+ if(!(difference>0))return;
  b.textContent='Обновить · '+v;b.hidden=false;
  b.onclick=()=>{if(confirm('Обновить приложение? Несохранённые поля будут сброшены.'))location.replace('./index.html?v='+v)};
- }catch{}
+ }catch{}finally{clearTimeout(timer);checkingUpdate=false}
 }
 document.addEventListener('visibilitychange',checkVersion);
+document.addEventListener('resume',checkVersion);
+window.addEventListener('online',checkVersion);
 window.addEventListener('pageshow',checkVersion);
 function startShell(appData){
 
@@ -6628,11 +6642,24 @@ async function requestPhoto(id,targets,hero=false){
   drainPhotos()
  }
 }
+let photoFrame=0,tileDecodes=0;
+function resetTileBudget(){
+ photoFrame=tileDecodes=0;
+ if(waitingPhotos.size)drainPhotos()
+}
 function drainPhotos(){
+ if(document.hidden||shell.classList.contains('is-background')||lifetime.signal.aborted)return;
  for(const el of waitingPhotos){
   if(!el.isConnected){waitingPhotos.delete(el);continue}
   const id=el.dataset.photo,cached=readPhoto(id),pending=pendingPhotos.get(id);
-  if(cached){cachePhoto(id,cached);displayPhoto(el,cached)}
+  if(cached){
+   if(el.classList.contains('tile-photo')&&el.fetchPriority!=='high'){
+    if(tileDecodes>=(limitedHardware?3:6))continue;
+    tileDecodes++;
+    if(!photoFrame)photoFrame=requestAnimationFrame(resetTileBudget)
+   }
+   cachePhoto(id,cached);displayPhoto(el,cached)
+  }
   else if(pending){
    pending.add(el);
    if(el.fetchPriority==='high')appData.media?.prioritize?.(id)
@@ -6673,6 +6700,7 @@ const loader=new IntersectionObserver(rows=>{
 function loadImages(root=main){
  if(root===main){
   loader.disconnect();waitingPhotos.clear();nearTiles.clear();
+  cancelAnimationFrame(photoFrame);photoFrame=tileDecodes=0;
   clearTimeout(tileTimer);tileTimer=0;
   // A blocked transfer must not retain an entire previous screen.
   for(const targets of pendingPhotos.values())for(const el of targets)if(!el.isConnected)targets.delete(el)
@@ -6686,7 +6714,8 @@ function loadImages(root=main){
   const data=readPhoto(x.dataset.photo);
   const hero=x.matches('.drink-main .cover img,.product-card .cover img');
   if(hero)x.fetchPriority='high';
-  if(data)displayPhoto(x,data);
+  if(data&&!hero&&x.classList.contains('tile-photo'))waitingPhotos.add(x);
+  else if(data)displayPhoto(x,data);
   else if(!x.alt&&hero)waitingPhotos.add(x);
   else if(!x.alt)loader.observe(x)
  });
@@ -7008,6 +7037,11 @@ function opticalFrame(track,glass,content,p,q,stretch=0){
  const a=glass.style,sx=w/cell,sy=h/H;
  if(track.lens!==glass){
   track.lens=glass;
+  track.shine=glass.querySelector('.lens-glint');
+  if(!track.shine){
+   track.shine=document.createElement('span');track.shine.className='lens-glint';
+   glass.prepend(track.shine)
+  }
   a.width=cell+'px';a.height=H+'px';
   content.style.width=W+'px';content.style.height=H+'px'
  }
@@ -7016,7 +7050,11 @@ function opticalFrame(track,glass,content,p,q,stretch=0){
  const dx=clamp((p-(track.lastLens??p))*4,-1,1);
  track.lastLens=p;
  track.flow=.58*(track.flow||0)+.42*dx;
- a.setProperty('--glint',Math.round(52*p/(count-1)-26-19*track.flow*stretch)+'%');
+ const shine=Math.round(52*p/(count-1)-26-19*track.flow*stretch);
+ if(shine!==track.reflection){
+  track.reflection=shine;
+  track.shine.style.transform='translate3d('+shine+'%,0,0)'
+ }
  content.style.transform='scale('+(1/sx)+','+(1/sy)+') translate3d('+((1-z)*mid-x)+'px,'+((1-z)*H/2-y)+'px,0) scale('+z+')'
 }
 function drawGlass(){
@@ -7522,10 +7560,10 @@ window.addEventListener('resize',()=>{
  if(gestureWidth===innerWidth&&gestureHeight===innerHeight)return;
  gestureWidth=innerWidth;gestureHeight=innerHeight;cancelGestures()
 },listen);
-window.addEventListener('pagehide',cancelGestures,listen);
-window.addEventListener('pageshow',()=>{
- cancelGestures();fitDock()
-},listen);
+window.addEventListener('pagehide',parkShell,listen);
+window.addEventListener('pageshow',restoreShell,listen);
+document.addEventListener('freeze',parkShell,listen);
+document.addEventListener('resume',restoreShell,listen);
 window.addEventListener('blur',cancelGestures,listen);
 motion.addEventListener('change',event=>{
  reducedMotion=event.matches;
@@ -7862,7 +7900,7 @@ function show(i,html,nextDepth=0,fromPhoto=false){
  const scrolled=main.scrollTop;
  leaveScreen();
  if(scrolled)main.scrollTop=0;
- if(i!==3&&surfaces)takeSurfaces();
+ if(i!==3&&(surfaces||idleCup?.pressed))releaseIdleCup();
  page=i;depth=nextDepth;markTab(i);
  if(typeof html==='string')main.innerHTML=html;
  else main.replaceChildren(...html);
@@ -8031,14 +8069,19 @@ async function refresh21(i){
  }}
  catch(e){if(shell.isConnected&&n===fetching){reportFault141('sync',e);toast('Не удалось обновить рейтинг. Проверь подключение.')}}
 }
-document.addEventListener('visibilitychange',()=>{
- shell.classList.toggle('is-background',document.hidden);
- if(document.hidden){
-  cancelGestures();cupBadges.trim?.();window.UDTLMedals?.clearIcons?.();return
- }
- fitDock();
- refreshVisibleData()
-},listen);
+function parkShell(){
+ if(shell.classList.contains('is-background'))return;
+ shell.classList.add('is-background');
+ cancelGestures();cupBadges.trim?.();window.UDTLMedals?.clearIcons?.();
+ cancelAnimationFrame(photoFrame);photoFrame=tileDecodes=0;
+ clearTimeout(reconnectTimer);clearTimeout(retryTimer)
+}
+function restoreShell(){
+ if(document.hidden||!shell.classList.contains('is-background'))return;
+ shell.classList.remove('is-background');
+ fitDock();drainPhotos();needsRefresh=true;reconnectAfterPause()
+}
+document.addEventListener('visibilitychange',()=>document.hidden?parkShell():restoreShell(),listen);
 function refreshVisibleData(){
  if(document.hidden||busy||slide||$('launch')||shell.querySelector('dialog[open]'))return;
  if(page===3){
@@ -9389,7 +9432,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.0').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.1').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -9541,7 +9584,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.0'),
+   import('./workshop/passport.mjs?v=1.11.1'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -10275,7 +10318,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.0',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.1',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -10389,7 +10432,7 @@ function showPackage(shown,rows,scan){
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.0').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.1').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -11323,7 +11366,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.0').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.1').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12312,7 +12355,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.0').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.1').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13985,7 +14028,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.0').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.1').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -14240,6 +14283,7 @@ function lookTitle(key){
 // choices only in this session and only for the same verified friendship.
 const ownerStyleKey=libraryKey&&me!=='preview'&&!appData.accountId.startsWith('offline-')&&'udtl-style-v1:'+appData.accountId;
 const ownerStyle={look:defaultLook(),confirmed:false},friendStyles=new Map();
+const friendCacheLimit=limitedHardware?16:48;
 // A cached profile can predate the level-based wardrobe. Keep its title,
 // showcase and monthly pick even when the network is unavailable.
 function currentLook(look){
@@ -14269,6 +14313,7 @@ function friendStyleFor(person){
  const saved=friendStyles.get(id);
  if(saved?.ticket===ticket)return saved;
  friendStyles.set(id,entry);
+ if(friendStyles.size>friendCacheLimit)friendStyles.delete(friendStyles.keys().next().value);
  return entry
 }
 async function styleCall(body){
@@ -14328,7 +14373,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.0'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.1'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -14447,7 +14492,7 @@ async function verifiedAuthor(active,author,id,name,rows,useCache=false){
   if(!active())return;
   if(useCache&&person!==saved?.person){
    reviewPeople.set(member.id,{person,until:Date.now()+30000});
-   if(reviewPeople.size>48)reviewPeople.delete(reviewPeople.keys().next().value)
+   if(reviewPeople.size>friendCacheLimit)reviewPeople.delete(reviewPeople.keys().next().value)
   }
   if(!id&&!person.photos.some(photo=>ids.has(photo)))continue;
   if(author!=null)knownFriends.set(author,person.id);
@@ -14602,10 +14647,12 @@ const friendThumbnails=new Map(),friendAvatarRows=new WeakMap();
 const recentFriends=new Map();
 function forgetFriends(){
  for(const entry of recentFriends.values())clearTimeout(entry.timer);
- recentFriends.clear()
+ recentFriends.clear();reviewPeople.clear();friendStyles.clear();
+ if(limitedHardware)friendThumbnails.clear()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)forgetFriends()},listen);
 window.addEventListener('pagehide',forgetFriends,listen);
+document.addEventListener('freeze',forgetFriends,listen);
 lifetime.signal.addEventListener('abort',forgetFriends,{once:true});
 function friendRead(person,thumbnail=false){
  const {id,ticket}=person,previous=recentFriends.get(id);
@@ -14644,7 +14691,7 @@ function friendThumbnail(p){
   }catch{entry.until=Date.now()+30000;return null}
  })();
  friendThumbnails.set(p.id,entry);
- if(friendThumbnails.size>160){
+ if(friendThumbnails.size>friendCacheLimit){
   const first=friendThumbnails.keys().next().value;
   if(first!==p.id)friendThumbnails.delete(first)
  }
@@ -14866,12 +14913,15 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
  }
  const person=directory?.items.find(row=>row.id===id&&row.status==='friend');
  const request=publicView?communityCall('profile',{target:id},lifetime.signal):friendRead(person||{id});
+ // Only overlap the two independent reads for a known, confirmed friend.
+ let openingLevel=!publicView&&!comparison&&person&&currentFriend(person)&&hasLevelLedger()?readLevels([id]):null;
  let peer=screen();
  try{
   const p=await request;
   if(!peer.isConnected)return;
   if(p.id!==id||id===directory?.id)throw Error('unknown');
   const guest=p.status!=='friend';
+  if(openingLevel&&(guest||person.ticket!==p.ticket||!currentFriend(person)))openingLevel=null;
   if(guest&&!publicView)return friendPage(id,profileTop,top,limit,tier,from,null,mode,true);
   if(guest&&(!['none','incoming','outgoing'].includes(p.status)||!Array.isArray(p.photos)||
      !Number.isInteger(p.level)||p.level<1||p.level>cupLevels.max))throw Error('offline');
@@ -14964,7 +15014,8 @@ async function friendPage(id,profileTop,top=0,limit=24,tier='',from=null,compari
   let levelRequest=0;
   async function loadLevel(){
    const target=peer,request=++levelRequest;
-   const levels=await readLevels([id]);
+   const job=openingLevel||readLevels([id]);openingLevel=null;
+   const levels=await job;
    if(!target.isConnected||request!==levelRequest||peer!==target)return;
    const summary=levels.get(id);
    if(summary)return showLevel(summary.xp);
@@ -16316,13 +16367,30 @@ function levelGallery(p,label,restore,depth){
 }
 // Touch can reuse an unfinished prefetch or retry a missing file.
 shell.addEventListener('pointerdown',event=>{
- if(event.isPrimary&&event.button===0&&event.pointerType==='touch'&&!navigator.connection?.saveData&&
-    event.target.closest('button.cup-badge[data-inspect]')&&!event.target.closest('[inert]'))loadStudio()
+ if(!event.isPrimary||event.button!==0||document.hidden||navigator.connection?.saveData||event.target.closest('[inert]'))return;
+ const button=event.target.closest('button.cup-badge[data-inspect]');
+ if(!button)return;
+ loadStudio();
+ if(!surfaces?.rig||idleCup||pressFrame||limitedHardware)return;
+ const level=Number(button.dataset.inspect);
+ pressFrame=requestAnimationFrame(()=>{
+  pressFrame=0;
+  if(!button.isConnected||!surfaces?.rig||idleCup||document.hidden||lifetime.signal.aborted||
+     level!==Number(button.dataset.inspect)||page!==3||button.closest('#peer'))return;
+  idleCup=cupStudio.prime(takeSurfaces(),level);
+  if(idleCup)idleCupTimer=setTimeout(releaseIdleCup,1400)
+ })
 },{...listen,passive:true});
+function cancelCupPress(){
+ cancelAnimationFrame(pressFrame);pressFrame=0;
+ if(idleCup?.pressed)releaseIdleCup()
+}
+shell.addEventListener('pointercancel',cancelCupPress,listen);
 // At most one idle scene per signed-in session. Never keep GPU memory
 // allocated in the background, on sign-out or after a short revisit window.
-let idleCup,idleCupTimer,surfaces,surfaceTimer,surfaceIdle,surfaceExpiry;
+let idleCup,idleCupTimer,surfaces,surfaceTimer,surfaceIdle,surfaceExpiry,pressFrame=0;
 function takeSurfaces(){
+ cancelAnimationFrame(pressFrame);pressFrame=0;
  clearTimeout(surfaceTimer);clearTimeout(surfaceExpiry);
  if(surfaceIdle)window.cancelIdleCallback?.(surfaceIdle);
  surfaceIdle=0;
@@ -16331,8 +16399,7 @@ function takeSurfaces(){
 function prepareSurfaces(level){
  if(surfaces||idleCup||limitedHardware||document.hidden||navigator.connection?.saveData)return;
  const kit=surfaces={};
- // Prepare only reusable surfaces. No GL, sound or continuous rendering
- // until the user actually opens the cup. Never compete with a tab switch.
+ // Prepare only reusable CPU surfaces. The first GL work requires a press.
  const live=()=>surfaces===kit&&!document.hidden&&!lifetime.signal.aborted&&page===3&&
   main.querySelector('.p19-card button.cup-badge[data-inspect]')&&!shell.querySelector('dialog[open]');
  function step(idle){
@@ -16340,7 +16407,7 @@ function prepareSurfaces(level){
   if(!live()){if(surfaces===kit)takeSurfaces();return}
   // Don't race a drag, scroll or an outgoing panel. Safari versions
   // without requestIdleCallback still get a pause between preparation steps.
-  if(gesture||slide||performance.now()-lastProfileInput<240||
+  if(gesture||slide||performance.now()-lastProfileInput<155||
      idle&&idle.timeRemaining()<12){schedule();return}
   try{
    if(cupStudio.prepare(kit,level))schedule()
@@ -16350,13 +16417,13 @@ function prepareSurfaces(level){
   surfaceTimer=setTimeout(()=>{
    if(window.requestIdleCallback)surfaceIdle=requestIdleCallback(step);
    else step()
-  },kit.stock?230:65)
+  },kit.stock?50:24)
  }
  surfaceTimer=setTimeout(()=>{
   if(!live()||!globalThis.THREE||typeof cupStudio==='undefined'){takeSurfaces();return}
   schedule()
- },240);
- surfaceExpiry=setTimeout(takeSurfaces,12000)
+ },135);
+ surfaceExpiry=setTimeout(takeSurfaces,8000)
 }
 let lastProfileInput=-Infinity;
 const noteProfileInput=()=>{if(page===3)lastProfileInput=performance.now()};
@@ -16374,11 +16441,12 @@ const cupPool={
  put(entry){
   releaseIdleCup();
   if(document.hidden||lifetime.signal.aborted){entry.scene.destroy();return}
-  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,limitedHardware?4000:12000)
+  idleCup=entry;idleCupTimer=setTimeout(releaseIdleCup,limitedHardware?3500:12000)
  }
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseIdleCup()},listen);
 window.addEventListener('pagehide',releaseIdleCup,listen);
+document.addEventListener('freeze',releaseIdleCup,listen);
 lifetime.signal.addEventListener('abort',releaseIdleCup,{once:true});
 async function cupPreview(p,level,origin=null,mode='open'){
  const guest=mode==='friend';
@@ -16463,13 +16531,14 @@ async function cupPreview(p,level,origin=null,mode='open'){
  }
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const visibility=e=>{
-  if(document.hidden||e.type==='pagehide'){stopSeries();art.dataset.playback='still'}
+  if(document.hidden||e.type==='pagehide'||e.type==='freeze'){stopSeries();art.dataset.playback='still'}
  };
  function cleanup(){
   resumeLoad?.();
   dialog.onclose=null;stopSeries();studio?.destroy();dialog.remove();
   lifetime.signal.removeEventListener('abort',cleanup);
   window.removeEventListener('pagehide',visibility);
+  document.removeEventListener('freeze',visibility);
   document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',pause);
   returnCups([...completed])
  }
@@ -16485,7 +16554,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  shell.append(dialog);const opening=present(dialog,origin);
  // Yield through the first paint before synchronous WebGL setup. Start
  // downloads immediately and avoid waiting for a second frame on slow GPUs.
- if(!idleCup){
+ if(!idleCup||idleCup.pressed){
   const [ready]=await Promise.all([loadStudio(),new Promise(resolve=>
    requestAnimationFrame(()=>setTimeout(resolve,0)))]);
   if(!dialog.isConnected||!dialog.open||dialog.classList.contains('closing'))return;
@@ -16508,6 +16577,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
   art.append(canvas);
   studio=cupStudio.attach(canvas,{pool:cupPool,onEnd:advance,progress:p});syncSound();
   window.addEventListener('pagehide',visibility);
+  document.addEventListener('freeze',visibility);
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
  }catch{controls.remove();render(false,false);return}
  // Keep the 2D layer until GL has submitted a frame. A reused canvas may
@@ -16679,7 +16749,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.0');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.1');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -17062,7 +17132,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.0').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.1').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -17073,7 +17143,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.0';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.1';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -17249,7 +17319,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.0 · Refinement</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.1 · Быстрый старт</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -19064,6 +19134,7 @@ return ()=>{
  lifetime.abort();fetching++;clearTimeout(timer);stopTransition();
  for(const effect of playing)effect.cancel();
  clearTimeout(reviewTimer);
+ clearTimeout(tileTimer);nearTiles.clear();cancelAnimationFrame(photoFrame);
  cancelAnimationFrame(frame);cancelAnimationFrame(fitFrame);cancelAnimationFrame(glassFrame);
  cleanupScreen?.();dockSize?.disconnect();loader.disconnect();friendAvatarLoader.disconnect();resetPhotos();cupNodes.clear();
  drafts.clear();commentDrafts.clear();reviewPeople.clear();friendThumbnails.clear();friendStyles.clear();profileDraft=null;captureScreen=null;cleanupScreen=null
@@ -19073,7 +19144,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.0 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.1 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

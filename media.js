@@ -29,13 +29,20 @@ function udtlMedia(account,fetchPhoto){
   if(!db)return;
   for(const id of memory.keys()){
    if(memory.size<=windowSize&&chars<=ram/3)break;
+   // A subsequent read is queued after its write by IndexedDB. A failed
+   // transaction removes the revision marker and falls back to the API.
    if(saved.has(id))forget(id)
   }
  }
  function remove(id){
   used-=saved.get(id)?.size||0;
   saved.delete(id);
-  try{db?.transaction('photos','readwrite').objectStore('photos').delete(id)}catch{}
+  if(!db)return;
+  try{
+   const tx=db.transaction(['photos','sizes'],'readwrite');
+   tx.objectStore('photos').delete(id);
+   tx.objectStore('sizes').delete(id)
+  }catch{}
  }
  function persist(id,rev,data){
   if(!db||!rev||closed||revisions.get(id)!==rev)return;
@@ -45,9 +52,10 @@ function udtlMedia(account,fetchPhoto){
    const previous=saved.get(id);
    if(previous){saved.delete(id);used-=previous.size}
    while(saved.size&&(used+data.length>budget||saved.size>=1200))remove(saved.keys().next().value);
-   const meta={rev,size:data.length};
-   const tx=db.transaction('photos','readwrite');
-   tx.objectStore('photos').put({id,...meta,data,at:Date.now()});
+   const meta={rev,size:data.length},at=Date.now();
+   const tx=db.transaction(['photos','sizes'],'readwrite');
+   tx.objectStore('photos').put({id,rev,size:data.length,data,at});
+   tx.objectStore('sizes').put({id,rev,size:data.length,at});
    saved.set(id,meta);used+=meta.size;
    tx.onabort=()=>{
     if(saved.get(id)!==meta)return;
@@ -73,23 +81,38 @@ function udtlMedia(account,fetchPhoto){
    const finish=()=>{settled=true;clearTimeout(timer);resolve()};
    const timer=setTimeout(finish,850);
    try{
-    const request=indexedDB.open(name,1);
-    request.onupgradeneeded=()=>request.result.createObjectStore('photos',{keyPath:'id'}).createIndex('meta',['at','id','rev','size']);
+    const request=indexedDB.open(name,2);
+    request.onupgradeneeded=event=>{
+     const store=request.result;
+     const sizes=store.createObjectStore('sizes',{keyPath:'id'});
+     if(!event.oldVersion){store.createObjectStore('photos',{keyPath:'id'});return}
+     // Migrate only the old index keys. The JPEG blobs never enter JS.
+     const photos=request.transaction.objectStore('photos');
+     const scan=photos.index('meta').openKeyCursor();
+     scan.onsuccess=()=>{
+      const cursor=scan.result;
+      if(!cursor){photos.deleteIndex('meta');return}
+      const [at,id,rev,size]=cursor.key;
+      sizes.put({at,id,rev,size});
+      cursor.continue()
+     }
+    };
     request.onerror=request.onblocked=finish;
     request.onsuccess=()=>{
      const store=request.result;
      if(closed||settled){store.close();return}
      db=store;
      db.onversionchange=()=>{store.close();db=null};
-     // Read keys only, never deserialize an entire photo library at startup.
-     const r=store.transaction('photos').objectStore('photos').index('meta').openKeyCursor();
+     // One bounded metadata read instead of up to 1200 cursor callbacks
+     // while the first covers wait. Keep age order for cache eviction.
+     const r=store.transaction('sizes').objectStore('sizes').getAll();
      r.onerror=finish;
      r.onsuccess=()=>{
-      const cursor=r.result;
-      if(!cursor||closed||settled){finish();return}
-      const [,id,rev,size]=cursor.key;
-      saved.set(id,{rev,size});used+=size;
-      cursor.continue()
+      if(closed||settled)return;
+      for(const {id,rev,size} of r.result.sort((a,b)=>a.at-b.at)){
+       saved.set(id,{rev,size});used+=size
+      }
+      finish()
      }
     }
    }catch{finish()}
@@ -232,9 +255,12 @@ function udtlMedia(account,fetchPhoto){
   db?.close();db=null;saved.clear();revisions.clear();chars=used=0;
   if(clear)try{indexedDB.deleteDatabase(name)}catch{}
  }
- document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)trim();else pump()
- },{signal});
+ function resume(){if(!document.hidden)pump()}
+ document.addEventListener('visibilitychange',()=>document.hidden?trim():resume(),{signal});
+ window.addEventListener('pagehide',trim,{signal});
+ window.addEventListener('pageshow',resume,{signal});
+ document.addEventListener('freeze',trim,{signal});
+ document.addEventListener('resume',resume,{signal});
  window.addEventListener('online',()=>{
   connection++;
   // Never enqueue the whole catalogue when a radio reconnects. Visible

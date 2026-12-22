@@ -3762,7 +3762,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
   if(!thumb)rig=workshopShot(root,cup,level);
   stand(root).paint(1,1)
  }
- function render(t=1,angle=0,quick=false,fill=-1,slosh=0,pull=0,turnLight=0){
+ function render(t=1,angle=0,quick=false,fill=-1,slosh=0,pull=0,turnLight=0,compileOnly=false){
   // A reattached canvas can keep its exact final pose. Never reuse a
   // smaller buffer, a moving pose or a different user's fill amount.
   const still=reusable&&!quick&&t===1&&!angle&&!slosh&&!pull&&!turnLight;
@@ -3772,7 +3772,7 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
   lastSlosh=Number.isFinite(slosh)?Math.min(.13,Math.max(-.13,slosh)):0;
   lastAngle=angle;lastTime=t;
   const pixels=quick?Math.min(size,typeof quick==='number'?quick:448):size;
-  if(canvas.width!==pixels)renderer.setSize(pixels,Math.round(pixels*ratio),false);
+  if(!compileOnly&&canvas.width!==pixels)renderer.setSize(pixels,Math.round(pixels*ratio),false);
   const u=clamp(t),move=thumb?0:bump(u,0,.365,.942);
   let view=thumb?5.136:5.16,target=thumb?1.909:1.978,tilt=.228;
   root.rotation.y=thumb?-.193:-.106;
@@ -3824,11 +3824,29 @@ function create(canvas,size=820,thumb=false,ratio=1,environment=null,prepared=nu
    scene.traverseVisible(object=>{if(object.isMesh)batch.children.push(object)});
    renderer.compile(batch,camera,scene);primed=true
   }
+  // Let the GPU link the actual visible programs during a press. No
+  // speculative pixels, polling loop, readback or second renderer.
+  if(compileOnly){context.flush();return}
   renderer.render(scene,camera)
   if(still)resting={level:current,fill}
  }
  function destroy(){palette.removeEventListener('change',updateTheme);dispose(scene);backdrop.dispose();renderer.dispose();renderer.forceContextLoss()}
- return {set,render,destroy,lost:()=>context.isContextLost()}
+ return {set,render,destroy,lost:()=>context.isContextLost(),fit(pixels){size=pixels}}
+}
+// Only called for an explicit cup press after CPU preparation. The 1px
+// buffer is fitted to the dialog once its actual dimensions are known.
+function prime(kit,level){
+ if(!kit?.rig||kit.dark!==darkStudio()||kit.glass!==(level>10)||level<1||level>introBeats.length)return;
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=1;
+ let scene;
+ try{
+  const dense=devicePixelRatio>=1.8||innerWidth<=390;
+  const retain=innerWidth*devicePixelRatio<=820;
+  scene=create(canvas,640,false,1,null,kit,dense,1,retain);
+  scene.set(level);scene.render(1,0,false,-1,0,0,0,true);
+  return {canvas,scene,ratio:1,pressed:true}
+ }catch{scene?.destroy()}
 }
 let audio,noise,muted=false;
 try{muted=localStorage.getItem('udtl-cup-muted')==='1'}catch{}
@@ -4094,7 +4112,12 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  const saved=pool?.take();
  let scene;
  let firstSize=0,detailFrame=0,detailTimer=0;
- if(saved&&saved.pixels===pixels&&saved.ratio===ratio&&!saved.scene.lost()){
+ if(saved&&(saved.pressed||saved.pixels===pixels)&&saved.ratio===ratio&&!saved.scene.lost()){
+  if(saved.pressed){
+   saved.canvas.setAttribute('aria-label',canvas.getAttribute('aria-label')||'');
+   saved.scene.fit(pixels);
+   if(width>0&&pixels>=width*1.65&&!reduced.matches)firstSize=Math.ceil(Math.max(320,width))
+  }
   canvas.replaceWith(saved.canvas);
   canvas=saved.canvas;scene=saved.scene
  }else{
@@ -4274,17 +4297,19 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   if(turn)touchFrame=requestAnimationFrame(touch)
  }
  function down(e){
-  if(raf||!e.isPrimary||e.button!==0)return;
+  if(raf||grip||!e.isPrimary||e.button!==0||document.hidden)return;
   const box=canvas.getBoundingClientRect();
   const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;
   const bend=value>=17&&y<.24&&Math.abs(x-.5)<.225;
   cancelAnimationFrame(touchFrame);touchFrame=0;
-  grip={x:e.clientX,y:e.clientY,angle:spin,bend,width:box.width};canvas.setPointerCapture(e.pointerId);
+  grip={id:e.pointerId,x:e.clientX,y:e.clientY,angle:spin,bend,width:box.width};canvas.setPointerCapture(e.pointerId);
   pull=bend?-.29:0;
   if(bend||turn)touchFrame=requestAnimationFrame(touch)
  }
  function move(e){
-  if(!grip||!e.isPrimary)return;
+  if(!grip||!e.isPrimary||e.pointerId!==grip.id)return;
+  const samples=e.getCoalescedEvents?.();
+  if(samples?.length)e=samples[samples.length-1];
   const dx=e.clientX-grip.x;
   if(grip.bend){
    const displacement=e.clientY-grip.y+.42*dx*Math.cos(spin-.546);
@@ -4302,12 +4327,16 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
   cancelDetail();grip.moved=true;
   if(!touchFrame)touchFrame=requestAnimationFrame(touch)
  }
- function up(){
-  if(!grip)return;
+ function up(e){
+  if(!grip||e.pointerId!==grip.id)return;
   const changed=grip.moved||grip.bend||turn;
   grip=null;cancelAnimationFrame(touchFrame);touchFrame=0;
   if(!changed||document.hidden)return;
-  if(!pull||reduced.matches){pull=0;touch(performance.now());return}
+  if(!pull||reduced.matches){
+   pull=0;
+   if(!touchFrame)touchFrame=requestAnimationFrame(touch);
+   return
+  }
   const start=performance.now(),from=pull;
   function spring(now){
    const age=Math.max(0,now-start)/1000;
@@ -4319,6 +4348,7 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  }
  const listeners=new AbortController(),opt={signal:listeners.signal};
  canvas.addEventListener('pointerdown',down,opt);canvas.addEventListener('pointermove',move,opt);
+ canvas.addEventListener('pointercancel',up,opt);
  canvas.addEventListener('lostpointercapture',up,opt);
  reduced.addEventListener('change',settle,opt);
  let suspended=false;
@@ -4332,6 +4362,8 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
  document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume(),opt);
  window.addEventListener('pagehide',suspend,opt);
  window.addEventListener('pageshow',resume,opt);
+ document.addEventListener('freeze',suspend,opt);
+ document.addEventListener('resume',resume,opt);
  function toggle(){
   muted=!muted;
   try{localStorage.setItem('udtl-cup-muted',muted?'1':'0')}catch{}
@@ -4354,5 +4386,5 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
 function badgeSound(n,duration){
  if(audio&&!muted)return score(audio,noise,n,false,duration)
 }
-return {create,attach,prepare,seconds,score,badgeSound,unlock}
+return {create,attach,prepare,prime,seconds,score,badgeSound,unlock}
 })();

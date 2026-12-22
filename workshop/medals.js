@@ -304,7 +304,8 @@
   const nearest=angle=>Math.round(angle/pi)*pi;
   const limited=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2;
   let width=0,slow=0,fast=0,lightweight=limited;
-  function wake(){if(!frame&&!document.hidden&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
+  let parked=false;
+  function wake(){if(!parked&&!frame&&!document.hidden&&!events.signal.aborted)frame=requestAnimationFrame(paint)}
   function resize(){width=0;last=performance.now();wake()}
   function face(angle){
    turn=null;theta=angle%tau;phi=0;
@@ -470,7 +471,7 @@
     finally{instructions()}
    }
    if(events.signal.aborted||media.matches||document.hidden)return;
-   enabled=true;window.addEventListener('deviceorientation',orientation);instructions()
+   enabled=true;if(!parked)window.addEventListener('deviceorientation',orientation);instructions()
   }
   function stopSensor(){
    window.removeEventListener('deviceorientation',orientation);
@@ -482,16 +483,21 @@
    wake()
   });
   on(window,'blur',()=>drop());
-  on(document,'visibilitychange',()=>{
-   if(document.hidden){
-    drop();face(nearest(theta));origin=null;sx=sy=lx=ly=0;
-    cancelAnimationFrame(frame);frame=0;
-    window.removeEventListener('deviceorientation',orientation)
-   }else{
-    if(enabled)window.addEventListener('deviceorientation',orientation);
-    last=performance.now();resize()
-   }
-  });
+  function pause(){
+   if(parked)return;
+   parked=true;drop();face(nearest(theta));origin=null;sx=sy=lx=ly=0;
+   cancelAnimationFrame(frame);frame=0;
+   window.removeEventListener('deviceorientation',orientation)
+  }
+  function resume(){
+   if(!parked||document.hidden)return;
+   parked=false;
+   if(enabled)window.addEventListener('deviceorientation',orientation);
+   resize()
+  }
+  on(document,'visibilitychange',()=>document.hidden?pause():resume());
+  on(window,'pagehide',pause);on(window,'pageshow',resume);
+  on(document,'freeze',pause);on(document,'resume',resume);
   on(window,'resize',resize);
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
   observer?.observe(canvas);
