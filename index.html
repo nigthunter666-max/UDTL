@@ -8076,12 +8076,16 @@ function parkShell(){
  cancelAnimationFrame(photoFrame);photoFrame=tileDecodes=0;
  clearTimeout(reconnectTimer);clearTimeout(retryTimer)
 }
-function restoreShell(){
- if(document.hidden||!shell.classList.contains('is-background'))return;
- shell.classList.remove('is-background');
+function restoreShell(event){
+ if(document.hidden)return;
+ // Some WebViews only report the return. A visible signal must still
+ // revalidate levels and access even without a preceding hidden event.
+ const parked=shell.classList.contains('is-background');
+ if(!parked&&event.type==='pageshow'&&!event.persisted)return;
+ if(parked)shell.classList.remove('is-background');
  fitDock();drainPhotos();needsRefresh=true;reconnectAfterPause()
 }
-document.addEventListener('visibilitychange',()=>document.hidden?parkShell():restoreShell(),listen);
+document.addEventListener('visibilitychange',e=>document.hidden?parkShell():restoreShell(e),listen);
 function refreshVisibleData(){
  if(document.hidden||busy||slide||$('launch')||shell.querySelector('dialog[open]'))return;
  if(page===3){
@@ -18101,16 +18105,9 @@ function reconnectAfterPause(){
 window.addEventListener('online',()=>{
  transferOffline=false;needsRefresh=needsImages=true;reconnectAfterPause()
 },listen);
-window.addEventListener('pageshow',e=>{
- if(e.persisted){needsRefresh=true;reconnectAfterPause()}
-},listen);
 window.addEventListener('offline',()=>{
  clearTimeout(reconnectTimer);needsRefresh=needsImages=false;
  transferOffline=true;scheduleUploads()
-},listen);
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){clearTimeout(reconnectTimer);clearTimeout(retryTimer)}
- else reconnectAfterPause()
 },listen);
 lifetime.signal.addEventListener('abort',()=>clearTimeout(reconnectTimer),{once:true});
 function clearTextError(e){
