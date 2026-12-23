@@ -13,7 +13,11 @@ function part(a,b){
  const i=html.indexOf(a),j=html.indexOf(b,i);
  assert(i>=0&&j>i,a);return html.slice(i,j)
 }
-const source=part('function barcodeValue(','async function barcodeRequest(')+
+const moduleImport="import('./scanner/v2/reader.mjs?v=1.11.9')";
+const loaderCode=part('let decoder;','// Last resort');
+assert.equal(loaderCode.split(moduleImport).length,2);
+const source=loaderCode.replace(moduleImport,'loadLocal()')+
+ part('function barcodeValue(','async function barcodeRequest(')+
  part('const proposalCode=','const proposalReady=')+
  part('function photoPreview(','// Resize and re-encode')+
  part('function proposalLabel(','async function reviewMisses(')+
@@ -22,7 +26,7 @@ const source=part('function barcodeValue(','async function barcodeRequest(')+
  part('function editorMarkup(','function form(product,');
 const code='4006381333931',row={code,name:'Тест Лайм 330 мл',cat:'Лимонады'};
 const blank={value:'',isConnected:true,replaceChildren(){},scrollIntoViewIfNeeded(){},scrollIntoView(){},addEventListener(){}};
-function open({resume,id=code,known,scanned,reason='no_photo'}={}){
+function open({resume,id=code,known,scanned,reason='no_photo',loadDecoder=()=>Promise.resolve({read})}={}){
  const nodes={},el=k=>nodes[k]??={...blank};
  const input={...blank,hasAttribute:()=>false},dialog={open:true,classList:{contains:()=>false},querySelector:el,addEventListener(){}};
  Object.assign(el('#package-request'),{querySelector:el,querySelectorAll:()=>[input],dataset:{}});
@@ -31,8 +35,9 @@ function open({resume,id=code,known,scanned,reason='no_photo'}={}){
   async decode(){if(img.src.endsWith('broken'))throw Error('decode')}});
  el('.photo-light').querySelector=()=>el('toggle');
  const account={accountId:88},saved=[],posts=[],result=Promise.withResolvers();
+ const requests={decoder:0};
  const ctx={appData:account,me:'mine',lifetime:new AbortController(),keyboardAction:false,
-  decoder:Promise.resolve({read}),esc:v=>v??'',cameraIcon:'',galleryIcon:'',photoLightControl:'',letters:'SAB',tones:[],
+  loadLocal:()=>{requests.decoder++;return loadDecoder()},esc:v=>v??'',cameraIcon:'',galleryIcon:'',photoLightControl:'',letters:'SAB',tones:[],
   categories:['Лимонады','Энергетики','Молоко'],approvedNames:new Set(),packageName:n=>n,
   canonical:(cat,name)=>({cat,name}),proposalDrafts:new Map(),saveProposal:d=>saved.push(d),
   document:{createElement:()=>({setAttribute(){}})},photoQuality:()=>'',publicationKey:()=>1,checkWebsiteCodes:()=>result.promise,
@@ -43,12 +48,12 @@ function open({resume,id=code,known,scanned,reason='no_photo'}={}){
   state:{},xpRates:{},gradePoints:()=>0,forecast:()=>'',editorRemoval:()=>'',back:()=>'',ratingTime:()=>1};
  runInNewContext(source,ctx);
  let preview;const actual=ctx.photoPreview;ctx.photoPreview=root=>preview=actual(root);
- ctx.preparePhoto=async (f,signal,o)=>{assert(o.inspectCode);return {original:f.image,code:await ctx.proposalPhotoCode(f.ctx)}};
+ ctx.preparePhoto=async (f,signal,o)=>{assert(o.inspectCode);return {original:f.image,code:await ctx.proposalPhotoCode(f.ctx,signal)}};
  ctx.requestDrink(dialog,id,{},()=>assert.fail('unexpected lookup'),reason,resume,known,scanned);
  const pick=async (pixels,image='jpg')=>{
   input.files=[{type:'image/png',image,ctx:{canvas:pixels,getImageData:()=>pixels}}];await input.onchange()
  };
- return {ctx,el,dialog,account,preview,pick,saved,posts,
+ return {ctx,el,dialog,account,preview,pick,saved,posts,requests,
   answer:async (hit=row,note)=>{result.resolve({matches:[hit],note});await new Promise(setImmediate)},
   title:el('[name=suggestion]'),cat:el('select'),body:el('textarea'),send:el('button.primary'),status:el('[role=status]')}
 }
@@ -138,6 +143,46 @@ for(const mode of ['actor','abort','close']){
  assert.equal(ui.posts.length+ui.saved.length,0)
 }
 console.log('PASS actor/abort/close while decoding, original and corrected pair restored, no stale preparation');
+// Cold lookup: the scanner module must not be loaded until a photo is chosen.
+// The loader body is the actual source helper (only import expression substituted).
+const readable={width:10,height:10,label:original.code},wrong={...readable,label:zero.code},unknown={...readable,label:''};
+const fakeRead=p=>p?.label||null;
+const cold=open({id:original.code,known:original,loadDecoder:()=>Promise.resolve({read:fakeRead})});
+assert.equal(cold.requests.decoder,0);
+await cold.pick(readable,'original');assert.equal(cold.requests.decoder,1);assert.equal(cold.preview.value,'original');
+assert.match(cold.status.textContent,/Считанный код совпадает/);
+cold.title.value='Ручная правка';cold.title.oninput();cold.body.value='Черновик';cold.body.oninput();
+const savedCold=cold.saved.length;
+for(const [pixels,name,expected] of [[wrong,'zero',/На фото другой код/],[unknown,'uncertain',/Прежнее фото сохранено/],[readable,'broken',/Прежнее фото сохранено/]]){
+ await cold.pick(pixels,name);assert.match(cold.status.textContent,expected);
+ assert.equal(cold.preview.value,'original');assert.equal(cold.title.value,'Ручная правка');assert.equal(cold.body.value,'Черновик');assert.equal(cold.saved.length,savedCold)
+}
+assert.equal(cold.requests.decoder,1);assert.equal(cold.posts.length,0);
+// First unreadable photo may still be proposed for moderation. An import
+// failure is not a match and cannot replace a previously protected photo.
+let tryLoad=0;
+const unavailable=open({id:original.code,known:original,loadDecoder:()=>++tryLoad===1?Promise.reject(Error('offline')):Promise.resolve({read:fakeRead})});
+assert.equal(unavailable.requests.decoder,0);
+await unavailable.pick(unknown,'unverified');assert.equal(unavailable.preview.value,'unverified');assert.match(unavailable.status.textContent,/Не удалось однозначно/);
+await unavailable.pick(readable,'confirmed');assert.equal(tryLoad,2);assert.match(unavailable.status.textContent,/совпадает/);
+await unavailable.pick(unknown,'unreadable');assert.equal(unavailable.preview.value,'confirmed');assert.match(unavailable.status.textContent,/Прежнее фото сохранено/);
+const restored=open({id:original.code,resume:{image:'old',name:'Черновик'},loadDecoder:()=>Promise.reject(Error('offline'))});
+assert.equal(restored.requests.decoder,0);await new Promise(setImmediate);await restored.pick(unknown,'unverified');
+assert.equal(restored.preview.value,'old');assert.match(restored.status.textContent,/Прежнее фото сохранено/);
+const enteredDecoder=Promise.withResolvers(),releaseDecoder=Promise.withResolvers();
+const staleCold=open({id:original.code,known:original,loadDecoder:()=>{enteredDecoder.resolve();return releaseDecoder.promise}});
+const pendingCold=staleCold.pick(readable,'late');await enteredDecoder.promise;
+const flight1=staleCold.ctx.loadBarcodeDecoder(),flight2=staleCold.ctx.loadBarcodeDecoder();
+assert.equal(flight1,flight2);assert.equal(staleCold.requests.decoder,1);
+staleCold.account.accountId++;releaseDecoder.resolve({read:fakeRead});await pendingCold;
+assert(!staleCold.preview.value);assert.equal(staleCold.saved.length,0);assert.equal(staleCold.posts.length,0);
+const enteredAbort=Promise.withResolvers(),releaseAbort=Promise.withResolvers();
+const abortCold=open({id:original.code,known:original,loadDecoder:()=>{enteredAbort.resolve();return releaseAbort.promise}});
+const pendingAbort=abortCold.pick(readable,'late-abort');await enteredAbort.promise;
+abortCold.ctx.lifetime.abort();releaseAbort.resolve({read:fakeRead});await pendingAbort;
+assert(!abortCold.preview.value);assert.equal(abortCold.saved.length,0);assert.equal(abortCold.posts.length,0);
+console.log('PASS cold lookup lazy decoder, single flight/retry, protected/restored photo, first unverified and stale actor/abort');
+
 if(process.argv.includes('--pixels')){
  // Optional ImageMagick fixture unpacking only. ZXing runs on actual pixels.
  function pixels(name){

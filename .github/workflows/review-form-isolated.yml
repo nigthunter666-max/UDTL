@@ -15,18 +15,19 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
           ref: ${{ github.sha }}
       - name: Confirm exact source tree and narrow harness change
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^{commit}^1^{tree})" = d7babf6e524ef5119ed59b836bec955f3084ca30
-          test "$(git rev-parse HEAD^{commit}^1^1^{tree})" = 3f95858aa4e06ffc03cabb828f784c3969400a2c
+          test "$(git rev-parse HEAD^{commit}^1^{tree})" = b5c387cdb9045770c62941cb5fc491a48ca9a5ee
+          test "$(git rev-parse HEAD^{commit}^1^1^{tree})" = d7babf6e524ef5119ed59b836bec955f3084ca30
+          test "$(git rev-parse HEAD^{commit}^1^1^1^{tree})" = 3f95858aa4e06ffc03cabb828f784c3969400a2c
           test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
           git show -s --format='%H %T'
-          diff -u <(printf '%s\n' .github/workflows/review-form-isolated.yml tests/review-autofill-ui.cjs) <(git diff --name-only HEAD^ HEAD | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-form-isolated.yml index.html tests/review-autofill-ui.cjs tests/review-autofill.mjs) <(git diff --name-only HEAD^ HEAD | sort)
           printf '%s  %s\n' fa8cb298c9e77763d62a0fa6eb45abf459998682b53e2a5e3c72fd4dfc8bcb61 tools/ci/package-lock.json | sha256sum -c -
           printf '%s  %s\n' 6f94f9ac06dfb25b7bd395d2a1a8cfe6d5a9f75af3ca8443d2fd7d17aedfc243 tools/staging.cjs | sha256sum -c -
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -46,6 +47,8 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/review-autofill.mjs
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" UDTL_REVIEW_QA_ARTIFACTS="$UDTL_REVIEW_QA_ARTIFACTS" node tests/review-autofill-ui.cjs | tee "$RUNNER_TEMP/udtl-review-ui.log"
           test "$(grep -c '^PASS ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 8
-          test "$(grep -c '^CAPTURE ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 48
+          test "$(grep -c '^CAPTURE ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 64
           test "$(grep -c '^HELD_CONFLICT ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 16
-          test "$(find "$UDTL_REVIEW_QA_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 48
+          test "$(grep -c '^COLD_HELD ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 8
+          test "$(grep -c '^COLD_ACTOR ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 8
+          test "$(find "$UDTL_REVIEW_QA_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 64

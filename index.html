@@ -11109,6 +11109,9 @@ async function resolveDrink(code,signal){
   image:d?.cover||record.image}
 }
 let decoder;
+function loadBarcodeDecoder(){
+ return decoder??=import('./scanner/v2/reader.mjs?v=1.11.9').catch(e=>{decoder=null;throw e})
+}
 // Last resort for a still photo with glare or scratches. Combine nearby
 // parallel scan lines, stretching only measured contrast. No digit guessing.
 function readWornBars(image,read){
@@ -11154,7 +11157,7 @@ async function decodeLabel(source,width,height,frame){
  if(!frame){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
  ctx.drawImage(source,(width-cropWidth)/2,(height-cropHeight)/2,cropWidth,cropHeight,0,0,w,h);
  // Bundle served by the app so iOS and browsers without BarcodeDetector work too.
- const {read}=await (decoder??=import('./scanner/v2/reader.mjs?v=1.11.9').catch(e=>{decoder=null;throw e}));
+ const {read}=await loadBarcodeDecoder();
  const pixels=ctx.getImageData(0,0,w,h);
  const found=barcodeValue(read(pixels));
  if(found||frame)return found;
@@ -11642,14 +11645,19 @@ function proposalLabel(code,row,scanned){
  if(scanned&&(scanned.cat!==row.cat||scanned.name!==target.name))return null;
  return {name,cat:row.cat}
 }
-async function proposalPhotoCode(ctx){
- // One pass on the existing preview before light correction. Reuse the
- // scanner module. Restoring a draft offline must not initiate a download.
- if(!decoder)return '';
+async function proposalPhotoCode(ctx,signal){
+ // Lazy, bundled scanner only for a newly selected photo. A cold lookup
+ // or resumed draft may not have scanned anything in this session.
+ // Reuse the same single-flight module as the scanner.
+ if(signal?.aborted)throw Error('cancel');
  try{
-  const {read}=await decoder;
+  const {read}=await loadBarcodeDecoder();
+  if(signal?.aborted)throw Error('cancel');
   return barcodeValue(read(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height)))
- }catch{return ''}
+ }catch(error){
+  if(signal?.aborted)throw error;
+  return ''
+ }
 }
 function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(proposalCode(code)),localRow,scanned){
  // A missing name or category alone does not mean the photo is missing.
@@ -11685,6 +11693,9 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
  let manual=!!resume;
  source.textContent=resume?'Проверь данные черновика.':'Если знаешь название или категорию, укажи их. Остальное проверит модератор.';
  let preparing=false,sending=false,clientId=resume?.clientId||publicationKey();
+ // Restored photos have no stored proof of the old read. Protect them
+ // conservatively, as well as a photo whose code matched this session.
+ let protectPhoto=!!resume?.image;
  panel.dataset.proposal=clientId;
  function snapshot(){
   return {code,clientId,image:preview.value,grade:grade(),body:body.value,name:suggestion.value.trim(),cat:category.value,reason:resume?.reason}
@@ -11802,8 +11813,13 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
     status.textContent='На фото другой код. Выбери фото упаковки '+code+'. Новое фото не добавлено.';
     return
    }
+   if(!photos.code&&protectPhoto&&preview.value){
+    status.textContent='Не удалось однозначно прочитать код. Прежнее фото сохранено.';
+    return
+   }
    await preview.replace(photos,current);
    if(!current())return;
+   protectPhoto=!!photos.code;
    status.textContent=photos.code?'Считанный код совпадает, упаковку проверит модератор.':'Не удалось однозначно прочитать код. Проверь название и категорию.';
    persist();
    scores.scrollIntoView({block:'nearest'})
@@ -19128,7 +19144,7 @@ async function preparePhoto(file,signal,{side=320,light=false,inspectCode=false}
    return payload
   }
   const photos={original:encode()};
-  if(inspectCode)photos.code=await proposalPhotoCode(ctx);
+  if(inspectCode)photos.code=await proposalPhotoCode(ctx,signal);
   if(light){
    // A restricted canvas or an oversized correction must not block a valid shot.
    try{

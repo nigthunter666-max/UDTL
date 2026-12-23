@@ -21,6 +21,7 @@ async function check(url,engine,width,theme){
   const p=await browser.newPage({viewport:{width,height:width===393?852:760},hasTouch:true,isMobile:true,
    colorScheme:theme,serviceWorkers:'block',reducedMotion:'reduce'});
   const errors=[],operations=[];
+  let readerGate=null;
   // Hash captures rather than embedding them in workflow logs.
   // Local test only; no external hosts, service workers or publication.
   async function capture(label,field){
@@ -41,19 +42,29 @@ async function check(url,engine,width,theme){
   await p.context().route(/^https?:/,async r=>{
    const req=r.request(),u=new URL(req.url());
    if(u.origin!==url||/\.onnx$|\/ocr\//.test(u.pathname)){errors.push(u.pathname);return r.abort()}
+   if(readerGate&&u.pathname==='/scanner/v2/reader.mjs'){
+    const gate=readerGate;gate.entered.resolve();await gate.release.promise;
+   }
    if(req.resourceType()==='document'&&u.pathname==='/'){
     const response=await r.fetch(),html=await response.text();
-    return r.fulfill({response,body:html.replace('onAuthStateChange(){}','onAuthStateChange(fn){window.testAuth=fn}')})
+    const hook='function openScanner({proposal,expected,selection,origin,draftId,lookupCode,category,catalogue,onLabel,resume}={}){';
+    assert.equal(html.split(hook).length,2);
+    const body=html.replace('onAuthStateChange(){}','onAuthStateChange(fn){window.testAuth=fn}')
+     .replace(hook,'window.testOpenColdScan=code=>openScanner({lookupCode:code});\nwindow.testDecoderFlight=()=>decoder;\n'+hook);
+    return r.fulfill({response,body})
    }
    if(u.pathname==='/_stage/fn'||u.pathname==='/_stage/rpc'){
     const {name,args}=req.postDataJSON();
     if(['save','suggest_review','verify','delete_review','delete','hide','submit_cover','replace_cover','contribute'].includes(args?.op)||['publish-rating','udtl_delete_review'].includes(name)){errors.push(name);return r.abort()}
+    if(name==='drink-barcode'){
+     operations.push({op:args?.op,code:args?.code??null});
+     if(!['lookup','product','my_products'].includes(args?.op)){errors.push(name+':'+args?.op);return r.abort()}
+    }
     if(name==='drink-barcode'&&limeCode(args.code)&&['lookup','product'].includes(args.op)){
-     operations.push({op:args.op,code:args.code});
      return r.fulfill({json:{data:{drink:{name:'Тест Лайм',cat:'Энергетики',udtl:'04006381333931'}}}})
     }
     if(name==='drink-barcode'&&args.op==='lookup'){
-     operations.push({op:args.op,code:args.code});return r.fulfill({json:{data:{error:'no_photo'}}})
+     return r.fulfill({json:{data:{error:'no_photo'}}})
     }
    }
    return r.continue()
@@ -154,6 +165,57 @@ async function check(url,engine,width,theme){
     console.log('HELD_CONFLICT',engine.name(),width,theme,sample);
    }catch(error){await diagnose(sample,error)}
   }
+  assert.deepEqual(operations,expected);assert.deepEqual(errors,[]);
+  // Reproduce the actual cold direct-lookup path: no prior camera/file scan,
+  // no module init when opening the proposal. Hook exists only on test fixture.
+  async function coldProposal(){
+   await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('udtl-proposal-v1:'))localStorage.removeItem(k)});
+   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+   assert.equal(await p.evaluate(()=>!!window.testDecoderFlight()),false);
+   await p.evaluate(()=>window.testOpenColdScan('4600494223013'));
+   await p.click('#suggest-product');await panel.getByText(/Подсказка по коду из каталога/).waitFor();
+   assert.equal(await field.inputValue(),'Adrenaline Rush');assert.equal(await panel.locator('select').inputValue(),'Энергетики');
+   assert.equal(await p.evaluate(()=>!!window.testDecoderFlight()),false);
+   expected.push({op:'lookup',code:'4600494223013'});
+   assert.deepEqual(operations,expected)
+  }
+  await coldProposal();
+  await panel.locator('textarea').fill('Холодный черновик');
+  await file.setInputFiles(image('4600494223013'));
+  await panel.getByText('Считанный код совпадает, упаковку проверит модератор.',{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>!!window.testDecoderFlight()),true);
+  const oldPhoto=await panel.locator('img').getAttribute('src');assert(oldPhoto);
+  await field.fill('Холодная правка');await capture('cold-original-matched',field);
+  for(const [sample,word] of [['4600494699481',/На фото другой код/],['qr-gs1-conflict',/Прежнее фото сохранено/]]){
+   await file.setInputFiles(image(sample));await panel.getByText(word).waitFor();
+   assert.equal(await panel.locator('img').getAttribute('src'),oldPhoto);
+   assert.equal(await field.inputValue(),'Холодная правка');
+   assert.equal(await panel.locator('textarea').inputValue(),'Холодный черновик')
+  }
+  await file.setInputFiles({name:'cold-broken.png',mimeType:'image/png',buffer:Buffer.from('broken')});
+  await panel.getByText(/Прежнее фото сохранено/).waitFor();
+  assert.equal(await panel.locator('img').getAttribute('src'),oldPhoto);assert.equal(await field.inputValue(),'Холодная правка');
+  assert.equal(await panel.locator('textarea').inputValue(),'Холодный черновик');
+  await capture('cold-replacements-held',field);
+  console.log('COLD_HELD',engine.name(),width,theme);
+  // Actor changes while the single-flight decoder request is held. No draft
+  // or photo from the old actor may be committed when import resolves.
+  await coldProposal();
+  const gate={entered:Promise.withResolvers(),release:Promise.withResolvers()};
+  readerGate=gate;
+  let timeout;
+  try{
+   const beforeCold=await stored();
+   await file.setInputFiles(image('4600494223013'));
+   await Promise.race([gate.entered.promise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('cold decoder request absent')),15000)})]);
+   assert.equal(await p.evaluate(()=>!!window.testDecoderFlight()),true);
+   await p.evaluate(()=>{window.testOldDecoderFlight=window.testDecoderFlight;window.testAuth('SIGNED_IN',{user:{id:'synthetic-other'}})});
+   gate.release.resolve();
+   await p.evaluate(async()=>{try{await window.testOldDecoderFlight()}catch{}});
+   await p.getByText('Аккаунт изменился. Обнови страницу.',{exact:true}).waitFor();
+   assert.deepEqual(await stored(),beforeCold);
+   console.log('COLD_ACTOR',engine.name(),width,theme);
+  }finally{clearTimeout(timeout);readerGate=null;gate.release.resolve()}
   assert.deepEqual(operations,expected);assert.deepEqual(errors,[]);
   console.log('PASS',engine.name(),width,theme)
  }finally{await browser.close()}
