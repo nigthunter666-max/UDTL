@@ -126,5 +126,6 @@ async function run(db){
  assert.equal((await save('Мята','/9j/green2')).own,false);
  console.log('PASS SQL migration twice, access rules, legacy edits, first save, new and copied photos, friend bonus and privacy')
  await require('./delete-review-db.cjs')({db,sql,as,one,call,sync,a,b,c});
+ await require('./classic-receipts.cjs')({db,as,one,call});
 }
 const db=new PGlite();run(db).catch(e=>{console.error(e.message,e.where);process.exitCode=1}).finally(()=>db.close());

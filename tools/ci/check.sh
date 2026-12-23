@@ -2,7 +2,7 @@
 set -euo pipefail
 export NODE_PATH="$PWD/tools/ci/node_modules${NODE_PATH:+:$NODE_PATH}"
 case "$1" in
-  app) tests=(staging.cjs response1112.cjs home1111.cjs media.cjs photo-light.cjs photo-style.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs catalogue-return.cjs scanner-codes.mjs barcode.cjs product-review.cjs launch.cjs review-keyboard.cjs ideal-rating.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs fair-ranking.cjs live-reviews.cjs card113.cjs atmosphere.cjs scoring.cjs transitions.cjs liquid.cjs club160.cjs cards-removed.cjs navigation171.cjs navUX.cjs dock-zoom.cjs) ;;
+  app) tests=(staging.cjs response1112.cjs home1111.cjs media.cjs photo-light.cjs photo-style.cjs studio.cjs catalogue-cover.cjs catalogue-ui.cjs catalogue-return.cjs scanner-codes.mjs barcode.cjs classic-rescan.cjs product-review.cjs launch.cjs review-keyboard.cjs ideal-rating.cjs header.cjs theme.cjs ratings.cjs publishing.cjs soda.cjs discovery.cjs fair-ranking.cjs live-reviews.cjs card113.cjs atmosphere.cjs scoring.cjs transitions.cjs liquid.cjs club160.cjs cards-removed.cjs navigation171.cjs navUX.cjs dock-zoom.cjs) ;;
   community) tests=(rivals.cjs competitions.cjs discovery95.cjs taste140.cjs activity.cjs medals.cjs default-medals.cjs community.cjs public-profiles.cjs profile-revoke.cjs tastes.cjs friend-activity.cjs library.cjs duplicates.cjs screens.cjs tier-layout.cjs author-profiles.cjs feed.cjs delete-review.cjs taste-rating.cjs posts.cjs) ;;
   levels)
     node tools/ci/build-three.cjs --check
@@ -14,7 +14,7 @@ case "$1" in
     node tools/catalogue/labels112.mjs --check
     node tools/catalogue/card113.mjs --check
     node tests/card113.mjs
-    tests=(fast-start.cjs energy-series.mjs release.cjs rivals-worker.cjs community-edge.mjs reports-edge.mjs style-edge.mjs collector-db.cjs club160-db.cjs health141.cjs drink-data.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs proposal-bot.mjs barcode-misses.mjs barcode-registry.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue-worker.mjs catalogue.mjs publish-edge.mjs) ;;
+    tests=(fast-start.cjs energy-series.mjs release.cjs rivals-worker.cjs community-edge.mjs reports-edge.mjs style-edge.mjs collector-db.cjs club160-db.cjs health141.cjs drink-data.mjs barcode-edge.mjs notification-auth.cjs moderation-alerts.mjs proposal-bot.mjs barcode-misses.mjs barcode-registry.mjs classic-codes.mjs catalogue-sources.mjs catalogue-sync.mjs catalogue-worker.mjs catalogue.mjs publish-edge.mjs) ;;
   database)
     # Private Unix socket, no TCP listener or remote database credentials.
     pgtools=${PG_BINDIR:-$(pg_config --bindir)}

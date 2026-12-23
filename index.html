@@ -1777,6 +1777,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #shell .hub-settings{color:var(--blue);display:flex;align-items:center;text-align:left;width:100%;font-size:1rem;font-weight:650;gap:12px;line-height:1.3;padding:14px 15px;min-height:52px;white-space:normal;margin:14px 0}
 .hub-settings svg,.telegram-sample button svg,.need-photo svg,#card-tools svg,.hub-foot svg{flex:none;width:22px;height:22px}
 .hub-settings svg:last-child,.telegram-sample button svg{margin-left:auto;width:17px}
+#shell #mod-center .mod-foot #published-covers{overflow-wrap:anywhere;min-width:0}
 #shell #mod-center .mod-foot{display:grid;padding:6px 12px}
 #shell #mod-center .mod-foot button{padding:9px;min-height:46px;white-space:normal}
 #shell .hub-toggle{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);font-size:1rem;cursor:pointer}
@@ -3155,9 +3156,9 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .social-error{padding:16px;font-size:15px;margin-bottom:10px}
 .social-error button{margin-top:12px}
 .id-search{padding:16px}
-.id-search .line{gap:10px;margin-block:8px 12px}
+.id-search .line{flex-wrap:wrap;gap:10px;margin-block:8px 12px}
 .id-search label{font-weight:650}
-.id-search input{font-size:18px;font-variant-numeric:tabular-nums;padding-inline:12px;background:var(--sky)}
+.id-search input{flex:1 1 calc(11ch + 28px);font-size:18px;font-variant-numeric:tabular-nums;padding-inline:12px;background:var(--sky)}
 .id-search button{flex:none;white-space:nowrap;margin:0;width:auto;padding-inline:18px;border-radius:16px}
 #people-results:not(:empty){margin-top:14px}
 .share-code{display:flex;align-items:center;gap:10px;padding:14px;margin-top:18px;font-weight:700}
@@ -4021,7 +4022,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 .streak-title,#streak-open{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.04rem;line-height:1.25}
 /* 0.97: luminous match scores in the existing activity palette. */
 #shell .daily-log, #shell .daily-log .surface{min-width:0;grid-template-columns:minmax(0,1fr)}
-#shell .scope.daily-tabs button{font-size:clamp(.8rem,3.55vw,1rem);flex:1 0 auto;width:auto;padding-inline:4px}
+#shell .scope.daily-tabs{flex-wrap:wrap}
+#shell .scope.daily-tabs button{font-size:clamp(.8rem,3.55vw,1rem);flex:1 1 auto;width:auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding-inline:4px}
 #shell .daily-log :is(button,input,summary,select):focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #shell .daily-log .week-story :focus-visible{outline-color:#a1eaff}
 #shell .daily-log button{min-height:44px}
@@ -5881,7 +5883,7 @@ body>#shell{
 <script src="./workshop/badges.js?v=1.11.9"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.9"></script>
+<script defer src="./workshop/studio.js?v=1.11.9-cup2"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -6009,7 +6011,9 @@ function categoryRejected(e){
 function interrupted(e){
  return e.status===0||e.status===408||e.status>=500||e.message==='offline'||/failed to fetch|networkerror|load failed|timeout/i.test(e.message)
 }
+const identityMessage='Нужно сверить старую карточку Adrenaline Rush. Чтобы не создать дубль, новая оценка приостановлена. Проверь свои оценки в профиле.';
 function publicationError(e){
+ if(e.message==='identity_conflict')return identityMessage;
  if(e.message==='taste_unavailable')return 'Сервер пока не поддерживает оценки вкуса. Черновик сохранён.';
  if(e.message==='taste_enabled')return 'Теперь нужно оценить вкус. Обнови приложение и открой черновик.';
  if(e.message==='invalid_taste')return 'Оцени все четыре характеристики вкуса от 1 до 5.';
@@ -11036,22 +11040,70 @@ async function barcodeRequest(code,op='lookup',signal){
  const registry=drink.cat!==result.cat||drink.name!==result.name?{cat:drink.cat,name:drink.name}:null;
  return {...result,registry,off,udtl,label:udtl?barcodeValue(drink.label):'',flavour:catalogueText(drink.flavour),image:data.image}
 }
+// Exact classic packs only. Old spellings are read-only routing hints, never
+// catalogue aliases, receipt keys for a different drink, or permission to post.
+const classicPacks=new Set([
+ '4600494223006','4600494223013','4600494223051','4600494509582',
+ '4600494509605','4600494520761','4600494521461','4600494600074',
+ '4600494600401','4600494600418','4600494665394','4600494694202',
+ '4600494694288','4600494694295','4600494695650','4600494695667'
+].map(n=>n.padStart(14,'0')));
+const classicIds=['adrenalinerushоригинальный','adrenalinerushoriginal'];
+function classicPack(code,{cat,id}){
+ return cat==='Энергетики'&&id==='adrenalinerush'&&classicPacks.has(barcodeValue(code).padStart(14,'0'))
+}
+function routeKnown(code,record,groups,data){
+ const {cat,id}=record,d=drinkById(groups,cat,id);
+ if(!classicPack(code,record))return d;
+ const legacy=classicIds.map(key=>drinkById(groups,cat,key)).filter(Boolean);
+ if(legacy.length){
+  if(d||legacy.length!==1||!legacy[0].ratings.some(r=>r.author===me))throw Error('identity_conflict');
+  return legacy[0]
+ }
+ if(!d?.ratings.some(r=>r.author===me)){
+  const credits=retainedXP(data);
+  if(classicIds.some(key=>credits.has(drinkKey(cat,key))))throw Error('identity_conflict')
+ }
+ return d
+}
+function checkScanSnapshot(code,record,snapshot){
+ if(!completeProgress(snapshot.data,state))throw Error('unconfirmed');
+ const d=routeKnown(code,record,snapshot.groups,snapshot.data);
+ if(d&&d.id!==record.id)throw Error('identity_conflict')
+}
 async function resolveDrink(code,signal){
  let record=await barcodeRequest(code,'lookup',signal);
  if(!record)record=await barcodeRequest(code,'product',signal);
  if(!record)throw Error('not_found');
- let d=drinkById(all,record.cat,record.id);
- if(!d&&!record.image){
-  const fresh=readSnapshot(await save('get',{}));
+ // A cached product photo says nothing about the account's ratings.
+ if(classicPack(code,record)||!myRating(all,record.cat,record.id)){
+  let fresh;
+  try{fresh=readSnapshot(await save('get',{}))}catch{throw Error('refresh_failed')}
   if(signal.aborted||!shell.isConnected)throw Error('cancelled');
-  applySnapshot(fresh);d=drinkById(all,record.cat,record.id)
+  if(!applySnapshot(fresh))throw Error('refresh_failed')
  }
- if(!d&&!record.image&&(record.off||record.udtl))record=await barcodeRequest(code,'product',signal);
- if(!record)throw Error('not_found');
+ let d=routeKnown(code,record,all,state);
+ function missingImage(){
+  const error=Error('no_photo');
+  if(record.off||record.udtl)error.scannedLabel={cat:record.cat,name:record.name};
+  return error
+ }
+ if(!d&&!record.image&&(record.off||record.udtl)){
+  const next=await barcodeRequest(code,'product',signal).catch(error=>{
+   if(error.message==='no_photo')throw missingImage();
+   throw error
+  });
+  if(!next||record.cat!==next.cat||record.id!==next.id||record.udtl!==next.udtl||
+     record.off.padStart(14,'0')!==next.off.padStart(14,'0')||
+     (record.registry||record).name!==(next.registry||next).name||
+     (record.registry||record).cat!==(next.registry||next).cat)throw Error('changed');
+  record=next;d=routeKnown(code,record,all,state)
+ }
  if(!d){
-  if(!(record.off||record.udtl)||!record.image?.startsWith('/9j/')||record.image.length>154000)throw Error('no_photo');
+  if(!(record.off||record.udtl)||!record.image?.startsWith('/9j/')||record.image.length>154000)throw missingImage();
   const pic=new Image();pic.src='data:image/jpeg;base64,'+record.image;
-  try{await pic.decode()}catch{throw Error('no_photo')}
+  try{await pic.decode()}catch{throw missingImage()}
+  d=routeKnown(code,record,all,state)
  }
  return {code,cat:record.cat,name:d?.name||record.name,off:record.off||record.label,flavour:record.flavour,id:record.id,d,
   image:d?.cover||record.image}
@@ -11578,7 +11630,28 @@ function showCandidates(box,hits,choose,owner=false){
  }
  box.replaceChildren(fragment)
 }
-function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(proposalCode(code))){
+// A local label can complete an editable moderation draft only. It is
+// never a scan grant, a new product binding or a reason to change its GTIN.
+function proposalLabel(code,row,scanned){
+ if(!barcodeValue(code)||!barcodeValue(row?.code)||proposalCode(row.code)!==proposalCode(code))return null;
+ if(!categories.includes(row.cat)||approvedNames.has(row.cat)||typeof row.name!=='string')return null;
+ const name=row.name.trim();
+ if(name.length<2||name.length>90||!/[а-яёa-z]/iu.test(name)||/\[UDTL|[<>]|https?:/i.test(name))return null;
+ const target=canonical(row.cat,name);
+ if(target.cat!==row.cat||target.name!==packageName(name))return null;
+ if(scanned&&(scanned.cat!==row.cat||scanned.name!==target.name))return null;
+ return {name,cat:row.cat}
+}
+async function proposalPhotoCode(ctx){
+ // One pass on the existing preview before light correction. Reuse the
+ // scanner module. Restoring a draft offline must not initiate a download.
+ if(!decoder)return '';
+ try{
+  const {read}=await decoder;
+  return barcodeValue(read(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height)))
+ }catch{return ''}
+}
+function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(proposalCode(code)),localRow,scanned){
  // A missing name or category alone does not mean the photo is missing.
  const missingPhoto=reason==='not_found'||reason==='no_photo';
  const panel=dialog.querySelector('#package-request');
@@ -11594,7 +11667,8 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
     [...letters].map((g,i)=>'<label style="--tone:'+tones[i]+'"><input type="radio" name="proposal-grade" required value="'+g+'" aria-label="Оценка '+g+'"><span>'+g+'</span></label>').join('')+
   '</div></fieldset><label class="proposal-caption" for="proposal-review">Твой отзыв<span id="proposal-count">0 / 1200</span></label>'+
   '<textarea id="proposal-review" name="review" rows="3" maxlength="1200" required aria-describedby="proposal-count" placeholder="Что запомнилось во вкусе?"></textarea>'+
-  '<details class="proposal-label"><summary>Название и категория · по желанию</summary>'+
+  '<small class="proposal-source" aria-live="polite"></small>'+
+  '<details class="proposal-label"><summary>Проверить название и категорию</summary>'+
   '<label>Название и вкус<input name="suggestion" maxlength="90" autocomplete="off" placeholder="Например, Добрый Апельсин"></label>'+
   '<label>Категория<select name="proposal-category"><option value="">Не знаю</option>'+
    categories.filter(c=>!approvedNames.has(c)).map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label></details>'+
@@ -11606,14 +11680,17 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
  const grade=()=>panel.querySelector('input[name="proposal-grade"]:checked')?.value;
  const body=panel.querySelector('textarea'),scores=panel.querySelector('fieldset');
  const suggestion=panel.querySelector('[name=suggestion]'),category=panel.querySelector('select');
- const saved=panel.querySelector('.proposal-saved');
+ const saved=panel.querySelector('.proposal-saved'),source=panel.querySelector('.proposal-source');
+ const actor=appData.accountId;
+ let manual=!!resume;
+ source.textContent=resume?'Проверь данные черновика.':'Если знаешь название или категорию, укажи их. Остальное проверит модератор.';
  let preparing=false,sending=false,clientId=resume?.clientId||publicationKey();
  panel.dataset.proposal=clientId;
  function snapshot(){
   return {code,clientId,image:preview.value,grade:grade(),body:body.value,name:suggestion.value.trim(),cat:category.value,reason:resume?.reason}
  }
  function persist(){
-  if(sending||!send.isConnected)return;
+  if(sending||!current())return;
   if(proposalDrafts.get(proposalCode(code))?.queued){
    clientId=publicationKey();panel.dataset.proposal=clientId;status.textContent=''
   }
@@ -11638,10 +11715,11 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
   check.replaceChildren();
   if(key(query).length<3)return;
   function show(rows){
-   if(id!==matchId||!check.isConnected||sending)return;
+   if(id!==matchId||!check.isConnected||sending||!current())return;
    const hits=candidateLabels(query,cat,rows,code);
    showCandidates(check,hits,hit=>{
-    if(sending)return;
+    if(sending||id!==matchId||!current())return;
+    manual=true;source.textContent='Проверь вкус и объём по упаковке.';
     suggestion.value=hit.label;category.value=hit.group;
     stopMatching();persist();
     check.textContent='Выбрано «'+hit.label+'». Оценка и отзыв сохранены в заявке.';
@@ -11651,7 +11729,7 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
   show([]);
   pendingCheck=new Promise(resolve=>{finishCheck=resolve});
   matchTimer=setTimeout(()=>{
-   if(id!==matchId||!check.isConnected)return;
+   if(id!==matchId||!check.isConnected||!current())return;
    function failed(){
     if(id!==matchId)return;
     stopMatching();
@@ -11669,9 +11747,30 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
    }catch{failed()}
   },230)
  }
- suggestion.oninput=category.onchange=()=>{persist();compareProposal()};
+ suggestion.oninput=category.onchange=()=>{
+  if(!current()||sending)return;
+  manual=true;source.textContent='Проверь вкус и объём по упаковке.';persist();compareProposal()
+ };
  preview.toggle.addEventListener('change',persist);
- const current=()=>dialog.open&&send.isConnected&&!dialog.classList.contains('closing');
+ const current=()=>dialog.open&&send.isConnected&&!dialog.classList.contains('closing')&&
+  !lifetime.signal.aborted&&appData.accountId===actor;
+ function propose(row){
+  if(!current()||manual||sending||suggestion.value||category.value||proposalDrafts.get(proposalCode(code))?.queued)return;
+  // The legacy service also uses category for excluded non-drinks.
+  // Never revive an excluded label from a stale local catalogue.
+  if(!['no_photo','incomplete'].includes(reason))return;
+  const label=proposalLabel(code,row??(scanned&&{...scanned,code}),scanned);
+  if(!label)return;
+  suggestion.value=label.name;category.value=label.cat;
+  panel.querySelector('details').open=true;
+  source.textContent=row?'Подсказка по коду из каталога. Сверь название, вкус и категорию с упаковкой.':
+   'Неподтверждённая подсказка сканера. Проверь название, вкус и категорию.';
+  if(body.value||grade()||preview.value)persist()
+ }
+ if(!resume){
+  if(localRow!==undefined)propose(localRow);
+  else checkWebsiteCodes([code],lifetime.signal,2500).then(data=>{if(!data?.note)propose(data?.matches[0])})
+ }
  function lock(locked){
   for(const input of inputs)input.disabled=locked;
   preview.toggle.disabled=locked
@@ -11690,19 +11789,27 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
   validate()
  }
  for(const input of inputs)input.onchange=async()=>{
+  if(!current()||sending)return;
   const selected=input.files[0];input.value='';if(!selected||input.disabled)return;
-  preparing=true;lock(true);send.disabled=true;preview.clear();
+  preparing=true;lock(true);send.disabled=true;
   status.textContent='Готовим снимок…';
   try{
    if(!/^image\//.test(selected.type)||selected.type==='image/svg+xml')throw Error();
    const light=missingPhoto&&input.hasAttribute('capture');
-   const photos=await preparePhoto(selected,lifetime.signal,{side:600,light});
+   const photos=await preparePhoto(selected,lifetime.signal,{side:600,light,inspectCode:true});
    if(!current())return;
-   await preview.show(photos);
+   if(photos.code&&proposalCode(photos.code)!==proposalCode(code)){
+    status.textContent='На фото другой код. Выбери фото упаковки '+code+'. Новое фото не добавлено.';
+    return
+   }
+   await preview.replace(photos,current);
    if(!current())return;
-   status.textContent='';persist();
+   status.textContent=photos.code?'Считанный код совпадает, упаковку проверит модератор.':'Не удалось однозначно прочитать код. Проверь название и категорию.';
+   persist();
    scores.scrollIntoView({block:'nearest'})
-  }catch{preview.clear();status.textContent='Не удалось подготовить фото. Выбери другой снимок.'}
+  }catch{
+   if(current())status.textContent=preview.value?'Не удалось подготовить снимок. Прежнее фото сохранено.':'Не удалось подготовить фото. Выбери другой снимок.'
+  }
   finally{preparing=false;if(current()){lock(false);validate()}}
  };
  send.onclick=async()=>{
@@ -12924,6 +13031,14 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
     mismatch();info.textContent='Этот черновик относится к другому коду. Отсканируй исходную упаковку.';return
    }
    if(draft&&!draft.scanned&&!confirm('Перенести оценку и текст из старого черновика в «'+product.name+'»?'))return;
+   if(product.d&&product.d.id!==product.id){
+    // Only open an owned review. Do not pass the scan into an editor,
+    // a pending draft or a packaging proposal for a different storage key.
+    if(draftId||onLabel)throw Error('identity_conflict');
+    dialog.close();catalogue?.close();
+    detail(product.d.cat,product.d.id,{...origin,type:origin?.type||'scan',scan:null});
+    return
+   }
    if(!lookupCode)rememberScan(product,code);
    dialog.close();catalogue?.close();
    if(onLabel)return onLabel(code);
@@ -12937,6 +13052,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
   }catch(e){
    if(!active(n))return;
    clearTimeout(slow);recent.hidden=true;
+   let localRow=selection?.cat?selection:undefined;
    if(e.message==='not_found'||e.message==='category'&&!selection){
     info.textContent='Сверяем код с каталогом сайта…';
     const website=selection?null:await checkWebsiteCodes([code],controller.signal,2500);
@@ -12947,6 +13063,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
      return
     }
     const match=selection||website?.matches[0];
+    localRow=match??null;
     if(e.message==='not_found'&&match){
      const label=canonical(match.cat,match.name);
      info.textContent='В каталоге есть «'+label.name+'», но сканер пока не подтвердил эту упаковку. Повтори поиск позже.';
@@ -12954,7 +13071,9 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
      return
     }
    }
-   const messages={pending:'Эта упаковка уже на проверке.',not_found:'Сканер не нашёл эту упаковку. Проверь номер под штрихкодом.',
+   const messages={identity_conflict:identityMessage,
+    refresh_failed:'Не удалось обновить оценки. Повтори поиск без сканирования.',
+    pending:'Эта упаковка уже на проверке.',not_found:'Сканер не нашёл эту упаковку. Проверь номер под штрихкодом.',
     demo_only:'В демоверсии доступны только тестовые напитки. Для поиска по упаковке открой основную версию UDTL.',
     category:'Не удалось определить категорию напитка. Попробуй другой код на упаковке.',
     incomplete:'В каталоге нет полного названия напитка. Попробуй другой код.',
@@ -12970,7 +13089,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
     suggest.hidden=false;
     suggest.onclick=()=>{
      suggest.hidden=privacy.hidden=action.hidden=true;
-     requestDrink(dialog,code,info,lookup,e.message)
+     requestDrink(dialog,code,info,lookup,e.message,undefined,localRow,e.scannedLabel)
     };
     if(proposal)suggest.click()
    }
@@ -16167,8 +16286,8 @@ function progressVotes(rows){
   return [...versions.values()]
  })
 }
-function retainedXP(){
- return udtlXP.receipts(Array.isArray(state.xpHistory)?state.xpHistory:localCredits,rewardDrink,catalogueEntry)
+function retainedXP(data=state){
+ return udtlXP.receipts(Array.isArray(data.xpHistory)?data.xpHistory:localCredits,rewardDrink,catalogueEntry)
 }
 function retainLegacyXP(own,data){
  if(Array.isArray(data.xpHistory)||own.xpMeta?.repeat)return;
@@ -17709,6 +17828,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  }
  function advance(ended,reverse){
   if(!dialog.open||dialog.classList.contains('closing')||document.hidden||level!==ended)return;
+  art.querySelector('.level-cup')?.remove();
   art.dataset.playback='still';
   if(!guest&&!reverse&&cupView(ended)!=='seen'){
    completed.add(ended);
@@ -17741,6 +17861,15 @@ async function cupPreview(p,level,origin=null,mode='open'){
   const meter=advancing?progressBar(p.xp-p.start,p.next-p.start)+'<small>'+levelCaption(p)+'</small>':progressBar(1,1);
   dialog.querySelector('.cup-goal').innerHTML=guest?'<b>'+(p.publicView?'Стакан участника':'Стакан друга')+'</b>':'<b>'+state+'</b>'+meter;
   if(studio){
+   const guard=art.querySelector('.level-cup');
+   if(play&&!motion.matches&&!document.hidden){
+    // The opening series may start below the profile level. Never leave
+    // the final badge behind a different level, including on interruption.
+    if(guard?.dataset.level!==String(level)){
+     guard?.remove();
+     art.insertAdjacentHTML('afterbegin',levelCup(level,limit,false))
+    }
+   }else if(art.dataset.playback)guard?.remove();
    studio.play(level,play,reverse,opening);
    art.dataset.playback=studio.playing?'playing':'still'
   }else art.innerHTML=levelCup(level,limit,false)
@@ -17757,12 +17886,21 @@ async function cupPreview(p,level,origin=null,mode='open'){
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const visibility=e=>{
   if(document.hidden||e.type==='pagehide'||e.type==='freeze'){stopSeries();art.dataset.playback='still'}
+  else if(studio&&!studio.playing){
+   const guard=art.querySelector('.level-cup');
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!document.hidden&&dialog.open&&studio&&!studio.playing){
+     studio.repaint?.();guard?.remove()
+    }
+   }))
+  }
  };
  function cleanup(){
   resumeLoad?.();
+  art.querySelector('canvas')?.removeEventListener('webglcontextlost',lostSurface);
   dialog.onclose=null;stopSeries();studio?.destroy();dialog.remove();
   lifetime.signal.removeEventListener('abort',cleanup);
-  window.removeEventListener('pagehide',visibility);
+  window.removeEventListener('pagehide',visibility);window.removeEventListener('pageshow',visibility);
   document.removeEventListener('freeze',visibility);
   document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',pause);
   returnCups([...completed])
@@ -17801,7 +17939,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  try{
   art.append(canvas);
   studio=cupStudio.attach(canvas,{pool:cupPool,onEnd:advance,progress:p});syncSound();
-  window.addEventListener('pagehide',visibility);
+  window.addEventListener('pagehide',visibility);window.addEventListener('pageshow',visibility);
   document.addEventListener('freeze',visibility);
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
  }catch{controls.remove();render(false,false);return}
@@ -17809,12 +17947,33 @@ async function cupPreview(p,level,origin=null,mode='open'){
  // replace the new node above, so animate the live surface, never a copy.
  const badge=art.querySelector('.level-cup');
  const surface=art.querySelector('canvas');
- if(badge&&canNavigateWithMotion()&&!document.hidden){
+ function lostSurface(){
+  if(!dialog.open||!studio||!art.contains(surface))return;
+  stopSeries();
+  const lost=studio;studio=null;
+  controls.remove();art.removeAttribute('data-playback');render(false,false);
+  lost.destroy()
+ }
+ surface.addEventListener('webglcontextlost',lostSurface,{once:true});
+ // An unpreserved WebGL buffer can lose its first static frame when
+ // WebKit composites the new surface. Keep the badge underneath until
+ // the same still has been submitted again. No animation or extra buffer.
+ if(badge&&motion.matches&&!document.hidden){
+  const start=level;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(!dialog.open||dialog.classList.contains('closing')||!surface.isConnected)return;
+   badge.remove();
+   if(level===start&&motion.matches&&!document.hidden)studio?.repaint?.()
+  }))
+ }else if(badge&&canNavigateWithMotion()&&!document.hidden){
   surface.style.opacity='0';
   requestAnimationFrame(()=>{
    surface.style.opacity='';
    if(!dialog.open||dialog.classList.contains('closing')||!canNavigateWithMotion()){badge.remove();return}
-   tween(surface,[{opacity:0},{opacity:1}],160,'cubic-bezier(.23,1,.32,1)',()=>badge.remove())
+   tween(surface,[{opacity:0},{opacity:1}],160,'cubic-bezier(.23,1,.32,1)',()=>{
+    // Keep the fallback underneath the opaque surface during cold playback.
+    if(!studio?.playing)badge.remove()
+   })
   })
  }else badge?.remove();
  if(document.hidden){render(false,false);return}
@@ -18915,6 +19074,22 @@ function photoPreview(root){
   clear(){
    photos=null;warning.textContent='';img.hidden=control.hidden=true;img.removeAttribute('src')
   },
+  // Keep the committed pair and selected light setting available to any
+  // draft saves while a replacement is decoding. Only used by proposals.
+  async replace(pair,current){
+   const old=img.getAttribute('src');
+   try{
+    img.src='data:image/jpeg;base64,'+(pair.corrected||pair.original);
+    await img.decode();
+    if(!current())throw Error('cancelled');
+    if(!img.naturalWidth||!img.naturalHeight)throw Error('small')
+   }catch(error){
+    if(old)img.src=old;else img.removeAttribute('src');
+    throw error
+   }
+   photos=pair;toggle.checked=!!pair.corrected;
+   img.hidden=false;control.hidden=!pair.corrected;inspect()
+  },
   async show(pair,minSide=1){
    photos=pair;toggle.checked=!!pair.corrected;render();
    await img.decode();
@@ -18924,7 +19099,7 @@ function photoPreview(root){
  }
 }
 // Resize and re-encode on the device. Never send the original file or scan frame.
-async function preparePhoto(file,signal,{side=320,light=false}={}){
+async function preparePhoto(file,signal,{side=320,light=false,inspectCode=false}={}){
  const source=new Image();
  if(file.size>25*1024*1024)throw Error('file_size');
  const url=URL.createObjectURL(file);
@@ -18953,6 +19128,7 @@ async function preparePhoto(file,signal,{side=320,light=false}={}){
    return payload
   }
   const photos={original:encode()};
+  if(inspectCode)photos.code=await proposalPhotoCode(ctx);
   if(light){
    // A restricted canvas or an oversized correction must not block a valid shot.
    try{
@@ -19296,6 +19472,7 @@ async function resumeUpload(target){
    if(drink)throw Error('review_needed');
    const linked=await barcodeRequest(d.code);
    if(!(linked?.off||linked?.udtl)||linked.cat!==cat||linked.id!==drinkId)throw Error('review_needed');
+   checkScanSnapshot(d.code,linked,snapshot);
    checkTasteVersion(snapshot.data,d.taste);
    const args={cat:d.cat,name:d.name.trim(),body:d.body.trim(),code:d.code,image:d.image,grade:d.grade,taste:d.taste,request:job.key,account:job.account};
    if(!await stillPending(id,job))return;
@@ -19401,6 +19578,7 @@ async function commit(change,done){
    if(!existingLink||cat!==existingLink.cat||id!==existingLink.id)throw Error('linked_elsewhere');
    if(snapshot.status==='rejected')throw snapshot.reason;
    scannedSnapshot=snapshot.value;
+   if(!change.expected)checkScanSnapshot(change.code,existingLink,scannedSnapshot);
    $('error').textContent='Сохраняем…'
   }
   if(entry){
@@ -19517,7 +19695,7 @@ async function commit(change,done){
     if(e.message==='verify_save')error.textContent='Проверим, появилась ли оценка в рейтинге, когда связь вернётся.'
    }
   }
-  if(entry&&!['linked_elsewhere','changed_review','catalog_photo','removal_changed'].includes(e.message))
+  if(entry&&!['identity_conflict','linked_elsewhere','changed_review','catalog_photo','removal_changed'].includes(e.message))
    appendDiagnostic(error,e,stage,queued?.key);
   error.scrollIntoView({block:'nearest'});return
  }

@@ -4585,7 +4585,11 @@ function attach(canvas,{onEnd=()=>{},size,ratio=1,progress=null,quiet=false,pool
    canvas.remove();pool.put({canvas,scene,pixels,ratio})
   }else scene.destroy()
  }
- return {play,update,preview,destroy,toggle,get audible(){return !muted},get playing(){return !!raf}}
+ function repaint(){
+  if(!dead&&value&&!raf&&!touchFrame&&!scene.lost()&&canvas.isConnected)
+   paint(1,spin,false,displayed)
+ }
+ return {play,update,preview,destroy,toggle,repaint,get audible(){return !muted},get playing(){return !!raf}}
 }
 // The badge plays after the interactive session has ended.
 function badgeSound(n,duration){
