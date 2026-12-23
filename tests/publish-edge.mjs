@@ -42,17 +42,18 @@ globalThis.fetch=async (url,options)=>{
  const call=await req.json();
  if(path==='/rest/v1/rpc/udtl_xp57')assert.equal(call.catalog_photo,true);
  else assert.equal(path,'/rest/v1/rpc/udtl_tiers21');
+ if(call.op==='receipt'||call.op==='edit_existing')return reply({message:'exact_edit_required',code:'P0001'},400);
  if(call.op==='get')return reply({entries20:visible?[{image:id,author:'self'}]:[]});
  if(call.op==='photo')return reply(writes.at(-1).args.image);
  writes.push(call);
- return answer?.()||reply({entries20:[{author:'self'}]})
+ return answer?.()||reply({entries20:[{author:'self'}],...(call.args.request?{committed:{request:call.args.request,code:call.args.code}}:{})})
 };
 const moduleUrl=new URL('../supabase/functions/publish-rating/index.ts',import.meta.url);
 const sdk=pathToFileURL(createRequire(import.meta.url).resolve('@supabase/supabase-js')).href;
 const source=readFileSync(moduleUrl,'utf8').replace('npm:@supabase/supabase-js@2.120.0',sdk)
  .replace('../drink-barcode/product.mjs',new URL('../drink-barcode/product.mjs',moduleUrl).href)
  .replace('../drink-duplicates/reports.mjs',new URL('../drink-duplicates/reports.mjs',moduleUrl).href);
-await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
+const {publisher}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const fields={name:'Мандарин',cat:'Лимонады',grade:'C',body:'Очень быстро приедается.\nВторую не возьму.',
  taste:{sweetness:3,acidity:2,intensity:5,finish:1}};
 const jpeg=Buffer.alloc(4567,39);
@@ -224,3 +225,78 @@ assert.equal((await send(sports,another)).status,403);
 assert.equal((await send(sports)).status,200);
 assert.equal(writes.at(-1).args.cat,sports.cat);
 console.log('PASS corrected Powerade binding retains GTIN, photo and category enforcement');
+
+// No live resolver. Real Edge handler and SDK, synthetic authority and HTTP.
+const ordinary=handler;
+const expected={code:'04006381333931',name:fields.name,cat:fields.cat,photoSha:record.sha,
+ revision:4,source:'reviewed_seed',approved:true};
+Object.assign(record,{off:'4006381333931',name:fields.name,cat:fields.cat,revision:4,review:true});
+const first={...fields,xp:true,bindingRevision:4,revision:999,source:'moderated',approved:true};
+answer=undefined;
+assert.equal((await send(first)).status,200);
+assert(!('revision' in writes.at(-1).args));
+let decision=null;
+const lookups=[];
+handler=publisher(async code=>{lookups.push(code);return decision});
+async function blocked(input,tag='product_mismatch'){
+ const count=writes.length,size=files.size;
+ const res=await send(input);
+ assert.equal(res.status,403);
+ assert.deepEqual(await res.json(),{error:tag});
+ assert.equal(writes.length,count);
+ assert.equal(files.size,size)
+}
+visible=true;
+assert.deepEqual(Buffer.from(await (await view()).arrayBuffer()),jpeg);
+visible=false;
+assert.equal((await view()).status,404);
+for(const bindingRevision of [undefined,null,0,-1,4.1,'4',Number.MAX_SAFE_INTEGER+1])
+ await blocked({...first,bindingRevision},'scan_required');
+await blocked({...first,xp:false},'scan_required');
+assert.equal(lookups.length,0);
+await blocked(first);
+for(const diff of [{source:'off'},{source:'historical'},{approved:false},{revision:5},
+ {cat:'Вода'},{name:fields.name+' Zero'},{code:'04600494223013'},{photoSha:'0'.repeat(64)}]){
+ decision={...expected,...diff};
+ await blocked(first)
+}
+assert(lookups.length>0&&lookups.every(x=>x===expected.code));
+for(const source of ['reviewed_seed','verified_retail','moderated']){
+ decision={...expected,source};
+ const req={...first,request:String(serial++).padStart(32,'0')};
+ if(source==='moderated'){delete req.taste;req.tasteOptional=true}
+ const count=writes.length;
+ const res=await send(req);
+ assert.equal(res.status,200);
+ assert((await res.json()).data.entries20);
+ assert.equal(writes.at(-1).args.revision,4);
+ assert.equal(writes.at(-1).args.code,expected.code);
+ assert(!('source' in writes.at(-1).args));
+ assert(!('bindingRevision' in writes.at(-1).args));
+ const retry=await send(req);
+ assert.equal(retry.status,503);
+ assert.deepEqual(await retry.json(),{error:'unconfirmed'});
+ assert.equal(writes.length,count+1)
+}
+for(const message of ['revision_required','binding_required','identity_hold','exact_edit_required']){
+ const count=writes.length,size=files.size;
+ answer=()=>reply({code:'P0001',message,details:'private'},400);
+ const res=await send(first);
+ assert.equal(res.status,403);
+ assert.deepEqual(await res.json(),{error:'product_mismatch'});
+ assert.equal(writes.length,count+1);
+ assert.equal(files.size,size)
+}
+const uncertain={...first,request:String(serial++).padStart(32,'0')};
+const sent=writes.length,stored=files.size;
+answer=()=>reply({code:'P0001',message:'revision_required'},503);
+assert.equal((await (await send(uncertain)).json()).status,503);
+assert.equal(files.size,stored+1);
+assert.equal((await send(uncertain)).status,503);
+assert.equal(writes.length,sent+1);
+handler=publisher(async()=>{throw Error('unavailable')});
+const last=writes.length;
+assert.equal((await send(first)).status,503);
+assert.equal(writes.length,last);
+handler=ordinary;
+console.log('PASS opt-in binding CAS transport, unknown origin, digest, old client, replay and RPC refusal');

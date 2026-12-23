@@ -65,7 +65,12 @@ function reason(error:{message:string,code:string}){
   if(['23514','23503','22P02'].includes(error.code)&&/(?:^|[^a-z])cat(?:egory|egories)?(?:[^a-z]|$)/i.test(error.message))return 'category';
   return 'rejected'
 }
-Deno.serve(async req=>{
+// Lab-only dependency. Never construct from request headers, payload or Storage.
+// Requires actor74 + a locked authoritative decision recheck in every first-write RPC.
+type Decision={code:string,cat:string,name:string,revision:number,photoSha:string,
+  source:'reviewed_seed'|'verified_retail'|'moderated',approved:boolean};
+export function publisher(resolve?:(code:string)=>Promise<Decision|null>){
+ return async (req:Request)=>{
   if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return response(405,{error:'method'});
@@ -122,6 +127,17 @@ Deno.serve(async req=>{
     const code=gtin(input.code);
     if(!code||input.account!==user.data.user.id)return response(403,{error:'scan_required'});
     if(typeof input.request!=='string'||!/^[0-9a-f]{32}$/.test(input.request))return response(400,{error:'request'});
+    if(resolve&&input.bindingRevision===undefined){
+      // Only the DB can prove exact visible ownership and unchanged original bytes.
+      const edit=await client.rpc('udtl_xp57',{op:'edit_existing',catalog_photo:true,
+        args:{cat,name,grade,body,...(taste===undefined?{}:{taste}),code,request:input.request,image:base64(jpeg)}});
+      if(edit.error?.code==='P0001'&&edit.status===400)return response(403,{error:'scan_required'});
+      if(edit.error||!Array.isArray(edit.data?.entries20)||edit.data?.committed?.request!==input.request)
+        return response(503,{error:'unconfirmed'});
+      return response(200,{data:edit.data});
+    }
+    if(resolve&&(input.xp!==true||!Number.isSafeInteger(input.bindingRevision)||input.bindingRevision<1))
+      return response(403,{error:'scan_required'});
     const index=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth}).storage.from('udtl-drink-codes-v1');
     const lookup=await index.download('codes/'+code+'.json',{},{cache:'no-store'});
     if(lookup.error)return response(503,{error:'registry'});
@@ -151,36 +167,63 @@ Deno.serve(async req=>{
         return response(200,{status:400,error:{code:'P0001',message:'bad_category'}})
     }
     // Never use a caller-supplied preview. The catalogue JPEG is already small.
+    let revision:number|undefined;
+    if(resolve){
+      // The client supplies an expectation only. Check the raw key and actual JPEG,
+      // including any previously pinned alternate, against an independent decision.
+      const d=await resolve(code);
+      if(!d||d.approved!==true||d.code!==code||d.cat!==cat||d.name!==name||d.photoSha!==sha||
+        d.revision!==input.bindingRevision||!['reviewed_seed','verified_retail','moderated'].includes(d.source))
+        return response(403,{error:'product_mismatch'});
+      revision=d.revision;
+    }
     const thumb=await mark(jpeg,user.data.user.id,input.request,product.off?':OFF:'+product.off:':UDTL:'+code);
     const rpc=input.xp===true?'udtl_xp57':'udtl_tiers21';
+    // Forward the verified barcode independently of scores on upgraded XP
+    // installations. Pre-taste clients still use the original argument list.
+    const scanned=input.xp===true&&input.tasteOptional===true;
+    const args={cat,name,grade,body,...(taste!==undefined?{taste,code}:scanned?{code}:{}),
+      ...(revision===undefined?{}:{code,revision,request:input.request}),image:base64(thumb)};
     const path=await objectPath(thumb);
     const store=await images();
     const claim=await store.upload(path,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});
     if(claim.error){
       if(claim.error.status===409||['409','Duplicate','ResourceAlreadyExists','KeyAlreadyExists'].includes(String(claim.error.statusCode))){
         // This request may still be committing. Never send another save.
+        // A Storage conflict alone cannot confirm this exact committed request.
+        if(resolve){
+          const check=await client.rpc('udtl_xp57',{op:'receipt',args,catalog_photo:true});
+          if(!check.error&&check.data?.replay===true&&check.data.committed?.request===input.request&&
+             check.data.committed?.code===code&&Array.isArray(check.data.entries20))
+            return response(200,{data:check.data,replay:true});
+          return response(503,{error:'unconfirmed'});
+        }
         const check=await client.rpc(rpc,{op:'get',args:{}});
         if(!check.error&&Array.isArray(check.data?.entries20))return response(200,{data:check.data,replay:true});
         return response(503,{error:'unconfirmed'})
       }
       return response(503,{error:'storage'})
     }
-    // Forward the verified barcode independently of scores on upgraded XP
-    // installations. Pre-taste clients still use the original argument list.
-    const scanned=input.xp===true&&input.tasteOptional===true;
-    const args={cat,name,grade,body,...(taste!==undefined?{taste,code}:scanned?{code}:{}),image:base64(thumb)};
     const {data,error,status}=await client.rpc(rpc,{op:'save',args,...(input.xp===true?{catalog_photo:true}:{})});
     if(error){
       // A transport failure can follow a committed transaction. Keep its file
       // and reservation. Only a confirmed database refusal releases the key.
-      if(store&&status>=400&&status<500&&status!==408&&error.code)
+      if(store&&(!resolve||(status===400&&error.code==='P0001'))&&status>=400&&status<500&&status!==408&&error.code)
         await store.remove([path]).catch(()=>{});
+      if(resolve&&status===400&&error.code==='P0001'&&
+        ['revision_required','binding_required','exact_edit_required','identity_hold','request_conflict','separate_photo'].includes(error.message))
+        return response(403,{error:'product_mismatch'});
       const code=/^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code)?error.code:'';
       return response(200,{status,error:{code,message:reason(error)}})
     }
+    if(resolve&&(data?.committed?.request!==input.request||data?.committed?.code!==code))
+      return response(503,{error:'unconfirmed'});
     if(!Array.isArray(data?.entries20))return response(502,{error:'unconfirmed'});
     return response(200,{data})
   }catch(e){
     return e instanceof SyntaxError?response(400,{error:'entry'}):response(503,{error:'unconfirmed'})
   }
-});
+ };
+}
+// No live resolver until DB and direct-client rollout are verified.
+Deno.serve(publisher());
