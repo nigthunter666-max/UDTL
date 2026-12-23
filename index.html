@@ -13053,6 +13053,17 @@ function lists(){
  main.querySelector('.scan-button').onclick=()=>openScanner({origin:{type:'results',top:main.scrollTop}});
  if(!all.length)return;
  $('category').value=filters.category;
+ // Keep room for the native search clear button when text zoom changes.
+ const query=$('query'),hint=query.placeholder;
+ const sizeHint=new ResizeObserver(([{contentRect}])=>{
+  const style=getComputedStyle(query),ctx=document.createElement('canvas').getContext('2d');
+  if(!ctx)return;
+  ctx.font=style.fontSize+' '+style.fontFamily;
+  query.placeholder=[hint,'В тир-листах'].find(text=>ctx.measureText(text).width+28<=contentRect.width)||'Поиск'
+ });
+ sizeHint.observe(query);
+ const previous=cleanupScreen;
+ cleanupScreen=()=>{sizeHint.disconnect();previous?.()};
  const recent=recentQueries($('list-queries'),$('query'));
  $('query').oninput=e=>{filters.query=e.target.value;recent.render();renderMatches()};
  $('query').onchange=e=>rememberSearch(e.target.value);
