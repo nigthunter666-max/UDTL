@@ -20,7 +20,23 @@ async function check(url,engine,width,theme){
  try{
   const p=await browser.newPage({viewport:{width,height:width===393?852:760},hasTouch:true,isMobile:true,
    colorScheme:theme,serviceWorkers:'block',reducedMotion:'reduce'});
-  const errors=[],operations=[];
+  const errors=[],operations=[],expected=[];
+  // Opening tab 2 from the default home calls addPage -> accountProposals ->
+  // my_products (no code). Wait for that exact read response before scanning;
+  // no sorting/filtering of the observed complete operation stream.
+  async function visitScanTab(){
+   expected.push({op:'my_products',code:null});
+   const read=p.waitForResponse(res=>{
+    const req=res.request();
+    if(new URL(req.url()).pathname!=='/_stage/fn'||req.method()!=='POST')return false;
+    const {name,args}=req.postDataJSON();
+    return name==='drink-barcode'&&args?.op==='my_products'&&args?.code==null;
+   });
+   await p.click('nav [data-tab="2"]');
+   await read;
+   assert.deepEqual(operations,expected);
+   await p.click('.scan-start button');
+  }
   let readerGate=null;
   // Hash captures rather than embedding them in workflow logs.
   // Local test only; no external hosts, service workers or publication.
@@ -71,7 +87,7 @@ async function check(url,engine,width,theme){
   });
   await p.goto(url);await p.locator('#launch').waitFor({state:'detached'});
   assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
-  await p.click('nav [data-tab="2"]');await p.click('.scan-start button');
+  await visitScanTab();
   await p.setInputFiles('#scan-photo',image('4600494223013'));
   await p.click('#suggest-product');
   const panel=p.locator('#package-request'),field=panel.locator('[name=suggestion]');
@@ -123,10 +139,11 @@ async function check(url,engine,width,theme){
   assert.deepEqual(await stored(),draft);
   // Record exact raw fixture representations, not just operation counts.
   const positive=[['ean13','4006381333931'],['qr-gs1-prefix','04006381333931'],['matrix-gs1-marking','04006381333931']];
-  const expected=[{op:'lookup',code:'4600494223013'}];
+  expected.push({op:'lookup',code:'4600494223013'});
+  assert.deepEqual(operations,expected);
   async function openFixture(sample){
    await p.reload();await p.locator('#launch').waitFor({state:'detached'});
-   await p.click('nav [data-tab="2"]');await p.click('.scan-start button');
+   await visitScanTab();
    await p.setInputFiles('#scan-photo',image(sample));
   }
   async function diagnose(sample,error){
@@ -154,7 +171,8 @@ async function check(url,engine,width,theme){
     await capture('server-hint-'+sample,field);
    }catch(error){await diagnose(sample,error)}
   }
-  // Conflicting product identifiers must be held before any HTTP lookup.
+  // Opening tab 2 makes one expected account read; conflicting product
+  // identifiers must be held before any lookup/product HTTP operation.
   for(const sample of ['qr-gs1-conflict','matrix-gs1-conflict']){
    try{
     await openFixture(sample);
@@ -171,6 +189,9 @@ async function check(url,engine,width,theme){
   async function coldProposal(){
    await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('udtl-proposal-v1:'))localStorage.removeItem(k)});
    await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+   // Cold direct lookup starts from the default home, not addPage. No
+   // my_products read is expected on this path or during the auth lock.
+   assert.deepEqual(operations,expected);
    assert.equal(await p.evaluate(()=>!!window.testDecoderFlight()),false);
    await p.evaluate(()=>window.testOpenColdScan('4600494223013'));
    await p.click('#suggest-product');await panel.getByText(/Подсказка по коду из каталога/).waitFor();
@@ -216,6 +237,7 @@ async function check(url,engine,width,theme){
    assert.deepEqual(await stored(),beforeCold);
    console.log('COLD_ACTOR',engine.name(),width,theme);
   }finally{clearTimeout(timeout);readerGate=null;gate.release.resolve()}
+  assert.equal(expected.filter(x=>x.op==='my_products').length,6);
   assert.deepEqual(operations,expected);assert.deepEqual(errors,[]);
   console.log('PASS',engine.name(),width,theme)
  }finally{await browser.close()}
