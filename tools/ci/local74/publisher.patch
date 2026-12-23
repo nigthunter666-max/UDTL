@@ -1,0 +1,114 @@
+diff --git a/supabase/functions/publish-rating/index.ts b/supabase/functions/publish-rating/index.ts
+index ff929377e4cb830e98bd106e2eab3a38d7723423..bfe46d4db1429b1cac9e815de1e20847867530cd 100644
+--- a/supabase/functions/publish-rating/index.ts
++++ b/supabase/functions/publish-rating/index.ts
+@@ -68 +68,84 @@ function reason(error:{message:string,code:string}){
+-Deno.serve(async req=>{
++type Change = {request:string,pack:string,version:number,revision:number,expected:string|null,
++  bodyVersion:number,grade:string,body:string};
++type Claim = {actor:string,epoch:number,fingerprint:string,change:Change};
++type Proof = {actor:string,request:string,fingerprint:string,entry:string,code:string,revision:number,scanRevision:number,first:number};
++type Reject = {actor:string,request:string,fingerprint:string,terminal:string};
++type Conflict = {conflict:true};
++type Stage = {lease:string,created:boolean};
++const required = ['direct','membership','family','moderation','receipt','storage'] as const;
++type Ports = {
++  epoch:number, subject:string, capability:string, until:number,
++  ready:Record<typeof required[number],boolean>,
++  reauthorize:()=>Promise<boolean>,
++  cancel?:(claim:Claim)=>Promise<Proof|Reject|Conflict>,
++  receipt:(claim:Claim)=>Promise<Proof|Reject|Conflict|null>,
++  // Reserve immutable bytes only after authorization. Null denotes no new object.
++  prepare:(claim:Claim,photo:Uint8Array|null)=>Promise<Stage|null>,
++  commit:(claim:Claim,stage:Stage|null)=>Promise<Proof|Reject|Conflict>,
++  reconcile:(claim:Claim,stage:Stage,terminal:string)=>Promise<void>
++};
++type Connect = (actor:string,client:ReturnType<typeof createClient>)=>Promise<Ports>;
++const uuid74=(s:unknown)=>typeof s==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(s);
++const positive74=(n:number)=>Number.isSafeInteger(n)&&n>0;
++const exact74=(v:unknown,keys:string)=>v&&typeof v==='object'&&!Array.isArray(v)&&
++  JSON.stringify(Object.keys(v).sort())===JSON.stringify(keys.split(' '));
++
++async function mapped74(port:Ports,actor:string,input:{op:string,protocol:number,capability:string,change:Change},photo:Uint8Array|null){
++  const hold=()=>response(503,{error:'unconfirmed'});
++  const active=()=>port.subject===actor&&positive74(port.epoch)&&positive74(port.until)&&port.until>Date.now()&&
++    required.every(k=>port.ready[k]===true)&&typeof port.capability==='string'&&/^[a-f0-9]{64}$/.test(port.capability);
++  const authorized=async()=>active()&&await port.reauthorize()===true&&active();
++  if(!await authorized())return hold();
++  if(input.protocol!==1)return response(426,{error:'upgrade_required'});
++  if(input.op==='capabilities'&&!photo&&exact74(input,'op protocol'))
++    return response(200,{protocol:1,capability:port.capability,until:port.until});
++  if(!exact74(input,'capability change op protocol')||!['receipt','put','cancel'].includes(input.op)||
++    port.capability!==input.capability)return response(403,{error:'capability'});
++  const x=input.change;
++  if(!exact74(x,'body bodyVersion expected grade pack request revision version')||
++    typeof x.request!=='string'||!/^[a-f0-9]{32}$/.test(x.request)||!x.pack||gtin(x.pack)!==x.pack||
++    !positive74(x.version)||!positive74(x.revision)||
++    !(x.expected===null?x.bodyVersion===0:uuid74(x.expected)&&positive74(x.bodyVersion))||
++    typeof x.grade!=='string'||!/^[SABCDF]$/.test(x.grade)||typeof x.body!=='string'||!x.body.trim()||x.body.length>1200)
++      return response(400,{error:'entry'});
++  const fingerprint=await digest(encode(JSON.stringify([1,actor,x.request,x.pack,x.version,x.revision,
++    x.expected,x.bodyVersion,x.grade,x.body,photo?await digest(photo):null])));
++  const claim={actor,epoch:port.epoch,fingerprint,change:x};
++  async function result(p:Proof|Reject|Conflict,stage?:Stage|null){
++    if(!await authorized())return hold();
++    if('conflict' in p)return response(409,{error:'request_conflict'});
++    if(p.actor!==actor||p.request!==x.request)return hold();
++    if(p.fingerprint!==fingerprint)return response(409,{error:'request_conflict'});
++    const identity={actor,request:x.request,fingerprint};
++    if('terminal' in p){
++      if(!['stale_body','stale_map','not_current','moderation_rejected','cancelled'].includes(p.terminal))return hold();
++      if(stage?.created===true){
++        await port.reconcile(claim,stage,p.terminal);
++        if(!await authorized())return hold()
++      }
++      return response(409,{...identity,state:'final-rejected',error:'review_hold',reason:p.terminal})
++    }
++    if(!uuid74(p.entry)||!p.code||gtin(p.code)!==p.code||
++      !positive74(p.first)||!positive74(p.revision)||p.scanRevision!==x.revision||(p.code===x.pack&&p.revision!==x.revision)||
++      (x.expected===null?p.code!==x.pack:p.entry!==x.expected))return hold();
++    return response(200,{...identity,state:'confirmed',committed:{request:p.request,entry:p.entry,code:p.code,revision:p.revision,scanRevision:p.scanRevision,first:p.first}})
++  }
++  const prior=await port.receipt(claim);
++  if(!active())return hold();
++  if(prior)return await result(prior);
++  if(!await authorized())return hold();
++  if(input.op==='receipt')return response(404,{error:'missing'});
++  if(input.op==='cancel'){
++    if(photo||!port.cancel)return hold();
++    return await result(await port.cancel(claim))
++  }
++  const stage=await port.prepare(claim,photo);
++  if((photo&&!stage)||(stage&&!stage.lease)||!active())return hold();
++  const proof=await port.commit(claim,stage);
++  if(!active())return hold();
++  return await result(proof,stage)
++}
++
++// No environment switch or HTTP header can install a connector.
++export function publisher74(connect?:Connect){
++return async (req:Request)=>{
+@@ -92 +175,6 @@ Deno.serve(async req=>{
+-      const {id,op}=await payload.json();
++      const envelope=await payload.json();
++      const {id,op}=envelope;
++      if(op!=='original'&&['capabilities','put','receipt','cancel'].includes(op)){
++        if(!connect)return response(409,{error:'review_off'});
++        return await mapped74(await connect(user.data.user.id,client),user.data.user.id,envelope,null)
++      }
+@@ -110,0 +199,10 @@ Deno.serve(async req=>{
++    if(connect){
++      if(input?.op!=='put'&&input?.op!=='receipt')return response(426,{error:'upgrade_required'});
++      if([...form.keys()].sort().join(',')!=='entry,photo'||form.getAll('entry').length!==1||
++         form.getAll('photo').length!==1)return response(400,{error:'format'});
++      const photo=new Uint8Array(await file.arrayBuffer());
++      if(!isJPEG(photo))return response(400,{error:'photo'});
++      return await mapped74(await connect(user.data.user.id,client),user.data.user.id,input,photo)
++    }
++    if(input&&typeof input==='object'&&('protocol' in input||'capability' in input||'change' in input))
++      return response(409,{error:'review_off'});
+@@ -186 +284,3 @@ Deno.serve(async req=>{
+-});
++}
++}
++Deno.serve(publisher74());
