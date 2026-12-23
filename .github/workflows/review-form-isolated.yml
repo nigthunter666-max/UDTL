@@ -15,14 +15,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           ref: ${{ github.sha }}
       - name: Confirm exact source tree and narrow harness change
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^{commit}^1^{tree})" = 3f95858aa4e06ffc03cabb828f784c3969400a2c
+          test "$(git rev-parse HEAD^{commit}^1^{tree})" = d7babf6e524ef5119ed59b836bec955f3084ca30
+          test "$(git rev-parse HEAD^{commit}^1^1^{tree})" = 3f95858aa4e06ffc03cabb828f784c3969400a2c
           test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
           git show -s --format='%H %T'
           diff -u <(printf '%s\n' .github/workflows/review-form-isolated.yml tests/review-autofill-ui.cjs) <(git diff --name-only HEAD^ HEAD | sort)
@@ -46,4 +47,5 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" UDTL_REVIEW_QA_ARTIFACTS="$UDTL_REVIEW_QA_ARTIFACTS" node tests/review-autofill-ui.cjs | tee "$RUNNER_TEMP/udtl-review-ui.log"
           test "$(grep -c '^PASS ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 8
           test "$(grep -c '^CAPTURE ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 48
+          test "$(grep -c '^HELD_CONFLICT ' "$RUNNER_TEMP/udtl-review-ui.log")" -eq 16
           test "$(find "$UDTL_REVIEW_QA_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 48

@@ -9,6 +9,12 @@ const {createHash}=require('node:crypto');
 const shots=process.env.UDTL_REVIEW_QA_ARTIFACTS;
 if(shots)fs.mkdirSync(shots,{recursive:true});
 const image=n=>path.join(__dirname,'fixtures',n+'.png');
+// The same synthetic GTIN arrives as an EAN-13 or as the full GTIN-14
+// from a GS1 QR / Data Matrix. Never match an arbitrary prefix or suffix.
+const limeCodes=new Set(['4006381333931','04006381333931']);
+const limeCode=code=>typeof code==='string'&&limeCodes.has(code);
+assert(limeCode('4006381333931')&&limeCode('04006381333931'));
+for(const bad of ['4006381333932','04006381333932','004006381333931','40063813339310','014006381333931','https://example.test/01/04006381333931','4600494223013',null,4006381333931])assert(!limeCode(bad));
 async function check(url,engine,width,theme){
  const browser=await engine.launch({executablePath:engine===chromium?process.env.CHROMIUM_PATH:undefined});
  try{
@@ -42,12 +48,12 @@ async function check(url,engine,width,theme){
    if(u.pathname==='/_stage/fn'||u.pathname==='/_stage/rpc'){
     const {name,args}=req.postDataJSON();
     if(['save','suggest_review','verify','delete_review','delete','hide','submit_cover','replace_cover','contribute'].includes(args?.op)||['publish-rating','udtl_delete_review'].includes(name)){errors.push(name);return r.abort()}
-    if(name==='drink-barcode'&&args.code==='4006381333931'&&['lookup','product'].includes(args.op)){
-     operations.push(args.op);
+    if(name==='drink-barcode'&&limeCode(args.code)&&['lookup','product'].includes(args.op)){
+     operations.push({op:args.op,code:args.code});
      return r.fulfill({json:{data:{drink:{name:'Тест Лайм',cat:'Энергетики',udtl:'04006381333931'}}}})
     }
     if(name==='drink-barcode'&&args.op==='lookup'){
-     operations.push(args.code);return r.fulfill({json:{data:{error:'no_photo'}}})
+     operations.push({op:args.op,code:args.code});return r.fulfill({json:{data:{error:'no_photo'}}})
     }
    }
    return r.continue()
@@ -104,17 +110,51 @@ async function check(url,engine,width,theme){
   });
   await p.getByText('Аккаунт изменился. Обнови страницу.',{exact:true}).waitFor();
   assert.deepEqual(await stored(),draft);
-  for(const sample of ['ean13','qr-gs1-prefix','matrix-gs1-marking']){
+  // Record exact raw fixture representations, not just operation counts.
+  const positive=[['ean13','4006381333931'],['qr-gs1-prefix','04006381333931'],['matrix-gs1-marking','04006381333931']];
+  const expected=[{op:'lookup',code:'4600494223013'}];
+  async function openFixture(sample){
    await p.reload();await p.locator('#launch').waitFor({state:'detached'});
    await p.click('nav [data-tab="2"]');await p.click('.scan-start button');
    await p.setInputFiles('#scan-photo',image(sample));
-   await p.click('#suggest-product');
-   await panel.getByText(/Неподтверждённая подсказка/).waitFor();
-   assert.equal(await field.inputValue(),'Тест Лайм');
-   assert.equal(await panel.locator('select').inputValue(),'Энергетики');
-   await capture('server-hint-'+sample,field);
   }
-  assert.deepEqual(operations,['4600494223013','lookup','product','lookup','product','lookup','product']);assert.deepEqual(errors,[]);
+  async function diagnose(sample,error){
+   const snapshot=await p.evaluate(()=>{
+    const text=sel=>(document.querySelector(sel)?.textContent||'').trim().slice(0,200);
+    const raw=text('#scan-read strong');
+    return {code:/^\d{8,14}$/.test(raw)?raw:'',
+     scannerStatus:text('#scan-status'),proposalSource:text('#package-request .proposal-source'),
+     proposalHidden:document.querySelector('#package-request')?.hidden,
+     suggestHidden:document.querySelector('#suggest-product')?.hidden};
+   }).catch(()=>({unavailable:true}));
+   console.error('FIXTURE_FAILURE',JSON.stringify({engine:engine.name(),width,theme,sample,snapshot,operations}));
+   throw error;
+  }
+  for(const [sample,code] of positive){
+   try{
+    await openFixture(sample);
+    await p.click('#suggest-product');
+    await panel.getByText(/Неподтверждённая подсказка/).waitFor();
+    assert.equal(await field.inputValue(),'Тест Лайм');
+    assert.equal(await panel.locator('select').inputValue(),'Энергетики');
+    assert.equal(await p.locator('#scan-read strong').textContent(),code);
+    expected.push({op:'lookup',code},{op:'product',code});
+    assert.deepEqual(operations,expected);
+    await capture('server-hint-'+sample,field);
+   }catch(error){await diagnose(sample,error)}
+  }
+  // Conflicting product identifiers must be held before any HTTP lookup.
+  for(const sample of ['qr-gs1-conflict','matrix-gs1-conflict']){
+   try{
+    await openFixture(sample);
+    await p.locator('#scan-status').filter({hasText:/Товарный код не найден/}).waitFor();
+    assert.equal(await p.locator('#scan-read').isHidden(),true);
+    assert.equal(await p.locator('#suggest-product').isHidden(),true);
+    assert.deepEqual(operations,expected);
+    console.log('HELD_CONFLICT',engine.name(),width,theme,sample);
+   }catch(error){await diagnose(sample,error)}
+  }
+  assert.deepEqual(operations,expected);assert.deepEqual(errors,[]);
   console.log('PASS',engine.name(),width,theme)
  }finally{await browser.close()}
 }
