@@ -1777,6 +1777,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #shell .hub-settings{color:var(--blue);display:flex;align-items:center;text-align:left;width:100%;font-size:1rem;font-weight:650;gap:12px;line-height:1.3;padding:14px 15px;min-height:52px;white-space:normal;margin:14px 0}
 .hub-settings svg,.telegram-sample button svg,.need-photo svg,#card-tools svg,.hub-foot svg{flex:none;width:22px;height:22px}
 .hub-settings svg:last-child,.telegram-sample button svg{margin-left:auto;width:17px}
+#shell #mod-center .mod-foot #published-covers{overflow-wrap:anywhere;min-width:0}
 #shell #mod-center .mod-foot{display:grid;padding:6px 12px}
 #shell #mod-center .mod-foot button{padding:9px;min-height:46px;white-space:normal}
 #shell .hub-toggle{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);font-size:1rem;cursor:pointer}
@@ -3155,9 +3156,9 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 .social-error{padding:16px;font-size:15px;margin-bottom:10px}
 .social-error button{margin-top:12px}
 .id-search{padding:16px}
-.id-search .line{gap:10px;margin-block:8px 12px}
+.id-search .line{flex-wrap:wrap;gap:10px;margin-block:8px 12px}
 .id-search label{font-weight:650}
-.id-search input{font-size:18px;font-variant-numeric:tabular-nums;padding-inline:12px;background:var(--sky)}
+.id-search input{flex:1 1 calc(11ch + 28px);font-size:18px;font-variant-numeric:tabular-nums;padding-inline:12px;background:var(--sky)}
 .id-search button{flex:none;white-space:nowrap;margin:0;width:auto;padding-inline:18px;border-radius:16px}
 #people-results:not(:empty){margin-top:14px}
 .share-code{display:flex;align-items:center;gap:10px;padding:14px;margin-top:18px;font-weight:700}
@@ -4021,7 +4022,8 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 .streak-title,#streak-open{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.04rem;line-height:1.25}
 /* 0.97: luminous match scores in the existing activity palette. */
 #shell .daily-log, #shell .daily-log .surface{min-width:0;grid-template-columns:minmax(0,1fr)}
-#shell .scope.daily-tabs button{font-size:clamp(.8rem,3.55vw,1rem);flex:1 0 auto;width:auto;padding-inline:4px}
+#shell .scope.daily-tabs{flex-wrap:wrap}
+#shell .scope.daily-tabs button{font-size:clamp(.8rem,3.55vw,1rem);flex:1 1 auto;width:auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding-inline:4px}
 #shell .daily-log :is(button,input,summary,select):focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #shell .daily-log .week-story :focus-visible{outline-color:#a1eaff}
 #shell .daily-log button{min-height:44px}
@@ -5881,7 +5883,7 @@ body>#shell{
 <script src="./workshop/badges.js?v=1.11.9"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.9"></script>
+<script defer src="./workshop/studio.js?v=1.11.9-cup2"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -6009,7 +6011,9 @@ function categoryRejected(e){
 function interrupted(e){
  return e.status===0||e.status===408||e.status>=500||e.message==='offline'||/failed to fetch|networkerror|load failed|timeout/i.test(e.message)
 }
+const identityMessage='Нужно сверить старую карточку Adrenaline Rush. Чтобы не создать дубль, новая оценка приостановлена. Проверь свои оценки в профиле.';
 function publicationError(e){
+ if(e.message==='identity_conflict')return identityMessage;
  if(e.message==='taste_unavailable')return 'Сервер пока не поддерживает оценки вкуса. Черновик сохранён.';
  if(e.message==='taste_enabled')return 'Теперь нужно оценить вкус. Обнови приложение и открой черновик.';
  if(e.message==='invalid_taste')return 'Оцени все четыре характеристики вкуса от 1 до 5.';
@@ -6102,7 +6106,410 @@ function catalogueRequest(name,params){
  const request=client.rpc(name,params);
  return params.op==='get'?readRequest(request):request
 }
+// No runtime switch, storage setting or URL parameter enables this transport.
+// The isolated fixture supplies the dependency at build time.
+const mappedReviews=null;
+function sameReviewKey(a,b){
+ const left=a.storage||a,right=b.storage||b;
+ return left.cat===right.cat&&left.name===right.name
+}
+function mappedHold(reason='review_hold'){
+ return Object.assign(Error(reason),{code:'REVIEW_HOLD'})
+}
+function reviewReader(data,account){
+ const map=data?.reviewMap;
+ if(!account||map?.actor!==account||map.protocol!==1||!Array.isArray(data.entries20)||
+    !Array.isArray(map.bindings))throw mappedHold();
+ return map
+}
+function mappedPack(value){
+ if(typeof value!=='string'||!/^(?:\d{8}|\d{12,14})$/.test(value)||/^0+$/.test(value))throw mappedHold();
+ let sum=0;
+ for(let i=0;i<value.length;i++)sum+=Number(value[value.length-1-i])*(i%2?3:1);
+ if(sum%10)throw mappedHold();
+ return value.padStart(14,'0')
+}
+function reviewBase(data,account,key,own,code){
+ const map=reviewReader(data,account),pack=code==null?null:mappedPack(code);
+ const candidates=map.bindings.filter(p=>p?.key===key&&
+  (pack?p.pack===pack:own&&p.pack===p.original));
+ if(candidates.length!==1)throw mappedHold();
+ const p=candidates[0],positive=n=>Number.isSafeInteger(n)&&n>0;
+ if(typeof p.pack!=='string'||typeof p.original!=='string'||!/^\d{14}$/.test(p.pack)||!positive(p.version)||!positive(p.revision)||p.own!==(own?.image??null)||
+   !/^\d{14}$/.test(p.original)||(own?!positive(p.bodyVersion):p.bodyVersion!==0||p.original!==p.pack))throw mappedHold();
+ // The receipt is for the original row's pack, whose pin revision can
+ // differ from the code scanned today. Prove both bindings in one snapshot.
+ const origins=map.bindings.filter(q=>q?.pack===p.original);
+ if(origins.length!==1)throw mappedHold();
+ const origin=origins[0];
+ if(mappedPack(p.pack)!==p.pack||mappedPack(p.original)!==p.original||
+    origin.original!==p.original||origin.key!==p.key||origin.version!==p.version||
+    origin.own!==p.own||origin.bodyVersion!==p.bodyVersion||!positive(origin.revision))throw mappedHold();
+ if(own){
+  if(!Number.isFinite(own.at)||own.at<=0||!positive(own.xpMeta?.first)||
+     (own.xpMeta.originalAt!=null&&!Number.isFinite(own.xpMeta.originalAt)))throw mappedHold();
+  const rows=data.entries20.filter(r=>r.image===p.own&&r.author==='self');
+  if(own.author!=='self'||rows.length!==1||rows[0].grade!==own.grade||
+    (rows[0].body||'').trim()!==own.body||rows[0].at!==own.at||!sameReviewKey(rows[0],own)||
+    rows[0].xpMeta?.first!==own.xpMeta.first||(rows[0].xpMeta?.originalAt??null)!==(own.xpMeta.originalAt??null))throw mappedHold('changed_review')
+ }
+ return {account,key,pack:p.pack,original:p.original,version:p.version,revision:p.revision,originalRevision:origin.revision,own:p.own,bodyVersion:p.bodyVersion,first:own?.xpMeta?.first??null,originalAt:own?.xpMeta?.originalAt??null}
+}
+// An owned row may still be displayed under a pre-merge spelling. Resolve its
+// server binding by exact row ID, never by a locally asserted alias. A saved
+// pack is only a selection hint, and the complete server base must still match.
+function mappedEditorBase(data,account,displayKey,own,code,draft){
+ if(draft&&!draft.reviewBase)throw mappedHold('changed_review');
+ if(!own){
+  if(code==null)throw mappedHold();
+  const base=reviewBase(data,account,displayKey,null,code);
+  if(draft&&JSON.stringify(draft.reviewBase)!==JSON.stringify(base))throw mappedHold('changed_review');
+  return base
+ }
+ const pack=code==null?(draft?mappedPack(draft.reviewBase.pack):null):mappedPack(code);
+ const map=reviewReader(data,account);
+ const matches=map.bindings.filter(p=>p?.own===own.image&&
+  (pack?p.pack===pack:p.pack===p.original));
+ if(matches.length!==1||typeof matches[0].key!=='string'||!matches[0].key)throw mappedHold();
+ const base=reviewBase(data,account,matches[0].key,own,pack);
+ if(draft&&JSON.stringify(draft.reviewBase)!==JSON.stringify(base))throw mappedHold('changed_review');
+ return base
+}
+// Account-wide unresolved lock. A canonical name can change during a merge.
+// A stored status is never authority for replacing an operation.
+const mappedVerified=new WeakSet();
+// Future adapter constructor only. No configuration or URL installs it.
+// send must be bound to the currently authenticated session; read is the
+// independently authorized current projection. Capabilities never persist.
+function mappedWireTransport({actor,currentActor,currentSession,send,read,clock=()=>Date.now()}){
+ let capability=null;
+ const responses=new WeakMap(),active=()=>currentActor()===actor&&typeof currentSession==='function'&&!!currentSession();
+ const alive=cap=>active()&&cap&&cap.session===currentSession()&&cap.until>clock();
+ function check(){if(!active())throw mappedHold()}
+ async function fingerprint(op){
+  check();
+  if(op.base.account!==actor)throw mappedHold();
+  const x=op.fields;
+  const bytes=new TextEncoder().encode(JSON.stringify([1,actor,op.request,x.pack,x.version,x.revision,x.expected,
+   x.bodyVersion,x.grade,x.body,null]));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);check();
+  return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('')
+ }
+ async function liveCapability(){
+  check();
+  if(alive(capability))return capability;
+  const session=currentSession();
+  const r=await send({op:'capabilities',protocol:1});check();
+  if(currentSession()!==session)throw mappedHold();
+  const j=r?.body;
+  if(r?.status!==200||j?.protocol!==1||typeof j.capability!=='string'||!/^[a-f0-9]{64}$/.test(j.capability)||
+     !Number.isSafeInteger(j.until)||j.until<=clock())throw mappedHold();
+  capability={value:j.capability,until:j.until,session};
+  return capability
+ }
+ async function invoke(op,change){
+  const cap=await liveCapability();
+  if(!alive(cap))throw mappedHold();
+  const exact=structuredClone(change);
+  const r=await send({op,protocol:1,capability:cap.value,change:structuredClone(exact)});
+  if(!alive(cap))throw mappedHold();
+  const token=Object.freeze({});
+  responses.set(token,{r:structuredClone(r),change:exact,cap});
+  return token
+ }
+ return {async read(){check();const session=currentSession(),value=await read();check();if(currentSession()!==session)throw mappedHold();reviewReader(value,actor);return value},
+  fingerprint,put:x=>invoke('put',x),receipt:x=>invoke('receipt',x),cancel:x=>invoke('cancel',x),
+  async verifyReceipt(op,token){
+   const wire=responses.get(token);
+   if(!wire||!alive(wire.cap)||op.base.account!==actor)return null;
+   responses.delete(token);
+   const payload={request:op.request,...op.fields};
+   if(JSON.stringify(payload)!==JSON.stringify(wire.change))return null;
+   const fingerprintValue=await fingerprint(op);
+   if(!alive(wire.cap))return null;
+   const {status,body:j}=wire.r||{};
+   if(j?.actor!==actor||j.request!==op.request||j.fingerprint!==fingerprintValue)return null;
+   const common={account:actor,request:op.request,fingerprint:fingerprintValue,fields:structuredClone(op.fields)};
+   if(status===409&&j.state==='final-rejected'&&j.error==='review_hold'&&
+      ['stale_body','stale_map','not_current','moderation_rejected','cancelled'].includes(j.reason))
+    return {...common,kind:'terminal',reason:j.reason};
+   if(status!==200||j.state!=='confirmed')return null;
+   return {...common,kind:'committed',committed:j.committed}
+  }}
+}
+
+function mappedSameOperation(a,b){
+ return !!a&&!!b&&a.request===b.request&&JSON.stringify(a.base)===JSON.stringify(b.base)&&
+  JSON.stringify(a.fields)===JSON.stringify(b.fields)
+}
+function mappedJournal(db,active,account){
+ function transaction(action,base,fields,settlement){
+  return new Promise((resolve,reject)=>{
+   const fail=()=>reject(mappedHold());
+   if(!db||!active()||!account)return fail();
+   let tx,store,read,result;
+   try{tx=db.transaction('drafts','readwrite',{durability:'strict'});store=tx.objectStore('drafts');read=store.getAll()}
+   catch{return fail()}
+   tx.onabort=fail;
+   tx.oncomplete=()=>active()?resolve(result):fail();
+   read.onsuccess=()=>{
+    try{
+     if(!active())return tx.abort();
+     const rows=read.result.filter(r=>typeof r.id==='string'&&r.id.startsWith('operation74:'));
+     if(rows.length>1)return tx.abort();
+     const row=rows[0],old=row?.data;
+     if(row&&(!old||old.base?.account!==account||typeof old.request!=='string'||
+        !/^[a-f0-9]{32}$/.test(old.request)||!old.fields||typeof old.fields!=='object'))return tx.abort();
+     if(action==='read'){result=old||null;return}
+     if(action==='cancel'){
+      if(!old||!mappedSameOperation(old,base)||typeof fields!=='string'||!/^[a-f0-9]{64}$/.test(fields)||
+         (old.cancelFingerprint&&old.cancelFingerprint!==fields)||(old.fingerprint&&old.fingerprint!==fields))return tx.abort();
+      result={...old,cancelRequested:true,cancelFingerprint:fields};
+      store.put({...row,data:result});return
+     }
+     if(action==='settle'){
+      if(!mappedVerified.has(settlement)||!old||!mappedSameOperation(old,settlement.operation))return tx.abort();
+      const status=settlement.kind==='committed'?'confirmed':'final-rejected';
+      if(old.fingerprint&&(old.fingerprint!==settlement.fingerprint||old.status!==status))return tx.abort();
+      // A settled receipt is immutable even if a later authenticated response
+      // uses the same request and fingerprint. Never rewrite historical UUID,
+      // original time/revisions or a final refusal reason.
+      if(old.historical&&JSON.stringify(old.historical)!==JSON.stringify(settlement.historical))return tx.abort();
+      if(old.reason!=null&&old.reason!==settlement.reason)return tx.abort();
+      if(old.cancelFingerprint&&old.cancelFingerprint!==settlement.fingerprint)return tx.abort();
+      result={...old,status,fingerprint:settlement.fingerprint,historical:settlement.historical,reason:settlement.reason};
+      store.put({...row,data:result});return
+     }
+     if(base?.account!==account)return tx.abort();
+     if(old){
+      if(JSON.stringify(old.base)===JSON.stringify(base)&&JSON.stringify(old.fields)===JSON.stringify(fields)&&
+         !(mappedVerified.has(settlement)&&settlement.kind==='terminal'&&settlement.reason!=='moderation_rejected'&&mappedSameOperation(old,settlement.operation))){
+       result={...old,retry:true};return
+      }
+      // Only a freshly authenticated, exact receipt may retire the account lock.
+      if(!mappedVerified.has(settlement)||settlement.reason==='moderation_rejected'||!mappedSameOperation(old,settlement.operation))return tx.abort();
+      if(row.id!=='operation74:account')store.delete(row.id)
+     }else if(settlement)return tx.abort();
+     result={base,fields,request:publicationKey(),status:'pending'};
+     store.put({id:'operation74:account',at:Date.now(),data:result})
+    }catch{tx.abort()}
+   }
+  })
+ }
+ return {read:()=>transaction('read'),begin:(base,fields,settlement)=>transaction('begin',base,fields,settlement),
+  requestCancel:(op,fingerprint)=>transaction('cancel',op,fingerprint),
+  settle:settlement=>transaction('settle',null,null,settlement)}
+}
+// This dependency is deliberately absent in the disabled runtime. The future
+// authenticated adapter must prove account, exact request and payload/fingerprint
+// against the authoritative receipt, not copy user-supplied flags. No wire format
+// is assumed here. 404/missing, transport errors and unverifiable proofs are unknown.
+async function mappedOutcome(transport,active,op,reply,journal,own){
+ if(!active()||typeof transport.verifyReceipt!=='function')throw mappedHold();
+ let verified;
+ try{verified=await transport.verifyReceipt(op,reply)}catch{throw mappedHold()}
+ if(!active()||!verified||!['committed','terminal'].includes(verified.kind)||
+    verified.account!==op.base.account||verified.request!==op.request||
+    typeof verified.fingerprint!=='string'||!/^[a-f0-9]{64}$/.test(verified.fingerprint)||
+    JSON.stringify(verified.fields)!==JSON.stringify(op.fields)||
+    (op.fingerprint&&op.fingerprint!==verified.fingerprint)||
+    (op.cancelFingerprint&&op.cancelFingerprint!==verified.fingerprint))throw mappedHold();
+ let historical;
+ if(verified.kind==='committed')historical=mappedHistoricalProof(op,verified.committed);
+ else if(!['stale_body','stale_map','not_current','moderation_rejected','cancelled'].includes(verified.reason))throw mappedHold();
+ const settlement={kind:verified.kind,operation:op,fingerprint:verified.fingerprint,
+  historical,reason:verified.reason,entry:historical?.entry};
+ mappedVerified.add(settlement);
+ // Settle historical proof first. The current projection can be revoked,
+ // merged, unavailable or newer; none of those undo a committed receipt.
+ await journal.settle(settlement);
+ if(!active())throw mappedHold();
+ if(historical){
+  try{
+   const next=await transport.read();
+   if(active())settlement.next=mappedConfirm(active,op,{committed:historical,snapshot:next},own)
+  }catch{/* Historical receipt remains confirmed; keep draft for comparison. */}
+ }
+ if(!active())throw mappedHold();
+ return settlement
+}
+async function mappedReceipt(transport,active,op,journal,own){
+ if(!active())throw mappedHold();
+ const reply=await transport.receipt({request:op.request,...op.fields});
+ return mappedOutcome(transport,active,op,reply,journal,own)
+}
+async function mappedReconcile(transport,records,active,journal,account){
+ try{
+  const op=await journal.read();
+  if(op&&op.base.account===account)await mappedReceipt(transport,active,op,journal,null)
+ }catch{/* Unknown stays locked, and draft text/photo stay intact. */}
+}
+async function mappedSave(transport,active,data,base,own,args,journal){
+ if(!active()||!base||args.taste||args.image||own?.taste||!args.body?.trim()||!journal||
+    typeof transport.verifyReceipt!=='function')throw mappedHold();
+ const fresh=reviewBase(data,base.account,base.key,own,base.pack);
+ if(JSON.stringify(fresh)!==JSON.stringify(base))throw mappedHold('changed_review');
+ const fields={pack:fresh.pack,version:fresh.version,revision:fresh.revision,
+  expected:fresh.own,bodyVersion:fresh.bodyVersion,grade:args.grade,body:args.body};
+ const previous=await journal.read();
+ let settlement;
+ if(previous){
+  const same=mappedSameOperation(previous,{request:previous.request,base,fields});
+  // A second explicit submit after a displayed final refusal may start over,
+  // but only if the server still verifies that exact request as terminal.
+  // Stored status is a hint, never permission.
+  if(!same||previous.status==='final-rejected'){
+   try{settlement=await mappedReceipt(transport,active,previous,journal,null)}
+   catch{throw mappedHold()}
+   if(same&&settlement.kind!=='terminal')settlement=undefined
+  }
+ }
+ const op=await journal.begin(base,fields,settlement);
+ if(!active())throw mappedHold();
+ const payload={request:op.request,...fields};
+ let outcome;
+ if(op.retry){
+  try{outcome=await mappedReceipt(transport,active,op,journal,own)}
+  catch{throw mappedHold()}
+ }else{
+  let reply;
+  try{reply=await transport.put(payload)}catch(e){reply=e}
+  if(!active())throw mappedHold();
+  try{outcome=await mappedOutcome(transport,active,op,reply,journal,own)}
+  catch{
+   try{outcome=await mappedReceipt(transport,active,op,journal,own)}
+   catch{throw mappedHold()}
+  }
+ }
+ if(outcome.kind==='terminal')throw mappedHold('changed_review');
+ if(!outcome.next)throw mappedHold('review_confirmed');
+ return outcome.next
+}
+function mappedHistoricalProof(op,proof){
+ const {request,base:fresh}=op;
+ if(!proof||proof.request!==request||proof.code!==fresh.original||typeof proof.entry!=='string'||
+   !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(proof.entry)||
+   proof.revision!==fresh.originalRevision||proof.scanRevision!==fresh.revision||
+   !Number.isSafeInteger(proof.first)||proof.first<=0||
+   (fresh.own&&(proof.entry!==fresh.own||proof.first!==fresh.first)))throw mappedHold();
+ return {request,entry:proof.entry,code:proof.code,revision:proof.revision,scanRevision:proof.scanRevision,first:proof.first}
+}
+function mappedConfirm(active,op,reply,own){
+ const {fields:args,base}=op,fresh=base;
+ if(!active())throw mappedHold();
+ const proof=mappedHistoricalProof(op,reply?.committed),next=reply?.snapshot;
+ reviewReader(next,base.account);
+ const row=next.entries20.find(r=>r.image===proof.entry&&r.author==='self');
+ if(!row||row.grade!==args.grade||row.body!==args.body||own&&(!sameReviewKey(row,own)||!Number.isFinite(row.at)||row.at<own.at))throw mappedHold();
+ const after=reviewBase(next,base.account,base.key,row,base.pack);
+ if(after.version!==base.version||after.revision!==base.revision||after.original!==base.original||after.originalRevision!==base.originalRevision||
+    (fresh.own&&(after.first!==fresh.first||after.originalAt!==fresh.originalAt))||
+    proof.first!==after.first||after.bodyVersion!==base.bodyVersion+1)throw mappedHold();
+ return next
+}
+async function mappedRecoverDraft(transport,active,journal,draft){
+ if(!draft?.reviewBase||!active())throw mappedHold();
+ const op=await journal.read();
+ if(!op||JSON.stringify(op.base)!==JSON.stringify(draft.reviewBase))throw mappedHold();
+ const outcome=await mappedReceipt(transport,active,op,journal,null);
+ // Read the current authoritative state, not the receipt's potentially older snapshot.
+ let data=null;
+ try{const current=await transport.read();reviewReader(current,op.base.account);data=current}catch{}
+ if(!active())throw mappedHold();
+ return {outcome,data,op}
+}
+// Only the explicitly confirmed UI action calls this. Persist the original
+// request/fingerprint before sending cancel; reload only performs receipt.
+// Commit the comparison result against the same persisted draft and receipt.
+ // The photo row is read/compared but never rewritten. A different tab's
+ // changed draft or replaced account operation aborts the transaction.
+function mappedPersistRebase(db,active,id,prior,next,settlement){
+ return new Promise((resolve,reject)=>{
+  const fail=()=>reject(mappedHold());
+  if(!db||!active()||!mappedVerified.has(settlement))return fail();
+  let tx,store,read,result;
+  try{tx=db.transaction('drafts','readwrite',{durability:'strict'});store=tx.objectStore('drafts');read=store.getAll()}
+  catch{return fail()}
+  tx.onabort=fail;
+  tx.oncomplete=()=>active()&&result?resolve(result):fail();
+  read.onsuccess=()=>{
+   try{
+    if(!active())return tx.abort();
+    const rows=read.result,operations=rows.filter(r=>typeof r.id==='string'&&r.id.startsWith('operation74:'));
+    const record=rows.find(r=>r.id===id),photo=rows.find(r=>r.id==='photo:'+id)?.data;
+    const {image:oldImage,...oldData}=prior,{image:newImage,...newData}=next;
+    const status=settlement.kind==='committed'?'confirmed':'final-rejected';
+    if(operations.length!==1||!mappedSameOperation(operations[0].data,settlement.operation)||
+       operations[0].data.status!==status||operations[0].data.fingerprint!==settlement.fingerprint||
+       JSON.stringify(operations[0].data.historical)!==JSON.stringify(settlement.historical)||operations[0].data.reason!==settlement.reason||
+       !record||JSON.stringify(record.data)!==JSON.stringify(oldData)||photo!==oldImage||newImage!==oldImage)return tx.abort();
+    result={id,at:Date.now(),data:newData};store.put(result)
+   }catch{tx.abort()}
+  }
+ })
+}
+async function mappedCancel(transport,active,journal,expected){
+ if(!expected||!active()||typeof transport.cancel!=='function'||typeof transport.fingerprint!=='function')throw mappedHold();
+ const old=await journal.read();
+ if(!old||!mappedSameOperation(old,expected))throw mappedHold();
+ const fingerprint=await transport.fingerprint(old);
+ if(!active())throw mappedHold();
+ const op=await journal.requestCancel(old,fingerprint);
+ if(!active())throw mappedHold();
+ const payload={request:op.request,...op.fields};
+ let reply;
+ try{reply=await transport.cancel(payload)}catch{}
+ if(!active())throw mappedHold();
+ try{return await mappedOutcome(transport,active,op,reply,journal,null)}
+ catch{
+  try{return await mappedReceipt(transport,active,op,journal,null)}catch{throw mappedHold()}
+ }
+}
+async function mappedDiscardState(transport,active,journal){
+ const op=await journal.read();
+ if(!op)return {operation:null,settlement:null};
+ const settlement=await mappedReceipt(transport,active,op,journal,null);
+ return {operation:op,settlement}
+}
+function mappedDiscardPersisted(db,active,id,draft,proof){
+ return new Promise((resolve,reject)=>{
+  const fail=()=>reject(mappedHold());
+  if(!db||!active()||!draft||!proof)return fail();
+  let tx,store,read,done=false;
+  try{tx=db.transaction('drafts','readwrite',{durability:'strict'});store=tx.objectStore('drafts');read=store.getAll()}
+  catch{return fail()}
+  tx.onabort=fail;
+  tx.oncomplete=()=>active()&&done?resolve(true):fail();
+  read.onsuccess=()=>{
+   try{
+    if(!active())return tx.abort();
+    const rows=read.result,ops=rows.filter(r=>typeof r.id==='string'&&r.id.startsWith('operation74:'));
+    if(proof.operation){
+     if(!mappedVerified.has(proof.settlement)||ops.length!==1||
+        !mappedSameOperation(ops[0].data,proof.operation)||
+        ops[0].data.fingerprint!==proof.settlement.fingerprint||
+        JSON.stringify(ops[0].data.historical)!==JSON.stringify(proof.settlement.historical)||ops[0].data.reason!==proof.settlement.reason||
+        ops[0].data.status!==(proof.settlement.kind==='committed'?'confirmed':'final-rejected'))return tx.abort()
+    }else if(ops.length)return tx.abort();
+    const record=rows.find(r=>r.id===id),photo=rows.find(r=>r.id==='photo:'+id)?.data;
+    const {image,...data}=draft;
+    if(!record||JSON.stringify(record.data)!==JSON.stringify(data)||photo!==image)return tx.abort();
+    store.delete(id);store.delete('photo:'+id);done=true
+   }catch{tx.abort()}
+  }
+ })
+}
+
 async function rpc(op,args={},catalogPhoto=false){
+ if(mappedReviews){
+  if(['save','delete_review','hide'].includes(op))throw mappedHold();
+  if(op==='get'){
+   const account=sessionUser,data=await mappedReviews.read();
+   if(account!==sessionUser)throw mappedHold();
+   reviewReader(data,account);
+   return data
+  }
+ }
  let x;
  const imported=op==='save'&&args.image&&!catalogPhoto;
  // A deletion must never be downgraded to a save, moderation or local filtering.
@@ -8026,7 +8433,8 @@ function rescueDraft(id,value){
    return
   }
   const {stamp,originalCat,cat,item,postName,name,body,code,scanned,grade,taste,top}=value;
-  const data={stamp,originalCat,cat,item,postName,name,body,code,scanned,grade,taste,top};
+  const data={stamp,originalCat,cat,item,postName,name,body,code,scanned,grade,taste,top,
+   ...(mappedReviews?{reviewBase:value.reviewBase}: {})};
   const raw=JSON.stringify({id,at:Date.now(),data});
   if(raw.length>16000)return;
   localStorage.setItem(rescueKey,raw);
@@ -8110,6 +8518,10 @@ function persistDraft(id,value){
  }catch{draftError(id)}
 }
 function saveDrinkDraft(id,draft){
+ // Mapped drafts are discarded only by the explicit atomic recovery path.
+ // Automatic capture, same-value submission and callback cleanup cannot erase
+ // an unresolved operation's draft. Ordinary mode is unchanged.
+ if(mappedReviews&&!draft)return;
  const changed=drafts.get(id)?.pending!==draft?.pending;
  drafts.delete(id);
  if(draft)drafts.set(id,draft);
@@ -8145,6 +8557,13 @@ function restoreDrafts(){
  }
 }
 restoreDrafts();
+// After reload an accepted write may have advanced the snapshot before the draft reopens.
+// Reconcile read-only. Keep the editable draft untouched even on a confirmed receipt.
+if(mappedReviews&&draftDB){
+ const active=()=>shell.isConnected&&!lifetime.signal.aborted&&sessionUser===appData.accountId;
+ const journal=mappedJournal(draftDB,active,appData.accountId);
+ void mappedReconcile(mappedReviews,records,active,journal,sessionUser)
+}
 const captureDraft=()=>captureScreen?.();
 main.addEventListener('input',e=>{if(e.target.matches('#name,#body'))captureDraft()},listen);
 window.addEventListener('pagehide',captureDraft,listen);
@@ -11036,27 +11455,78 @@ async function barcodeRequest(code,op='lookup',signal){
  const registry=drink.cat!==result.cat||drink.name!==result.name?{cat:drink.cat,name:drink.name}:null;
  return {...result,registry,off,udtl,label:udtl?barcodeValue(drink.label):'',flavour:catalogueText(drink.flavour),image:data.image}
 }
+// Exact classic packs only. Old spellings are read-only routing hints, never
+// catalogue aliases, receipt keys for a different drink, or permission to post.
+const classicPacks=new Set([
+ '4600494223006','4600494223013','4600494223051','4600494509582',
+ '4600494509605','4600494520761','4600494521461','4600494600074',
+ '4600494600401','4600494600418','4600494665394','4600494694202',
+ '4600494694288','4600494694295','4600494695650','4600494695667'
+].map(n=>n.padStart(14,'0')));
+const classicIds=['adrenalinerushоригинальный','adrenalinerushoriginal'];
+function classicPack(code,{cat,id}){
+ return cat==='Энергетики'&&id==='adrenalinerush'&&classicPacks.has(barcodeValue(code).padStart(14,'0'))
+}
+function routeKnown(code,record,groups,data){
+ const {cat,id}=record,d=drinkById(groups,cat,id);
+ if(!classicPack(code,record))return d;
+ const legacy=classicIds.map(key=>drinkById(groups,cat,key)).filter(Boolean);
+ if(legacy.length){
+  if(d||legacy.length!==1||!legacy[0].ratings.some(r=>r.author===me))throw Error('identity_conflict');
+  return legacy[0]
+ }
+ if(!d?.ratings.some(r=>r.author===me)){
+  const credits=retainedXP(data);
+  if(classicIds.some(key=>credits.has(drinkKey(cat,key))))throw Error('identity_conflict')
+ }
+ return d
+}
+function checkScanSnapshot(code,record,snapshot){
+ if(!completeProgress(snapshot.data,state))throw Error('unconfirmed');
+ const d=routeKnown(code,record,snapshot.groups,snapshot.data);
+ if(d&&d.id!==record.id)throw Error('identity_conflict')
+}
 async function resolveDrink(code,signal){
  let record=await barcodeRequest(code,'lookup',signal);
  if(!record)record=await barcodeRequest(code,'product',signal);
  if(!record)throw Error('not_found');
- let d=drinkById(all,record.cat,record.id);
- if(!d&&!record.image){
-  const fresh=readSnapshot(await save('get',{}));
+ // A cached product photo says nothing about the account's ratings.
+ if(classicPack(code,record)||!myRating(all,record.cat,record.id)){
+  let fresh;
+  try{fresh=readSnapshot(await save('get',{}))}catch{throw Error('refresh_failed')}
   if(signal.aborted||!shell.isConnected)throw Error('cancelled');
-  applySnapshot(fresh);d=drinkById(all,record.cat,record.id)
+  if(!applySnapshot(fresh))throw Error('refresh_failed')
  }
- if(!d&&!record.image&&(record.off||record.udtl))record=await barcodeRequest(code,'product',signal);
- if(!record)throw Error('not_found');
+ let d=routeKnown(code,record,all,state);
+ function missingImage(){
+  const error=Error('no_photo');
+  if(record.off||record.udtl)error.scannedLabel={cat:record.cat,name:record.name};
+  return error
+ }
+ if(!d&&!record.image&&(record.off||record.udtl)){
+  const next=await barcodeRequest(code,'product',signal).catch(error=>{
+   if(error.message==='no_photo')throw missingImage();
+   throw error
+  });
+  if(!next||record.cat!==next.cat||record.id!==next.id||record.udtl!==next.udtl||
+     record.off.padStart(14,'0')!==next.off.padStart(14,'0')||
+     (record.registry||record).name!==(next.registry||next).name||
+     (record.registry||record).cat!==(next.registry||next).cat)throw Error('changed');
+  record=next;d=routeKnown(code,record,all,state)
+ }
  if(!d){
-  if(!(record.off||record.udtl)||!record.image?.startsWith('/9j/')||record.image.length>154000)throw Error('no_photo');
+  if(!(record.off||record.udtl)||!record.image?.startsWith('/9j/')||record.image.length>154000)throw missingImage();
   const pic=new Image();pic.src='data:image/jpeg;base64,'+record.image;
-  try{await pic.decode()}catch{throw Error('no_photo')}
+  try{await pic.decode()}catch{throw missingImage()}
+  d=routeKnown(code,record,all,state)
  }
  return {code,cat:record.cat,name:d?.name||record.name,off:record.off||record.label,flavour:record.flavour,id:record.id,d,
   image:d?.cover||record.image}
 }
 let decoder;
+function loadBarcodeDecoder(){
+ return decoder??=import('./scanner/v2/reader.mjs?v=1.11.9').catch(e=>{decoder=null;throw e})
+}
 // Last resort for a still photo with glare or scratches. Combine nearby
 // parallel scan lines, stretching only measured contrast. No digit guessing.
 function readWornBars(image,read){
@@ -11102,7 +11572,7 @@ async function decodeLabel(source,width,height,frame){
  if(!frame){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
  ctx.drawImage(source,(width-cropWidth)/2,(height-cropHeight)/2,cropWidth,cropHeight,0,0,w,h);
  // Bundle served by the app so iOS and browsers without BarcodeDetector work too.
- const {read}=await (decoder??=import('./scanner/v2/reader.mjs?v=1.11.9').catch(e=>{decoder=null;throw e}));
+ const {read}=await loadBarcodeDecoder();
  const pixels=ctx.getImageData(0,0,w,h);
  const found=barcodeValue(read(pixels));
  if(found||frame)return found;
@@ -11578,7 +12048,33 @@ function showCandidates(box,hits,choose,owner=false){
  }
  box.replaceChildren(fragment)
 }
-function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(proposalCode(code))){
+// A local label can complete an editable moderation draft only. It is
+// never a scan grant, a new product binding or a reason to change its GTIN.
+function proposalLabel(code,row,scanned){
+ if(!barcodeValue(code)||!barcodeValue(row?.code)||proposalCode(row.code)!==proposalCode(code))return null;
+ if(!categories.includes(row.cat)||approvedNames.has(row.cat)||typeof row.name!=='string')return null;
+ const name=row.name.trim();
+ if(name.length<2||name.length>90||!/[а-яёa-z]/iu.test(name)||/\[UDTL|[<>]|https?:/i.test(name))return null;
+ const target=canonical(row.cat,name);
+ if(target.cat!==row.cat||target.name!==packageName(name))return null;
+ if(scanned&&(scanned.cat!==row.cat||scanned.name!==target.name))return null;
+ return {name,cat:row.cat}
+}
+async function proposalPhotoCode(ctx,signal){
+ // Lazy, bundled scanner only for a newly selected photo. A cold lookup
+ // or resumed draft may not have scanned anything in this session.
+ // Reuse the same single-flight module as the scanner.
+ if(signal?.aborted)throw Error('cancel');
+ try{
+  const {read}=await loadBarcodeDecoder();
+  if(signal?.aborted)throw Error('cancel');
+  return barcodeValue(read(ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height)))
+ }catch(error){
+  if(signal?.aborted)throw error;
+  return ''
+ }
+}
+function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(proposalCode(code)),localRow,scanned){
  // A missing name or category alone does not mean the photo is missing.
  const missingPhoto=reason==='not_found'||reason==='no_photo';
  const panel=dialog.querySelector('#package-request');
@@ -11594,7 +12090,8 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
     [...letters].map((g,i)=>'<label style="--tone:'+tones[i]+'"><input type="radio" name="proposal-grade" required value="'+g+'" aria-label="Оценка '+g+'"><span>'+g+'</span></label>').join('')+
   '</div></fieldset><label class="proposal-caption" for="proposal-review">Твой отзыв<span id="proposal-count">0 / 1200</span></label>'+
   '<textarea id="proposal-review" name="review" rows="3" maxlength="1200" required aria-describedby="proposal-count" placeholder="Что запомнилось во вкусе?"></textarea>'+
-  '<details class="proposal-label"><summary>Название и категория · по желанию</summary>'+
+  '<small class="proposal-source" aria-live="polite"></small>'+
+  '<details class="proposal-label"><summary>Проверить название и категорию</summary>'+
   '<label>Название и вкус<input name="suggestion" maxlength="90" autocomplete="off" placeholder="Например, Добрый Апельсин"></label>'+
   '<label>Категория<select name="proposal-category"><option value="">Не знаю</option>'+
    categories.filter(c=>!approvedNames.has(c)).map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label></details>'+
@@ -11606,14 +12103,20 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
  const grade=()=>panel.querySelector('input[name="proposal-grade"]:checked')?.value;
  const body=panel.querySelector('textarea'),scores=panel.querySelector('fieldset');
  const suggestion=panel.querySelector('[name=suggestion]'),category=panel.querySelector('select');
- const saved=panel.querySelector('.proposal-saved');
+ const saved=panel.querySelector('.proposal-saved'),source=panel.querySelector('.proposal-source');
+ const actor=appData.accountId;
+ let manual=!!resume;
+ source.textContent=resume?'Проверь данные черновика.':'Если знаешь название или категорию, укажи их. Остальное проверит модератор.';
  let preparing=false,sending=false,clientId=resume?.clientId||publicationKey();
+ // Restored photos have no stored proof of the old read. Protect them
+ // conservatively, as well as a photo whose code matched this session.
+ let protectPhoto=!!resume?.image;
  panel.dataset.proposal=clientId;
  function snapshot(){
   return {code,clientId,image:preview.value,grade:grade(),body:body.value,name:suggestion.value.trim(),cat:category.value,reason:resume?.reason}
  }
  function persist(){
-  if(sending||!send.isConnected)return;
+  if(sending||!current())return;
   if(proposalDrafts.get(proposalCode(code))?.queued){
    clientId=publicationKey();panel.dataset.proposal=clientId;status.textContent=''
   }
@@ -11638,10 +12141,11 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
   check.replaceChildren();
   if(key(query).length<3)return;
   function show(rows){
-   if(id!==matchId||!check.isConnected||sending)return;
+   if(id!==matchId||!check.isConnected||sending||!current())return;
    const hits=candidateLabels(query,cat,rows,code);
    showCandidates(check,hits,hit=>{
-    if(sending)return;
+    if(sending||id!==matchId||!current())return;
+    manual=true;source.textContent='Проверь вкус и объём по упаковке.';
     suggestion.value=hit.label;category.value=hit.group;
     stopMatching();persist();
     check.textContent='Выбрано «'+hit.label+'». Оценка и отзыв сохранены в заявке.';
@@ -11651,7 +12155,7 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
   show([]);
   pendingCheck=new Promise(resolve=>{finishCheck=resolve});
   matchTimer=setTimeout(()=>{
-   if(id!==matchId||!check.isConnected)return;
+   if(id!==matchId||!check.isConnected||!current())return;
    function failed(){
     if(id!==matchId)return;
     stopMatching();
@@ -11669,9 +12173,30 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
    }catch{failed()}
   },230)
  }
- suggestion.oninput=category.onchange=()=>{persist();compareProposal()};
+ suggestion.oninput=category.onchange=()=>{
+  if(!current()||sending)return;
+  manual=true;source.textContent='Проверь вкус и объём по упаковке.';persist();compareProposal()
+ };
  preview.toggle.addEventListener('change',persist);
- const current=()=>dialog.open&&send.isConnected&&!dialog.classList.contains('closing');
+ const current=()=>dialog.open&&send.isConnected&&!dialog.classList.contains('closing')&&
+  !lifetime.signal.aborted&&appData.accountId===actor;
+ function propose(row){
+  if(!current()||manual||sending||suggestion.value||category.value||proposalDrafts.get(proposalCode(code))?.queued)return;
+  // The legacy service also uses category for excluded non-drinks.
+  // Never revive an excluded label from a stale local catalogue.
+  if(!['no_photo','incomplete'].includes(reason))return;
+  const label=proposalLabel(code,row??(scanned&&{...scanned,code}),scanned);
+  if(!label)return;
+  suggestion.value=label.name;category.value=label.cat;
+  panel.querySelector('details').open=true;
+  source.textContent=row?'Подсказка по коду из каталога. Сверь название, вкус и категорию с упаковкой.':
+   'Неподтверждённая подсказка сканера. Проверь название, вкус и категорию.';
+  if(body.value||grade()||preview.value)persist()
+ }
+ if(!resume){
+  if(localRow!==undefined)propose(localRow);
+  else checkWebsiteCodes([code],lifetime.signal,2500).then(data=>{if(!data?.note)propose(data?.matches[0])})
+ }
  function lock(locked){
   for(const input of inputs)input.disabled=locked;
   preview.toggle.disabled=locked
@@ -11690,19 +12215,32 @@ function requestDrink(dialog,code,info,lookup,reason,resume=proposalDrafts.get(p
   validate()
  }
  for(const input of inputs)input.onchange=async()=>{
+  if(!current()||sending)return;
   const selected=input.files[0];input.value='';if(!selected||input.disabled)return;
-  preparing=true;lock(true);send.disabled=true;preview.clear();
+  preparing=true;lock(true);send.disabled=true;
   status.textContent='Готовим снимок…';
   try{
    if(!/^image\//.test(selected.type)||selected.type==='image/svg+xml')throw Error();
    const light=missingPhoto&&input.hasAttribute('capture');
-   const photos=await preparePhoto(selected,lifetime.signal,{side:600,light});
+   const photos=await preparePhoto(selected,lifetime.signal,{side:600,light,inspectCode:true});
    if(!current())return;
-   await preview.show(photos);
+   if(photos.code&&proposalCode(photos.code)!==proposalCode(code)){
+    status.textContent='На фото другой код. Выбери фото упаковки '+code+'. Новое фото не добавлено.';
+    return
+   }
+   if(!photos.code&&protectPhoto&&preview.value){
+    status.textContent='Не удалось однозначно прочитать код. Прежнее фото сохранено.';
+    return
+   }
+   await preview.replace(photos,current);
    if(!current())return;
-   status.textContent='';persist();
+   protectPhoto=!!photos.code;
+   status.textContent=photos.code?'Считанный код совпадает, упаковку проверит модератор.':'Не удалось однозначно прочитать код. Проверь название и категорию.';
+   persist();
    scores.scrollIntoView({block:'nearest'})
-  }catch{preview.clear();status.textContent='Не удалось подготовить фото. Выбери другой снимок.'}
+  }catch{
+   if(current())status.textContent=preview.value?'Не удалось подготовить снимок. Прежнее фото сохранено.':'Не удалось подготовить фото. Выбери другой снимок.'
+  }
   finally{preparing=false;if(current()){lock(false);validate()}}
  };
  send.onclick=async()=>{
@@ -12924,6 +13462,22 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
     mismatch();info.textContent='Этот черновик относится к другому коду. Отсканируй исходную упаковку.';return
    }
    if(draft&&!draft.scanned&&!confirm('Перенести оценку и текст из старого черновика в «'+product.name+'»?'))return;
+   if(product.d&&product.d.id!==product.id){
+    // Only open an owned review. Do not pass the scan into an editor,
+    // a pending draft or a packaging proposal for a different storage key.
+    if(draftId||onLabel)throw Error('identity_conflict');
+    let scan=null;
+    if(mappedReviews){
+     const d=product.d,own=d.ratings.find(r=>r.author===me);
+     if(!own)throw Error('identity_conflict');
+     try{mappedEditorBase(state,appData.accountId,drinkKey(d.cat,d.id),own,code,null)}
+     catch{throw Error('identity_conflict')}
+     scan={cat:d.cat,id:d.id,code,off:product.off,flavour:product.flavour}
+    }
+    dialog.close();catalogue?.close();
+    detail(product.d.cat,product.d.id,{...origin,type:origin?.type||'scan',scan});
+    return
+   }
    if(!lookupCode)rememberScan(product,code);
    dialog.close();catalogue?.close();
    if(onLabel)return onLabel(code);
@@ -12937,6 +13491,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
   }catch(e){
    if(!active(n))return;
    clearTimeout(slow);recent.hidden=true;
+   let localRow=selection?.cat?selection:undefined;
    if(e.message==='not_found'||e.message==='category'&&!selection){
     info.textContent='Сверяем код с каталогом сайта…';
     const website=selection?null:await checkWebsiteCodes([code],controller.signal,2500);
@@ -12947,6 +13502,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
      return
     }
     const match=selection||website?.matches[0];
+    localRow=match??null;
     if(e.message==='not_found'&&match){
      const label=canonical(match.cat,match.name);
      info.textContent='В каталоге есть «'+label.name+'», но сканер пока не подтвердил эту упаковку. Повтори поиск позже.';
@@ -12954,7 +13510,9 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
      return
     }
    }
-   const messages={pending:'Эта упаковка уже на проверке.',not_found:'Сканер не нашёл эту упаковку. Проверь номер под штрихкодом.',
+   const messages={identity_conflict:identityMessage,
+    refresh_failed:'Не удалось обновить оценки. Повтори поиск без сканирования.',
+    pending:'Эта упаковка уже на проверке.',not_found:'Сканер не нашёл эту упаковку. Проверь номер под штрихкодом.',
     demo_only:'В демоверсии доступны только тестовые напитки. Для поиска по упаковке открой основную версию UDTL.',
     category:'Не удалось определить категорию напитка. Попробуй другой код на упаковке.',
     incomplete:'В каталоге нет полного названия напитка. Попробуй другой код.',
@@ -12970,7 +13528,7 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
     suggest.hidden=false;
     suggest.onclick=()=>{
      suggest.hidden=privacy.hidden=action.hidden=true;
-     requestDrink(dialog,code,info,lookup,e.message)
+     requestDrink(dialog,code,info,lookup,e.message,undefined,localRow,e.scannedLabel)
     };
     if(proposal)suggest.click()
    }
@@ -16167,8 +16725,8 @@ function progressVotes(rows){
   return [...versions.values()]
  })
 }
-function retainedXP(){
- return udtlXP.receipts(Array.isArray(state.xpHistory)?state.xpHistory:localCredits,rewardDrink,catalogueEntry)
+function retainedXP(data=state){
+ return udtlXP.receipts(Array.isArray(data.xpHistory)?data.xpHistory:localCredits,rewardDrink,catalogueEntry)
 }
 function retainLegacyXP(own,data){
  if(Array.isArray(data.xpHistory)||own.xpMeta?.repeat)return;
@@ -17709,6 +18267,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  }
  function advance(ended,reverse){
   if(!dialog.open||dialog.classList.contains('closing')||document.hidden||level!==ended)return;
+  art.querySelector('.level-cup')?.remove();
   art.dataset.playback='still';
   if(!guest&&!reverse&&cupView(ended)!=='seen'){
    completed.add(ended);
@@ -17741,6 +18300,15 @@ async function cupPreview(p,level,origin=null,mode='open'){
   const meter=advancing?progressBar(p.xp-p.start,p.next-p.start)+'<small>'+levelCaption(p)+'</small>':progressBar(1,1);
   dialog.querySelector('.cup-goal').innerHTML=guest?'<b>'+(p.publicView?'Стакан участника':'Стакан друга')+'</b>':'<b>'+state+'</b>'+meter;
   if(studio){
+   const guard=art.querySelector('.level-cup');
+   if(play&&!motion.matches&&!document.hidden){
+    // The opening series may start below the profile level. Never leave
+    // the final badge behind a different level, including on interruption.
+    if(guard?.dataset.level!==String(level)){
+     guard?.remove();
+     art.insertAdjacentHTML('afterbegin',levelCup(level,limit,false))
+    }
+   }else if(art.dataset.playback)guard?.remove();
    studio.play(level,play,reverse,opening);
    art.dataset.playback=studio.playing?'playing':'still'
   }else art.innerHTML=levelCup(level,limit,false)
@@ -17757,12 +18325,21 @@ async function cupPreview(p,level,origin=null,mode='open'){
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const visibility=e=>{
   if(document.hidden||e.type==='pagehide'||e.type==='freeze'){stopSeries();art.dataset.playback='still'}
+  else if(studio&&!studio.playing){
+   const guard=art.querySelector('.level-cup');
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!document.hidden&&dialog.open&&studio&&!studio.playing){
+     studio.repaint?.();guard?.remove()
+    }
+   }))
+  }
  };
  function cleanup(){
   resumeLoad?.();
+  art.querySelector('canvas')?.removeEventListener('webglcontextlost',lostSurface);
   dialog.onclose=null;stopSeries();studio?.destroy();dialog.remove();
   lifetime.signal.removeEventListener('abort',cleanup);
-  window.removeEventListener('pagehide',visibility);
+  window.removeEventListener('pagehide',visibility);window.removeEventListener('pageshow',visibility);
   document.removeEventListener('freeze',visibility);
   document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',pause);
   returnCups([...completed])
@@ -17801,7 +18378,7 @@ async function cupPreview(p,level,origin=null,mode='open'){
  try{
   art.append(canvas);
   studio=cupStudio.attach(canvas,{pool:cupPool,onEnd:advance,progress:p});syncSound();
-  window.addEventListener('pagehide',visibility);
+  window.addEventListener('pagehide',visibility);window.addEventListener('pageshow',visibility);
   document.addEventListener('freeze',visibility);
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',pause);
  }catch{controls.remove();render(false,false);return}
@@ -17809,12 +18386,33 @@ async function cupPreview(p,level,origin=null,mode='open'){
  // replace the new node above, so animate the live surface, never a copy.
  const badge=art.querySelector('.level-cup');
  const surface=art.querySelector('canvas');
- if(badge&&canNavigateWithMotion()&&!document.hidden){
+ function lostSurface(){
+  if(!dialog.open||!studio||!art.contains(surface))return;
+  stopSeries();
+  const lost=studio;studio=null;
+  controls.remove();art.removeAttribute('data-playback');render(false,false);
+  lost.destroy()
+ }
+ surface.addEventListener('webglcontextlost',lostSurface,{once:true});
+ // An unpreserved WebGL buffer can lose its first static frame when
+ // WebKit composites the new surface. Keep the badge underneath until
+ // the same still has been submitted again. No animation or extra buffer.
+ if(badge&&motion.matches&&!document.hidden){
+  const start=level;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(!dialog.open||dialog.classList.contains('closing')||!surface.isConnected)return;
+   badge.remove();
+   if(level===start&&motion.matches&&!document.hidden)studio?.repaint?.()
+  }))
+ }else if(badge&&canNavigateWithMotion()&&!document.hidden){
   surface.style.opacity='0';
   requestAnimationFrame(()=>{
    surface.style.opacity='';
    if(!dialog.open||dialog.classList.contains('closing')||!canNavigateWithMotion()){badge.remove();return}
-   tween(surface,[{opacity:0},{opacity:1}],160,'cubic-bezier(.23,1,.32,1)',()=>badge.remove())
+   tween(surface,[{opacity:0},{opacity:1}],160,'cubic-bezier(.23,1,.32,1)',()=>{
+    // Keep the fallback underneath the opaque surface during cold playback.
+    if(!studio?.playing)badge.remove()
+   })
   })
  }else badge?.remove();
  if(document.hidden){render(false,false);return}
@@ -18915,6 +19513,22 @@ function photoPreview(root){
   clear(){
    photos=null;warning.textContent='';img.hidden=control.hidden=true;img.removeAttribute('src')
   },
+  // Keep the committed pair and selected light setting available to any
+  // draft saves while a replacement is decoding. Only used by proposals.
+  async replace(pair,current){
+   const old=img.getAttribute('src');
+   try{
+    img.src='data:image/jpeg;base64,'+(pair.corrected||pair.original);
+    await img.decode();
+    if(!current())throw Error('cancelled');
+    if(!img.naturalWidth||!img.naturalHeight)throw Error('small')
+   }catch(error){
+    if(old)img.src=old;else img.removeAttribute('src');
+    throw error
+   }
+   photos=pair;toggle.checked=!!pair.corrected;
+   img.hidden=false;control.hidden=!pair.corrected;inspect()
+  },
   async show(pair,minSide=1){
    photos=pair;toggle.checked=!!pair.corrected;render();
    await img.decode();
@@ -18924,7 +19538,7 @@ function photoPreview(root){
  }
 }
 // Resize and re-encode on the device. Never send the original file or scan frame.
-async function preparePhoto(file,signal,{side=320,light=false}={}){
+async function preparePhoto(file,signal,{side=320,light=false,inspectCode=false}={}){
  const source=new Image();
  if(file.size>25*1024*1024)throw Error('file_size');
  const url=URL.createObjectURL(file);
@@ -18953,6 +19567,7 @@ async function preparePhoto(file,signal,{side=320,light=false}={}){
    return payload
   }
   const photos={original:encode()};
+  if(inspectCode)photos.code=await proposalPhotoCode(ctx,signal);
   if(light){
    // A restricted canvas or an oversized correction must not block a valid shot.
    try{
@@ -19088,11 +19703,16 @@ async function beforeRating(){
   }
  }
 }
-function sameReviewKey(a,b){
- const left=a.storage||a,right=b.storage||b;
- return left.cat===right.cat&&left.name===right.name
-}
-async function saveRating(args,stored,catalogPhoto,{entries20,xpHistory,tasteOptional},registry){
+async function saveRating(args,stored,catalogPhoto,snapshot,registry,change){
+ if(mappedReviews){
+  if(!change?.reviewBase||!change.draftId||change.removeText||change.reviewBase.account!==appData.accountId||
+    (change.expected?(change.expected.author!=='self'||change.reviewBase.own!==change.expected.image):
+     (change.reviewBase.key!==drinkKey(change.entry.cat,change.reviewId)||!catalogPhoto||
+      !barcodeValue(change.code)||change.code.padStart(14,'0')!==change.reviewBase.pack)))throw mappedHold();
+  const active=()=>shell.isConnected&&!lifetime.signal.aborted&&sessionUser===appData.accountId;
+  return mappedSave(mappedReviews,active,snapshot,change.reviewBase,change.expected,args,mappedJournal(draftDB,active,appData.accountId))
+ }
+ const {entries20,xpHistory,tasteOptional}=snapshot;
  // Only the photo function needs this flag. Direct saves already carry the GTIN.
  if(args.image&&!catalogPhoto&&tasteOptional===true&&!args.taste)args={...args,tasteOptional:true};
  // Always edit the original row, including after the database is upgraded.
@@ -19264,6 +19884,7 @@ async function stillPending(id,job){
  })
 }
 async function resumeUpload(target){
+ if(mappedReviews)return;
  if(document.hidden||retrying||!shell.isConnected)return;
  if(busy){retryTimer=setTimeout(resumeUpload,1500);return}
  const first=queuedDrinks().find(([id])=>!target||id===target);
@@ -19296,6 +19917,7 @@ async function resumeUpload(target){
    if(drink)throw Error('review_needed');
    const linked=await barcodeRequest(d.code);
    if(!(linked?.off||linked?.udtl)||linked.cat!==cat||linked.id!==drinkId)throw Error('review_needed');
+   checkScanSnapshot(d.code,linked,snapshot);
    checkTasteVersion(snapshot.data,d.taste);
    const args={cat:d.cat,name:d.name.trim(),body:d.body.trim(),code:d.code,image:d.image,grade:d.grade,taste:d.taste,request:job.key,account:job.account};
    if(!await stillPending(id,job))return;
@@ -19401,6 +20023,7 @@ async function commit(change,done){
    if(!existingLink||cat!==existingLink.cat||id!==existingLink.id)throw Error('linked_elsewhere');
    if(snapshot.status==='rejected')throw snapshot.reason;
    scannedSnapshot=snapshot.value;
+   if(!change.expected)checkScanSnapshot(change.code,existingLink,scannedSnapshot);
    $('error').textContent='Сохраняем…'
   }
   if(entry){
@@ -19436,14 +20059,14 @@ async function commit(change,done){
     args.image=null;if(fresh.data.tasteVersion!==1)delete args.code;change.catalogPhoto=true
    }
    if(drink&&!current)args.name=drink.name;
-   if(change.catalogPhoto){
+   if(change.catalogPhoto&&!mappedReviews){
     catalogSources=drink?[drink.cover,...drink.ratings.map(r=>r.image)]:[];
     args.image=await copyCatalogPhoto(catalogSources);
     if(!shell.isConnected)return
    }
   }
   const prior=entry&&drinkById(all,cat,id);
-  if(prior&&!change.removeText&&((!previous&&prior.ratings.length===1&&!postPhotos.has(drinkKey(cat,id)))||
+  if(!mappedReviews&&prior&&!change.removeText&&((!previous&&prior.ratings.length===1&&!postPhotos.has(drinkKey(cat,id)))||
     (prior.editable&&(args.image||!postPhotos.has(drinkKey(cat,id)))))){
    await pinPost(cat,id);
    if(!shell.isConnected)return
@@ -19465,12 +20088,12 @@ async function commit(change,done){
   try{
    stage=change.removeText?'CLEAR':change.expected?'EDIT':'SAVE';
    if(entry)$('error').textContent=change.removeText?'Удаляем текст…':args.image?'Отправляем фото и оценку…':'Сохраняем оценку…';
-   snapshot=readSnapshot(entry?await saveRating(args,stored,!!change.catalogPhoto,catalogue,!change.expected&&existingLink?.registry):await save(op,args));
+   snapshot=readSnapshot(entry?await saveRating(args,stored,!!change.catalogPhoto,catalogue,!change.expected&&existingLink?.registry,change):await save(op,args));
   }catch(e){
    // Lost replies can only trigger a read. Keep the draft if verification fails.
    const uncertain=e.status===0||e.status===408||e.status>=500||
     (e.status==null&&!e.code&&!categoryRejected(e)&&e.message!=='storage_name');
-   if(!entry||!shell.isConnected||!uncertain)throw e;
+   if(mappedReviews||!entry||!shell.isConnected||!uncertain)throw e;
    $('error').textContent='Проверяем сохранение…';
    try{snapshot=readSnapshot(await save('get',{}));verified=true}catch{throw Error('verify_save')}
    if(!matches(snapshot))throw e
@@ -19485,7 +20108,7 @@ async function commit(change,done){
   if(incomplete())throw Error('verify_save');
   if(!matches(snapshot))throw Error('unconfirmed');
   if(!shell.isConnected)return;
-  if(entry&&(!prior||prior.editable&&args.image)){
+  if(!mappedReviews&&entry&&(!prior||prior.editable&&args.image)){
    await pinPost(cat,id);
    if(!shell.isConnected)return;
    snapshot=readSnapshot(snapshot.data)
@@ -19499,7 +20122,10 @@ async function commit(change,done){
   if(!shell.isConnected)return;
   reportFault141('save',e);
   const error=$('error');
-  error.textContent=e.message==='linked_elsewhere'?'Код больше не соответствует карточке. Отсканируй упаковку заново.':
+  error.textContent=mappedReviews&&entry&&e.code==='REVIEW_HOLD'?
+   (e.message==='review_confirmed'?'Предыдущая отправка подтверждена. Карточка изменилась; черновик оставлен для сверки.':
+    'Изменения не подтверждены. Черновик оставлен. Открой карточку заново и сверь отзыв.'): 
+   e.message==='linked_elsewhere'?'Код больше не соответствует карточке. Отсканируй упаковку заново.':
    e.message==='barcode'?'Не удалось проверить код. Повтори попытку, когда связь вернётся.':
    e.message==='catalog_photo'?'Не удалось загрузить фото из каталога. Текст и оценка сохранены в черновике. Попробуй ещё раз.':
    e.message==='changed_review'?'Отзыв изменился. Открой карточку заново и проверь данные.':
@@ -19517,7 +20143,7 @@ async function commit(change,done){
     if(e.message==='verify_save')error.textContent='Проверим, появилась ли оценка в рейтинге, когда связь вернётся.'
    }
   }
-  if(entry&&!['linked_elsewhere','changed_review','catalog_photo','removal_changed'].includes(e.message))
+  if(entry&&!['identity_conflict','linked_elsewhere','changed_review','catalog_photo','removal_changed'].includes(e.message))
    appendDiagnostic(error,e,stage,queued?.key);
   error.scrollIntoView({block:'nearest'});return
  }
@@ -19643,7 +20269,8 @@ function addPage(){
   $('my-requests').onclick=()=>myRequests();
   accountProposals().catch(()=>{if($('my-requests'))$('my-requests').hidden=false})
  }
- draftPanel(false,null,[...drafts].reverse())
+ draftPanel(false,null,[...drafts].reverse());
+ if(mappedReviews)void mappedAccountRecovery(main.querySelector('h1'),()=>page===2)
 }
 function newDrink(category){openScanner({category})}
 function matchesScan(d,scan){
@@ -19840,10 +20467,80 @@ function editorMarkup(product,id){
   editorRemoval(own)+'<div id="error" role="alert"></div>';
  return {html,draft,own,original,changedElsewhere}
 }
+async function mappedAccountRecovery(anchor,visible){
+ if(!mappedReviews||!anchor)return;
+ const active=()=>shell.isConnected&&!lifetime.signal.aborted&&sessionUser===appData.accountId&&anchor.isConnected&&visible();
+ const journal=mappedJournal(draftDB,active,appData.accountId);
+ let op;
+ try{op=await journal.read()}catch{return}
+ if(!active()||!op)return;
+ anchor.parentElement?.querySelector('[data-mapped-recovery]')?.remove();
+ const panel=document.createElement('section');panel.dataset.mappedRecovery='';panel.className='surface';
+ const title=document.createElement('h2');title.textContent='Предыдущая отправка';
+ const note=document.createElement('p');note.setAttribute('role','status');
+ note.textContent='Код '+op.fields.pack+' · '+op.fields.grade+' · '+op.fields.body;
+ const status=document.createElement('p');status.setAttribute('role','status');
+ status.textContent='Проверь результат предыдущей отправки. Она не зависит от того, открыт ли её черновик.';
+ const check=document.createElement('button');check.type='button';check.className='ghost';check.textContent='Проверить отправку';
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='quiet-action';cancel.textContent='Отменить предыдущую отправку';
+ function message(outcome){
+  status.textContent=outcome.kind==='committed'?'Отзыв был сохранён. Отмена не удаляет его. Если черновик есть, его можно сверить.':
+   outcome.reason==='cancelled'?'Предыдущая отправка отменена. Черновики не изменились.':
+   'Предыдущая отправка окончательно отклонена. Черновики не изменились.'
+ }
+ async function run(cancelled){
+  if(!active()||busy||check.disabled)return;
+  if(cancelled&&!confirm('Отменить отправку с кодом '+op.fields.pack+'? Если отзыв уже сохранён, отмена не удалит его. Черновики останутся.'))return;
+  check.disabled=cancel.disabled=true;
+  try{
+   const current=await journal.read();
+   if(!mappedSameOperation(current,op))throw mappedHold();
+   const outcome=cancelled?await mappedCancel(mappedReviews,active,journal,current):
+    await mappedReceipt(mappedReviews,active,current,journal,null);
+   if(active())message(outcome)
+  }catch{if(active())status.textContent=cancelled?'Отмена пока не подтверждена. Черновики не изменились.':
+    'Результат пока не подтверждён. Черновики не изменились.'}
+  finally{if(panel.isConnected)check.disabled=cancel.disabled=false}
+ }
+ check.onclick=()=>run(false);cancel.onclick=()=>run(true);
+ panel.append(title,note,status,check,cancel);anchor.after(panel)
+}
+async function offerMappedCancel(id,base,error){
+ if(!mappedReviews||!error||!currentEditor(id))return;
+ await mappedAccountRecovery(error,()=>currentEditor(id))
+}
+async function discardMappedEditorDraft(id){
+ const active=()=>shell.isConnected&&!lifetime.signal.aborted&&sessionUser===appData.accountId&&currentEditor(id);
+ const journal=mappedJournal(draftDB,active,appData.accountId),draft=drafts.get(id);
+ if(!draft)return true;
+ const proof=await mappedDiscardState(mappedReviews,active,journal);
+ if(!active()||JSON.stringify(drafts.get(id))!==JSON.stringify(draft))throw mappedHold();
+ await mappedDiscardPersisted(draftDB,active,id,draft,proof);
+ if(!active()||JSON.stringify(drafts.get(id))!==JSON.stringify(draft))throw mappedHold();
+ drafts.delete(id);records.delete(id);records.delete('photo:'+id);
+ // Do not remove a changed rescue written by another tab.
+ if(rescueKey)try{
+  const raw=localStorage.getItem(rescueKey),rescue=JSON.parse(raw||'null');
+  const {stamp,originalCat,cat,item,postName,name,body,code,scanned,grade,taste,top,reviewBase}=draft;
+  const expected={stamp,originalCat,cat,item,postName,name,body,code,scanned,grade,taste,top,reviewBase};
+  if(rescue?.id===id&&JSON.stringify(rescue.data)===JSON.stringify(expected)&&localStorage.getItem(rescueKey)===raw){
+   localStorage.removeItem(rescueKey);rescued=''
+  }
+ }catch{}
+ refreshTransfers();return true
+}
 function form(product,draftId,origin=null){
  const {code,cat,name,d}=product;
  const id=draftId??(d?reviewKey(cat,d.id):'new:scan:'+code.padStart(14,'0'));
  const {html,draft,own,original,changedElsewhere}=editorMarkup(product,id);
+ let editBase=null;
+ if(mappedReviews&&d){
+  try{
+   const scan=origin?.scan;
+   if(scan&&!matchesScan(d,scan))throw mappedHold();
+   editBase=mappedEditorBase(state,appData.accountId,drinkKey(cat,d.id),own,code||scan?.code,draft)
+  }catch{editBase=null}
+ }
  const image=d?undefined:product.image;
  const fromSearch=!d&&origin?.type==='catalogue';
  show(2,(fromSearch?back('К каталогу','id="to-catalogue"'):'')+html);
@@ -20022,11 +20719,17 @@ function form(product,draftId,origin=null){
    e.stopPropagation();actions.open=false;actions.querySelector('summary').focus()
   }
  };
- $('clear-form').onclick=()=>{
+ $('clear-form').onclick=async()=>{
   actions.open=false;actions.querySelector('summary').focus({preventScroll:true});
   if(busy)return;
   if(!confirm('Сбросить черновик оценки? Опубликованные отзывы сохранятся.'))return;
-  captureScreen=null;saveDrinkDraft(id,null);addPage();toast('Черновик удалён')
+  if(mappedReviews){
+   try{await discardMappedEditorDraft(id)}catch{
+    const error=$('error');error.textContent='Сначала проверь или отмени предыдущую отправку. Черновик оставлен.';
+    void offerMappedCancel(id,editBase,error);return
+   }
+  }
+  captureScreen=null;if(!mappedReviews)saveDrinkDraft(id,null);addPage();toast('Черновик удалён')
  };
  draftPanel(false,null,Array.from(drafts).filter(([k])=>k!==id));
  let grade,meaningMotion,weights=[0,0,0,0,0,0,1],last=0,cupVisible=false;
@@ -20158,7 +20861,7 @@ function form(product,draftId,origin=null){
   const same=previous&&previous.cat===cat&&previous.name===name&&previous.grade===selected&&
    previous.code===code&&previous.body===body&&previous.image===image&&sameTaste(taste,previous.taste);
   saveDrinkDraft(id,changed?{stamp:original,originalCat:cat,cat,item:d?.id,postName:d?.name,name,body,code,scanned:!!code,image,grade:selected,taste,top:main.scrollTop,
-   pending:same?previous.pending:undefined}:null);
+   ...(mappedReviews?{reviewBase:draft?.reviewBase||editBase}:{}),pending:same?previous.pending:undefined}:null);
   if(!same&&previous?.pending){queueNote(id);$('error').textContent='Анкета изменена. Сохрани её заново.'}
  };
  choose(draft?.grade??own?.grade);if(grade)renderGrade(letters.indexOf(grade),0);
@@ -20238,10 +20941,63 @@ function form(product,draftId,origin=null){
  const body=$('body').value.trim(),previous=own;
  const taste=tasteForSave();
  if(!grade)return invalid('scale','Выбери оценку.');
+ if(mappedReviews&&(changedElsewhere||!editBase)){
+  // This action reads the receipt and current card only. Do not lose a local
+  // draft or send an edit while the previous write's result is uncertain.
+  const prior=drafts.get(id);
+  if(!prior?.reviewBase){$('error').textContent='Нужно заново открыть карточку. Черновик оставлен.';return}
+  captureDraft();
+  const saved=drafts.get(id)||{...prior,body,grade,taste};
+  if(!drafts.has(id))saveDrinkDraft(id,saved);
+  if(!confirm('Проверить предыдущую отправку и сверить черновик с текущей карточкой? Текст и фото останутся. Отзыв не будет отправлен.'))return;
+  const active=()=>shell.isConnected&&!lifetime.signal.aborted&&sessionUser===appData.accountId&&currentEditor(id);
+  const control=$('send');control.disabled=true;
+  const stamp=JSON.stringify(saved);
+  let settled;
+  try{
+   const {outcome,data,op}=await mappedRecoverDraft(mappedReviews,active,mappedJournal(draftDB,active,appData.accountId),saved);
+   settled=outcome.kind;
+   if(!data)throw mappedHold();
+   const fresh=readSnapshot(data),map=reviewReader(data,appData.accountId);
+   const bindings=map.bindings.filter(p=>p?.pack===op.base.pack);
+   if(bindings.length!==1||!active()||JSON.stringify(drafts.get(id))!==stamp)throw mappedHold();
+   const binding=bindings[0],expected=outcome.kind==='committed'?outcome.entry:op.base.own;
+   if(binding.own!==expected)throw mappedHold();
+   const cards=fresh.groups.flatMap(g=>g.items).filter(card=>expected?
+    card.ratings.some(r=>r.author===me&&r.image===expected):drinkKey(card.cat,card.id)===binding.key);
+   if(cards.length!==1)throw mappedHold();
+   const card=cards[0],now=card.ratings.find(r=>r.author===me);
+   const rebased=mappedEditorBase(data,appData.accountId,drinkKey(card.cat,card.id),now,binding.pack,null);
+   const comparison=(now?'Сейчас в карточке: '+now.grade+' · '+(now.body||'Без текста'):'Сейчас в карточке нет твоей оценки.')+
+    '\n\nТвой черновик: '+(saved.grade||'Без оценки')+' · '+(saved.body||'Без текста')+
+    '\n\nПродолжить редактирование этого черновика? Фото останется. Ничего не отправляется.';
+   if(!confirm(comparison)){ $('error').textContent='Черновик оставлен без изменений.';return }
+   if(!active()||JSON.stringify(drafts.get(id))!==stamp)throw mappedHold();
+   const next={...saved,stamp:now?JSON.stringify([ratingTime(now),now.grade,now.image.length===36?now.image:null]):'',
+    cat:card.cat,originalCat:card.cat,item:card.id,postName:card.name,name:card.name,
+    code:now?undefined:binding.pack,scanned:!now,reviewBase:rebased};
+   const record=await mappedPersistRebase(draftDB,active,id,saved,next,outcome);
+   if(!active()||JSON.stringify(drafts.get(id))!==stamp||!applySnapshot(fresh))throw mappedHold();
+   // This transaction already stored the metadata. Do not enqueue a second
+   // stale write; keep the exact local draft and original photo in memory.
+   captureScreen=null;records.set(id,record);drafts.delete(id);drafts.set(id,next);refreshTransfers();
+   const scan={cat:card.cat,id:card.id,code:binding.pack};
+   form({cat:card.cat,name:card.name,d:card,image:card.cover,code:now?undefined:binding.pack},id,{...origin,scan});
+   $('error').textContent='Черновик сохранён. Проверь текст и оценку; ничего не отправлено.';
+  }catch{if(active()){
+   const error=$('error');
+   error.textContent=settled==='committed'?'Предыдущая отправка подтверждена. Не удалось сверить текущую карточку. Черновик оставлен.':
+    settled==='terminal'?'Предыдущая отправка окончательно отклонена. Не удалось сверить карточку. Черновик оставлен.':
+    'Не удалось подтвердить предыдущую отправку. Черновик оставлен.';
+   if(!settled)void offerMappedCancel(id,saved.reviewBase,error)
+  }}
+  finally{if(control.isConnected)control.disabled=false}
+  return
+ }
  // A save with no changes must not bump the review date in the catalogue or feed.
  if(previous&&grade===previous.grade&&body===previous.body&&sameTaste(taste,previous.taste)){
   captureScreen=null;saveDrinkDraft(id,null);
-  detail(cat,d.id,origin);toast('Изменений нет');return
+  detail(cat,d.id,origin);toast(mappedReviews?'Изменений нет. Черновик оставлен для сверки.':'Изменений нет');return
  }
  if(/^По сравнению с «[^»]+»$/u.test(body))return invalid('body','Опиши разницу во вкусе или убери сравнение.');
  if(!body&&previous?.body)return remove();
@@ -20258,8 +21014,12 @@ function form(product,draftId,origin=null){
   }
   return
  }
- if(changedElsewhere&&!confirm('Заменить более новую оценку данными из черновика?'))return;
- if(!d&&image?.startsWith('/9j/')&&sessionUser&&appData.accountId===sessionUser){
+ if(!mappedReviews&&changedElsewhere&&!confirm('Заменить более новую оценку данными из черновика?'))return;
+ if(mappedReviews){
+  captureDraft();
+  if(changedElsewhere||!editBase){$('error').textContent='Сверь данные с карточкой. Черновик оставлен.';return}
+ }
+ if(!mappedReviews&&!d&&image?.startsWith('/9j/')&&sessionUser&&appData.accountId===sessionUser){
   captureDraft();
   const saved=drafts.get(id);
   if(saved&&!saved.pending)saveDrinkDraft(id,{...saved,pending:{account:sessionUser,key:publicationKey(),at:Date.now(),next:Date.now()+5000,attempt:0}})
@@ -20269,7 +21029,7 @@ function form(product,draftId,origin=null){
   return group&&placedDrinks(group).find(r=>r.drink.id===(d?.id||drinkId(cat,name)))
  };
  const oldRank=rankPosition();
- commit({draftId:id,entry:{name,cat,body,image,grade,taste},expected:own,code,catalogPhoto:!!d&&!own},()=>{
+ const pendingCommit=commit({draftId:id,entry:{name,cat,body,image,grade,taste},expected:own,code,catalogPhoto:!!d&&!own,reviewBase:editBase,reviewId:d?.id},()=>{
   captureScreen=null;saveDrinkDraft(id,null);
   if(d&&origin&&origin.type!=='board')detail(cat,d.id,origin);
   else board(cat,origin?.rankTop,origin?.top,true,origin?.type==='catalogue'?origin:origin?.catalogue);
@@ -20301,6 +21061,9 @@ function form(product,draftId,origin=null){
      {transform:'none',opacity:1}],290,easeOut)
    }else pulseControl(target)
   }
+ })
+ if(mappedReviews)void pendingCommit.then(()=>{
+  if(currentEditor(id)&&$('error')?.textContent)void offerMappedCancel(id,editBase,$('error'))
  })
  }
 }

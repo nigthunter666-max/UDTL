@@ -65,7 +65,72 @@ function reason(error:{message:string,code:string}){
   if(['23514','23503','22P02'].includes(error.code)&&/(?:^|[^a-z])cat(?:egory|egories)?(?:[^a-z]|$)/i.test(error.message))return 'category';
   return 'rejected'
 }
-Deno.serve(async req=>{
+type Change = {request:string,pack:string,version:number,revision:number,expected:string|null,
+  bodyVersion:number,grade:string,body:string};
+type Claim = {actor:string,epoch:number,fingerprint:string,change:Change};
+type Proof = {actor:string,request:string,fingerprint:string,entry:string,code:string,revision:number,scanRevision:number,first:number};
+type Stage = {lease:string,created:boolean};
+const required = ['direct','membership','family','moderation','receipt','storage'] as const;
+type Ports = {
+  epoch:number, subject:string, capability:string, until:number,
+  ready:Record<typeof required[number],boolean>,
+  receipt:(claim:Claim)=>Promise<Proof|null>,
+  // Reserve immutable bytes only after authorization. Null denotes no new object.
+  prepare:(claim:Claim,photo:Uint8Array|null)=>Promise<Stage|null>,
+  commit:(claim:Claim,stage:Stage|null)=>Promise<Proof|{terminal:string}>,
+  reconcile:(claim:Claim,stage:Stage,terminal:string)=>Promise<void>
+};
+type Connect = (actor:string,client:ReturnType<typeof createClient>)=>Promise<Ports>;
+const uuid74=(s:unknown)=>typeof s==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(s);
+const positive74=(n:number)=>Number.isSafeInteger(n)&&n>0;
+const exact74=(v:unknown,keys:string)=>v&&typeof v==='object'&&!Array.isArray(v)&&
+  JSON.stringify(Object.keys(v).sort())===JSON.stringify(keys.split(' '));
+
+async function mapped74(port:Ports,actor:string,input:{op:string,protocol:number,capability:string,change:Change},photo:Uint8Array|null){
+  const hold=()=>response(503,{error:'unconfirmed'});
+  const active=()=>port.subject===actor&&positive74(port.epoch)&&positive74(port.until)&&port.until>Date.now()&&
+    required.every(k=>port.ready[k]===true)&&typeof port.capability==='string'&&/^[a-f0-9]{64}$/.test(port.capability);
+  if(!active())return hold();
+  if(input.protocol!==1)return response(426,{error:'upgrade_required'});
+  if(input.op==='capabilities'&&!photo&&exact74(input,'op protocol'))
+    return response(200,{protocol:1,capability:port.capability,until:port.until});
+  if(!exact74(input,'capability change op protocol')||!['receipt','put'].includes(input.op)||
+    port.capability!==input.capability)return response(403,{error:'capability'});
+  const x=input.change;
+  if(!exact74(x,'body bodyVersion expected grade pack request revision version')||
+    typeof x.request!=='string'||!/^[a-f0-9]{32}$/.test(x.request)||!x.pack||gtin(x.pack)!==x.pack||
+    !positive74(x.version)||!positive74(x.revision)||
+    !(x.expected===null?x.bodyVersion===0:uuid74(x.expected)&&positive74(x.bodyVersion))||
+    typeof x.grade!=='string'||!/^[SABCDF]$/.test(x.grade)||typeof x.body!=='string'||!x.body.trim()||x.body.length>1200)
+      return response(400,{error:'entry'});
+  const fingerprint=await digest(encode(JSON.stringify([1,actor,x.request,x.pack,x.version,x.revision,
+    x.expected,x.bodyVersion,x.grade,x.body,photo?await digest(photo):null])));
+  const claim={actor,epoch:port.epoch,fingerprint,change:x};
+  function result(p:Proof){
+    if(p.actor!==actor||p.request!==x.request)return hold();
+    if(p.fingerprint!==fingerprint)return response(409,{error:'request_conflict'});
+    if(!uuid74(p.entry)||!p.code||gtin(p.code)!==p.code||
+      !positive74(p.first)||!positive74(p.revision)||p.scanRevision!==x.revision||(p.code===x.pack&&p.revision!==x.revision)||
+      (x.expected===null?p.code!==x.pack:p.entry!==x.expected))return hold();
+    return response(200,{committed:{request:p.request,entry:p.entry,code:p.code,revision:p.revision,scanRevision:p.scanRevision,first:p.first}})
+  }
+  const prior=await port.receipt(claim);
+  if(prior)return result(prior);
+  if(input.op==='receipt')return response(404,{error:'missing'});
+  if(!active())return hold();
+  const stage=await port.prepare(claim,photo);
+  if((photo&&!stage)||(stage&&!stage.lease)||!active())return hold();
+  const proof=await port.commit(claim,stage);
+  if(!('terminal' in proof))return result(proof);
+  if(!proof.terminal)return hold();
+  // Never delete here. Reconcile requires a durable refusal + unreferenced lease.
+  if(stage?.created===true)await port.reconcile(claim,stage,proof.terminal);
+  return response(409,{error:'review_hold'})
+}
+
+// No environment switch or HTTP header can install a connector.
+export function publisher74(connect?:Connect){
+return async (req:Request)=>{
   if(req.headers.get('origin')!==origin)return response(403,{error:'origin'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return response(405,{error:'method'});
@@ -89,7 +154,12 @@ Deno.serve(async req=>{
     }));
     const payload=new Response(bounded,{headers:{'Content-Type':type}});
     if(viewing){
-      const {id,op}=await payload.json();
+      const envelope=await payload.json();
+      const {id,op}=envelope;
+      if(op!=='original'&&['capabilities','put','receipt'].includes(op)){
+        if(!connect)return response(409,{error:'review_off'});
+        return await mapped74(await connect(user.data.user.id,client),user.data.user.id,envelope,null)
+      }
       if(op!=='original'||typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))return response(400,{error:'id'});
       const visible=await client.rpc('udtl_tiers21',{op:'get',args:{}});
       if(visible.error||!visible.data?.entries20?.some((r:{image:string})=>r.image===id))return response(404,{error:'missing'});
@@ -108,6 +178,16 @@ Deno.serve(async req=>{
     if(!(file instanceof Blob)||file.type!=='image/jpeg'||file.size<4||file.size>maxPhoto)
       return response(413,{error:'photo'});
     const input=typeof entry==='string'?JSON.parse(entry):null;
+    if(connect){
+      if(input?.op!=='put'&&input?.op!=='receipt')return response(426,{error:'upgrade_required'});
+      if([...form.keys()].sort().join(',')!=='entry,photo'||form.getAll('entry').length!==1||
+         form.getAll('photo').length!==1)return response(400,{error:'format'});
+      const photo=new Uint8Array(await file.arrayBuffer());
+      if(!isJPEG(photo))return response(400,{error:'photo'});
+      return await mapped74(await connect(user.data.user.id,client),user.data.user.id,input,photo)
+    }
+    if(input&&typeof input==='object'&&('protocol' in input||'capability' in input||'change' in input))
+      return response(409,{error:'review_off'});
     const {cat,name,grade,body,taste}=input||{};
     if(typeof cat!=='string'||!cat.trim()||cat.length>100||typeof name!=='string'||!name.trim()||name.length>100||
        typeof grade!=='string'||!/^[SABCDF]$/.test(grade)||typeof body!=='string'||body.length>1200)
@@ -183,4 +263,6 @@ Deno.serve(async req=>{
   }catch(e){
     return e instanceof SyntaxError?response(400,{error:'entry'}):response(503,{error:'unconfirmed'})
   }
-});
+}
+}
+Deno.serve(publisher74());

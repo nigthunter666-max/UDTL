@@ -48,6 +48,12 @@ jobs:
         run: |
           node tests/session-load.cjs
           tools/ci/node_modules/.bin/playwright install --with-deps webkit
+          node tests/review-autofill.mjs
+          node tests/review-autofill-ui.cjs
+          node tests/daily-reflow.cjs
+          node tests/owner-covers-zoom.cjs
+          node tests/friend-search-zoom.cjs
+          node tests/cup-visible.cjs
           node tests/refinement.cjs
           WEBKIT=1 node tests/photo-style.cjs
 
