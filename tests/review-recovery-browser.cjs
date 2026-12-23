@@ -227,26 +227,75 @@ async function committedAfter(browser,url,engine,width,theme){
   await openEditor(p,'4600494694202');
   assert.equal(await p.locator('#body').inputValue(),'Мой черновик после записи');
   const peer=await page(true);
-  // Actual rebase click: hold a read, change independently stored metadata
-  // or photo from another real page, then ensure the transaction refuses.
-  for(const kind of ['draft','photo']){
-   const g=gate();s.plannedReadGate=g;s.gateOnRecovery=true;
-   await p.click('#send');
-   let old;
+  // Every recovery starts with an old error still visible. Its text is NOT
+  // a barrier: wait for this attempt's new read, comparison and disabled
+  // control cycle before restoring the independent tab's actual IDB record.
+  const comparisonCount=()=>dialogs.filter(t=>t.startsWith('Сейчас в карточке')).length;
+  async function diagnostic(label,error){
+   const ui=await p.evaluate(()=>{
+    const send=document.querySelector('#send'),draft=document.querySelector('.editor');
+    return {error:document.querySelector('#error')?.textContent,disabled:send?.disabled,ariaBusy:send?.getAttribute('aria-busy'),
+     draft:draft?.dataset.draft,body:document.querySelector('#body')?.value}
+   }).catch(()=>({unavailable:true}));
+   const idb=await database(peer).then(rows=>rows.filter(r=>r.id===draftId||r.id==='photo:'+draftId||r.id.startsWith('operation74:'))).catch(()=>[]);
+   console.error('RECOVERY_ATTEMPT_FAILURE',JSON.stringify({engine:engine.name(),width,theme,label,ui,idb,
+    dialogs:dialogs.slice(-6),wireOps:s.calls.map(c=>c.op),fixtureErrors:s.errors,reason:error.message}))
+  }
+  async function recoveryAttempt(label,mutate,expectation){
+   const g=gate(),beforeDialogs=dialogs.length,beforeCompare=comparisonCount();
+   const beforePut=s.calls.filter(c=>c.op==='put').length;
+   s.plannedReadGate=g;s.gateOnRecovery=true;
    try{
-    await waitGate(g,'draft comparison '+kind);
+    assert.equal(await p.locator('#send').isDisabled(),false,'previous attempt must finish');
+    await p.click('#send');
+    try{
+     await waitGate(g,'draft comparison '+label);
+     assert.equal(await p.locator('#send').isDisabled(),true,'this attempt is waiting for its own read');
+     assert.equal(dialogs.length,beforeDialogs+1,'exact new receipt-check confirmation');
+     assert.match(dialogs.at(-1),/^Проверить предыдущую отправку/);
+     await mutate()
+    }finally{g.release.resolve()}
+    // The test observed this attempt's disabled state above. Re-enabled (or
+    // newly rendered) send means its own finally ran; old error text cannot
+    // satisfy the barrier. No extra timeout, retries or sleeps.
+    await p.waitForFunction(()=>{const send=document.querySelector('#send');return send&&!send.disabled&&!send.hasAttribute('aria-busy')});
+    assert.equal(comparisonCount(),beforeCompare+1,'this attempt must show the fresh comparison');
+    assert.equal(dialogs.length,beforeDialogs+2,'exact receipt check and comparison');
+    assert.match(dialogs.at(-1),/Поздняя правка/);assert.match(dialogs.at(-1),/Мой черновик после записи/);
+    const error=await p.locator('#error').textContent();assert.match(error,expectation,label+' result');
+    assert.equal(s.calls.filter(c=>c.op==='put').length,beforePut,label+' must not submit');
+    console.log('RECOVERY_ATTEMPT',engine.name(),width,theme,label,'COMPLETE')
+   }catch(error){g.release.resolve();await diagnostic(label,error);throw error}
+  }
+  for(const kind of ['draft','photo']){
+   let old;
+   await recoveryAttempt(kind,async()=>{
     old=(await database(peer)).find(r=>r.id===draftId);assert(old);
+    assert.equal(old.data.reviewBase.bodyVersion,1);
     if(kind==='draft')await database(peer,{op:'put',row:{...old,data:{...old.data,body:'Другой черновик во второй вкладке'}}});
     else await database(peer,{op:'put',row:{id:'photo:'+draftId,at:Date.now(),data:publicEntry}})
-   }finally{g.release.resolve()}
-   await p.locator('#error').filter({hasText:/Предыдущая отправка подтверждена\. Не удалось сверить/}).waitFor();
-   const current=await database(peer);
-   if(kind==='draft'){assert.equal(current.find(r=>r.id===draftId).data.body,'Другой черновик во второй вкладке');await database(peer,{op:'put',row:old})}
-   else{assert.equal(current.find(r=>r.id==='photo:'+draftId).data,publicEntry);await database(peer,{op:'delete',id:'photo:'+draftId})}
+   },/Предыдущая отправка подтверждена\. Не удалось сверить/);
+   const current=await database(peer),held=current.find(r=>r.id===draftId);
+   assert.equal(held.data.reviewBase.bodyVersion,1,'held rebase must not advance draft');
+   assert.equal(operation(current).historical.entry,entry);
+   if(kind==='draft'){
+    assert.equal(held.data.body,'Другой черновик во второй вкладке');
+    await database(peer,{op:'put',row:old});
+    assert.deepEqual((await database(peer)).find(r=>r.id===draftId),old)
+   }else{
+    assert.deepEqual(held,old,'photo conflict must not rewrite draft metadata');
+    assert.equal(current.find(r=>r.id==='photo:'+draftId).data,publicEntry);
+    await database(peer,{op:'delete',id:'photo:'+draftId});
+    assert.equal((await database(peer)).some(r=>r.id==='photo:'+draftId),false)
+   }
   }
-  // With the exact persisted draft unchanged, explicit comparison rebases it
-  // to latest bodyVersion without any new submit or photo mutation.
-  await p.click('#send');await p.locator('#error').filter({hasText:/Черновик сохранён\. Проверь текст и оценку; ничего не отправлено/}).waitFor();
+  // Final, separately gated attempt with uncontested persisted draft. No
+  // blind retry if it holds; log the actual result and fail immediately.
+  await recoveryAttempt('uncontested',async()=>{
+   const rows=await database(peer),old=rows.find(r=>r.id===draftId);assert(old);
+   assert.equal(old.data.body,'Мой черновик после записи');assert.equal(old.data.reviewBase.bodyVersion,1);
+   assert.equal(rows.some(r=>r.id==='photo:'+draftId),false)
+  },/Черновик сохранён\. Проверь текст и оценку; ничего не отправлено/);
   const rebased=await poll(peer,rows=>{const d=rows.find(r=>r.id===draftId)?.data;return d?.reviewBase?.bodyVersion===3&&d},'rebase saved');
   assert.equal(rebased.body,'Мой черновик после записи');assert.equal(rebased.reviewBase.version,2);
   assert.equal((await database(peer)).some(r=>r.id==='photo:'+draftId),false);

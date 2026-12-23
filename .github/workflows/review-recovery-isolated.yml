@@ -15,17 +15,19 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           ref: ${{ github.sha }}
       - name: Confirm exact source and test-only scope
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^1^{tree})" = 655a6a5bdf77288d06e6ee5a52087669e440b2b2
+          test "$(git rev-parse HEAD^1)" = 610aba1892d786390ba5b1f7ef1b050dcda7bba8
+          test "$(git rev-parse HEAD^1^{tree})" = 8b7e25271f59a9df5258a2c9c35327eabc0e642e
+          test "$(git rev-parse HEAD^1^1^{tree})" = 655a6a5bdf77288d06e6ee5a52087669e440b2b2
           test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
           git show -s --format='%H %T'
-          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-autofill-ui.cjs tests/review-recovery-browser.cjs) <(git diff --name-only HEAD^ HEAD | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs) <(git diff --name-only HEAD^ HEAD | sort)
           printf '%s  %s\n' 2bb02777d86609d1a129d68656147f202153ad0b81743994b7643fb5a5924b9f index.html | sha256sum -c -
           printf '%s  %s\n' fa8cb298c9e77763d62a0fa6eb45abf459998682b53e2a5e3c72fd4dfc8bcb61 tools/ci/package-lock.json | sha256sum -c -
           printf '%s  %s\n' 6f94f9ac06dfb25b7bd395d2a1a8cfe6d5a9f75af3ca8443d2fd7d17aedfc243 tools/staging.cjs | sha256sum -c -
@@ -60,6 +62,7 @@ jobs:
           set -euo pipefail
           export UDTL_RECOVERY_ARTIFACTS="$RUNNER_TEMP/udtl-recovery-ui"
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" UDTL_RECOVERY_ARTIFACTS="$UDTL_RECOVERY_ARTIFACTS" node tests/review-recovery-browser.cjs | tee "$RUNNER_TEMP/udtl-recovery-browser.log"
+          test "$(grep -c '^RECOVERY_ATTEMPT ' "$RUNNER_TEMP/udtl-recovery-browser.log")" -eq 24
           test "$(grep -c '^RECOVERY_PASS ' "$RUNNER_TEMP/udtl-recovery-browser.log")" -eq 8
           test "$(grep -c '^RECOVERY_CANCEL_BEFORE ' "$RUNNER_TEMP/udtl-recovery-browser.log")" -eq 8
           test "$(grep -c '^RECOVERY_COMMITTED ' "$RUNNER_TEMP/udtl-recovery-browser.log")" -eq 8
