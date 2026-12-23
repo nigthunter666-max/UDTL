@@ -22,13 +22,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^1)" = 610aba1892d786390ba5b1f7ef1b050dcda7bba8
-          test "$(git rev-parse HEAD^1^{tree})" = 8b7e25271f59a9df5258a2c9c35327eabc0e642e
-          test "$(git rev-parse HEAD^1^1^{tree})" = 655a6a5bdf77288d06e6ee5a52087669e440b2b2
+          test "$(git rev-parse HEAD^1^{tree})" = bff15ba8897ec944a890a943d386ad8e10782fcb
+          test "$(git rev-parse HEAD^1^1)" = 7cd1fa26ab4eb964a2594c67e75bef08a68b4dcb
+          test "$(git rev-parse HEAD^1^1^{tree})" = 50312f7a23fb124eed5f495fac54e6c54a4ca4a3
           test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-list --parents -n1 HEAD^1 | wc -w)" -eq 2
           git show -s --format='%H %T'
-          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs) <(git diff --name-only HEAD^ HEAD | sort)
-          printf '%s  %s\n' 2bb02777d86609d1a129d68656147f202153ad0b81743994b7643fb5a5924b9f index.html | sha256sum -c -
+          diff -u <(printf '%s\n' index.html tests/binding-client.mjs tests/review-operation-journal.mjs tests/review-validation-v1.mjs) <(git diff --name-only HEAD^^ HEAD^ | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs tests/review-validation-browser.cjs) <(git diff --name-only HEAD^ HEAD | sort)
+          printf '%s  %s\n' 67a044901d9a870182df6895b81d32c26d8b227c6efb2f743aec7559fb822bf0 index.html | sha256sum -c -
           printf '%s  %s\n' fa8cb298c9e77763d62a0fa6eb45abf459998682b53e2a5e3c72fd4dfc8bcb61 tools/ci/package-lock.json | sha256sum -c -
           printf '%s  %s\n' 6f94f9ac06dfb25b7bd395d2a1a8cfe6d5a9f75af3ca8443d2fd7d17aedfc243 tools/staging.cjs | sha256sum -c -
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -44,6 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           export UDTL_REVIEW_QA_ARTIFACTS="$RUNNER_TEMP/udtl-review-ui"
+          env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/review-validation-v1.mjs
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/review-operation-journal.mjs
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/review-cancel-wire.mjs
           env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/review-binding-provenance.mjs
@@ -68,3 +71,18 @@ jobs:
           test "$(grep -c '^RECOVERY_COMMITTED ' "$RUNNER_TEMP/udtl-recovery-browser.log")" -eq 8
           test "$(grep -c '^RECOVERY_CAPTURE ' "$RUNNER_TEMP/udtl-recovery-browser.log")" -eq 32
           test "$(find "$UDTL_RECOVERY_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 32
+
+      - name: Real browser v1 validation and opt-in synthetic legacy seal
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UDTL_VALIDATION_ARTIFACTS="$RUNNER_TEMP/udtl-validation-ui"
+          env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" UDTL_VALIDATION_ARTIFACTS="$UDTL_VALIDATION_ARTIFACTS" node tests/review-validation-browser.cjs | tee "$RUNNER_TEMP/udtl-validation-browser.log"
+          test "$(grep -c '^VALIDATION_PASS ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
+          test "$(grep -c '^VALIDATION_INPUT ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
+          test "$(grep -c '^VALIDATION_VERSION ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
+          test "$(grep -c '^VALIDATION_LEGACY_HOLD ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
+          test "$(grep -c '^VALIDATION_LEGACY_SEAL .* direct$' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 4
+          test "$(grep -c '^VALIDATION_LEGACY_SEAL .* lost-reply$' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 4
+          test "$(grep -c '^VALIDATION_CAPTURE ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 32
+          test "$(find "$UDTL_VALIDATION_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 32

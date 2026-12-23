@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),shots=process.env.UDTL_RECOVERY_ARTIFACTS;
 const sha=b=>createHash('sha256').update(b).digest('hex');
-assert.equal(sha(fs.readFileSync(path.join(root,'index.html'))),'2bb02777d86609d1a129d68656147f202153ad0b81743994b7643fb5a5924b9f');
+assert.equal(sha(fs.readFileSync(path.join(root,'index.html'))),'67a044901d9a870182df6895b81d32c26d8b227c6efb2f743aec7559fb822bf0');
 if(shots)fs.mkdirSync(shots,{recursive:true});
 const actor='staging-user',cap='c'.repeat(64),dbName='udtl-drafts-v1:'+actor,cat='Энергетики',key=cat+':adrenalinerush',zeroKey=key+'zerosugar';
 const pack='04600494223013',alt='04600494694202',zero='04600494699481';
@@ -24,6 +24,43 @@ const adapter=`const mappedReviews=mappedWireTransport({
  send:async payload=>{const r=await fetch('/_journal/wire',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});return {status:r.status,body:await r.json()}},
  read:async()=>{const r=await fetch('/_journal/read',{cache:'no-store'});if(!r.ok)throw Error('fixture_read');return r.json()}
 });`;
+// Explicit TEST adapter only; this does not model a deployed seal endpoint.
+// The standard constructor deliberately has no sealV1. The synthetic port
+// consumes its own opaque reply and independently validates the exact old op.
+function injectedAdapter(withSeal){
+ if(!withSeal)return adapter;
+ const begin='const mappedReviews=mappedWireTransport({';
+ const end='});';
+ assert(adapter.startsWith(begin)&&adapter.endsWith(end));
+ const core=adapter.slice(begin.length,-end.length);
+ return `const mappedReviews=(()=>{
+  const standard=mappedWireTransport({`+core+`});
+  const replies=new WeakMap();
+  return {...standard,
+   async sealV1(change){
+    const session=sessionVersion,actor=sessionUser;
+    if(actor!=='staging-user'||await standard.ensureProtocol()!==1||sessionUser!==actor||sessionVersion!==session)throw Error('test_seal_session');
+    const exact=structuredClone(change),deadline=Date.now()+15000;
+    const r=await fetch('/_journal/test-seal-v1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testOnly:true,change:exact}),cache:'no-store'});
+    if(sessionUser!==actor||sessionVersion!==session||Date.now()>=deadline)throw Error('test_seal_session');
+    const token=Object.freeze({});
+    replies.set(token,{status:r.status,body:await r.json(),exact,session,actor,deadline});
+    return token
+   },
+   async verifyReceipt(op,token){
+    const response=replies.get(token);
+    if(!response)return standard.verifyReceipt(op,token);
+    replies.delete(token);
+    const {status,body:j,exact,session,actor,deadline}=response;
+    const alive=()=>sessionUser===actor&&sessionVersion===session&&Date.now()<deadline;
+    if(!alive()||op.base.account!==actor||JSON.stringify(exact)!==JSON.stringify({request:op.request,...op.fields}))return null;
+    const fingerprint=await standard.fingerprint(op);
+    if(!alive()||status!==409||j?.actor!==actor||j.request!==op.request||j.fingerprint!==fingerprint||
+       j.state!=='final-rejected'||j.error!=='review_hold'||j.reason!=='cancelled')return null;
+    return {kind:'terminal',reason:'cancelled',account:actor,request:op.request,fingerprint,fields:structuredClone(op.fields)}
+   }}
+ })();`
+}
 async function database(p,action={op:'read'}){
  return p.evaluate(({name,action})=>new Promise((resolve,reject)=>{
   const req=indexedDB.open(name,1);
@@ -53,7 +90,8 @@ function fixture(hasOwn){
  if(hasOwn)rows.push(row(entry,'self','Adrenaline Rush','B','Исходный отзыв',first,first));
  let version=1,bodyVersion=hasOwn?1:0,own=hasOwn?entry:null;
  const decisions=new Map(),calls=[],errors=[],snapshots=[];
- const s={rows,calls,errors,snapshots,decisions,putMode:hasOwn?'commit-lost':'drop',receiptHidden:true,cancelGate:null,readGate:null,gateOnRecovery:false};
+ const s={rows,calls,errors,snapshots,decisions,putMode:hasOwn?'commit-lost':'drop',receiptHidden:true,cancelGate:null,readGate:null,gateOnRecovery:false,sealCalls:[],loseSeal:false};
+ s.setVersion=value=>{version=value};
  s.snapshot=()=>({entries20:structuredClone(rows),archive:[],identity:{nick:'Синтетический автор'},tasteVersion:1,tasteOptional:true,
   xpHistory:[],otherGrants:[],xpBonus:0,xpNow:now+bodyVersion*1000,photoCount:0,medalXP:0,
   reviewMap:{actor,protocol:1,bindings:[
@@ -62,6 +100,23 @@ function fixture(hasOwn){
    {key:zeroKey,pack:zero,original:zero,version:1,revision:1,own:zeroEntry,bodyVersion:1}] }});
  s.advance=()=>{assert.equal(own,entry);const r=rows.find(r=>r.image===entry);r.grade='S';r.body='Поздняя правка';r.at=now+5000;version=2;bodyVersion=3};
  const fingerprint=x=>sha(JSON.stringify([1,actor,x.request,x.pack,x.version,x.revision,x.expected,x.bodyVersion,x.grade,x.body,null]));
+ s.testSeal=async r=>{
+  const payload=r.request().postDataJSON();
+  assert.deepEqual(Object.keys(payload).sort(),['change','testOnly']);assert.equal(payload.testOnly,true);
+  const x=payload.change,fp=fingerprint(x);
+  assert.deepEqual(Object.keys(x).sort(),['body','bodyVersion','expected','grade','pack','request','revision','version']);
+  assert.equal(typeof x.body,'string');assert.notEqual(x.body,x.body.trim());assert(x.body.trim());
+  const op=operation(await database(r.request().frame().page()));
+  assert.equal(op.request,x.request);assert.deepEqual(op.fields,Object.fromEntries(Object.entries(x).filter(([k])=>k!=='request')));
+  assert.equal(op.cancelRequested,true);assert.equal(op.cancelFingerprint,fp);
+  s.sealCalls.push(structuredClone(x));
+  const known=decisions.get(x.request);
+  if(known&&known.body.fingerprint!==fp)return r.fulfill({status:409,json:{error:'request_conflict'}});
+  if(!known)decisions.set(x.request,{status:409,body:{state:'final-rejected',actor,request:x.request,fingerprint:fp,error:'review_hold',reason:'cancelled'}});
+  s.receiptHidden=false;
+  if(s.loseSeal){s.loseSeal=false;return r.abort()}
+  const settled=decisions.get(x.request);return r.fulfill({status:settled.status,json:settled.body})
+ };
  s.wire=async(r)=>{
   const payload=r.request().postDataJSON();calls.push(structuredClone(payload));
   if(payload.op==='capabilities'){
@@ -95,7 +150,7 @@ function fixture(hasOwn){
  };
  return s
 }
-async function context(browser,url,width,theme,hasOwn){
+async function context(browser,url,width,theme,hasOwn,options={}){
  const c=await browser.newContext({viewport:{width,height:width===393?852:760},hasTouch:true,isMobile:true,colorScheme:theme,serviceWorkers:'block',reducedMotion:'reduce'});
  const s=fixture(hasOwn),dialogs=[];
  await c.route(/^https?:/,async r=>{
@@ -109,9 +164,13 @@ async function context(browser,url,width,theme,hasOwn){
     return r.fulfill({json:s.snapshot()})
    }
    if(u.pathname==='/_journal/wire')return await s.wire(r);
+   if(u.pathname==='/_journal/test-seal-v1'){
+    if(options.seal!==true){s.errors.push('unexpected synthetic seal route');return r.abort()}
+    return await s.testSeal(r)
+   }
    if(req.resourceType()==='document'&&u.pathname==='/'){
     const response=await r.fetch(),text=await response.text();
-    const body=exactReplace(exactReplace(text,'const mappedReviews=null;',adapter),'onAuthStateChange(){}','onAuthStateChange(fn){window.testAuth=fn}');
+    const body=exactReplace(exactReplace(text,'const mappedReviews=null;',injectedAdapter(options.seal===true)),'onAuthStateChange(){}','onAuthStateChange(fn){window.testAuth=fn}');
     return r.fulfill({response,body})
    }
    if(u.pathname==='/_stage/fn'||u.pathname==='/_stage/rpc'){
@@ -308,7 +367,8 @@ async function committedAfter(browser,url,engine,width,theme){
   assert.deepEqual(s.errors,[]);console.log('RECOVERY_COMMITTED',engine.name(),width,theme)
  }finally{await c.close()}
 }
-(async()=>{
+module.exports={chromium,webkit,createStage,context,openEditor,edit,database,poll,operation,panel,actor,pack,alt,entry,first,draftId,sha};
+if(require.main===module)(async()=>{
  const server=await createStage();server.listen(0,'127.0.0.1');await once(server,'listening');
  try{
   const url='http://127.0.0.1:'+server.address().port;
