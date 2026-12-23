@@ -1,0 +1,37 @@
+name: Isolated GTIN actor gate
+on:
+  push:
+    branches: ['review/gtin-actor-gate']
+permissions:
+  contents: read
+jobs:
+  gate74:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/review/gtin-actor-gate' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify commit and build PostgreSQL 17.12
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git show -s --format='%H %T'
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --fail --silent --show-error --max-time 120 \
+            https://ftp.postgresql.org/pub/source/v17.12/postgresql-17.12.tar.bz2 -o pg.tar.bz2
+          echo '9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55  pg.tar.bz2' | sha256sum -c -
+          tar xjf pg.tar.bz2
+          cd postgresql-17.12
+          ./configure --prefix="$RUNNER_TEMP/pg74" --without-readline --without-icu --without-zlib > configure.log
+          make -s -j2
+          make -s install
+          localedef --no-archive -i en_US -f UTF-8 "$RUNNER_TEMP/en_US.UTF-8"
+      - name: Three local sessions and four independent fixtures
+        shell: bash
+        run: |
+          env -i PATH=/usr/bin:/bin LOCPATH="$RUNNER_TEMP" \
+            bash tools/ci/gate74/review-gate.sh "$RUNNER_TEMP/pg74/bin"
