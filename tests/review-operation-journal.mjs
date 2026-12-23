@@ -47,7 +47,7 @@ function authentic(op,kind){
   ...(kind==='committed'?{committed:{request:op.request,entry,code:pack,revision:1,scanRevision:1,first:11},snapshot:next}:{reason:'stale_body'})}
 }
 const mem=memory(),journal=mappedJournal(mem.db,()=>active,account);
-const transport={
+const transport={protocol:1,ensureProtocol:async()=>1,
  read:async()=>latest,
  verifyReceipt:async(op,reply)=>reply?.[signed]?reply:null,
  put:async payload=>{

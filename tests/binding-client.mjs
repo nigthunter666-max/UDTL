@@ -46,7 +46,7 @@ function memoryDB(){
 let puts=0,reads=0;const backups=[],trusted=new WeakSet();
 // The local pipe is a synthetic authenticated receipt adapter, not production
 // verification. Only replies received from this exact test pipe are trusted.
-const api={read:()=>send('read'),verifyReceipt:async(op,reply)=>trusted.has(reply)&&reply?.committed?
+const api={protocol:1,ensureProtocol:async()=>1,read:()=>send('read'),verifyReceipt:async(op,reply)=>trusted.has(reply)&&reply?.committed?
  {kind:'committed',account:op.base.account,request:op.request,fields:op.fields,
   fingerprint:createHash('sha256').update(JSON.stringify([op.base.account,op.request,op.fields])).digest('hex'),
   committed:reply.committed,snapshot:reply.snapshot}:null,put:async payload=>{
@@ -128,7 +128,7 @@ await runInNewContext(pieces.replace('const mappedReviews=null;','const mappedRe
  checkScanSnapshot(first.p.code,first.p,readSnapshot(first.data));
  await assert.rejects(submit(first,'Нет подтверждения','A'),/review_hold/);
  assert.throws(()=>reviewBase({...first.data,reviewMap:{...first.data.reviewMap,protocol:2}},sessionUser,first.base.key,null,codes[0]),/review_hold/);
- const fields={body:'test',grade:'S'};
+ const fields={pack:first.base.pack,version:first.base.version,revision:first.base.revision,expected:first.base.own,bodyVersion:first.base.bodyVersion,body:'test',grade:'S'};
  const pending=await mappedJournal(memoryDB(),()=>true,sessionUser).begin(first.base,fields);
  const reload=mappedJournal(memoryDB(),()=>true,sessionUser);
  assert.equal((await reload.begin(first.base,fields)).request,pending.request);

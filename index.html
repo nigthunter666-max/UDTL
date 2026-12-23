@@ -6178,6 +6178,46 @@ function mappedEditorBase(data,account,displayKey,own,code,draft){
 // Account-wide unresolved lock. A canonical name can change during a merge.
 // A stored status is never authority for replacing an operation.
 const mappedVerified=new WeakSet();
+// Exact v1 text wire contract. Never normalize a persisted payload or convert
+// an unknown historical protocol to v1.
+function mappedText(body,padded=false){
+ if(typeof body!=='string'||!body.length||body.length>1200||body.includes('\0')||!body.trim())throw mappedHold('review_invalid_text');
+ // String.isWellFormed is not assumed on older mobile WebViews.
+ for(let i=0;i<body.length;i++){
+  const n=body.charCodeAt(i);
+  if(n>=0xd800&&n<=0xdbff){
+   const next=body.charCodeAt(++i);if(!(next>=0xdc00&&next<=0xdfff))throw mappedHold('review_invalid_text')
+  }else if(n>=0xdc00&&n<=0xdfff)throw mappedHold('review_invalid_text')
+ }
+ if(!padded&&body!==body.trim())throw mappedHold('review_padding');
+ return body
+}
+function mappedFields(fields,padded=false){
+ const positive=n=>Number.isSafeInteger(n)&&n>=1&&n<=2147483647;
+ if(!fields||typeof fields!=='object'||Array.isArray(fields)||
+    Object.keys(fields).sort().join(' ')!=='body bodyVersion expected grade pack revision version'||
+    typeof fields.pack!=='string'||!/^[0-9]{14}$/.test(fields.pack)||mappedPack(fields.pack)!==fields.pack||
+    !positive(fields.version)||!positive(fields.revision)||
+    !(fields.expected===null?fields.bodyVersion===0:
+      typeof fields.expected==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(fields.expected)&&
+      Number.isSafeInteger(fields.bodyVersion)&&fields.bodyVersion>0)||
+    typeof fields.grade!=='string'||!/^[SABCDF]$/.test(fields.grade))throw mappedHold('review_invalid_fields');
+ mappedText(fields.body,padded);
+ return fields
+}
+function mappedRequest(request){
+ if(typeof request!=='string'||!/^[0-9a-f]{32}$/.test(request))throw mappedHold('review_invalid_fields');
+ return request
+}
+function mappedProtocol(op){
+ // Unversioned operation74 records were written only by the earlier v1
+ // journal. Explicitly unknown versions or extra fields remain quarantined.
+ if(!op||!(op.protocol===undefined||op.protocol===1))throw mappedHold('legacy_protocol');
+ mappedRequest(op.request);
+ mappedFields(op.fields,true);
+ return op.fields.body===op.fields.body.trim()?'v1':'padded-v1'
+}
+
 // Future adapter constructor only. No configuration or URL installs it.
 // send must be bound to the currently authenticated session; read is the
 // independently authorized current projection. Capabilities never persist.
@@ -6189,6 +6229,7 @@ function mappedWireTransport({actor,currentActor,currentSession,send,read,clock=
  async function fingerprint(op){
   check();
   if(op.base.account!==actor)throw mappedHold();
+  mappedProtocol(op);
   const x=op.fields;
   const bytes=new TextEncoder().encode(JSON.stringify([1,actor,op.request,x.pack,x.version,x.revision,x.expected,
    x.bodyVersion,x.grade,x.body,null]));
@@ -6208,6 +6249,8 @@ function mappedWireTransport({actor,currentActor,currentSession,send,read,clock=
   return capability
  }
  async function invoke(op,change){
+  if(!['put','receipt','cancel'].includes(op)||!change||typeof change!=='object')throw mappedHold();
+  const {request,...fields}=change;mappedRequest(request);mappedFields(fields,op==='receipt');
   const cap=await liveCapability();
   if(!alive(cap))throw mappedHold();
   const exact=structuredClone(change);
@@ -6217,7 +6260,8 @@ function mappedWireTransport({actor,currentActor,currentSession,send,read,clock=
   responses.set(token,{r:structuredClone(r),change:exact,cap});
   return token
  }
- return {async read(){check();const session=currentSession(),value=await read();check();if(currentSession()!==session)throw mappedHold();reviewReader(value,actor);return value},
+ return {protocol:1,async ensureProtocol(){const cap=await liveCapability();if(!alive(cap))throw mappedHold();return 1},
+  async read(){check();const session=currentSession(),value=await read();check();if(currentSession()!==session)throw mappedHold();reviewReader(value,actor);return value},
   fingerprint,put:x=>invoke('put',x),receipt:x=>invoke('receipt',x),cancel:x=>invoke('cancel',x),
   async verifyReceipt(op,token){
    const wire=responses.get(token);
@@ -6239,7 +6283,7 @@ function mappedWireTransport({actor,currentActor,currentSession,send,read,clock=
 }
 
 function mappedSameOperation(a,b){
- return !!a&&!!b&&a.request===b.request&&JSON.stringify(a.base)===JSON.stringify(b.base)&&
+ return !!a&&!!b&&(a.protocol??1)===(b.protocol??1)&&a.request===b.request&&JSON.stringify(a.base)===JSON.stringify(b.base)&&
   JSON.stringify(a.fields)===JSON.stringify(b.fields)
 }
 function mappedJournal(db,active,account){
@@ -6247,6 +6291,7 @@ function mappedJournal(db,active,account){
   return new Promise((resolve,reject)=>{
    const fail=()=>reject(mappedHold());
    if(!db||!active()||!account)return fail();
+   try{if(action==='begin')mappedFields(fields)}catch(e){reject(e);return}
    let tx,store,read,result;
    try{tx=db.transaction('drafts','readwrite',{durability:'strict'});store=tx.objectStore('drafts');read=store.getAll()}
    catch{return fail()}
@@ -6290,7 +6335,7 @@ function mappedJournal(db,active,account){
       if(!mappedVerified.has(settlement)||settlement.reason==='moderation_rejected'||!mappedSameOperation(old,settlement.operation))return tx.abort();
       if(row.id!=='operation74:account')store.delete(row.id)
      }else if(settlement)return tx.abort();
-     result={base,fields,request:publicationKey(),status:'pending'};
+     result={base,fields,request:mappedRequest(publicationKey()),protocol:1,status:'pending'};
      store.put({id:'operation74:account',at:Date.now(),data:result})
     }catch{tx.abort()}
    }
@@ -6334,7 +6379,8 @@ async function mappedOutcome(transport,active,op,reply,journal,own){
  return settlement
 }
 async function mappedReceipt(transport,active,op,journal,own){
- if(!active())throw mappedHold();
+ if(!active()||transport.protocol!==1)throw mappedHold();
+ mappedProtocol(op);
  const reply=await transport.receipt({request:op.request,...op.fields});
  return mappedOutcome(transport,active,op,reply,journal,own)
 }
@@ -6346,11 +6392,12 @@ async function mappedReconcile(transport,records,active,journal,account){
 }
 async function mappedSave(transport,active,data,base,own,args,journal){
  if(!active()||!base||args.taste||args.image||own?.taste||!args.body?.trim()||!journal||
-    typeof transport.verifyReceipt!=='function')throw mappedHold();
+    typeof transport.verifyReceipt!=='function'||transport.protocol!==1||typeof transport.ensureProtocol!=='function')throw mappedHold();
  const fresh=reviewBase(data,base.account,base.key,own,base.pack);
  if(JSON.stringify(fresh)!==JSON.stringify(base))throw mappedHold('changed_review');
- const fields={pack:fresh.pack,version:fresh.version,revision:fresh.revision,
-  expected:fresh.own,bodyVersion:fresh.bodyVersion,grade:args.grade,body:args.body};
+ const fields=mappedFields({pack:fresh.pack,version:fresh.version,revision:fresh.revision,
+  expected:fresh.own,bodyVersion:fresh.bodyVersion,grade:args.grade,body:args.body});
+ if(await transport.ensureProtocol()!==1||!active())throw mappedHold('legacy_protocol');
  const previous=await journal.read();
  let settlement;
  if(previous){
@@ -6449,16 +6496,21 @@ function mappedPersistRebase(db,active,id,prior,next,settlement){
  })
 }
 async function mappedCancel(transport,active,journal,expected){
- if(!expected||!active()||typeof transport.cancel!=='function'||typeof transport.fingerprint!=='function')throw mappedHold();
+ if(!expected||!active()||transport.protocol!==1||typeof transport.fingerprint!=='function')throw mappedHold();
  const old=await journal.read();
  if(!old||!mappedSameOperation(old,expected))throw mappedHold();
+ const version=mappedProtocol(old);
+ // seal_v1 is a separate, optional authenticated adapter dependency. The
+ // default v1 wire constructor does NOT expose it or invent a wire endpoint.
+ const cancel=version==='padded-v1'?transport.sealV1:transport.cancel;
+ if(typeof cancel!=='function')throw mappedHold('legacy_seal_unavailable');
  const fingerprint=await transport.fingerprint(old);
  if(!active())throw mappedHold();
  const op=await journal.requestCancel(old,fingerprint);
  if(!active())throw mappedHold();
  const payload={request:op.request,...op.fields};
  let reply;
- try{reply=await transport.cancel(payload)}catch{}
+ try{reply=await cancel.call(transport,payload)}catch{}
  if(!active())throw mappedHold();
  try{return await mappedOutcome(transport,active,op,reply,journal,null)}
  catch{
@@ -20498,8 +20550,9 @@ async function mappedAccountRecovery(anchor,visible){
    const outcome=cancelled?await mappedCancel(mappedReviews,active,journal,current):
     await mappedReceipt(mappedReviews,active,current,journal,null);
    if(active())message(outcome)
-  }catch{if(active())status.textContent=cancelled?'Отмена пока не подтверждена. Черновики не изменились.':
-    'Результат пока не подтверждён. Черновики не изменились.'}
+  }catch(e){if(active())status.textContent=e.message==='legacy_seal_unavailable'||e.message==='legacy_protocol'?
+    'Для старой отправки нужна отдельная проверка. Черновики не изменились. Не отправляй заново.':
+    cancelled?'Отмена пока не подтверждена. Черновики не изменились.':'Результат пока не подтверждён. Черновики не изменились.'}
   finally{if(panel.isConnected)check.disabled=cancel.disabled=false}
  }
  check.onclick=()=>run(false);cancel.onclick=()=>run(true);
@@ -20938,7 +20991,7 @@ function form(product,draftId,origin=null){
  if(busy||$('send').disabled)return;
  if(retrying===id)return toast('Проверяем отправку…');
  if(!own&&!barcodeValue(code))return toast('Отсканируй код с упаковки.');
- const body=$('body').value.trim(),previous=own;
+ const body=mappedReviews?$('body').value:$('body').value.trim(),previous=own;
  const taste=tasteForSave();
  if(!grade)return invalid('scale','Выбери оценку.');
  if(mappedReviews&&(changedElsewhere||!editBase)){
@@ -21017,6 +21070,10 @@ function form(product,draftId,origin=null){
  if(!mappedReviews&&changedElsewhere&&!confirm('Заменить более новую оценку данными из черновика?'))return;
  if(mappedReviews){
   captureDraft();
+  try{mappedText(body)}catch(e){
+   $('error').textContent=e.message==='review_padding'?'Убери пробелы в начале и конце отзыва. Черновик оставлен.':
+    'Проверь текст: он должен быть непустым, до 1200 символов и без повреждённых знаков. Черновик оставлен.';return
+  }
   if(changedElsewhere||!editBase){$('error').textContent='Сверь данные с карточкой. Черновик оставлен.';return}
  }
  if(!mappedReviews&&!d&&image?.startsWith('/9j/')&&sessionUser&&appData.accountId===sessionUser){
