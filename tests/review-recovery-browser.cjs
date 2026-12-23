@@ -150,9 +150,90 @@ function fixture(hasOwn){
  };
  return s
 }
+// Test fixture diagnostics only. Track finite local stage POST lifecycles;
+// never ignore an error or change Origin/CORS headers.
+function stageTracker(c,s,url){
+ const records=new Map(),pending=new Set(),stream=[],waiters=new Set();
+ const notify=()=>{for(const resolve of waiters)resolve();waiters.clear()};
+ const remaining=deadline=>Math.max(0,deadline-Date.now());
+ async function event(deadline,label){
+  const ms=remaining(deadline);if(!ms)throw Error('stage lifecycle timeout '+label);
+  let fn,timer;
+  try{await Promise.race([new Promise(resolve=>{fn=resolve;waiters.add(resolve)}),
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('stage lifecycle timeout '+label)),ms)})])}
+  finally{clearTimeout(timer);waiters.delete(fn)}
+ }
+ function track(req){
+  const u=new URL(req.url());
+  if(u.origin!==url||!['/_stage/fn','/_stage/rpc','/_journal/read'].includes(u.pathname))return;
+  let name,op,frame;
+  if(u.pathname==='/_journal/read'){name='projection';op='read'}
+  else try{const x=req.postDataJSON();name=x?.name;op=x?.args?.op}catch{}
+  try{const f=new URL(req.frame().url());frame=f.origin+f.pathname}catch{}
+  const h=req.headers();
+  const r={seq:stream.length+1,path:u.pathname,method:req.method(),name,op,origin:h.origin||null,
+   fetchSite:h['sec-fetch-site']||null,frame:frame||null,status:null,acao:null,acac:null,ended:null};
+  records.set(req,r);pending.add(req);stream.push(r);notify()
+ }
+ c.on('request',track);
+ c.on('response',response=>{
+  const r=records.get(response.request());if(!r)return;
+  const h=response.headers();r.status=response.status();r.acao=h['access-control-allow-origin']||null;
+  r.acac=h['access-control-allow-credentials']||null;
+  r.redirect=!!h.location;notify()
+ });
+ function end(req,kind){const r=records.get(req);if(!r)return;
+  r.ended=kind;if(kind==='failed')r.failure=req.failure()?.errorText||'unknown';pending.delete(req);notify()
+ }
+ c.on('requestfinished',req=>end(req,'finished'));c.on('requestfailed',req=>end(req,'failed'));
+ function assertResponse(r,label){
+  assert.equal(r.method,r.path==='/_journal/read'?'GET':'POST',label+' method');
+  assert(!r.origin||r.origin===url,label+' origin '+r.origin);
+  assert(r.fetchSite!=='cross-site',label+' fetch site '+r.fetchSite);
+  assert.equal(r.ended,'finished',label+' lifecycle '+JSON.stringify(r));
+  assert(r.status>=200&&r.status<300&&!r.redirect,label+' response '+JSON.stringify(r))
+ }
+ s.stageStream=stream;s.routeErrors=[];s.pageErrors=[];
+ s.waitStage=async(name,op,after,label)=>{
+  const deadline=Date.now()+15000;
+  for(;;){
+   const found=stream.find(r=>r.seq>after&&r.name===name&&r.op===op);
+   if(found?.ended){assertResponse(found,label);return found}
+   await event(deadline,label)
+  }
+ };
+ s.drainStage=async(p,label)=>{
+  const deadline=Date.now()+15000;
+  let stable=0;
+  // Only local stage RPC/function and projection reads are tracked. Two browser task
+  // checkpoints with no new request allow chained register/metadata reads
+  // to start; this is not networkidle and doesn't wait for periodic timers.
+  while(stable<2){
+   while(pending.size)await event(deadline,label);
+   if(!remaining(deadline))throw Error('stage drain deadline '+label);
+   const count=stream.length;
+   let timer;
+   try{await Promise.race([p.evaluate(()=>new Promise(resolve=>{
+    const channel=new MessageChannel();
+    channel.port1.onmessage=()=>{channel.port1.close();channel.port2.close();resolve()};
+    channel.port2.postMessage(null)
+   })),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('stage task checkpoint timeout '+label)),remaining(deadline))})])}
+   finally{clearTimeout(timer)}
+   stable=!pending.size&&stream.length===count?stable+1:0
+  }
+  assert.equal(pending.size,0,label+' pending');
+ };
+ s.assertStageComplete=async(p,label)=>{
+  await s.drainStage(p,label);
+  for(const r of stream)assertResponse(r,label+' #'+r.seq);
+  console.log('VALIDATION_STAGE_COMPLETE',label,stream.length,stream.map(r=>r.name+':'+(r.op||'')).join(','))
+ };
+}
+
 async function context(browser,url,width,theme,hasOwn,options={}){
  const c=await browser.newContext({viewport:{width,height:width===393?852:760},hasTouch:true,isMobile:true,colorScheme:theme,serviceWorkers:'block',reducedMotion:'reduce'});
  const s=fixture(hasOwn),dialogs=[];
+ stageTracker(c,s,url);
  await c.route(/^https?:/,async r=>{
   const req=r.request(),u=new URL(req.url());
   try{
@@ -188,11 +269,15 @@ async function context(browser,url,width,theme,hasOwn,options={}){
     }
    }
    return r.continue()
-  }catch(e){s.errors.push(e.message);await r.abort().catch(()=>{})}
+  }catch(e){
+   let name,op;try{const x=req.postDataJSON();name=x?.name;op=x?.args?.op}catch{}
+   s.routeErrors.push({path:u.pathname,method:req.method(),name,op,message:e.message,stack:e.stack});
+   s.errors.push(e.message);await r.abort().catch(()=>{})
+  }
  });
  async function page(probe=false){
   const p=await c.newPage();p.setDefaultTimeout(15000);
-  p.on('pageerror',e=>s.errors.push(e.message));
+  p.on('pageerror',e=>{s.pageErrors.push({message:e.message,stack:e.stack});s.errors.push(e.message)});
   p.on('dialog',async d=>{
    dialogs.push(d.message());
    if(s.gateOnRecovery&&d.message().startsWith('Проверить предыдущую отправку')){s.gateOnRecovery=false;s.readGate=s.plannedReadGate}
