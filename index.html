@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.7"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.8"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.7" as="script">
-<link rel="preload" href="./experience.js?v=1.11.7" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.7" as="script">
+<link rel="preload" href="./media.js?v=1.11.8" as="script">
+<link rel="preload" href="./experience.js?v=1.11.8" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.8" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.7">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.8">
 <title>UDTL</title>
 <script>
 // Local wall clock, shared by the first splash frame and the mounted app.
@@ -4513,6 +4513,10 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 .feed-empty p:last-child,#matches .search-empty small:last-child{margin-bottom:4px}
 .search-empty b,.library-empty>b,.feed-empty>b{display:block;color:var(--ink);font-weight:750;font-size:18px;text-wrap:balance}
 #matches .search-empty .match-catalogue,.library-empty #browse-library{margin:0 auto;min-height:48px;max-width:310px;padding-inline:8px}
+/* The catalogue button already has a magnifier. Keep it above the dock on short screens. */
+#matches .search-empty:has(.match-catalogue){padding-block:14px}
+#matches .search-empty:has(.match-catalogue)>svg{display:none}
+#matches .search-empty:has(.match-catalogue) small{margin:4px auto 12px}
 .match-catalogue svg,#feed-refresh svg,.suggest-category svg{width:19px;height:19px;flex:none}
 :is(.library-empty,.feed-empty,.feed-heading,#matches) :is(button,select):focus-visible,#feed-refresh:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* Taste preferences, recommendations and verified collections. */
@@ -5703,6 +5707,65 @@ body>#shell{
  background:radial-gradient(ellipse 66% 8% at 45% -3%,#ffffff70,transparent)
 }
 #shell :is(.drink,.peek-main,.product-card) :is(small,.score-label,.vote-total){color:light-dark(#304965,#d2e3fa)}
+/* Photo stage · one quiet colour field, maximising the intact photograph.
+ The original JPEG, viewer and upload remain untouched. No inferred silhouette. */
+#shell main :is(.drink-main,.product-card) .picture.photo-style-ready{
+ --photo-style-ink:var(--photo-style-tone,#829bb6);
+ background:linear-gradient(145deg,
+  color-mix(in srgb,var(--photo-style-ink) 24%,light-dark(#edf2f6,#283747)),
+  color-mix(in srgb,var(--photo-style-ink) 11%,light-dark(#dde6ee,#172635)));
+ border-radius:12px;box-shadow:none
+}
+#shell main :is(.drink-main,.product-card) .picture.photo-style-ready:after{
+ box-shadow:inset 0 0 0 1px light-dark(#29496819,#ffffff13)
+}
+#shell main :is(.drink-main,.product-card) .picture.photo-style-ready img.big{
+ box-sizing:border-box;object-fit:contain;object-position:center;
+ padding:clamp(4px,1vw,8px);border-radius:0;filter:none
+}
+/* Preserve the existing Atmosphere response as a tiny light on the matte,
+ not the product. The photograph starts at 4px or more; this ray is 2px high. */
+#shell main :is(.drink-main,.product-card) .picture.photo-style-ready .at-photo-ray{
+ inset:1px 9px auto;height:2px;opacity:.38;
+ background:radial-gradient(ellipse at 50% 50%,#ffffff95,transparent 72%)
+}
+/* The main card follows the image proportions rather than keeping a tall
+ rectangular well around a short photo. Very tall photos still have a limit.
+ In the rating form preserve the compact two-column layout above the grades. */
+#shell main .drink-main .cover.photo-style-ready{
+ min-height:0;max-height:clamp(246px,75vw,380px);aspect-ratio:var(--photo-style-aspect,1);
+ align-self:start;justify-self:stretch;width:100%
+}
+@media(min-width:301px) and (max-width:600px){
+ /* A slim bottle needs height, not a wide blank column. Keep its maximum
+  display height and return the unused width to the score and description.
+  Below 301px retain the existing accessible single-column detail. */
+ /* An intrinsic aspect ratio can reserve a second, empty grid row even
+    when max-height already clipped the box. Set the bottle height here. */
+ #shell main .drink-main.photo-style-tall .cover.photo-style-ready{height:clamp(246px,75vw,380px)}
+ #shell main .drink-main.photo-style-tall{
+  grid-template-columns:minmax(0,min(43%,calc(clamp(246px,75vw,380px) * var(--photo-style-ratio) + 10px))) minmax(0,1fr)
+ }
+}
+@media(max-width:600px){
+ #shell main .drink-main.photo-style-wide{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:8px
+ }
+ #shell main .drink-main.photo-style-wide .cover.photo-style-ready{
+  grid-column:1;grid-row:1;max-height:clamp(180px,68vw,280px)
+ }
+ #shell main .drink-main.photo-style-wide .drink-info{
+  grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px
+ }
+ #shell .drink-main.photo-style-wide .drink-info .score-label{flex-basis:100%}
+ #shell .drink-main.photo-style-wide .drink-info .personal-result{width:100%;margin-top:5px}
+ #shell .drink-main.photo-style-wide .catalog-credit{grid-column:1;grid-row:3;text-align:start}
+}
+@media(forced-colors:active){
+ #shell main :is(.drink-main,.product-card) .picture.photo-style-ready{background:Canvas;border:1px solid CanvasText}
+ #shell main :is(.drink-main,.product-card) .picture.photo-style-ready:after{box-shadow:none}
+ #shell main :is(.drink-main,.product-card) .picture.photo-style-ready .at-photo-ray{display:none}
+}
 </style>
 <template id="design"><div id="app-actions">
 <button type="button" class="ghost" id="update-app" hidden></button>
@@ -5812,13 +5875,13 @@ body>#shell{
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.7"></script>
-<script src="./experience.js?v=1.11.7"></script>
+<script src="./media.js?v=1.11.8"></script>
+<script src="./experience.js?v=1.11.8"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.7"></script>
+<script src="./workshop/badges.js?v=1.11.8"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.7"></script>
+<script defer src="./workshop/studio.js?v=1.11.8"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -7580,6 +7643,54 @@ function labelLight(image){
  if(weight<Math.max(90,n*.95))return grey>n*136?'#abd4eb':'#6d90be';
  return 'hsl('+scores.indexOf(weight)*15+' 88% 59%)'
 }
+// Only a mounted, full-size product display is styled. The photo renderer
+// cannot change the image, its attribution, permission, hash or original zoom.
+function photoStyleTarget(image){
+ if(!image.matches?.('img.big')||!image.isConnected)return null;
+ const frame=image.closest('.picture.cover');
+ return frame&&frame.closest('.drink-main,.product-card')&&main.contains(frame)?frame:null
+}
+const styledCovers=new WeakMap();
+function clearPhotoStyle(frame){
+ if(!frame?.classList.contains('photo-style-ready'))return;
+ styledCovers.delete(frame);
+ frame.classList.remove('photo-style-ready');frame.style.removeProperty('--photo-style-tone');
+ frame.style.removeProperty('--photo-style-aspect');
+ const detail=frame.closest('.drink-main');
+ if(detail){detail.classList.remove('photo-style-wide','photo-style-tall');detail.style.removeProperty('--photo-style-ratio')}
+}
+function applyPhotoStyle(image,frame,tone){
+ if(!frame)return;
+ clearPhotoStyle(frame);
+ const source=image.currentSrc;
+ if(!source.startsWith('data:image/jpeg;base64,')||!image.naturalWidth||!image.naturalHeight||
+  isIllustration(source.slice(source.indexOf(',')+1,194)))return;
+ // A colour sample is only a lighting cue, never an identification or
+ // segmentation confidence score. If reading pixels fails, use a neutral matte.
+ if(tone)frame.style.setProperty('--photo-style-tone',tone);
+ const ratio=image.naturalWidth/image.naturalHeight;
+ frame.style.setProperty('--photo-style-aspect',String(Math.max(.22,Math.min(3,ratio))));
+ const detail=frame.closest('.drink-main');
+ if(detail){
+  detail.style.setProperty('--photo-style-ratio',String(Math.max(.22,Math.min(3,ratio))));
+  detail.classList.toggle('photo-style-wide',ratio>1.1);detail.classList.toggle('photo-style-tall',ratio<.52)
+ }
+ styledCovers.set(frame,image);
+ frame.classList.add('photo-style-ready');
+ observePhotoStyle(image)
+}
+function observePhotoStyle(image){
+ // Only a styled cover can have a stale matte. Never observe the board's
+ // lazy thumbnails. The previous source lives only until mutation delivery.
+ photoStyleObserver.observe(image,{attributeFilter:['src'],attributeOldValue:true})
+}
+const photoStyleObserver=new MutationObserver(records=>{
+ for(const {target,oldValue} of records){
+  if(target.getAttribute('src')!==oldValue)clearPhotoStyle(photoStyleTarget(target))
+ }
+});
+lifetime.signal.addEventListener('abort',()=>photoStyleObserver.disconnect(),{once:true});
+main.addEventListener('error',event=>clearPhotoStyle(photoStyleTarget(event.target)),{...listen,capture:true});
 let lastLight;
 shell.addEventListener('load',event=>{
  const image=event.target;
@@ -7587,8 +7698,17 @@ shell.addEventListener('load',event=>{
  const host=image.closest('.drink-main,.product-card,.peek-main,.side120');
  if(!host)return;
  const panel=host.closest('.drink')||host;
+ const frame=photoStyleTarget(image);
+ // The same URL may load again from cache. A changed source has already
+ // invalidated the frame. Retry a previous sampling failure on a new load.
+ if(styledCovers.get(frame)===image&&frame.classList.contains('photo-style-ready')){
+  const tone=frame.style.getPropertyValue('--photo-style-tone');
+  if(tone&&panel.style.getPropertyValue('--bottle-light')===tone&&
+     panel.classList.contains('at-lit')&&frame.querySelector('.at-photo-ray'))return
+ }
  try{
   const color=labelLight(image);
+  applyPhotoStyle(image,frame,color);
   const old=panel.style.getPropertyValue('--bottle-light')||lastLight;
   if(old)panel.style.setProperty('--at-previous',old);
   panel.style.setProperty('--bottle-light',color);
@@ -7599,7 +7719,7 @@ shell.addEventListener('load',event=>{
    const ray=document.createElement('span');
    ray.className='at-photo-ray';ray.setAttribute('aria-hidden','true');picture.append(ray)
   }
- }catch{/* Unreadable canvas: leave the local sky in place. */}
+ }catch{applyPhotoStyle(image,frame);/* Unreadable canvas: use the neutral matte. */}
 },{...listen,capture:true});
 
 const liquidAction='.h11-daily,button.primary,a.primary,.scan-start .scan-button,.mint-options button';
@@ -8547,6 +8667,7 @@ async function openPanel(load,render){
  }
 }
 function leaveScreen(){
+ photoStyleObserver.disconnect();
  blazeObserver.disconnect();
  syncUnderlay=null;
  $('p19-wall')?.remove();
@@ -8625,7 +8746,12 @@ function show(i,html,nextDepth=0,fromPhoto=false){
  if(i!==3&&(surfaces||idleCup?.pressed))releaseIdleCup();
  page=i;depth=nextDepth;markTab(i);
  if(typeof html==='string')main.innerHTML=html;
- else main.replaceChildren(...html);
+ else{
+  main.replaceChildren(...html);
+  // Restored discussions reuse decoded covers. Their existing src skips
+  // loadImages and may never fire load again after leaveScreen disconnected.
+  main.querySelectorAll('.picture.cover.photo-style-ready img.big').forEach(observePhotoStyle)
+ }
  attachSectionBar(main);
  const focal=main.querySelector('.h11-showcase,.h11-banner,.drink-main,.product-card');
  atmosphere.observe(focal);
@@ -10163,7 +10289,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.7').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.8').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -10315,7 +10441,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.7'),
+   import('./workshop/passport.mjs?v=1.11.8'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -10976,7 +11102,7 @@ async function decodeLabel(source,width,height,frame){
  if(!frame){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
  ctx.drawImage(source,(width-cropWidth)/2,(height-cropHeight)/2,cropWidth,cropHeight,0,0,w,h);
  // Bundle served by the app so iOS and browsers without BarcodeDetector work too.
- const {read}=await (decoder??=import('./scanner/v2/reader.mjs').catch(e=>{decoder=null;throw e}));
+ const {read}=await (decoder??=import('./scanner/v2/reader.mjs?v=1.11.8').catch(e=>{decoder=null;throw e}));
  const pixels=ctx.getImageData(0,0,w,h);
  const found=barcodeValue(read(pixels));
  if(found||frame)return found;
@@ -11038,7 +11164,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.7',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.8',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -11148,7 +11274,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
  shell.append(dialog);present(dialog);
  for(const el of dialog.querySelectorAll('img[data-photo]'))waitingPhotos.add(el);
  drainPhotos();
- if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.7').then(({nutritionFor,otherFlavours})=>{
+ if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.8').then(({nutritionFor,otherFlavours})=>{
   if(!dialog.open)return;
   if(rows.length===1)dialog.querySelector('.peek-main').insertAdjacentHTML('afterend',packFacts(nutritionFor(shown.cat,rows[0].code)));
   if(!otherFlavours(shown.cat,shown.name).length)return;
@@ -11169,7 +11295,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.7').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.8').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -12103,7 +12229,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.7').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.8').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -12913,7 +13039,7 @@ function catalogMarkup(){
  const cats=all.map(c=>c.name).sort((a,b)=>a.localeCompare(b,'ru'));
  return heading+boardLinks('boards')+
   '<div class="catalog-search" role="search"><label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21"/></svg>'+
-  '<input id="query" type="search" autocomplete="off" maxlength="100" enterkeyhint="search" placeholder="Поиск" aria-label="Поиск по оценённым напиткам" value="'+esc(filters.query)+'"></label>'+
+  '<input id="query" type="search" autocomplete="off" maxlength="100" enterkeyhint="search" placeholder="Поиск в тир-листах" aria-label="Поиск в тир-листах по оценённым напиткам" value="'+esc(filters.query)+'"></label>'+
   '<select id="category" aria-label="Категория"><option value="">Все категории</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div>'+
   '<div class="query-history" id="list-queries" hidden></div>'+
   '<div id="tiers" role="group" aria-label="Фильтр по тиру"><button data-tier="">Все</button>'+
@@ -13103,7 +13229,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.7').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.8').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13164,7 +13290,7 @@ function board(name,rankTop=null,top=0,refresh=true,catalogue=null){
  show(rankTop===null?1:0,link+'<div class="board-heading"><div class="grow"><h1>'+esc(name)+'</h1>'+
   '<div class="board-head"><span>'+label+drinks(c.items.length)+'</span></div></div>'+categoryStill(name)+'</div>'+
   '<div class="board-actions">'+(toggle?'<button id="hide-empty" aria-controls="tier-board" aria-pressed="'+hideEmpty+'"><i></i>Скрыть пустые</button>':'')+
-  '<button class="primary" data-add="'+esc(name)+'" aria-haspopup="dialog">'+barsIcon+'Сканировать</button></div>'+
+  '<button class="primary" data-add="'+esc(name)+'" aria-haspopup="dialog">'+barsIcon+'Сканер</button></div>'+
   '<div id="tier-board" class="board'+(hideEmpty?' filled-only':'')+'">'+rows+'</div>',1);
  const current=$('tier-board');
  current.refreshBoard=scroll=>{
@@ -13684,7 +13810,7 @@ function relatedPacks(root,d,otherFlavours,peek){
 }
 async function enrichCard(root,d,image,scanned){
  try{
-  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.7');
+  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.8');
   if(!root.isConnected)return;
   const reviews=root.querySelector('.live-reviews');
   const top=reviews?.getBoundingClientRect().top;
@@ -14877,7 +15003,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.7').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.8').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -15222,7 +15348,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.7'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.8'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -17617,7 +17743,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.7');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.8');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -18015,7 +18141,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.7').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.8').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -18026,7 +18152,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.7';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.8';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -18206,7 +18332,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.7 · Ясность</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.8 · Ясность</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -20064,7 +20190,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.7 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.8 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();

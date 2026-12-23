@@ -50,8 +50,24 @@ async function test(b,host,width){
   assert.match(await p.innerText('#match-count'),/Среди оценённых/);
   await p.fill('#query','Абвгдеёжзикл');
   await wait('.search-empty .match-catalogue');
+  const cta=p.locator('.search-empty .match-catalogue');
+  assert(await cta.evaluate(e=>{
+   const b=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();
+   return b.top>=m.top&&b.bottom<=m.bottom+1&&b.height>=44
+  }),'whole catalogue action visible without scrolling');
+  assert.equal(await p.getAttribute('#query','placeholder'),'Поиск в тир-листах');
+  await cta.tap();await wait('#drink-search input');
+  assert.equal(await p.inputValue('#drink-search input'),'Абвгдеёжзикл');
+  await tap('#drink-search .dismiss');await p.locator('#drink-search').waitFor({state:'detached'});
+  assert.equal(await p.inputValue('#query'),'Абвгдеёжзикл');
  await p.locator('#reset-filters').press('Enter');
   assert.equal(await p.evaluate(()=>document.activeElement.id),'query');
+ await tap('.collection');await wait('#hide-empty');
+ const actions=await p.locator('.board-actions button').evaluateAll(nodes=>nodes.map(n=>{
+  const b=n.getBoundingClientRect();return [b.y,b.height]
+ }));
+ assert.equal(actions.length,2);
+ assert(actions.every(([y,h])=>Math.abs(y-actions[0][0])<2&&h>=44),'toggle and scanner share a row');
  await tab(3);
   await tap('[data-pane=awards]');
   await tab(0);

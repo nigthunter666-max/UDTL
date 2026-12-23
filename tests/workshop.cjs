@@ -398,10 +398,22 @@ async function models(browser){
     if(r>=200&&r<=202&&first[i+1]===r&&first[i+2]===r)grey++
    }
    if(grey>20)errors.push('grey patches on paper: '+grey);
+   const checkStock=level=>{
+    let walls=0;
+    scene.traverse(node=>{
+     const m=node.material;
+     if(!m?.defines?.PAPER)return;
+     walls++;
+     if(!!m.uniforms.kraft.value?.isTexture!==(level<=10))errors.push('wrong wall texture '+level)
+    });
+    if(walls!==1)errors.push('unexpected wall count '+level)
+   };
+   checkStock(1);
    let end=first;
    for(let level=2;level<=cupLevels.max;level++){
     s.set(level);
     const start=sample(0),to=sample(1);
+    if(level===11||level===20)checkStock(level);
     if(delta(end,start)>.25||delta(start,to)<.1)errors.push(level);
     if(level===14||level===16||level===17||level===20){
      // The gemstones change the lid. Silver affects the straw and the foot.
@@ -425,6 +437,7 @@ async function models(browser){
     s.set(level-1);
     if(delta(start,sample(1))>.25)errors.push('reverse '+level)
    }
+   checkStock(1);
    s.set(2);if(delta(first,sample(0))>.25)errors.push('reverse');
    // Opening Amethyst directly must produce the same straw and mouthpiece
    // as returning from Silver, even after interrupting the glass animation.

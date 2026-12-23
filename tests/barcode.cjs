@@ -51,6 +51,7 @@ async function snap(p,name){
 }
 async function formats(browser,width){
  const {page:p,tab,errors}=await pageFor(browser,width,[rush,tea]);
+ const outbound=[];p.on('request',r=>outbound.push(r.url()+' '+(r.postData()||'')));
  await tab(2);
  await snap(p,'scan-'+width);
  assert.equal(await p.locator('#name,#cat,#file,#scale,#body,#send').count(),0);
@@ -59,6 +60,13 @@ async function formats(browser,width){
  await p.setInputFiles('#scan-photo',png('qrurl'));await p.getByText(/Товарный код не найден/).waitFor();
  assert.equal(await p.evaluate(()=>seen.length),0);
  assert(await p.locator('#scan-read').isHidden());
+ for(const fixture of ['qr-gs1-conflict','matrix-gs1-conflict','qr-gs1-invalid','upce']){
+  await p.setInputFiles('#scan-photo',png(fixture));
+  await p.getByText(/Товарный код не найден/).waitFor();
+  assert.equal(await p.evaluate(()=>seen.length),0);
+  assert.equal(await p.evaluate(()=>writes),0);
+  assert(await p.locator('#scan-read').isHidden())
+ }
  await p.setInputFiles('#scan-photo',png('ean8'));await p.getByText(/Сканер не нашёл эту упаковку/).waitFor();
  assert.equal(await p.evaluate(()=>seen.at(-1).code),'96385074');
  assert.equal(await p.innerText('#scan-read strong'),'96385074');
@@ -75,7 +83,7 @@ async function formats(browser,width){
  assert.equal(await p.innerText('#scan-read strong'),code);
  assert.equal(await p.innerText('#scan-read span'),'Код распознан');
  await p.evaluate(()=>window.failScan=false);await p.click('#scan-action');await p.waitForSelector('.drink');await p.click('#edit');
- for(const fixture of ['qr','gs1qr','matrix']){
+ for(const fixture of ['qr','gs1qr','matrix','qr-gs1-prefix','matrix-gs1-marking']){
   await p.click('#rescan');await scan(p,fixture);
   assert.equal(await p.innerText('.product-card h2'),name)
  }
@@ -84,6 +92,9 @@ async function formats(browser,width){
  for(const request of lists)assert.deepEqual(request,{op:'my_products'});
  const calls=await p.evaluate(()=>seen);
  assert(calls.every(b=>Object.keys(b).length===2&&/^\d+$/.test(b.code)&&['lookup','product'].includes(b.op)));
+ assert.equal(await p.evaluate(()=>writes),0);
+ assert(!outbound.some(r=>/example\.test|id\.gs1\.org|SYNTHETIC|PRIVATE|NOT-REAL-CRYPTO/.test(r)));
+ assert(!await p.evaluate(()=>/SYNTHETIC|PRIVATE|NOT-REAL-CRYPTO/.test(JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]))));
  assert.equal(await p.locator('#name,#cat,#file,#camera,#attach-own,#form-code').count(),0);
  await require('./scan.cjs').taste(p);
  await p.fill('#body','Очень бодрит');await p.click('[data-grade=B]');

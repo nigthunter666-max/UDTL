@@ -79,7 +79,12 @@ function udtlMedia(account,fetchPhoto){
   return new Promise(resolve=>{
    let settled=false;
    const finish=()=>{settled=true;clearTimeout(timer);resolve()};
-   const timer=setTimeout(finish,850);
+   let timer=setTimeout(finish,850);
+   // A blocked database must not hold up the page. An active v1 upgrade
+   // can take longer than the open timeout on a busy mobile device.
+   function progress(){
+    if(!settled){clearTimeout(timer);timer=setTimeout(finish,850)}
+   }
    try{
     const request=indexedDB.open(name,2);
     request.onupgradeneeded=event=>{
@@ -88,13 +93,20 @@ function udtlMedia(account,fetchPhoto){
      if(!event.oldVersion){store.createObjectStore('photos',{keyPath:'id'});return}
      // Migrate only the old index keys. The JPEG blobs never enter JS.
      const photos=request.transaction.objectStore('photos');
-     const scan=photos.index('meta').openKeyCursor();
+     const scan=photos.index('meta').openKeyCursor(),keys=[];
      scan.onsuccess=()=>{
       const cursor=scan.result;
-      if(!cursor){photos.deleteIndex('meta');return}
-      const [at,id,rev,size]=cursor.key;
-      sizes.put({at,id,rev,size});
-      cursor.continue()
+      if(cursor){
+       keys.push(cursor.key);
+       if(keys.length%64===0)progress();
+       cursor.continue();
+       return
+      }
+      // Interleaving writes with continue() invalidates cursor prefetch.
+      // Queue the small metadata records together in this same transaction.
+      progress();
+      for(const [at,id,rev,size] of keys)sizes.put({at,id,rev,size});
+      photos.deleteIndex('meta')
      }
     };
     request.onerror=request.onblocked=finish;

@@ -387,6 +387,14 @@ const frag=`
   #endif
   #ifdef PAPER
    vec2 xy=vec2((U.x-.5)*6.2831853,U.y);
+   float a=xy.x, y=xy.y;
+   float stripeEdge=fract(.729-U.x+.018*(U.y-.5)+.003*cos(12.*U.y));
+   float dye=smoothstep(-.009,.009,blue*1.02-.01-stripeEdge);
+   #ifdef GLASS_BLANK
+    // This rig starts at the finished level-10 blank. On its inner
+    // face only the dry liner survives until the highball is polished.
+    c=mix(vec3(.34,.194,.104),vec3(1.,.89,.726),smoothstep(.52,1.14,U.y));
+   #else
    vec3 paper=mix(vec3(.836,.656,.442),vec3(.994,.871,.666),U.y);
    vec3 kraftPaper=texture2D(kraft,U).rgb;
    c=mix(paper,pow(kraftPaper,vec3(.45455)),soil*.86);
@@ -394,7 +402,6 @@ const frag=`
    c+=.071*(grain-.31);
    // The torn outer sheet exposes the dark liner. A capillary halo
    // travels further into the paper than the reflective surface film.
-   float a=xy.x, y=xy.y;
    float cut=min(splitPaper((xy-vec2(-.49,.632))/vec2(.182,.072)),
                  splitPaper((xy-vec2(.59,.318))/vec2(.143,.064)));
    float seam=a-.59+.041*sin(32.*y)+.09*(.3-y);
@@ -430,8 +437,6 @@ const frag=`
    float ribs=(.5+.5*cos(84.*a))*smoothstep(.2,.25,y)*(1.-smoothstep(.721,.774,y));
    c+=fresh*((grain-.27)*.218+.106*ridge-.092*mill+.071*ribs-.16*exp(-91.*abs(glue))+.078*exp(-74.*abs(glue-.025)));
    c+=vec3(.17,.133,.066)*press*exp(-22.*abs(y-.55+.15*a));
-   float stripeEdge=fract(.729-U.x+.018*(U.y-.5)+.003*cos(12.*U.y));
-   float dye=smoothstep(-.009,.009,blue*1.02-.01-stripeEdge);
    float wave=.203+.048*sin(3.1*xy.x+.5)+.037*cos(xy.x*2.-.42);
    vec3 azure=mix(vec3(.011,.171,.423),vec3(.029,.452,.773),U.y);
    azure=mix(azure,vec3(.057,.745,.962),1.-smoothstep(wave-.004,wave+.004,U.y));
@@ -458,6 +463,7 @@ const frag=`
     c*=1.-soil*.112;shine=.052;
     ao=.94;
    }
+   #endif
    vec2 logoUv=vec2(.5+xy.x/(1.217+.04*grow+.34*polish),
                     .5+(U.y-.546+.028*polish)*(1.725+.244*grow-.175*polish));
    // CanvasTexture already clamps at the edge. Keep UV derivatives intact
@@ -467,6 +473,11 @@ const frag=`
    float spread=1.-smoothstep(-.005,.005,curl);
    float alpha=mark.a*spread*(gl_FrontFacing?1.:0.);
 
+   #ifdef GLASS_BLANK
+    // The inlays still read the blank's specular highlights.
+    shine=mix(gl_FrontFacing?mix(.125,.548,dye):.052,.293,alpha);
+    const float etch=1.;
+   #else
    float wet=smoothstep(-.073,.073,glossLogo*1.51-.25-logoUv.x+.048*sin(logoUv.y*7.));
    float etch=smoothstep(-.122,.122,crystal*1.49-.246-U.y+.038*cos(xy.x*8.));
    vec3 sticker=brandInk(mark,logoUv);
@@ -475,6 +486,7 @@ const frag=`
    shine=mix(shine,.293,alpha);
    float shadow=texture2D(emblem,logoUv+vec2(-.004,.012)).a;
    if(gl_FrontFacing)ao*=1.-.294*spread*max(.0,shadow-alpha);
+   #endif
   #endif
   #ifdef TRANSFER
    vec4 transfer=texture2D(label,U);
@@ -572,23 +584,30 @@ const frag=`
    col+=mix(vec3(.32,.357,.414),vec3(.674,.215,.056),heat)*exp(-streak*(heat>.5?3.7:11.));
   #endif
   #ifdef PAPER
-   vec3 chrome=mirror(r,facing,U.y);
    float stroke=mark.r+mark.g*(1.-mark.r);
+   float radius=length(logoUv-.5);
+   float centre=1.-smoothstep(.405,.435,radius);
+   float engraving=stroke*alpha*centre;
+   float groove=texture2D(emblem,logoUv+vec2(-.0038,.0068)).r;
+   #ifdef GLASS_BLANK
+   // The finished highball replaces the entire front pane below.
+   // This is a uniform branch, so texture derivatives stay defined.
+   if(highball<1.){
+   #endif
    float emboss=texture2D(emblem,logoUv+vec2(.005,.007)).r;
+   vec3 glass=cutGlass(n,e,r,facing,U.y,xy.x);
+   #ifndef GLASS_BLANK
+   vec3 chrome=mirror(r,facing,U.y);
    col=mix(col,vec3(.218)+.967*chrome,alpha*stroke*wet);
    col+=vec3(.56,.64,.78)*alpha*wet*max(0.,mark.r-emboss);
    col+=dye*(1.-dye)*vec3(.077,.601,.728)*(1.-alpha);
-   vec3 glass=cutGlass(n,e,r,facing,U.y,xy.x);
-   float radius=length(logoUv-.5);
    // Raised foil rim and a satin reflection that follows the stamp.
    float brass=exp(-101.*abs(radius-.437))+.7*exp(-139.*abs(radius-.481));
    vec3 gold=vec3(1.,.72,.298)*(.76+.33*cos(11.*r.x)+.29*white)+.22*wide;
    col=mix(col,mix(gold,chrome,glossLogo),brass*alpha*(1.-.56*dye));
    col+=alpha*(1.-stroke)*vec3(.059,.134,.21)*pow(.5+.5*cos(6.*logoUv.y+3.*r.x),4.);
    col+=vec3(.8,.85,.67)*alpha*press*exp(-17.*abs(logoUv.x+.34*logoUv.y-.82));
-   float centre=1.-smoothstep(.405,.435,radius);
-   float engraving=stroke*alpha*centre;
-   float groove=texture2D(emblem,logoUv+vec2(-.0038,.0068)).r;
+   #endif
    glass*=1.-.454*exp(-7.3*radius*radius);
    glass+=vec3(.21,.41,.445)*alpha*centre*max(0.,mark.r-groove);
    glass-=.543*alpha*centre*max(0.,groove-mark.r);
@@ -605,6 +624,9 @@ const frag=`
     wall+=vec3(.87,1.29,1.46)*beam*(.62+engraving);
     glass=mix(glass,wall,polish);
    }
+   #ifdef GLASS_BLANK
+   col=glass;
+   #else
    // The brushed collar grows with the cup. A broader iridescent band
    // catches the moving light when the chrome finish is applied.
    float collar=(1.-smoothstep(.025,.033,abs(U.y-.876)))*grow;
@@ -621,6 +643,7 @@ const frag=`
    col+=vec3(.44,.67,.91)*glossLogo*exp(-130.*abs(chamfer-.029))*(1.-alpha);
    col+=alloy*vec3(.76,.87,1.)*exp(-34.*abs(a-.32*y+.22));
    col=mix(col,glass,etch);
+   #endif
    if(drink.x>=0.){
     vec3 measured=infusion(col,n,r,facing,etch,alpha*stroke);
     col=mix(col,measured,1.-crush*(1.-smoothstep(.0,.11,drink.x)*.80));
@@ -646,9 +669,14 @@ const frag=`
    float rim=pow(1.-facing,3.)*smoothstep(.25,.91,n.x);
    float panel=strip(r,normalize(vec3(.94,.15,-.31)),vec2(.085,.91),.27);
    col+=vec3(.24,.56,.94)*(rim*.46+panel*(.04+.15*etch))*(1.-alpha);
+   #ifdef GLASS_BLANK
+   }
+   #endif
    ao=mix(ao,.98,etch);
+   #ifndef GLASS_BLANK
    col+=crush*vec3(.74,.477,.194)*(drip*.72+film*.37*glint+.54*soaked*white+
      .76*wick*exp(-65.*abs(runoff-.016))+.73*streak*exp(-68.*abs(overLip-.044)));
+   #endif
    if(!gl_FrontFacing){
     col=mix(c,vec3(.035,.388,.485),polish);
     // Intersect the eye ray with the free surface inside the cup. Using
@@ -1388,7 +1416,10 @@ function paperCup(root,thumb,backdrop,glassOnly,prepared){
  add(root,new T.HemisphereLight(0xffefd9,0xc0ad9a,1.71));
  add(root,new T.DirectionalLight(0xffedd7,1.91),-4,5,4);
  const patches=glassOnly?null:[makePatch(main,-.56,.632,.586,.418,-.24),makePatch(main,.59,.318,.54,.394,.22)];
- const stock=prepared?.stock||kraftStock();
+ // The highball family cannot seek below the completed glass blank.
+ // Its shader never samples kraft, even when reversing to level ten.
+ if(glassOnly)mat.defines.GLASS_BLANK=1;
+ const stock=glassOnly?null:prepared?.stock||kraftStock();
  const mark=prepared?.mark||stampMark();
  const relief={value:0},flash={value:0};
  mat.side=T.DoubleSide;
@@ -3806,7 +3837,7 @@ function prepare(surfaces,level){
  if(!surfaces.sky){
   surfaces.dark=darkStudio();surfaces.sky=waveStudio(surfaces.dark);return true
  }
- if(!surfaces.stock){surfaces.stock=kraftStock();return level>0&&level<=introBeats.length}
+ if(level<=10&&!surfaces.stock){surfaces.stock=kraftStock();return level>0&&level<=introBeats.length}
  // Build only the current family, without a renderer or a GPU context.
  // The viewer either consumes this kit once or drops it on navigation.
  if(!surfaces.rig&&level>0&&level<=introBeats.length&&surfaces.dark===darkStudio()){
