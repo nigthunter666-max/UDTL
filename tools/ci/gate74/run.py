@@ -67,21 +67,21 @@ create role service_role bypassrls;
 create schema udtl_gate74 authorization postgres;
 revoke all on schema udtl_gate74 from public,anon,authenticated,authenticator,service_role;
 """+sql('legacy')+'\n'+sql('core')+'\ncommit;')
-        require(one(O,"""select count(*)=1 from pg_proc where oid='udtl_gate74.legacy(text,jsonb)'::regprocedure
+        require(one(O,"""select to_json(count(*)=1) from pg_proc where oid='udtl_gate74.legacy(text,jsonb)'::regprocedure
           and prosecdef and pg_get_userbyid(proowner)='postgres' and proconfig=array['search_path=""']
-          and encode(sha256(convert_to(prosrc,'UTF8')),'hex')='5dbcc2da8e2a548440234a97fa36190b3c7241a1983f288683f22fd6b6837026';"""),'legacy source')
+          and encode(sha256(convert_to(prosrc,'UTF8')),'hex')='5dbcc2da8e2a548440234a97fa36190b3c7241a1983f288683f22fd6b6837026';""") is True,'legacy source')
         acl=ask(O,rows('acl'))
         require(len(acl)==4 and all(x['probe']==x['usage']==(x['rolname']=='authenticated') and
               x['table_access']==x['other_exec']==0 and x['rolbypassrls']==(x['rolname']=='service_role') for x in acl),'ACL')
-        require(one(O,"""select count(*)=12 and bool_and(relrowsecurity and not relforcerowsecurity
-           and pg_get_userbyid(relowner)='postgres' and not exists(select from pg_policy where polrelid=c.oid))
-           from pg_class c where relnamespace='udtl_gate74'::regnamespace and relkind='r';"""),'RLS')
+        require(one(O,"""select to_json(count(*)=12 and bool_and(relrowsecurity and not relforcerowsecurity
+           and pg_get_userbyid(relowner)='postgres' and not exists(select from pg_policy where polrelid=c.oid)))
+           from pg_class c where relnamespace='udtl_gate74'::regnamespace and relkind='r';""") is True,'RLS')
         require(one(O,"""begin;
 set local role authenticated;
-select current_user='authenticated' and udtl_gate74.probe()
+select to_json(current_user='authenticated' and udtl_gate74.probe()
   and not has_function_privilege(current_user,'udtl_gate74.legacy(text,jsonb)','execute')
-  and not has_table_privilege(current_user,'udtl_gate74.entries21','select,insert,update,delete');
-rollback;"""),'fixed probe')
+  and not has_table_privilege(current_user,'udtl_gate74.entries21','select,insert,update,delete'));
+rollback;""") is True,'fixed probe')
         print('ACL, RLS, legacy and synthetic role OK',acl,flush=True)
         result={}
         for n in range(1,5):
