@@ -648,6 +648,10 @@ const frag=`
     vec3 measured=infusion(col,n,r,facing,etch,alpha*stroke);
     col=mix(col,measured,1.-crush*(1.-smoothstep(.0,.11,drink.x)*.80));
    }
+   // Smoke the glass behind the white etch, after the drink is refracted.
+   // Follow the stamp and fade into the existing raised stone setting.
+   col=mix(col,col*vec3(.24,.36,.51)+vec3(.012,.045,.088),
+           etch*alpha*centre*(1.-stroke)*(1.-relief));
    // Broken highlights run around the flutes rather than across the screen.
    float facetLine=pow(.5+.5*cos(xy.x*mix(14.,12.,polish)),16.);
    float softbox=strip(r,normalize(vec3(-.69,.2,.696)),vec2(.093,1.07),.255);

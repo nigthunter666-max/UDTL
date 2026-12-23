@@ -92,10 +92,19 @@ async function test(b,host,width){
  await tap('.h11-daily');
  const flame=p.locator('.daily-figure .blaze.kindled.in-view');
  await flame.waitFor();
- const breathing=()=>flame.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName.startsWith('breathe')).length);
- assert.equal(await breathing(),small?0:2);
+ const pixels=()=>flame.locator('canvas[data-lit]').evaluate(c=>c.toDataURL());
+ const checkFire=async expected=>{
+  const before=await pixels();await p.waitForTimeout(440);
+  assert.equal((await pixels())!==before,expected,'streak fire motion')
+ };
+ await p.locator('.moment97').waitFor({state:'detached'});
+ await checkFire(!small);
+ if(small)await p.emulateMedia({reducedMotion:'no-preference'});
+ await p.waitForSelector('.daily-figure .burning');await checkFire(true);
+ await tap('.fire-switch');await checkFire(false);
+ await tap('.fire-switch');await checkFire(true);
  await p.emulateMedia({reducedMotion:'reduce'});
- assert.equal(await breathing(),0);
+ await p.waitForSelector('.fire-switch:disabled');await checkFire(false);
  assert.deepEqual(errors,[]);console.log('PASS',width,'home, activity, search and empty friend feed return')
  }finally{await p.close()}
 }

@@ -1,17 +1,17 @@
-<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.8"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="ru"><head><meta name="udtl-version" content="1.11.9"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="script" href="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
   crossorigin="anonymous">
-<link rel="preload" href="./media.js?v=1.11.8" as="script">
-<link rel="preload" href="./experience.js?v=1.11.8" as="script">
-<link rel="preload" href="./workshop/badges.js?v=1.11.8" as="script">
+<link rel="preload" href="./media.js?v=1.11.9" as="script">
+<link rel="preload" href="./experience.js?v=1.11.9" as="script">
+<link rel="preload" href="./workshop/badges.js?v=1.11.9" as="script">
 <link rel="preload" href="./cup-levels.js?v=1.3.0" as="script">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UDTL">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1c2a">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff6fc">
-<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.8">
+<meta name="udtl-supabase-key" content="sb_publishable_fXFW9dNXfX-hdca53s-JBA_2mAWAoI5"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest?v=1.11.9">
 <title>UDTL</title>
 <script>
 // Local wall clock, shared by the first splash frame and the mounted app.
@@ -1293,7 +1293,7 @@ button.zoom{position:absolute;inset:0;display:grid;align-items:end;justify-items
 #matches .row{border-inline:1px solid var(--panel-edge)}
 .board-heading{display:flex;container-type:inline-size;align-items:center;justify-content:space-between;position:relative;isolation:isolate;gap:12px}
 .board-heading .grow{flex:1 0 min-content;max-width:calc(100% - 12px)}
-.board-heading h1{overflow-wrap:break-word;font-size:clamp(1.5rem,6.6vw,2rem);line-height:1.16;margin-bottom:6px;hyphens:auto}
+.board-heading h1{overflow-wrap:break-word;font-size:clamp(1.5rem,6.6vw,2rem);line-height:1.16;margin-bottom:6px;hyphens:manual}
 .board-heading .category-still{flex:0 1 auto;width:clamp(76px,29vw,122px);height:90px}
 .board-heading .category-still::before{inset:-12% 0;background:radial-gradient(ellipse 18% 50% at 82% 50%,color-mix(in srgb,var(--hue) 24%,transparent),transparent)}
 .board-head,.board-actions,.board-actions button{display:flex;align-items:center;gap:8px}
@@ -4041,26 +4041,24 @@ main>.account .stats b{font-size:1.375rem;line-height:1.2;margin-bottom:3px}
 .boost-line span{display:flex;gap:3px;flex:none}
 .boost-line i{border-radius:8px;width:18px;height:6px;background:var(--line)}
 .boost-line .lit{background:var(--ember)}
-.blaze{color:var(--ember,light-dark(#ba4700,#ffae67));flex:none;transform-origin:50% 92%}
+.blaze{display:inline-block;position:relative;flex:none;width:21px;height:21px;vertical-align:middle;pointer-events:none}
 .blaze.cold{color:var(--dim);opacity:.65}
-.streak-title .blaze,#streak-open .blaze{width:20px;height:22px}
+.blaze canvas{position:absolute;left:-22%;top:-25%;width:144%;height:144%;pointer-events:none}
+.blaze canvas:not([data-lit]){visibility:hidden}
+.blaze [data-lit]+svg{display:none}
+.blaze svg{width:100%;height:100%}
 .streak-title b{margin-right:auto}
-@media(prefers-reduced-motion:no-preference){
- .blaze.kindled{animation:igniteStreak .32s ease-out}
- .blaze.kindled path{transform-origin:50% 94%;animation:breatheStreak 3s ease-in-out .32s infinite}
- .blaze.kindled path+path{animation-name:breatheCore}
- .blaze.kindled:not(.in-view),.blaze.kindled:not(.in-view) path,
- #shell:has(dialog[open]) .blaze.kindled,#shell:has(dialog[open]) .blaze.kindled path{animation-play-state:paused}
+.daily-figure .blaze{width:36px;height:36px}
+#shell .daily-figure .fire-switch{position:relative;display:grid;place-items:center;flex:none;padding:0;width:44px;height:48px;margin-inline:-4px;border:0;border-radius:12px;background:none;color:var(--dim)}
+.fire-switch:enabled::after{content:"";position:absolute;bottom:0;right:0;width:6px;height:7px;background:linear-gradient(90deg,currentColor 33%,transparent 33% 67%,currentColor 67%);opacity:.8}
+.fire-switch[aria-pressed=true]:enabled::after{width:8px;height:9px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#shell .fire-switch:disabled{opacity:1;cursor:default}
+@media(max-width:350px){
+ .daily-figure .blaze{width:30px;height:30px}
+ #shell .daily-figure .fire-switch{margin-inline:-7px}
+ .h11-daily .blaze{width:18px;height:18px}
 }
-@keyframes igniteStreak{from{transform:scale(.7,.44);opacity:.35}70%{transform:scale(.97,1.04)}}
-@keyframes breatheStreak{50%{transform:scale(1.025,.94) skewX(2deg)}}
-@keyframes breatheCore{50%{transform:scale(.93,1.08);opacity:.97}}
-.blaze-1{color:light-dark(#c84b00,#ff953e)}
-.blaze-2{color:light-dark(#d13339,#ff7667)}
-.blaze-3{color:light-dark(#bb2283,#ff83cf)}
-.blaze-4{color:light-dark(#7031ca,#c79bff)}
-.blaze-5{color:light-dark(#0276a3,#74efff)}
-.blaze:not(.blaze-0){filter:drop-shadow(0 0 7px color-mix(in srgb,currentColor 36%,transparent))}
+.moment97 .blaze{width:72px;height:72px}
 .moment97{position:fixed;z-index:320;pointer-events:none;inset:30% auto auto 50%;translate:-50% 0;width:max-content;max-width:90vw;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px #041e4c40;text-align:center;border-radius:26px;padding:18px 30px 22px;font-size:1.22rem}
 .moment97 span{display:block;position:relative;width:72px;margin:0 auto 6px}
 .moment97 svg{width:72px;height:78px}
@@ -5766,6 +5764,8 @@ body>#shell{
  #shell main :is(.drink-main,.product-card) .picture.photo-style-ready:after{box-shadow:none}
  #shell main :is(.drink-main,.product-card) .picture.photo-style-ready .at-photo-ray{display:none}
 }
+#shell section.surface.drink{overflow:hidden;overflow:clip}
+#shell .flavour113 > .category-still::before{content:none}
 </style>
 <template id="design"><div id="app-actions">
 <button type="button" class="ghost" id="update-app" hidden></button>
@@ -5875,13 +5875,13 @@ body>#shell{
  </g>
  <g id="cup-sparkles" opacity="0"><use href="#glass-glint" x="16" y="24"/><use href="#glass-glint" x="144" y="84"/><use href="#glass-glint" transform="translate(54 14) scale(.6)"/></g>
 </svg></template>
-<script src="./media.js?v=1.11.8"></script>
-<script src="./experience.js?v=1.11.8"></script>
+<script src="./media.js?v=1.11.9"></script>
+<script src="./experience.js?v=1.11.9"></script>
 <script src="./cup-levels.js?v=1.3.0"></script>
-<script src="./workshop/badges.js?v=1.11.8"></script>
+<script src="./workshop/badges.js?v=1.11.9"></script>
 <template id="cup-dependencies">
 <script defer src="./workshop/three.min.js?v=0.186.0"></script>
-<script defer src="./workshop/studio.js?v=1.11.8"></script>
+<script defer src="./workshop/studio.js?v=1.11.9"></script>
 </template>
 <script src="./vendor/supabase-js/2.120.0/supabase.js"
   integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
@@ -8668,7 +8668,7 @@ async function openPanel(load,render){
 }
 function leaveScreen(){
  photoStyleObserver.disconnect();
- blazeObserver.disconnect();
+ dropFire(mainFire);
  syncUnderlay=null;
  $('p19-wall')?.remove();
  panelIntent++;main.removeAttribute('aria-busy');
@@ -10289,7 +10289,7 @@ function wireRail(host,rows,restore,left=0){
 // The collector is account scoped. No import or network response blocks the splash.
 let collectorPromise110;
 function collector110(){
- return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.8').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
+ return collectorPromise110??=import('./workshop/collector.mjs?v=1.11.9').then(({createCollector,brandIndex})=>{brandResolver140=brandIndex;return createCollector({
   all:()=>all,me,esc,glyph,chevron,progressBar,toast,confirmPulse,activeMotion,awardImage,line102,label102,
   brandArt,nick,inspectAward,open100,design:awardDesign,shelfId,keyboard:()=>keyboardAction,alive:()=>shell.isConnected,
   exportCard:draw=>exportWeek({start:'medal'},false,false,draw,'Моя медаль'),
@@ -10441,7 +10441,7 @@ async function open100(route='passport',returnTo=()=>rank(),source='Рейтин
  if(route==='collections'&&resume?.awards)bindSections(id=>showAchievements(resume.awards.top,resume.awards.from,id==='history'));
  try{
   const [{start},art,club]=await Promise.all([
-   import('./workshop/passport.mjs?v=1.11.8'),
+   import('./workshop/passport.mjs?v=1.11.9'),
    route==='collections'?import('./workshop/collection-art.mjs?v=1.3.0-energy'):null,
    route==='collections'?collector110():null
   ]);
@@ -11102,7 +11102,7 @@ async function decodeLabel(source,width,height,frame){
  if(!frame){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
  ctx.drawImage(source,(width-cropWidth)/2,(height-cropHeight)/2,cropWidth,cropHeight,0,0,w,h);
  // Bundle served by the app so iOS and browsers without BarcodeDetector work too.
- const {read}=await (decoder??=import('./scanner/v2/reader.mjs?v=1.11.8').catch(e=>{decoder=null;throw e}));
+ const {read}=await (decoder??=import('./scanner/v2/reader.mjs?v=1.11.9').catch(e=>{decoder=null;throw e}));
  const pixels=ctx.getImageData(0,0,w,h);
  const found=barcodeValue(read(pixels));
  if(found||frame)return found;
@@ -11164,7 +11164,7 @@ function dropIndex141(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropIndex141()},listen);
 lifetime.signal.addEventListener('abort',dropIndex141,{once:true});
 function catalogueWorker(){
- return new Worker('./scanner/catalogue.mjs?v=1.11.8',{type:'module'})
+ return new Worker('./scanner/catalogue.mjs?v=1.11.9',{type:'module'})
 }
 // The website and the scanner are deployed separately. A local hit is
 // informational only, never proof of a scan or permission to save a review.
@@ -11274,7 +11274,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
  shell.append(dialog);present(dialog);
  for(const el of dialog.querySelectorAll('img[data-photo]'))waitingPhotos.add(el);
  drainPhotos();
- if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.8').then(({nutritionFor,otherFlavours})=>{
+ if(rows.every(r=>!r.custom))void import('./workshop/card113.mjs?v=1.11.9').then(({nutritionFor,otherFlavours})=>{
   if(!dialog.open)return;
   if(rows.length===1)dialog.querySelector('.peek-main').insertAdjacentHTML('afterend',packFacts(nutritionFor(shown.cat,rows[0].code)));
   if(!otherFlavours(shown.cat,shown.name).length)return;
@@ -11295,7 +11295,7 @@ function showPackage(shown,rows,scan,label=rows.find(r=>r.front&&r.thumbnail)||r
 
 let searchModule,searchLoading;
 function loadSearchPanel(){
- return searchLoading??=import('./scanner/browser.mjs?v=1.11.8').then(m=>searchModule=m)
+ return searchLoading??=import('./scanner/browser.mjs?v=1.11.9').then(m=>searchModule=m)
   .catch(e=>{searchLoading=null;throw e})
 }
 function browseDrinks(initial='',saved=null){
@@ -12229,7 +12229,7 @@ function medalArt(goal){
 let medalRenderer;
 function requestRenderer(){
  if(window.UDTLMedals||medalRenderer)return;
- medalRenderer=import('./workshop/medals.js?v=1.11.8').catch(()=>{medalRenderer=null})
+ medalRenderer=import('./workshop/medals.js?v=1.11.9').catch(()=>{medalRenderer=null})
 }
 function mint(root=shell){
  const renderer=window.UDTLMedals;
@@ -13229,7 +13229,7 @@ function open160(id,tab,restore){
  cleanupScreen=()=>events.abort();
  const exit=restore||(()=>visit(tab));
  $('back160').onclick=exit;
- import('./workshop/club160.mjs?v=1.11.8').then(({sheet,mountClub})=>{
+ import('./workshop/club160.mjs?v=1.11.9').then(({sheet,mountClub})=>{
   if(events.signal.aborted||!root.isConnected)return;
   if(!$('style160')){
    const css=document.createElement('style');css.id='style160';css.textContent=sheet;shell.append(css)
@@ -13634,7 +13634,7 @@ function libraryPage(list,profileTop,top=0,limit=24,mode='current',tier=''){
  let rows=history?(current?lists.current:mode==='archive'?archive:lists.history):lists[list];
  let day='',html='',tools='';
  if(history){
-  const modes=[['current','Оценки'],['timeline','Лента']];
+  const modes=[['current','Сейчас'],['timeline','Изменения']];
   if(archive.length)modes.push(['archive','Архив']);
   tools='<div class="scope journal" role="group" aria-label="История оценок">'+modes.map(([value,label])=>
    '<button data-journal="'+value+'" aria-pressed="'+(value===mode)+'">'+label+'</button>').join('')+'</div><div class="motion-window"><div class="journal-stream">';
@@ -13810,7 +13810,7 @@ function relatedPacks(root,d,otherFlavours,peek){
 }
 async function enrichCard(root,d,image,scanned){
  try{
-  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.8');
+  const {nutritionFor,otherFlavours,mentions}=await import('./workshop/card113.mjs?v=1.11.9');
   if(!root.isConnected)return;
   const reviews=root.querySelector('.live-reviews');
   const top=reviews?.getBoundingClientRect().top;
@@ -15003,7 +15003,7 @@ async function gallery102(withLines=true){
    const wins=Math.max(table.find(row=>row.me)?.wins||0,...awards.map(x=>x.wins));
    for(let rank=0;rank<3;rank++)list.push(...[trophy99(false,rank,data.earned),trophy99(true,rank,{wins})].filter(a=>a.earned))
   }),
-  withLines&&import('./workshop/passport.mjs?v=1.11.8').then(async({collections})=>{
+  withLines&&import('./workshop/passport.mjs?v=1.11.9').then(async({collections})=>{
    const groups=collections(all,me);
    const club=await collector110();
    await Promise.all([groups.length?brandArt():null,club.sync().catch(()=>null)]);
@@ -15348,7 +15348,7 @@ function refreshPrismOption(){
  $('style-preview')?.querySelector('.account')?.classList.toggle('prism-profile',!!state.photoPrism)
 }
 function customize(top,from,startTab='background'){
- openPanel(()=>import('./workshop/customize.mjs?v=1.11.8'),({customize:open})=>open({
+ openPanel(()=>import('./workshop/customize.mjs?v=1.11.9'),({customize:open})=>open({
   profile,show,back,$,loadStyle,profileRecords,customize,catalogueRatings,me,
   playerProgress,availableLook,shelfAwards,drinkSelection,stylePick,inspectMedal,mint,main,
   activeMotion,reveal,gallery102,label102,glyph,tween,esc,outfitCheck,outfitLock,pinMark,
@@ -16762,23 +16762,249 @@ function firstPulse(event){
  try{if(localStorage.getItem(key))return false;localStorage.setItem(key,'1')}catch{}
  return true
 }
+// Geometry in a 100-unit square. The foot stays pinned while successive
+// waves travel up the wick, split into shoulders and shed a hot fragment.
+// Rim, mantle, middle, inner edge and core. Cosmetic only.
+const fireColors=[
+ ['#ce202c','#f53415','#ff6824','#ffad2e','#fff397'],
+ ['#e32913','#ff5810','#ff9120','#ffcd31','#fff594'],
+ ['#e84904','#ff8410','#ffb918','#ffe459','#fffabc'],
+ ['#e77900','#ffb705','#ffda29','#fff36b','#ffffda'],
+ ['#bc154f','#ff3652','#ff7a28','#ffd65a','#fffbcf'],
+ ['#2736c9','#1365ff','#00bbff','#68edff','#deffff'],
+ ['#621cd2','#a144ff','#e778ff','#79ebff','#f1ffff']
+];
+function drawStreak(ctx,target,t,from=target,elapsed=2){
+ // A change travels from the hot core to the rim. No entrance flash.
+ function blend(lag){
+  const p=Math.min(1,Math.max(0,(elapsed-lag)/1.12));
+  return p*p*(3-2*p)
+ }
+ const heat=from+(target-from)*blend(.14);
+ const [rim,outer,mid,inner,core]=from===target||elapsed>=1.5?fireColors[target-1]:
+  fireColors[target-1].map((color,i)=>{
+   const p=blend(.09*(4-i)),a=fireColors[from-1][i];
+   return color.replace(/[a-f0-9]{2}/g,(hex,j)=>{
+    const x=parseInt(a.slice(j,j+2),16);
+    return Math.round(x+(parseInt(hex,16)-x)*p).toString(16).padStart(2,'0')
+   })
+  });
+ const {width}=ctx.canvas,pi=Math.PI,s=Math.sin;
+ const energy=(heat-1)/6;
+ ctx.setTransform(width/100,0,0,width/100,0,0);
+ ctx.clearRect(0,0,100,100);
+ const fill=g=>{ctx.fillStyle=g;ctx.fill()};
+ function stops(g,...colors){
+  colors.forEach((x,i)=>g.addColorStop(i/(colors.length-1),x));return g
+ }
+ function light(x,y,r,...colors){
+  const g=stops(ctx.createRadialGradient(x,y,0,x,y,r),...colors);
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
+ }
+ const w=.78+.22*energy,h=.7+.3*energy;
+ light(50,55,45,mid+'80',outer+'38',rim+'00');
+ light(50,75,25,inner+'b0',outer+'49',rim+'00');
+ ctx.save();ctx.translate(50,87);ctx.scale(w,h);ctx.translate(-50,-87);
+ const speed=1.12;
+ // Side jets bud from the shoulder, fork, curl away and burn out.
+ function jet(side,base,period,offset,length,threshold){
+  const phase=t/period+offset,age=phase-Math.floor(phase);
+  const life=Math.sin(pi*age),power=Math.min(1,Math.max(0,heat-threshold+1))*life;
+  if(power<.025)return;
+  const drift=s(phase*4.3),reach=length*power*(.88+.12*drift);
+  const lean=5+8*age+4*drift,hook=lean+5*s(phase*7.1);
+  ctx.save();ctx.translate(50+side*base,69-10*age);ctx.scale(side*Math.sqrt(power),1);
+  ctx.globalAlpha= Math.min(1,2.8*power);
+  ctx.beginPath();ctx.moveTo(-9,4);
+  ctx.bezierCurveTo(-8,-reach*.5,lean-7,-reach*.4,hook,-reach);
+  ctx.bezierCurveTo(hook+1,-reach*.75,lean+4,-reach*.63,lean,-reach*.36);
+  ctx.quadraticCurveTo(lean+4,-reach*.4,lean+6,-reach*.6);
+  ctx.bezierCurveTo(lean+6,-reach*.26,13,5,0,10);
+  ctx.closePath();fill(stops(ctx.createLinearGradient(0,-reach,0,7),rim,outer,mid,outer));
+  ctx.beginPath();ctx.moveTo(0,6);ctx.quadraticCurveTo(4,-reach*.16,hook,-reach*.65);
+  ctx.quadraticCurveTo(lean+3,0,0,6);fill(inner+'d0');ctx.restore()
+ }
+ jet(-1,21,1.43,.18,46,2);
+ jet(1,22,1.18,.66,48,3);
+ jet(-1,11,1.72,.72,56,4);
+ jet(1,9,1.53,.16,53,5);
+ jet(-1,24,1.04,.54,35,6);
+ jet(1,24,1.24,.22,34,7);
+ // A slow draft carries a faster travelling curl. Hotter layers lag behind.
+ function form(time,depth){
+  const u=time*speed,wind=s(4.4*u)+.5*s(7.7*u+1.2),tip=s(6.1*u+.34)+.45*s(10.9*u);
+  const a=50+7*wind+3*tip,b=50-5*s(5.1*u-1)+2*s(11*u),lean=4*s(5.5*u-1.5);
+  const rise=20-5*energy+6*s(5.2*u+.2)+3*s(9.7*u+1.4);
+  const left=(heat>=2?.4+.6*energy:0)*(.52+.48*s(5.1*u+.8));
+  const right=(heat>=3?.55+.45*energy:0)*(.57+.43*s(6.7*u-2.1));
+  const split=(heat>=5?.68+.32*energy:0)*Math.pow(.5+.5*s(4.2*u-1.4),2);
+  const x=21+3*s(4.9*u);
+  const l=52-27*left,r=53-26*right;
+  ctx.save();ctx.translate(50,86);ctx.scale(1-depth*.23,1-depth*.24);ctx.translate(-50,-86);
+  ctx.beginPath();ctx.moveTo(50,87);
+  ctx.bezierCurveTo(33,87,21,78,21,65);
+  if(heat>=2){
+   ctx.bezierCurveTo(21,58,x+6*left,l+8,x-5*left,l);
+   ctx.bezierCurveTo(x+6,l+2,30,60-10*left,33,55-7*left)
+  }else ctx.bezierCurveTo(21,56,28,53,33,48);
+  ctx.bezierCurveTo(36+lean,39,b-10,43,a-4,rise+11);
+  ctx.quadraticCurveTo(a,rise+6,a,rise);
+  if(heat>=5){
+   ctx.bezierCurveTo(a+7,rise+6,61+lean,29,62+lean,32+10*split);
+   ctx.quadraticCurveTo(65+lean,35,65+lean+6*split,35-12*split);
+   ctx.bezierCurveTo(69+lean,39-7*split,66+lean,44,67,52-4*right)
+  }else ctx.bezierCurveTo(a+15,rise+10,b+18,35,67,52-4*right);
+  if(heat>=3){
+   ctx.quadraticCurveTo(74,53-7*right,74+5*right,r);
+   ctx.bezierCurveTo(74+right*3,r+14,81,53,80,65)
+  }else ctx.bezierCurveTo(72,56,79,61,79,66);
+  ctx.bezierCurveTo(78,79,65,87,50,87);ctx.closePath();ctx.restore()
+ }
+ form(t,0);
+ fill(stops(ctx.createLinearGradient(30,19,62,87),rim,outer,outer,rim));
+ ctx.save();ctx.clip();
+ light(49,71,40,core,mid,outer+'00');
+ form(t-.065,.69);
+ fill(stops(ctx.createLinearGradient(41,27,55,82),outer,mid,mid,inner));
+ light(38+4*s(7*t),54,23,inner+'a6',mid+'00');
+ form(t-.135,1.59);
+ fill(stops(ctx.createLinearGradient(50,36,46,86),mid,inner,core,core));
+ // Inner jet and a soft, stationary pool of light at its base.
+ const f=50+5*s(6*t-.9)+2*s(9.3*t),top=58-6*energy+3*s(8*t-1.3);
+ ctx.beginPath();ctx.moveTo(50,86);
+ ctx.bezierCurveTo(35,85,35,75,39,68);ctx.quadraticCurveTo(41,73,43,72);
+ ctx.bezierCurveTo(42,65,f+4,top+8,f,top);
+ ctx.bezierCurveTo(f+9,top+6,56,69,60,66);
+ ctx.bezierCurveTo(67,78,59,86,50,86);
+ fill(stops(ctx.createLinearGradient(50,top,50,84),inner,core,'#fff'));
+ light(50,78,23,'#fff',core+'97',inner+'00');
+ ctx.restore();
+ ctx.restore();
+ // Staggered lifetimes, accelerating upward and cooling as they detach.
+ function mote(period,offset,side){
+  const k=(t+offset)/period,cycle=Math.floor(k),v=(k-cycle)*period/.74;
+  if(v>=1)return;
+  const x=50+side*(19+6*s(cycle*4.7)+10*v)+3*s(v*5+cycle);
+  const y=49-29*v-10*v*v+4*s(cycle*1.8),r=(2.2+1.2*energy)*Math.pow(s(pi*v),.68);
+  ctx.save();ctx.translate(x,y);ctx.rotate(.38*s(cycle+v*4));
+  light(0,0,3*r,inner+'80',outer+'00');
+  ctx.beginPath();ctx.moveTo(0,-1.9*r);ctx.bezierCurveTo(-r,-r,-1.8*r,r,0,1.22*r);ctx.bezierCurveTo(1.6*r,r,.6*r,-r,0,-1.9*r);
+  fill(stops(ctx.createLinearGradient(0,-2*r,0,1.3*r),outer,inner,core));ctx.restore()
+ }
+ if(heat>=2)mote(4.36-energy*1.56,.46,-1);
+ if(heat>=4)mote(3.77-energy,1.85,1);
+ if(heat>=6)mote(4.6,2.15,-.52)
+}
+const fireKey='udtl-streak-pause-v1';
+let lastHeat=0,lastFireTime=.62,firePaused=false,fireFrame=0,fireVisible=true,mainFire;
+try{firePaused=localStorage.getItem(fireKey)==='1'}catch{}
+const fires=new Map();
+function resizeFire(f){
+ const size=Math.max(32,Math.min(640,Math.ceil(f.ctx.canvas.clientWidth*Math.min(3,devicePixelRatio||1))));
+ if(f.ctx.canvas.width===size&&f.ctx.canvas.height===size)return;
+ f.ctx.canvas.width=f.ctx.canvas.height=size;
+ drawStreak(f.ctx,f.heat,f.time,f.from,f.elapsed)
+}
+function fireTick(now){
+ fireFrame=0;
+ let active=false;
+ for(const [el,f] of fires){
+  if(!el.isConnected){dropFire(el);continue}
+  if(!f.running)continue;
+  active=true;
+  if(now<f.next)continue;
+  const dt=(now-f.last)/1000;
+  // Catch up without skipping the entire colour transition on a long frame.
+  f.time+=Math.min(.08,dt);
+  f.elapsed+=Math.min(.42,dt);
+  f.last=now;
+  f.next=Math.max(f.next+1000/30,now+8);
+  drawStreak(f.ctx,f.heat,f.time,f.from,f.elapsed)
+ }
+ if(active)fireFrame=requestAnimationFrame(fireTick)
+}
+function syncFires(){
+ const allowed=fireVisible&&!firePaused&&!motion.matches&&!document.hidden&&!shell.inert&&
+  !shell.classList.contains('is-background')&&!shell.querySelector('dialog[open]');
+ let playing=false;
+ for(const [el,f] of fires){
+  const control=el.closest('.fire-switch');
+  if(control){
+   control.disabled=motion.matches;
+   control.setAttribute('aria-pressed',String(firePaused))
+  }
+  if((firePaused||motion.matches)&&f.from!==f.heat){
+   f.from=f.heat;drawStreak(f.ctx,f.heat,f.time)
+  }
+  const play=allowed&&f.visible&&el.isConnected;
+  if(play!==f.running){
+   f.running=play;
+   if(play)f.last=f.next=performance.now();
+   el.classList.toggle('burning',play)
+  }
+  playing||=play
+ }
+ if(playing&&!fireFrame)fireFrame=requestAnimationFrame(fireTick);
+ if(!playing&&fireFrame){cancelAnimationFrame(fireFrame);fireFrame=0}
+}
 const blazeObserver=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
-  if(!target.isConnected)continue;
-  if(isIntersecting)target.classList.add('kindled');
+  const f=fires.get(target);if(!f)continue;
+  f.visible=isIntersecting;
   target.classList.toggle('in-view',isIntersecting)
  }
-},{root:main});
-function observeBlaze(root){
- blazeObserver.disconnect();
- const fire=root.querySelector('.blaze:not(.cold)');
- if(fire)blazeObserver.observe(fire)
+ syncFires()
+});
+const fireSize=new ResizeObserver(entries=>{
+ for(const {target} of entries){const f=fires.get(target);if(f)resizeFire(f)}
+});
+function dropFire(el){
+ if(!el)return;
+ blazeObserver.unobserve(el);fireSize.unobserve(el);
+ const f=fires.get(el);fires.delete(el);el.classList.remove('burning','in-view');
+ if(mainFire===el){lastFireTime=f.time;mainFire=null}
+ if(!fires.size&&fireFrame){cancelAnimationFrame(fireFrame);fireFrame=0}
 }
-function blaze(count){
- const n=streakMoments.filter(m=>count>=m).length;
- return '<svg aria-hidden="true" class="blaze blaze-'+n+(count?'':' cold')+'" viewBox="0 0 42 46" fill="currentColor">'+
-  '<path d="M21 1C24 12 12 15 14 25Q9 22 10 14C-2 29 6 44 21 44C37 44 43 26 32 14Q33 21 28 23C32 12 25 4 21 1Z"/>'+
-  '<path fill="white" opacity=".8" d="M21 21C22 29 13 30 14 37A7.5 7.5 0 0 0 29 36Q29 32 26 29Q26 33 24 33Q26 26 21 21Z"/></svg>'
+function observeBlaze(root,temporary=false,prior=lastHeat){
+ if(!temporary)dropFire(mainFire);
+ if(root.querySelector('.blaze.cold'))lastHeat=0;
+ const el=root.querySelector('.blaze:not(.cold)');if(!el)return;
+ // Keep this tiny animated canvas on a stable raster path. WebKit can
+ // otherwise shift the silhouette after promoting the first few frames.
+ const canvas=el.querySelector('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ if(!ctx)return;
+ // The fixed milestone is on screen immediately. Start it before the first observer callback.
+ const f={ctx,heat:Number(el.dataset.heat),visible:temporary,running:false,time:lastFireTime,elapsed:0};
+ f.from=firePaused||motion.matches||!prior?f.heat:prior;
+ lastHeat=f.heat;
+ if(!temporary)mainFire=el;
+ fires.set(el,f);resizeFire(f);canvas.dataset.lit='';
+ el.classList.add('kindled');blazeObserver.observe(el);fireSize.observe(el);
+ const button=el.closest('.fire-switch');
+ if(button)button.onclick=()=>{
+  firePaused=!firePaused;
+  try{localStorage.setItem(fireKey,firePaused?'1':'0')}catch{}
+  syncFires()
+ };
+ syncFires()
+}
+motion.addEventListener('change',syncFires,listen);
+document.addEventListener('visibilitychange',syncFires,listen);
+document.addEventListener('toggle',syncFires,{...listen,capture:true});
+window.addEventListener('pagehide',()=>{fireVisible=false;syncFires()},listen);
+window.addEventListener('pageshow',()=>{fireVisible=true;syncFires()},listen);
+const fireCover=new MutationObserver(syncFires);
+fireCover.observe(shell,{attributes:true,attributeFilter:['inert','class']});
+lifetime.signal.addEventListener('abort',()=>{
+ fireCover.disconnect();for(const el of fires.keys())dropFire(el)
+},{once:true});
+function fireHeat(count){return count<1?0:count<3?1:2+streakMoments.filter(m=>count>=m).length}
+function blaze(count,control=false){
+ const heat=fireHeat(count);
+ const icon='<i aria-hidden="true" class="blaze'+(heat?'':' cold')+'" data-heat="'+heat+'">'+
+  (heat?'<canvas width="1" height="1"></canvas>':'')+
+  '<svg viewBox="0 0 42 46" '+(heat?'fill="#ff7618"':'fill="none" stroke="currentColor" stroke-width="3"')+'><path d="M21 4C24 16 12 17 15 29Q9 26 10 19C-1 32 9 44 21 44C35 44 42 31 33 18Q34 25 28 26C33 15 26 7 21 4Z"/></svg></i>';
+ return control&&heat?'<button type="button" class="fire-switch" aria-label="Пауза анимации огня" aria-pressed="false" disabled>'+icon+'</button>':icon
 }
 function nextBoost(t){
  const step=xpGoals.streaks,next=(Math.floor(t.streak/step)+1)*step,cap=t.factor===udtlXP.tiers.at(-1);
@@ -16797,21 +17023,24 @@ function revealActivity97(root,run){
  }
  ready()
 }
-function markStreak(t){
+function markStreak(t,prior){
  if(!t.daily||!streakMoments.includes(t.streak))return;
- revealActivity97(shell,()=>showMilestone97(t))
+ const reveal=()=>revealActivity97(shell,()=>showMilestone97(t,prior));
+ // Let the new rating card paint before starting the timed celebration.
+ if(prior)requestAnimationFrame(()=>requestAnimationFrame(reveal));
+ else reveal()
 }
-function showMilestone97(t){
+function showMilestone97(t,prior){
  if(!firstPulse('milestone:'+t.day))return;
  const mark=document.createElement('div');
  mark.className='moment97';mark.setAttribute('role','status');
  mark.innerHTML='<span>'+blaze(t.streak)+'</span><b>Серия · '+streakDays(t.streak)+'!</b>';
- shell.append(mark);
+ shell.append(mark);observeBlaze(mark,true,prior);
  if(activeMotion()){
   mark.animate([{transform:'scale(.82)',opacity:0},{transform:'none',opacity:1}],entry97);
   awardSparks(mark.firstElementChild)
  }
- setTimeout(()=>{if(mark.isConnected)tween(mark,[{opacity:1},{opacity:0}],160,glide,()=>mark.remove())},2200)
+ setTimeout(()=>{dropFire(mark.querySelector('.blaze'));if(mark.isConnected)tween(mark,[{opacity:1},{opacity:0}],160,glide,()=>mark.remove())},2200)
 }
 function icePulse(root,p){
  const {remaining,enabled,protectedYesterday}=p.activity;
@@ -16996,7 +17225,7 @@ function calendarView(root,p,backToActivity,origin){
   (remaining?'За каждый пропуск автоматически тратится одна заморозка. Можно использовать подряд.':'Следующий пропуск прервёт серию.')+
   ' Каждый месяц с 1-го числа снова доступны три.';
  root.innerHTML='<section class="surface"><div class="daily-stats"><div class="daily-figure">'+
-  blaze(t.streak)+
+  blaze(t.streak,true)+
   '<span>Серия<b>'+streakDays(t.streak)+'</b></span></div><div class="daily-figure"><span>Рекорд<b>'+streakDays(record)+'</b></span></div></div>'+nextBoost(t)+
   '<button class="daily-overview"><b>'+factorLabel(t.factor)+'</b>'+(t.daily?'Сегодняшняя оценка есть':t.streak?'Продли серию сегодня':'Как начать серию')+chevron+'</button></section>'+
   '<section class="surface month-book"><div class="month-heading"><button aria-label="Предыдущий месяц">'+chevron+
@@ -17079,9 +17308,11 @@ function personalActivity(tab=0,returnTo=()=>showAchievements(0),label='Дост
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
   const content=document.createElement('div');content.className='daily-log';
   root.replaceChildren(content);
+  // The milestone and the counter may mount in the same turn.
+  const priorHeat=lastHeat;
   if(i===0)calendarView(content,p,()=>personalActivity(0,returnTo,label,origin),origin);
   else raceView(content,i,choose);
-  observeBlaze(content)
+  observeBlaze(content,false,priorHeat)
  }
  buttons.forEach((b,i)=>b.onclick=()=>{if(i!==tab)choose(i)});
  choose(tab);
@@ -17743,7 +17974,7 @@ async function extraAwards(root){
  mint(root);
  if(!archive.value?.medals?.length)return;
  try{
-  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.8');
+  const {renderSeasonMedals}=await import('./workshop/club160.mjs?v=1.11.9');
   if(root.isConnected)renderSeasonMedals(root,archive.value)
  }catch{if(root.isConnected)root.insertAdjacentHTML('beforeend','<p role="status">Не удалось загрузить памятные медали.</p>')}
 }
@@ -17848,7 +18079,7 @@ function celebrateProgress(cat,id,previous,priorLevel){
  notifyProgress(before,now)
 }
 function notifyProgress(before,now){
- if(now.tasks.streak>before.tasks.streak)markStreak(now.tasks);
+ if(now.tasks.streak>before.tasks.streak)markStreak(now.tasks,fireHeat(before.tasks.streak));
  const gain=now.xp-before.xp;
  if(gain<=0)return;
  const awards=now.awards.filter((a,i)=>a.earned&&!before.awards[i].earned);
@@ -18141,7 +18372,7 @@ function chooseTheme(){
 // Both layouts share account, catalogue, style and friend permissions.
 let changeLook190;
 if(preview190){
- import('./workshop/profile-flow.mjs?v=1.11.8').then(m=>{changeLook190=m.changeLook})
+ import('./workshop/profile-flow.mjs?v=1.11.9').then(m=>{changeLook190=m.changeLook})
   .catch(()=>{/* Editing stays available without the optional animation. */});
  // The editable fields never include a background or rim, even while XP is pending.
  delete looks.background;
@@ -18152,7 +18383,7 @@ if(preview190){
  profileMarks.bolt='M14 2 4 14h7l-1 8 10-13h-7z';
  if(!$('individual1100')){
   const css=document.createElement('link');css.id='individual1100';css.rel='stylesheet';
-  css.href='./workshop/individual.css?v=1.11.8';document.head.append(css)
+  css.href='./workshop/individual.css?v=1.11.9';document.head.append(css)
  }
 }
 let section190='overview',collection190='ratings',limit190=20;
@@ -18332,7 +18563,7 @@ function tools190(){
   profileFooter()+'</section>'
 }
 function profileFooter(){
- return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.8 · Ясность</small></div>'+
+ return '<div class="app-version"><b>UDTL</b><small id="buildTag">Версия 1.11.9 · Ясность</small></div>'+
   '<button class="back" id="out">'+(preview190?glyph('M10 4H4v16h6M9 12h12m-5-5 5 5-5 5'):'')+'Выйти из аккаунта</button>'
 }
 function tile190({d,r,cat},i,monthly,index){
@@ -20190,7 +20421,7 @@ if(location.hash==='#panel-preview'){
  const state={entries20:[],archive:[],identity:{nick:'Предпросмотр'}};
  const realExit=()=>{location.replace(location.pathname)};
  mount({seed:{user:{id:'preview'},state},save:async op=>{if(op==='get')return state;throw Error('preview')},logout:realExit,photo:async()=>null});
- const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.8 · Войти';tag.hidden=false;tag.onclick=realExit;
+ const tag=document.getElementById('update-app');tag.textContent='Демо 1.11.9 · Войти';tag.hidden=false;tag.onclick=realExit;
  return
 }
 start();
