@@ -15,30 +15,34 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-          fetch-depth: 5
+          fetch-depth: 6
           ref: ${{ github.sha }}
       - name: Confirm exact source and test-only scope
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^1)" = 8009f11884d24fe026d16a6675713e20db083c8b
-          test "$(git rev-parse HEAD^1^{tree})" = 64c137826ddb42c0193daf6e43318a88c7809129
-          test "$(git rev-parse HEAD^1^1)" = f7d089ce6f21d107e629097b5a484e794ed3c658
-          test "$(git rev-parse HEAD^1^1^{tree})" = 06ad04956e174e15ae0e20e9101bfa81f0f836ab
-          test "$(git rev-parse HEAD^1^1^1)" = 8023999ca5d88a3611dab757d6430a0755eb52ab
-          test "$(git rev-parse HEAD^1^1^1^{tree})" = bff15ba8897ec944a890a943d386ad8e10782fcb
-          test "$(git rev-parse HEAD^1^1^1^1)" = 7cd1fa26ab4eb964a2594c67e75bef08a68b4dcb
-          test "$(git rev-parse HEAD^1^1^1^1^{tree})" = 50312f7a23fb124eed5f495fac54e6c54a4ca4a3
-          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse HEAD^1)" = 9154e98c643737a9ecf85d3158f92b24e00bca1a
+          test "$(git rev-parse HEAD^1^{tree})" = ab392e7b9f0301371c9e8285bdc83311ae45e121
           test "$(git rev-list --parents -n1 HEAD^1 | wc -w)" -eq 2
+          test "$(git rev-parse HEAD^1^1)" = 8009f11884d24fe026d16a6675713e20db083c8b
+          test "$(git rev-parse HEAD^1^1^{tree})" = 64c137826ddb42c0193daf6e43318a88c7809129
+          test "$(git rev-parse HEAD^1^1^1)" = f7d089ce6f21d107e629097b5a484e794ed3c658
+          test "$(git rev-parse HEAD^1^1^1^{tree})" = 06ad04956e174e15ae0e20e9101bfa81f0f836ab
+          test "$(git rev-parse HEAD^1^1^1^1)" = 8023999ca5d88a3611dab757d6430a0755eb52ab
+          test "$(git rev-parse HEAD^1^1^1^1^{tree})" = bff15ba8897ec944a890a943d386ad8e10782fcb
+          test "$(git rev-parse HEAD^1^1^1^1^1)" = 7cd1fa26ab4eb964a2594c67e75bef08a68b4dcb
+          test "$(git rev-parse HEAD^1^1^1^1^1^{tree})" = 50312f7a23fb124eed5f495fac54e6c54a4ca4a3
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
           test "$(git rev-list --parents -n1 HEAD^1^1 | wc -w)" -eq 2
           test "$(git rev-list --parents -n1 HEAD^1^1^1 | wc -w)" -eq 2
+          test "$(git rev-list --parents -n1 HEAD^1^1^1^1 | wc -w)" -eq 2
           git show -s --format='%H %T'
-          diff -u <(printf '%s\n' index.html tests/binding-client.mjs tests/review-operation-journal.mjs tests/review-validation-v1.mjs) <(git diff --name-only HEAD^^^^ HEAD^^^ | sort)
-          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs tests/review-validation-browser.cjs) <(git diff --name-only HEAD^^^ HEAD^^ | sort)
-          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-validation-browser.cjs) <(git diff --name-only HEAD^^ HEAD^ | sort)
-          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs tests/review-validation-browser.cjs) <(git diff --name-only HEAD^ HEAD | sort)
+          diff -u <(printf '%s\n' index.html tests/binding-client.mjs tests/review-operation-journal.mjs tests/review-validation-v1.mjs) <(git diff --name-only HEAD^^^^^ HEAD^^^^ | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs tests/review-validation-browser.cjs) <(git diff --name-only HEAD^^^^ HEAD^^^ | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-validation-browser.cjs) <(git diff --name-only HEAD^^^ HEAD^^ | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-recovery-browser.cjs tests/review-validation-browser.cjs) <(git diff --name-only HEAD^^ HEAD^ | sort)
+          diff -u <(printf '%s\n' .github/workflows/review-recovery-isolated.yml tests/review-validation-browser.cjs) <(git diff --name-only HEAD^ HEAD | sort)
           printf '%s  %s\n' 67a044901d9a870182df6895b81d32c26d8b227c6efb2f743aec7559fb822bf0 index.html | sha256sum -c -
           printf '%s  %s\n' fa8cb298c9e77763d62a0fa6eb45abf459998682b53e2a5e3c72fd4dfc8bcb61 tools/ci/package-lock.json | sha256sum -c -
           printf '%s  %s\n' 6f94f9ac06dfb25b7bd395d2a1a8cfe6d5a9f75af3ca8443d2fd7d17aedfc243 tools/staging.cjs | sha256sum -c -
@@ -94,6 +98,9 @@ jobs:
           test "$(grep -c '^VALIDATION_LEGACY_ROUTE .* cold+tab-entry$' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
           test "$(grep -c '^VALIDATION_LEGACY_SEAL .* direct$' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 4
           test "$(grep -c '^VALIDATION_LEGACY_SEAL .* lost-reply$' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 4
+          test "$(grep -c '^VALIDATION_STAGE_START ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
+          test "$(grep -c '^VALIDATION_STAGE_CLOSED ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 8
+          diff -u <(awk '/^VALIDATION_STAGE_START /{print $2}' "$RUNNER_TEMP/udtl-validation-browser.log" | sort) <(awk '/^VALIDATION_STAGE_CLOSED /{print $2}' "$RUNNER_TEMP/udtl-validation-browser.log" | sort)
           test "$(grep -c '^VALIDATION_STAGE_COMPLETE ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 32
           test "$(grep -c '^VALIDATION_CAPTURE ' "$RUNNER_TEMP/udtl-validation-browser.log")" -eq 32
           test "$(find "$UDTL_VALIDATION_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 32

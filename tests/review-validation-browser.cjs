@@ -210,21 +210,42 @@ async function legacySeal(browser,url,engine,width,theme){
   console.log('VALIDATION_LEGACY_SEAL',engine.name(),width,theme,theme==='dark'?'lost-reply':'direct')
  }catch(error){await diagnose(p,s,'legacySeal',width,theme,engine,error);throw error}finally{await c.close()}
 }
-(async()=>{
- const server=await createStage();server.listen(0,'127.0.0.1');await once(server,'listening');
+// createStage has a process-local 30-session cap and an 8-hour idle expiry.
+// Four fresh browser contexts per group need four independent test sessions;
+// 8 groups on one stage exhaust it. Keep the real cap, and preserve the same
+// stage/origin throughout each group's cold reload and two-tab scenarios.
+async function withGroupStage(group,run){
+ const server=await createStage();
  try{
-  const url='http://127.0.0.1:'+server.address().port;
-  for(const engine of [chromium,webkit]){
-   const browser=await engine.launch({executablePath:engine===chromium?process.env.CHROMIUM_PATH:undefined});
-   try{
-    for(const width of [320,393])for(const theme of ['light','dark']){
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  const address=server.address();assert.equal(address.address,'127.0.0.1');assert(address.port>0);
+  const url='http://127.0.0.1:'+address.port;
+  console.log('VALIDATION_STAGE_START',group,address.port);
+  await run(url);
+ }finally{
+  if(server.listening){
+   const closed=new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+   server.closeAllConnections();await closed
+  }
+  assert.equal(server.listening,false);
+  assert.equal(server.address(),null);
+  console.log('VALIDATION_STAGE_CLOSED',group)
+ }
+}
+(async()=>{
+ for(const engine of [chromium,webkit]){
+  const browser=await engine.launch({executablePath:engine===chromium?process.env.CHROMIUM_PATH:undefined});
+  try{
+   for(const width of [320,393])for(const theme of ['light','dark']){
+    const group=engine.name()+'-'+width+'-'+theme;
+    await withGroupStage(group,async url=>{
      await heldInput(browser,url,engine,width,theme);
      await heldVersion(browser,url,engine,width,theme);
      await legacyHold(browser,url,engine,width,theme);
-     await legacySeal(browser,url,engine,width,theme);
-     console.log('VALIDATION_PASS',engine.name(),width,theme)
-    }
-   }finally{await browser.close()}
-  }
- }finally{server.closeAllConnections();server.close()}
+     await legacySeal(browser,url,engine,width,theme)
+    });
+    console.log('VALIDATION_PASS',engine.name(),width,theme)
+   }
+  }finally{await browser.close()}
+ }
 })().catch(e=>{console.error(e);process.exitCode=1});
