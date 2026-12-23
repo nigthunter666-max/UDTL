@@ -21,6 +21,7 @@ async function capture(p,label,width,theme,engine){
 async function diagnose(p,s,label,width,theme,engine,error){
  const ui=p?await p.evaluate(()=>{const b=document.querySelector('#body');return {error:document.querySelector('#error')?.textContent,
   recovery:document.querySelector('[data-mapped-recovery]')?.textContent,bodyUnits:b&&Array.from({length:b.value.length},(_,i)=>b.value.charCodeAt(i)),
+  activeTab:document.querySelector('nav [aria-current="page"]')?.dataset.tab,heading:document.querySelector('main h1')?.textContent,
   disabled:document.querySelector('#send')?.disabled}}).catch(()=>null):null;
  const idb=p?await database(p).then(rows=>rows.filter(r=>r.id===draftId||r.id.startsWith('operation74:'))).catch(()=>[]):[];
  console.error('VALIDATION_FAILURE',JSON.stringify({label,engine:engine.name(),width,theme,ui,idb,wireOps:s.calls.map(c=>c.op),sealCalls:s.sealCalls.length,fixtureErrors:s.errors,reason:error.message}))
@@ -80,8 +81,32 @@ async function seedLegacy(p,s){
  return {old,saved}
 }
 async function showPanel(p){
+ // The active scanner tab intentionally does not replace an editor (visit
+ // short-circuits page===2). Enter it from home, not by clicking active tab.
+ await p.click('nav [data-tab="0"]');
+ await p.locator('nav [data-tab="0"][aria-current="page"]').waitFor();
  await p.click('nav [data-tab="2"]');
+ await p.locator('h1').filter({hasText:/^Добавить оценку$/}).waitFor();
  await panel(p).getByRole('button',{name:'Проверить отправку'}).waitFor()
+}
+async function reloadLegacy(p,s,old){
+ // A legacy operation pre-exists the new app session. Simulate an actual
+ // cold reload after seeding the exact old record, and observe the NEW
+ // startup receipt before explicit panel actions. Missing remains unknown.
+ assert.deepEqual(operation(await database(p)),old);
+ const prior=receipts(s).length;
+ await p.reload();await p.locator('#launch').waitFor({state:'detached'});
+ await p.locator('nav [data-tab="0"][aria-current="page"]').waitFor();
+ const stop=Date.now()+15000;
+ while(receipts(s).length===prior&&Date.now()<stop)await new Promise(r=>setTimeout(r,80));
+ assert(receipts(s).length>prior,'cold startup must check exact legacy receipt');
+ assertRawReceipt(s,old);
+ const stored=await database(p);
+ assert.deepEqual(operation(stored),old);
+ const d=stored.find(r=>r.id===draftId)?.data;
+ assert.equal(d?.body,raw);assert.deepEqual(d.reviewBase,old.base);
+ assert.equal(wirePut(s).length,0);assert.equal(wireCancel(s).length,0);assert.equal(s.sealCalls.length,0);
+ await showPanel(p)
 }
 function assertRawReceipt(s,old){
  assert(receipts(s).some(c=>c.change.request===old.request&&JSON.stringify(c.change)===JSON.stringify({request:old.request,...old.fields})));
@@ -90,7 +115,7 @@ function assertRawReceipt(s,old){
 async function legacyHold(browser,url,engine,width,theme){
  const {c,s,page,dialogs}=await context(browser,url,width,theme,true);
  let p;try{
-  p=await page();const {old}=await seedLegacy(p,s);await showPanel(p);
+  p=await page();const {old}=await seedLegacy(p,s);await reloadLegacy(p,s,old);
   await panel(p).getByRole('button',{name:'Проверить отправку'}).click();
   await panel(p).getByText(/Результат пока не подтверждён/).waitFor();
   assertRawReceipt(s,old);assert.deepEqual(operation(await database(p)),old);
@@ -99,8 +124,7 @@ async function legacyHold(browser,url,engine,width,theme){
   assert(dialogs.some(d=>d.includes('Отменить отправку с кодом')));
   assert.equal(s.sealCalls.length,0);assert.equal(wireCancel(s).length,0);assert.equal(wirePut(s).length,0);
   assert.deepEqual(operation(await database(p)),old);
-  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
-  await showPanel(p);assert.deepEqual(operation(await database(p)),old);assertRawReceipt(s,old);
+  await reloadLegacy(p,s,old);
   // A corrected local draft is not permission to replace an unknown old op.
   await openEditor(p,'4600494694202');assert.equal(await p.locator('#body').inputValue(),raw);
   await edit(p,corrected,'A');const before=receipts(s).length;await p.click('#send');
@@ -109,6 +133,16 @@ async function legacyHold(browser,url,engine,width,theme){
   assertRawReceipt(s,old);assert.deepEqual(operation(await database(p)),old);
   assert.equal((await database(p)).find(r=>r.id===draftId).data.body,corrected);
   assert.equal(wirePut(s).length,0);assert.equal(wireCancel(s).length,0);assert.equal(s.sealCalls.length,0);
+  // From a still-open editor, test the actual in-session home→scanner route
+  // without a reload. Recovery must remain accessible even after local text
+  // was corrected, while the old wire payload remains raw and immutable.
+  await showPanel(p);
+  await panel(p).getByRole('button',{name:'Проверить отправку'}).click();
+  await panel(p).getByText(/Результат пока не подтверждён/).waitFor();
+  assert.deepEqual(operation(await database(p)),old);assertRawReceipt(s,old);
+  assert.equal((await database(p)).find(r=>r.id===draftId).data.body,corrected);
+  assert.equal(wirePut(s).length,0);assert.equal(wireCancel(s).length,0);assert.equal(s.sealCalls.length,0);
+  console.log('VALIDATION_LEGACY_ROUTE',engine.name(),width,theme,'cold+tab-entry');
   assert.deepEqual(s.errors,[]);await capture(p,'legacy-unknown-held',width,theme,engine);
   console.log('VALIDATION_LEGACY_HOLD',engine.name(),width,theme)
  }catch(error){await diagnose(p,s,'legacyHold',width,theme,engine,error);throw error}finally{await c.close()}
@@ -116,7 +150,7 @@ async function legacyHold(browser,url,engine,width,theme){
 async function legacySeal(browser,url,engine,width,theme){
  const {c,s,page,dialogs}=await context(browser,url,width,theme,true,{seal:true});
  let p;try{
-  p=await page();const {old}=await seedLegacy(p,s);await showPanel(p);
+  p=await page();const {old}=await seedLegacy(p,s);await reloadLegacy(p,s,old);
   await panel(p).getByRole('button',{name:'Проверить отправку'}).click();
   await panel(p).getByText(/Результат пока не подтверждён/).waitFor();
   assert.equal(s.sealCalls.length,0);assertRawReceipt(s,old);
@@ -130,8 +164,17 @@ async function legacySeal(browser,url,engine,width,theme){
   assert.equal(terminal.reason,'cancelled');assert.equal(s.sealCalls.length,1);assert.deepEqual(s.sealCalls[0],{request:old.request,...old.fields});
   assert.equal(wireCancel(s).length,0);assert.equal(wirePut(s).length,0);
   assert(dialogs.some(d=>d.includes('Отменить отправку с кодом')));
+  const beforeReload=receipts(s).length;
   await p.reload();await p.locator('#launch').waitFor({state:'detached'});
-  await showPanel(p);assert.equal(operation(await database(p)).request,old.request);
+  await p.locator('nav [data-tab="0"][aria-current="page"]').waitFor();
+  const stop=Date.now()+15000;
+  while(receipts(s).length===beforeReload&&Date.now()<stop)await new Promise(r=>setTimeout(r,80));
+  assert(receipts(s).length>beforeReload,'cold terminal receipt');assertRawReceipt(s,old);
+  await showPanel(p);
+  const reopened=operation(await database(p));
+  assert.equal(reopened.request,old.request);assert.equal(reopened.status,'final-rejected');
+  assert.deepEqual(reopened.fields,old.fields);assert.equal(reopened.fingerprint,fp(old));
+  assert.equal(s.sealCalls.length,1);assert.equal(wirePut(s).length,0);assert.equal(wireCancel(s).length,0);
   await openEditor(p,'4600494694202');
   assert.equal(await p.locator('#body').inputValue(),raw);await edit(p,corrected,'A');
   await p.click('#send');
