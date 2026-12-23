@@ -55,7 +55,10 @@ async function test(b,host,width){
    const b=e.getBoundingClientRect(),m=e.closest('main').getBoundingClientRect();
    return b.top>=m.top&&b.bottom<=m.bottom+1&&b.height>=44
   }),'whole catalogue action visible without scrolling');
-  assert.equal(await p.getAttribute('#query','placeholder'),'Поиск в тир-листах');
+  assert.equal(await p.getAttribute('#query','placeholder'),'Поиск');
+  assert.equal(await p.getAttribute('#query','aria-label'),'Поиск в тир-листах по оценённым напиткам');
+  assert(await p.getByRole('heading',{name:'Тир-листы',exact:true}).isVisible());
+  assert(await p.locator('[role="search"] #query').isVisible());
   await cta.tap();await wait('#drink-search input');
   assert.equal(await p.inputValue('#drink-search input'),'Абвгдеёжзикл');
   await tap('#drink-search .dismiss');await p.locator('#drink-search').waitFor({state:'detached'});

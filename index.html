@@ -7927,7 +7927,6 @@ function endGlass(destination){
  wake()
 }
 function fitDock(){
- syncTierHint();
  dock=measureTrack(nav,controls.length);
  if(dock.cell<=0)return;
  // Text-only zoom can outgrow a single row without changing the viewport.
@@ -13034,10 +13033,6 @@ function openScanner({proposal,expected,selection,origin,draftId,lookupCode,cate
  }else if(lookupCode)lookup(lookupCode);else start()
 }
 
-function syncTierHint(){
- const input=$('query');
- if(input)input.placeholder=parseFloat(getComputedStyle(input).fontSize)<=16?'Поиск в тир-листах':'Поиск'
-}
 function catalogMarkup(){
  const heading='<div class="scan-heading"><h1 data-overview>Тир-листы</h1>'+scanButton('Сканер')+'</div>';
  if(!all.length)return heading+'<p class="hint">Отсканируй код, чтобы оценить первый напиток.</p>'+categoryButton();
@@ -13058,7 +13053,6 @@ function lists(){
  main.querySelector('.scan-button').onclick=()=>openScanner({origin:{type:'results',top:main.scrollTop}});
  if(!all.length)return;
  $('category').value=filters.category;
- syncTierHint();
  const recent=recentQueries($('list-queries'),$('query'));
  $('query').oninput=e=>{filters.query=e.target.value;recent.render();renderMatches()};
  $('query').onchange=e=>rememberSearch(e.target.value);
