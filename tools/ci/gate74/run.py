@@ -121,6 +121,8 @@ rollback;""") is True,'fixed probe')
             state=one(O,rows('state',n))
             result[n]=dict(observer=obs,state=state,rollback=a if rollback else '',B=b,R=retry,A=None if rollback else a[0])
             print(json.dumps(result[n]),flush=True)
+        import runpy
+        runpy.run_path("replica/build.py")["integration"](A,B,O,pids,ask,one,require,poll,expand)
         Path(output).write_text(json.dumps(result))
     finally:
         for p in db:
