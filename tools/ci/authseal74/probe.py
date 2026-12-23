@@ -1,10 +1,11 @@
 """Second phase only. Reuse the still-running, freshly verified local stack."""
-import base64,hashlib,http.client,json,secrets,sys,time,uuid
+import base64,hashlib,json,re,secrets,subprocess,sys,time,uuid
+from http.client import HTTPConnection
 from pathlib import Path
 import runpy
 here=Path(__file__).resolve().parent
 base=runpy.run_path(str(here.parent/'local74/smoke.py'))
-cmd,sql,check=map(base.get,('cmd','sql','check'))
+cmd,check=map(base.get,('cmd','check'))
 origin='https://nigthunter666-max.github.io'
 foreign='https://invalid.example'
 edge='/functions/v1/authority74'
@@ -14,19 +15,40 @@ def step(label):
     global stage
     stage=label
     print('Checking',label,flush=True)
+def sql(statement):
+    # Same local target, input and error policy as smoke.sql. Never print psql output.
+    print('Checking local SQL',flush=True)
+    p=subprocess.run(['docker','exec','-i','supabase_db_localgate74','psql','-XqAt',
+        '-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-U','postgres','-d','postgres'],
+        input=statement.encode(),capture_output=True,timeout=45)
+    if p.returncode:
+        match=re.search(rb'^(?:ERROR|FATAL):\s+([A-Z0-9]{5}):',p.stderr,re.M)
+        code=match[1].decode() if match else 'unknown'
+        print('Local SQL failed, SQLSTATE',code,flush=True)
+        raise RuntimeError()
+    return p.stdout.strip()
+
 def sha(b):return hashlib.sha256(b).hexdigest()
 def run(cli,net):
     check(Path(cli).resolve()==Path.cwd().parent/'supabase' and net.startswith('only74-'))
     check(not Path('supabase/.temp/project-ref').exists() and not Path('supabase/migrations').exists())
+    step('local CLI status')
     status=json.loads(cmd(cli,'status','--network-id',net,'-o','json'))
     check(status['API_URL']=='http://127.0.0.1:54321')
     anon,admin=status['ANON_KEY'],status['SERVICE_ROLE_KEY']
     check(anon and admin and anon!=admin)
+    step('disposable authority fixture DDL')
     sql((here/'authority.sql').read_text())
+    step('direct RPC privilege fence')
     check(sql("""select count(*) from pg_proc p cross join pg_roles r where p.proname='fixture_gate74'
      and r.rolname in ('anon','authenticated','authenticator') and has_function_privilege(r.oid,p.oid,'execute')""")==b'0')
     def http(method,path,tok=None,data=None,allowed=(200,),site=origin,pic=None):
         check(path.startswith('/') and not path.startswith('//'))
+        # Static labels only. Never emit URL, body, headers, user IDs or exception text.
+        target={edge:'authority',edge+'/seal':'seal','/storage/v1/bucket':'bucket',
+                '/auth/v1/admin/users':'admin-create','/auth/v1/token?grant_type=password':'login',
+                '/auth/v1/logout?scope=local':'logout','/rest/v1/rpc/fixture_gate74':'role-fence'}.get(path,'object')
+        print('Local HTTP',method,target,flush=True)
         headers={'Origin':site}
         if tok:headers.update(apikey=admin if tok==admin else anon,Authorization='Bearer '+tok)
         if method=='OPTIONS':
@@ -42,10 +64,11 @@ def run(cli,net):
         elif data is not None:
             headers['Content-Type']='application/json'
             if not isinstance(data,bytes):data=json.dumps(data).encode()
-        c=http.client.HTTPConnection('127.0.0.1',54321,timeout=30)
+        c=HTTPConnection('127.0.0.1',54321,timeout=30)
         try:
             c.request(method,path,data,headers)
             r=c.getresponse()
+            print('HTTP class',str(r.status//100)+'xx',flush=True)
             raw=r.read()
             if r.status not in allowed:
                 print('Unexpected status',r.status,flush=True)
@@ -55,21 +78,28 @@ def run(cli,net):
     def post(path,tok,data,allowed=(200,),pic=None):
         return json.loads(http('POST',path,tok,data,allowed,pic=pic)[0])
     def login(info):
+        step('password grant')
         res=post('/auth/v1/token?grant_type=password',anon,info)
+        step('session subject, role and expiry')
         tok=res['access_token']
         claims=json.loads(base64.urlsafe_b64decode(tok.split('.')[1]+'==='))
         check(claims['role']=='authenticated' and claims['exp']>time.time())
         return tok,str(uuid.UUID(claims['sub'])),str(uuid.UUID(claims['session_id']))
     def user(n):
         info=dict(email=secrets.token_hex(14)+'@example.invalid',password=secrets.token_urlsafe(26)+'1bA!')
+        step('synthetic admin creation')
         post('/auth/v1/admin/users',admin,dict(info,email_confirm=True),(200,201))
         t,u,s=login(info)
+        step('link and session enrollment')
         sql(f"insert into authority74.links(actor,telegram,kind) values('{u}',{n},'writer');insert into authority74.access(sid,actor,epoch) values('{s}','{u}',1)")
         return t,u,info
-    step('private bucket and session-bound synthetic roles')
+    step('private bucket creation')
     post('/storage/v1/bucket',admin,{'name':'seal74','id':'seal74','public':False},(200,201))
+    print('Synthetic actor A',flush=True)
     a,u,info=user(401)
+    print('Synthetic actor B',flush=True)
     b,v,_=user(402)
+    step('distinct synthetic subjects')
     check(u!=v)
     def count():return sql("select count(*) from storage.objects where bucket_id='seal74'")
     def records():return sql("select count(*) from authority74.results")
@@ -177,6 +207,9 @@ def run(cli,net):
     print('PASS strict gateway CORS',flush=True)
 if __name__=='__main__':
     try:run(*sys.argv[1:])
-    except Exception:
-        print('FAIL at '+stage+' (details suppressed)',file=sys.stderr,flush=True)
+    except Exception as exc:
+        label={AttributeError:'attribute',TypeError:'type',KeyError:'field',ValueError:'value',
+               json.JSONDecodeError:'json',subprocess.TimeoutExpired:'timeout',subprocess.CalledProcessError:'process',
+               RuntimeError:'check'}.get(type(exc),'other')
+        print('FAIL at '+stage+' ('+label+', details suppressed)',file=sys.stderr,flush=True)
         sys.exit(1)

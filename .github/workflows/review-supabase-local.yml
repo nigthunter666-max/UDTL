@@ -14,8 +14,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          fetch-depth: 3
-      - name: Verify reviewed two-commit composition and runner
+          fetch-depth: 4
+      - name: Verify reviewed chain and diagnostic delta and runner
         shell: bash
         run: |
           set -euo pipefail
@@ -28,15 +28,21 @@ jobs:
           test "$(realpath "$RUNNER_TEMP")" = "$RUNNER_TEMP"
           test "$GITHUB_REF" = refs/heads/review/supabase-local-gate
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD~2)" = 496fdc79ff400b585eaf365e817657478dd49749
-          test "$(git rev-parse 'HEAD~2^{tree}')" = d2080d420c8a8ce35c187f92b02725c6718bb434
-          test "$(git rev-parse 'HEAD~1^{tree}')" = b33aa97326393a49beedcdc514dc78e87cfff504
+          test "$(git rev-parse HEAD~1)" = 78130a81113bca641a076cd366c19b9de6946801
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 4312e6b9c35bb16b4c846ebdb5b774ca5405578a
+          test "$(git rev-parse HEAD~2)" = 1ba07d0703c894371a35e959b62053cbd9128391
           test "$(git show -s --format=%P HEAD)" = "$(git rev-parse HEAD~1)"
+          test "$(git diff --no-renames --name-only HEAD~1 HEAD)" = "$(printf '%s\n' .github/workflows/review-supabase-local.yml tools/ci/authseal74/probe.py)"
+          test "$(git rev-parse HEAD:tools/ci/authseal74/probe.py)" = 6b081d89fa07758ef80b5432fbc7d2c5a487f12e
+          test "$(git rev-parse HEAD~3)" = 496fdc79ff400b585eaf365e817657478dd49749
+          test "$(git rev-parse 'HEAD~3^{tree}')" = d2080d420c8a8ce35c187f92b02725c6718bb434
+          test "$(git rev-parse 'HEAD~2^{tree}')" = b33aa97326393a49beedcdc514dc78e87cfff504
           test "$(git show -s --format=%P HEAD~1)" = "$(git rev-parse HEAD~2)"
-          test "$(git diff --no-renames --name-only HEAD~1 HEAD)" = .github/workflows/review-supabase-local.yml
-          test "$(git diff --no-renames --diff-filter=A --name-only HEAD~2 HEAD~1 -- tools/ci/authseal74 | wc -l)" -eq 7
+          test "$(git show -s --format=%P HEAD~2)" = "$(git rev-parse HEAD~3)"
+          test "$(git diff --no-renames --name-only HEAD~2 HEAD~1)" = .github/workflows/review-supabase-local.yml
+          test "$(git diff --no-renames --diff-filter=A --name-only HEAD~3 HEAD~2 -- tools/ci/authseal74 | wc -l)" -eq 7
           test -z "$(git status --porcelain)"
-          git log -3 --format='Reviewed chain %H tree %T'
+          git log -4 --format='Reviewed chain %H tree %T'
           test -S /var/run/docker.sock
           test -z "$(docker ps -aq)"
       - name: Verify six local images before startup and in running containers
