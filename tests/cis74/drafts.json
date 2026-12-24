@@ -1,0 +1,119 @@
+[
+  {
+    "code": "04850003101152",
+    "name": "Ани молоко 3,2%",
+    "cat": "Молоко",
+    "size": "1 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://gurmenia.am/ru/product/kath-ani-32-1l",
+      "https://carrefour.am/ru/milk-ani-3-2-1l"
+    ],
+    "market": "Армения, карточки продавцов",
+    "caveat": "Точный код и объём; пастеризация только в сопоставительной карточке, не добавлена."
+  },
+  {
+    "code": "04810392007527",
+    "name": "Квасовар Деревенский на хлебной корочке",
+    "cat": "Квас",
+    "size": "1.5 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://www.belprodykt.ru/collection/kvas/product/kvas-derevenskiy-na-hlebnoy-korochke-15l-kvasovar",
+      "https://semeiniy.kz/kvas-kvasovar-derevenskiy-na-khlebnoy-korochke-1-5l-pet/"
+    ],
+    "market": "РФ и Казахстан, карточка в Петропавловске",
+    "caveat": "Точный код на двух страницах."
+  },
+  {
+    "code": "04810392010237",
+    "name": "Квасовар Белорусский оригинальный",
+    "cat": "Квас",
+    "size": "1.5 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://www.belprodykt.ru/collection/kvas/product/kvas-belorusskiy-originalnyy-15-l-kvasovar",
+      "https://market.yandex.ru/card/kvas-kvasovar-belorusskiy-originalnyy-6sht-po-15l/103141053619"
+    ],
+    "market": "РФ, карточка продавца",
+    "caveat": "Сопоставительная карточка подтверждает название и объём, не GTIN."
+  },
+  {
+    "code": "04810014018641",
+    "name": "Старажытны Бачкавы фильтрованный",
+    "cat": "Квас",
+    "size": "1.4 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://www.belprodykt.ru/collection/kvas/product/kvas-starazhytny-bachkavy-14l-krynitsa",
+      "https://baik-e.com/catalog/gazirovannye-napitki/kvas-belorussky-starazhytny-bachkavy-filtrovanny-1-4l-4810014018641-df9f9daf-6878-11f1-95df-005056831175"
+    ],
+    "market": "РФ",
+    "caveat": "Точный GTIN на двух страницах."
+  },
+  {
+    "code": "04810014018658",
+    "name": "Старажытны фильтрованный",
+    "cat": "Квас",
+    "size": "1.4 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://www.belprodykt.ru/collection/kvas/product/kvas-starazhytny-14l-krynitsa",
+      "https://baik-e.com/catalog/gazirovannye-napitki/kvas-belorussky-starazhytny-filtrovanny-1-4l-4810014018658-df9f9db0-6878-11f1-95df-005056831175"
+    ],
+    "market": "РФ",
+    "caveat": "Точный GTIN на двух страницах; без цвета."
+  },
+  {
+    "code": "04850013000841",
+    "name": "Jermuk минеральная газированная",
+    "cat": "Вода",
+    "size": "0.33 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://gurmenia.am/ru/product/gazavvorvats-jvour-jermvouk-033ltht",
+      "https://ynamdar.com/ru/ag/product/mineralnaya-prirodnaya-voda-jermuk-gazirovannaya-330-ml--YNM131800"
+    ],
+    "market": "Армения; Туркменистан карточка не в наличии",
+    "caveat": "Коды совпадают; нет утверждения о текущих продажах в РФ."
+  },
+  {
+    "code": "04780051070127",
+    "name": "Chortoq газированная Лимон",
+    "cat": "Вода",
+    "size": "0.33 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://medicalka.uz/market/chortoq-gazirovannaya-mineralnaya-voda-so-vkusom-limona-330ml",
+      "https://orgcatalog.com/photos/2026-11/20261117-203639-077/"
+    ],
+    "market": "Узбекистан, Ташкент",
+    "caveat": "Независимый ценник с точным GTIN; без фото."
+  },
+  {
+    "code": "04780051070097",
+    "name": "Chortoq газированная Лимон",
+    "cat": "Вода",
+    "size": "0.5 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://medicalka.uz/market/chortok-voda-limon-0-5-l-gaz",
+      "https://orgcatalog.com/en/ean/4780051070097/"
+    ],
+    "market": "Узбекистан, Ташкент",
+    "caveat": "Поля страны производства у продавца противоречивы; записываем рынок, не происхождение. Без сахарных/лечебных заявлений."
+  },
+  {
+    "code": "04780051071025",
+    "name": "Chortoq SUV негазированная Лимон",
+    "cat": "Вода",
+    "size": "0.5 л",
+    "status": "draft_metadata_only",
+    "evidence": [
+      "https://medicalka.uz/market/chortoq-suv-negazirovannaya-mineralnaya-voda-s-limonom-0-5l-1",
+      "https://chortoq.com/product/chortoq-suv-flavoured/"
+    ],
+    "market": "Узбекистан",
+    "caveat": "Производитель подтверждает линейку и вкус, но не GTIN. Без минерального подтипа и сахарных заявлений."
+  }
+]

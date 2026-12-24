@@ -1,0 +1,68 @@
+name: Isolated UDTL CIS metadata form browser
+on:
+  push:
+    branches: [review/cis-metadata-form]
+permissions:
+  contents: read
+jobs:
+  cis:
+    if: github.repository == 'nigthunter666-max/UDTL' && github.event_name == 'push' && github.ref == 'refs/heads/review/cis-metadata-form'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NODE_PATH: ${{ github.workspace }}/tools/ci/node_modules
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          ref: ${{ github.sha }}
+      - name: Confirm exact frozen base and lab-only delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = 36b355664840f50a732f3a7921b0be3c62bf8f64
+          test "$(git rev-parse HEAD^1^{tree})" = b1964743d8996c0f3f561577bf97458f720f32de
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          git show -s --format='%H %T'
+          diff -u <(printf '%s\n' .github/workflows/review-cis-metadata-form.yml tests/cis-form/README.md tests/cis-form/browser.cjs tests/cis-form/overlay.mjs tests/cis-form/run.mjs tests/cis74/README.md tests/cis74/drafts.json tests/cis74/filter.py tests/cis74/preview.txt tests/cis74/test.mjs tests/cis74/ui.mjs | sort) <(git diff --name-only HEAD^ HEAD | sort)
+          printf '%s  %s\n' 67a044901d9a870182df6895b81d32c26d8b227c6efb2f743aec7559fb822bf0 index.html | sha256sum -c -
+          printf '%s  %s\n' fa8cb298c9e77763d62a0fa6eb45abf459998682b53e2a5e3c72fd4dfc8bcb61 tools/ci/package-lock.json | sha256sum -c -
+          printf '%s  %s\n' 6f94f9ac06dfb25b7bd395d2a1a8cfe6d5a9f75af3ca8443d2fd7d17aedfc243 tools/staging.cjs | sha256sum -c -
+          printf '%s  %s\n' 6fc3ae2e5b5f5f67eaa22e1f5d02b8bd65bbf4191d0e3b070e71b550ae1f1a14 supabase/functions/drink-barcode/catalogue.json | sha256sum -c -
+          printf '%s  %s\n' 4081ed1aa4d74fed9ab4d123a18e6123ca21e881b25fe570dbabf7e8b6c99c62 tests/cis74/drafts.json | sha256sum -c -
+          printf '%s  %s\n' f20bf70a370fc5ff731c6a9515fafdcec485a39bb8a053168e71d09ca9f9079d tests/cis-form/overlay.mjs | sha256sum -c -
+          printf '%s  %s\n' a549abd1f361db042d333bd32684e29acd25452e0b98f4b24b6dc149afc6ea12 tests/cis-form/run.mjs | sha256sum -c -
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Install existing locked test dependencies
+        run: |
+          npm ci --prefix tools/ci --ignore-scripts --no-audit --no-fund
+          node -e "require('node:assert/strict').equal(require('playwright/package.json').version,'1.58.2')"
+          tools/ci/node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Exact offline CIS manifest and 35 extracted handler groups
+        shell: bash
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/cis74/test.mjs > "$RUNNER_TEMP/udtl-cis-registry.log"
+          grep -q '"status": "PASS"' "$RUNNER_TEMP/udtl-cis-registry.log"
+          env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" node tests/cis-form/run.mjs index.html | tee "$RUNNER_TEMP/udtl-cis-vm.log"
+          test "$(grep -c '^PASS ' "$RUNNER_TEMP/udtl-cis-vm.log")" -eq 35
+      - name: Actual DOM and native proposal localStorage on synthetic loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UDTL_CIS_ARTIFACTS="$RUNNER_TEMP/udtl-cis-browser"
+          env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$NODE_PATH" UDTL_CIS_ARTIFACTS="$UDTL_CIS_ARTIFACTS" node tests/cis-form/browser.cjs | tee "$RUNNER_TEMP/udtl-cis-browser.log"
+          for label in CIS_STAGE_START CIS_STAGE_CLOSED CIS_KNOWN CIS_OFF CIS_RESUME CIS_SEND CIS_PASS; do
+            test "$(grep -c "^$label " "$RUNNER_TEMP/udtl-cis-browser.log")" -eq 8
+          done
+          diff -u <(awk '/^CIS_STAGE_START /{print $2}' "$RUNNER_TEMP/udtl-cis-browser.log" | sort) <(awk '/^CIS_STAGE_CLOSED /{print $2}' "$RUNNER_TEMP/udtl-cis-browser.log" | sort)
+          test "$(grep -c '^CIS_CODE ' "$RUNNER_TEMP/udtl-cis-browser.log")" -eq 32
+          test "$(grep -c '^CIS_HELD ' "$RUNNER_TEMP/udtl-cis-browser.log")" -eq 48
+          test "$(grep -c '^CIS_STAGE_COMPLETE ' "$RUNNER_TEMP/udtl-cis-browser.log")" -eq 24
+          test "$(grep -c '^CIS_CAPTURE ' "$RUNNER_TEMP/udtl-cis-browser.log")" -eq 32
+          test "$(find "$UDTL_CIS_ARTIFACTS" -maxdepth 1 -name '*.png' -type f | wc -l)" -eq 32
+          printf '%s  %s\n' 67a044901d9a870182df6895b81d32c26d8b227c6efb2f743aec7559fb822bf0 index.html | sha256sum -c -

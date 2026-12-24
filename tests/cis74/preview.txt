@@ -1,0 +1,43 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Проверка упаковки · СНГ</title>
+<style>
+body{font:1.05rem/1.45 system-ui;max-width:32rem;padding:1rem;margin:auto;color:#163539;background:#f2f6f5}
+label,p{display:block;margin:1rem 0 .5rem}
+input,select,button{display:block;width:100%;padding:.65rem;min-height:46px;font:inherit;border-radius:.65rem;border:1px solid #738686;box-sizing:border-box;background:white;color:inherit}
+button{background:#155653;color:white;margin-top:1rem;white-space:normal}
+[role=status]{padding:1rem;background:#fff2d6;color:#643909;border-radius:.75rem}
+</style>
+<strong>Локальная проверка · 9 черновиков</strong>
+<h1>Сверьте упаковку</h1>
+<label for="pick">Пример кода</label><select id="pick"><option value="">Введите код вручную</option></select>
+<label for="barcode">EAN-13 или GTIN-14</label><input inputmode="numeric" id="barcode">
+<p role="status" id="status"></p>
+<label for="title">Название</label><input id="title">
+<label for="category">Категория</label><input id="category">
+<label for="size">Объём</label><input id="size">
+<button id="confirm" disabled>Я сверил данные с упаковкой</button>
+<button id="reset">Очистить поля</button>
+<p>Только репетиция. Ничего не публикуется и не сохраняется. Для другой упаковки сначала очистите введённые вручную данные.</p>
+<script>
+/*MODEL*/
+const el=id=>document.getElementById(id);
+const fields=[el('title'),el('category'),el('size')];
+const pick=el('pick'),code=el('barcode'),out=el('status'),confirmButton=el('confirm');
+for(const r of list)pick.add(new Option(r.code.slice(1)+' · '+r.size,r.code.slice(1)));
+let manual=false;
+function update(){
+ const h=hint(list,code.value);
+ confirmButton.disabled=!h||manual;
+ if(manual){out.textContent='Сохранён ручной ввод. Автоподстановка остановлена.';return}
+ fields.forEach((f,i)=>f.value=h?[h.name,h.cat,h.size][i]:'');
+ out.textContent=h?h.placeholder+'. '+h.notice:'Нет точной подсказки. Проверьте код и заполните поля вручную.';
+}
+pick.onchange=()=>{code.value=pick.value;update()};
+code.oninput=()=>{pick.value='';update()};
+for(const f of fields)f.oninput=()=>{manual=true;update()};
+el('reset').onclick=()=>{manual=false;code.value=pick.value='';update()};
+confirmButton.onclick=()=>{out.textContent='Сверка завершена локально. Статус черновика не меняется.';confirmButton.disabled=true};
+update();
+</script></html>
