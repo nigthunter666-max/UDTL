@@ -31,7 +31,7 @@ function hunks(base,enabled){
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
 }
 function stageTracker(c,s,url){
- const records=new Map(),pending=new Set(),stream=[],waiters=new Set();
+ const records=new Map(),pending=new Set(),stream=[],workerStream=[],waiters=new Set();
  const notify=()=>{for(const resolve of waiters)resolve();waiters.clear()};
  const remaining=deadline=>Math.max(0,deadline-Date.now());
  async function event(deadline,label){
@@ -43,15 +43,19 @@ function stageTracker(c,s,url){
  }
  function track(req){
   const u=new URL(req.url());
-  if(u.origin!==url||!['/_stage/fn','/_stage/rpc','/_journal/read'].includes(u.pathname))return;
+  if(u.origin!==url)return;
+  const workerAsset=['/scanner/catalogue.mjs','/scanner/labels130.mjs','/supabase/functions/profile-style/brands121.mjs','/supabase/functions/profile-style/energy121.mjs','/supabase/functions/drink-barcode/catalogue.json'].includes(u.pathname);
+  if(!workerAsset&&!['/_stage/fn','/_stage/rpc','/_journal/read'].includes(u.pathname))return;
   let name,op,frame;
-  if(u.pathname==='/_journal/read'){name='projection';op='read'}
+  if(workerAsset){name='catalogue-worker';op='asset'}
+  else if(u.pathname==='/_journal/read'){name='projection';op='read'}
   else try{const x=req.postDataJSON();name=x?.name;op=x?.args?.op}catch{}
   try{const f=new URL(req.frame().url());frame=f.origin+f.pathname}catch{}
   const h=req.headers();
-  const r={seq:stream.length+1,path:u.pathname,method:req.method(),name,op,origin:h.origin||null,
+  const target=workerAsset?workerStream:stream;
+  const r={seq:target.length+1,path:u.pathname,method:req.method(),name,op,origin:h.origin||null,
    fetchSite:h['sec-fetch-site']||null,frame:frame||null,status:null,acao:null,acac:null,ended:null};
-  records.set(req,r);pending.add(req);stream.push(r);notify()
+  records.set(req,r);pending.add(req);target.push(r);notify()
  }
  c.on('request',track);
  c.on('response',response=>{
@@ -65,13 +69,13 @@ function stageTracker(c,s,url){
  }
  c.on('requestfinished',req=>end(req,'finished'));c.on('requestfailed',req=>end(req,'failed'));
  function assertResponse(r,label){
-  assert.equal(r.method,r.path==='/_journal/read'?'GET':'POST',label+' method');
+  assert.equal(r.method,r.path==='/_journal/read'||r.name==='catalogue-worker'?'GET':'POST',label+' method');
   assert(!r.origin||r.origin===url,label+' origin '+r.origin);
   assert(r.fetchSite!=='cross-site',label+' fetch site '+r.fetchSite);
   assert.equal(r.ended,'finished',label+' lifecycle '+JSON.stringify(r));
   assert(r.status>=200&&r.status<300&&!r.redirect,label+' response '+JSON.stringify(r))
  }
- s.stageStream=stream;s.routeErrors=[];s.pageErrors=[];
+ s.stageStream=stream;s.workerStream=workerStream;s.routeErrors=[];s.pageErrors=[];s.comparisons=[];
  s.waitStage=async(name,op,after,label)=>{
   const deadline=Date.now()+15000;
   for(;;){
@@ -89,7 +93,7 @@ function stageTracker(c,s,url){
   while(stable<2){
    while(pending.size)await event(deadline,label);
    if(!remaining(deadline))throw Error('stage drain deadline '+label);
-   const count=stream.length;
+   const count=stream.length+workerStream.length;
    let timer;
    try{await Promise.race([p.evaluate(()=>new Promise(resolve=>{
     const channel=new MessageChannel();
@@ -97,13 +101,15 @@ function stageTracker(c,s,url){
     channel.port2.postMessage(null)
    })),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('stage task checkpoint timeout '+label)),remaining(deadline))})])}
    finally{clearTimeout(timer)}
-   stable=!pending.size&&stream.length===count?stable+1:0
+   stable=!pending.size&&stream.length+workerStream.length===count?stable+1:0
   }
   assert.equal(pending.size,0,label+' pending');
  };
  s.assertStageComplete=async(p,label)=>{
   await s.drainStage(p,label);
   for(const r of stream)assertResponse(r,label+' #'+r.seq);
+  for(const r of workerStream)assertResponse(r,label+' worker #'+r.seq);
+  console.log('CIS_WORKER_STREAM',label,workerStream.length,workerStream.map(r=>r.path+':'+r.status+':'+r.ended).join(','));
   console.log('CIS_STAGE_COMPLETE',label,stream.length,stream.map(r=>r.name+':'+(r.op||'')).join(','))
  };
 }
@@ -137,6 +143,17 @@ async function createContext(browser,url,width,theme,pairs,{enabled=true,known=f
     html=exact(html,'onAuthStateChange(){}','onAuthStateChange(fn){window.testAuth=fn}');
     const hook='function openScanner({proposal,expected,selection,origin,draftId,lookupCode,category,catalogue,onLabel,resume}={}){';
     html=exact(html,hook,'window.testCisScan=code=>openScanner({lookupCode:code});\nwindow.testCisResume=code=>openScanner({resume:proposalDrafts.get(proposalCode(code))});\nwindow.testCisProjection=()=>({entries:state.entries20.map(({name,cat,grade,body,at,image,xpMeta})=>({name,cat,grade,body,at,image,xpMeta})),xpHistory:state.xpHistory});\n'+hook);
+    // Observe the *actual* deferred name/category comparison in the fixture.
+    // These hooks only record state; they do not start, finish, delay, or
+    // alter the worker, its requests, fallback, result, or error.
+    html=exact(html,'let matchTimer,matchWorker,matchId=0,pendingCheck,finishCheck;',
+     'let matchTimer,matchWorker,matchId=0,pendingCheck,finishCheck;\n let testCisComparisonResult=null;\n window.testCisComparison=()=>({id:matchId,pending:!!finishCheck,promise:pendingCheck,result:testCisComparisonResult,active:current()});');
+    html=exact(html,"const id=++matchId,query=packageName(suggestion.value.trim()),cat=category.value;",
+     "const id=++matchId,query=packageName(suggestion.value.trim()),cat=category.value;\n  testCisComparisonResult={id,state:key(query).length<3?'idle':'scheduled'};");
+    html=exact(html,'function failed(){\n    if(id!==matchId)return;\n    stopMatching();',
+     "function failed(){\n    if(id!==matchId)return;\n    testCisComparisonResult={id,state:'error'};\n    stopMatching();");
+    html=exact(html,'if(data.error){failed();return}\n     show(data.items);finishCheck?.();finishCheck=null',
+     "if(data.error){failed();return}\n     testCisComparisonResult={id,state:'message',count:data.items?.length};\n     show(data.items);finishCheck?.();finishCheck=null");
     assert(html.includes('const mappedReviews=null;'));return route.fulfill({response,body:html})
    }
    if(u.pathname==='/_stage/fn'||u.pathname==='/_stage/rpc'){
@@ -184,11 +201,39 @@ async function open(p,s,code,known=false){
  assert.equal(await name(p).inputValue(),'');assert.equal(await cat(p).inputValue(),'');
  assert.deepEqual(s.operations.slice(at),[{op:'lookup',code},{op:'product',code}]);
 }
+// The scanner comparison is started by a 230ms source timer and may not
+// have reached the network when stage requests are already drained. Observe
+// the exact latest pendingCheck, then require a real matching worker message.
+// No artificial delay, retry, error suppression, or page-wide networkidle.
+async function settleComparison(p,s,label){
+ let timer;
+ const observed=await Promise.race([p.evaluate(async()=>{
+  const read=window.testCisComparison;if(!read)return null;
+  const before=read();
+  if(!before.active||!before.result||before.result.state==='idle')return null;
+  if(before.result.state==='error')return {before:before.result.id,after:before.id,pending:before.pending,active:before.active,result:before.result};
+  if(before.result.id!==before.id)return null;
+  if(before.pending)await before.promise;
+  const after=read();
+  return {before:before.id,after:after.id,pending:after.pending,active:after.active,result:after.result}
+ }),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('comparison completion timeout '+label)),15000)})]).finally(()=>clearTimeout(timer));
+ if(!observed)return;
+ s.comparisons.push({label,...observed});
+ assert.equal(observed.result?.state,'message',label+' actual worker message required');
+ assert.equal(observed.before,observed.after,label+' latest comparison changed');
+ assert.equal(observed.pending,false,label+' comparison still pending');
+ assert.equal(observed.active,true,label+' comparison not active');
+ assert.equal(observed.result?.id,observed.before,label+' wrong result');
+ assert(Number.isInteger(observed.result.count)&&observed.result.count>=0,label+' malformed comparison result');
+ console.log('CIS_COMPARISON_MESSAGE',label,observed.before,observed.result.count)
+}
 async function closeScanner(p,s){
+ await settleComparison(p,s,'before close');
  await s.drainStage(p,'close scanner');
  await p.locator('#scanner .dismiss').click();await p.locator('#scanner').waitFor({state:'detached'})
 }
 async function reopen(p,s,code){
+ await settleComparison(p,s,'before reload');
  await s.drainStage(p,'pre reload');
  await p.reload();await p.locator('#launch').waitFor({state:'detached'});
  await p.waitForFunction(()=>typeof window.testCisResume==='function');
@@ -283,6 +328,7 @@ async function group(browser,url,engine,width,theme,pairs,full){
   await p.evaluate(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[key,valid]);
   await reopen(p,s,ean);await ready(p,true);await verify(p).click();await ready(p,false);
   await capture(p,'confirmed',id);
+  await settleComparison(p,s,'before explicit submit');await s.drainStage(p,'before explicit submit');
   s.allowSubmit={code:ean,image:photo,grade:'A',body:raw.body,name:valid.name,cat:valid.cat};
   await send(p).click();await p.getByText(/Заявка отправлена/).waitFor();
   assert.equal(s.submits.length,1);assert.equal(s.allowSubmit,null);assert.equal(await rawDraft(p),null);
@@ -296,15 +342,17 @@ async function group(browser,url,engine,width,theme,pairs,full){
   const saved=await rawDraft(p);assert.equal(saved.name,representative.name);assert.equal(saved.cat,representative.cat);
   await reopen(p,s,ean);await ready(p,true);assert.deepEqual(await rawDraft(p),saved);
   await verify(p).click();await ready(p,false);
-  const prior=await allDrafts(p);await s.drainStage(p,'before actor switch');
+  const prior=await allDrafts(p);await settleComparison(p,s,'before actor switch');await s.drainStage(p,'before actor switch');
   await p.evaluate(()=>window.testAuth('SIGNED_IN',{user:{id:'staging-participant'}}));
   await p.getByText('Аккаунт изменился. Обнови страницу.',{exact:true}).waitFor();
   assert.deepEqual(await allDrafts(p),prior);assert.equal(s.submits.length,1);
   await s.assertStageComplete(p,id+' enabled');assert.deepEqual(s.errors,[]);
+  assert(s.comparisons.length>=4,'expected actual worker comparison completions');
+  console.log('CIS_COMPARISON_COMPLETE',id,s.comparisons.length);
   console.log('CIS_RESUME',id,'blank+filled+manual+wrong-code+actor+photo');console.log('CIS_SEND',id,'one synthetic proposal; no XP');
   console.log('CIS_PASS',id)
  }catch(e){
-  console.error('CIS_FAILURE',JSON.stringify({id,reason:e.message,errors:ctx?.s.errors,stageStream:ctx?.s.stageStream,operations:ctx?.s.operations,routeErrors:ctx?.s.routeErrors,pageErrors:ctx?.s.pageErrors,ui:ctx?await ctx.p.evaluate(()=>({status:document.querySelector('#scan-status')?.textContent,source:document.querySelector('.proposal-source')?.textContent,body:document.querySelector('#package-request textarea')?.value,disabled:document.querySelector('#package-request button.primary')?.disabled})).catch(()=>null):null}));throw e
+  console.error('CIS_FAILURE',JSON.stringify({id,reason:e.message,errors:ctx?.s.errors,stageStream:ctx?.s.stageStream,workerStream:ctx?.s.workerStream,comparisons:ctx?.s.comparisons,operations:ctx?.s.operations,routeErrors:ctx?.s.routeErrors,pageErrors:ctx?.s.pageErrors,ui:ctx?await ctx.p.evaluate(()=>({status:document.querySelector('#scan-status')?.textContent,source:document.querySelector('.proposal-source')?.textContent,body:document.querySelector('#package-request textarea')?.value,disabled:document.querySelector('#package-request button.primary')?.disabled})).catch(()=>null):null}));throw e
  }finally{if(ctx)await ctx.c.close()}
 }
 (async()=>{
