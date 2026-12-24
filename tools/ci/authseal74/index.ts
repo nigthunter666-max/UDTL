@@ -32,7 +32,7 @@ Deno.serve(async req=>{
  try{
   await ready;
   const seal=new URL(req.url).pathname.endsWith('/seal');
-  const copy=req.clone();
+  const copy=seal?req:req.clone();
   const recovery:{clean?:()=>Promise<void>}={};
   async function connect(actor:string,client:any){
    // Only entered after getUser(token). Reject a session from a different subject.

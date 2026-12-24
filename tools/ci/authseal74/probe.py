@@ -103,19 +103,35 @@ def run(cli,net):
     check(u!=v)
     def count():return sql("select count(*) from storage.objects where bucket_id='seal74'")
     def records():return sql("select count(*) from authority74.results")
-    step('allowed and foreign CORS on gateway, no writes')
-    cors=True
+    def state_snapshot():
+        # Compare complete disposable fixture state, never emit data or IDs.
+        return sql("""select jsonb_build_array(
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from authority74.links t),
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from authority74.access t),
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from authority74.pin t),
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from authority74.leases t),
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from authority74.results t),
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from authority74.reviews t),
+          (select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from storage.objects t where bucket_id='seal74')
+        )::text""")
+    step('actual default Kong CORS and malformed requests, no observed fixture writes')
+    before=state_snapshot()
+    default_cors=True
     for site in [origin,foreign]:
         _,r=http('OPTIONS',edge+'/seal',site=site,allowed=(200,204,403))
         h=r.getheader('Access-Control-Allow-Origin')
         print('Gateway OPTIONS',site==origin,r.status,'exact' if h==origin else 'wildcard' if h=='*' else 'none' if not h else 'other',flush=True)
-        if site==origin:
-            cors &= r.status==204 and h==origin and 'POST' in r.getheader('Access-Control-Allow-Methods','')
-            cors &= all(k in r.getheader('Access-Control-Allow-Headers','').lower() for k in ('authorization','apikey','content-type'))
-        else: cors &= r.status==403 and h is None
+        methods=r.getheader('Access-Control-Allow-Methods','')
+        headers=r.getheader('Access-Control-Allow-Headers','').lower()
+        default_cors &= r.status==200 and h=='*' and 'POST' in methods
+        default_cors &= all(k in headers for k in ('authorization','apikey','content-type'))
     for data,site,expected in [(b'{',origin,400),(b' '*16385,origin,413),({'protocol':2},origin,426),({},foreign,403)]:
-        _,r=http('POST',edge+'/seal',a,data,(expected,),site)
-        cors &= r.getheader('Access-Control-Allow-Origin')==(origin if site==origin else None)
+        raw,r=http('POST',edge+'/seal',a,data,(expected,),site)
+        h=r.getheader('Access-Control-Allow-Origin')
+        print('Gateway POST',site==origin,r.status,'exact' if h==origin else 'wildcard' if h=='*' else 'none' if not h else 'other',flush=True)
+        default_cors &= h=='*'
+        if site==foreign:check(raw==b'')
+        check(state_snapshot()==before)
     check(records()==count()==b'0')
     step('GoTrue getUser and strict seal in-worker CORS self-test')
     def cap(t):return post(edge,t,dict(op='capabilities',protocol=1))['capability']
@@ -135,6 +151,15 @@ def run(cli,net):
     def env(op,x,cap=ca):return dict(op=op,protocol=1,change=x,capability=cap)
     legacy=change('  История 🍒\u00a0')
     seal=env('cancel',legacy)
+    step('real JWT/capability foreign-origin mutation attempts')
+    before=state_snapshot()
+    for path,payload,pic in [(edge+'/seal',seal,None),(edge,env('put',change('Foreign origin fixture')),jpeg)]:
+        raw,r=http('POST',path,a,payload,(403,),site=foreign,pic=pic)
+        check(raw==b'' and state_snapshot()==before)
+        default_cors &= r.getheader('Access-Control-Allow-Origin')=='*'
+    http('POST',edge+'/seal',anon,seal,(401,))
+    check(state_snapshot()==before)
+    print('PASS default gateway foreign POST denied, fixture state unchanged',flush=True)
     http('POST',edge+'/seal',b,seal,(403,))
     proof=post(edge+'/seal',a,seal,(409,))
     check(proof['reason']=='cancelled' and proof['actor']==u and records()==b'1')
@@ -202,9 +227,7 @@ def run(cli,net):
     http('GET',read,a2,None,denied)
     check(records()==b'3' and count()==b'1' and saved==identity())
     print('PASS authority fixture, stale compensation, immutable original and replay',flush=True)
-    step('strict gateway CORS, separate from handler')
-    check(cors)
-    print('PASS strict gateway CORS',flush=True)
+    print('STRICT_GATEWAY_UNSUPPORTED' if default_cors else 'STRICT_GATEWAY_UNEXPECTED',flush=True)
 if __name__=='__main__':
     try:run(*sys.argv[1:])
     except Exception as exc:

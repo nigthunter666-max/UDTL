@@ -17,7 +17,7 @@ def stage(root):
     d=f/'authority74'
     d.mkdir()
     (d/'index.ts').write_bytes((src/'index.ts').read_bytes())
-    (d/'bridge74.mjs').write_text(exact(src/'bridge74.mjs','98301f227f857ca7fd8eb42a32568d411360059a418ed1d16f6db28607b77223'))
+    (d/'bridge74.mjs').write_text(exact(src/'bridge74.mjs','8bbe31bc4b1e96a247c5def28412cdea0a5b9adaa570e023c205c25300c8b56e'))
     with (root/'supabase/config.toml').open('a') as h:h.write('\n[functions.authority74]\nenabled=true\nverify_jwt=false\n')
     subprocess.run(['chmod','-R','a+rX',f],check=True)
 if __name__=='__main__':

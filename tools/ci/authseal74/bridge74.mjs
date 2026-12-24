@@ -45,7 +45,7 @@ export function sealBoundary(handle){
       for(;;){
         const {value,done}=await reader.read();
         if(done)break;
-        if((size+=value.length)>16384){await reader.cancel();return fail(413)}
+        if((size+=value.length)>16384){void reader.cancel().catch(()=>{});return fail(413)}
         chunks.push(value);
       }
       const bytes=await new Blob(chunks).arrayBuffer();
